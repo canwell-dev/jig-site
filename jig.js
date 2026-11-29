@@ -571,6 +571,18 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     return [X[0], 0, X[2], 0, 0, 1, 0, 0, Z[0], 0, Z[2], 0, P[12], floor ?? 0, P[14], 1];
   };
   const aims = []; // draft f42 (D-219): copies with `aim`, turned once the tree is built
+  const drops = []; // draft f45 (D-233): copies with `drop`, moved once the aims are done
+  const dropOf = (v, s, n, xat) => {
+    const at = `${xat}/drop`;
+    need(isObj(v), at, 'must be { "of", "direction", "align" }');
+    only(v, ['of', 'direction', 'align'], at);
+    need(n.jig.floor === undefined, at, 'cannot stand next to floor');
+    need(seen.has(v.of), `${at}/of`, 'must be a node of the default scene (its index or name)');
+    need(v.align === undefined || typeof v.align === 'boolean', `${at}/align`, 'must be true or false');
+    const dir = vec(v.direction, 3, s, `${at}/direction`);
+    need(Math.hypot(...dir) > 0, `${at}/direction`, 'must not be 0');
+    return { of: v.of, dir, align: !!v.align, at };
+  };
   const walk = (i, parent, s, shown, drawn, copy, bone, clips = [], maps = [], toggle = false) => {
     const x = src[i].extensions?.[EXT], at = `/nodes/${i}`, xat = `${at}/extensions/${EXT}`;
     const rep = isObj(x) && x.repeat !== undefined ? repeat(x.repeat, s, `${xat}/repeat`) : null;
@@ -602,6 +614,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       const tg = toggle || x?.visible !== undefined;
       if (n.mesh !== undefined && b) { rec.bound = b; if (tg) rec.toggle = true; }
       if (n.jig.aim !== undefined) aims.push({ rec, ...own, at: `${xat}/aim` });
+      if (n.jig.drop !== undefined) drops.push({ rec, ...dropOf(n.jig.drop, sk, n, xat) });
       if (n.jig.blend !== undefined || n.jig.blend_joints !== undefined) rec.blend = blendOf(n.jig, sk, xat, b, rec.bound);
       if (PLACE_KEYS.some((k) => n.jig[k] !== undefined)) rec.place = placeOf(n.jig, sk, xat, clipNames);
       if (PHYS_KEYS.some((k) => n.jig[k] !== undefined)) rec.phys = physOf(n.jig, sk, xat);
@@ -722,6 +735,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       if (!repeated.has(a.rec.i)) Object.assign(nodes[a.rec.i], { translation: n.translation, rotation: n.rotation, scale: n.scale, matrix: n.matrix });
     }
   }
+  const misses = dropAll(drops, tree, meshes, instances, path, (i, n) => { if (!repeated.has(i)) Object.assign(nodes[i], { translation: n.translation, rotation: n.rotation, matrix: n.matrix }); });
   src.forEach((n, i) => { if (!nodes[i] && !isBaked(n) && !seen.has(i)) nodes[i] = nodeAt(n, scope, `/nodes/${i}`); }); // D-213: a node of the scene no copy builds is not checked
   const inScene = new Set([...seen].map((i) => src[i].extensions?.[EXT]?.mesh));
   for (let i = 0; i < recipeMeshes.length; i++) if (meshes[i] === undefined) { // drawn by no copy
@@ -793,7 +807,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // Draft f42 (D-204): a placed document's root motion and mass, the placing node's default body; none when it gives neither.
   const rb = stack.length && r.physics !== undefined ? bodySpec(r.physics, scope, `${rat}/physics`, ['motion', 'mass', 'filter']) : undefined;
   const body = rb && (rb.motion !== undefined || rb.mass !== undefined) ? { motion: rb.motion ?? 'static', mass: rb.mass } : undefined;
-  const out = { params, sets, vars, presets, placement, physics, materialPhys, placedPhys, body, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, placed, placedTextures, lights, finished };
+  const out = { params, sets, vars, presets, placement, misses, physics, materialPhys, placedPhys, body, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, placed, placedTextures, lights, finished };
   // Draft f28 (D-146): skinned shapes are built and weighted at the bind pose, every live parameter at its default,
   // and follow their joints from there. Done once, by the outermost document.
   if (!stack.length && !rest && skins.some((js) => js.length)) {
@@ -1012,14 +1026,14 @@ function bakeSlots(r, src, valueSinks, params, jointOf, skinnedPlaced) {
     if (x?.blend !== undefined) sink(`${xat}/blend`, reads(x.blend)); // draft f28: weights are baked
     // D-216: a clip cuts the baked shapes below it, so it and every move of a node under it are bake slots
     for (const k of ['box', 'plane']) if (isObj(x?.clip?.[k])) walk(x.clip[k], `${xat}/clip/${k}`);
-    if (underClip(parent.get(i))) for (const k of ['translation', 'rotation', 'euler', 'scale', 'on', 'values']) if (x?.[k] !== undefined) walk(x[k], `${xat}/${k}`);
+    if (underClip(parent.get(i))) for (const k of ['translation', 'rotation', 'euler', 'scale', 'on', 'drop', 'values']) if (x?.[k] !== undefined) walk(x[k], `${xat}/${k}`);
   });
   (Array.isArray(r.skins) ? r.skins : []).forEach((sk, k) => { if (sk?.blend !== undefined) sink(`/extensions/${EXT}/skins/${k}/blend`, reads(sk.blend)); });
   // D-231: the parameters that move a node other than a joint (its shapes, drawn by a skin's mesh, would not follow live);
   // a document placed under a joint bakes the values that reach them
   out.moves = new Set();
   const gather = (v) => { if (typeof v === 'string') for (const p of from(reads(v))) out.moves.add(p); else if (Array.isArray(v)) v.forEach(gather); else if (isObj(v)) for (const [k, e] of Object.entries(v)) if (!k.startsWith('//')) gather(e); };
-  src.forEach((n, i) => { const x = n?.extensions?.[EXT]; if (x && !jointOf.has(i)) for (const k of ['translation', 'rotation', 'euler', 'scale', 'on', 'values', 'repeat']) gather(x[k]); });
+  src.forEach((n, i) => { const x = n?.extensions?.[EXT]; if (x && !jointOf.has(i)) for (const k of ['translation', 'rotation', 'euler', 'scale', 'on', 'drop', 'values', 'repeat']) gather(x[k]); });
   return out;
 }
 
@@ -1175,7 +1189,7 @@ function node(n, meshCount, scope, at) {
   const xat = `${at}/extensions/${EXT}`;
   const x = n.extensions?.[EXT] ?? {};
   need(isObj(x), xat, 'must be an object');
-  only(x, ['name', 'mesh', 'translation', 'rotation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'visible_for', 'model_visible', 'blend', 'blend_joints', 'role', 'clip', 'if', 'floor', 'aim', ...PLACE_KEYS, ...PHYS_KEYS], xat);
+  only(x, ['name', 'mesh', 'translation', 'rotation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'visible_for', 'model_visible', 'blend', 'blend_joints', 'role', 'clip', 'if', 'floor', 'aim', 'drop', ...PLACE_KEYS, ...PHYS_KEYS], xat);
   need(x.floor === undefined || x.floor === true, `${xat}/floor`, 'must be true, or left out'); // draft f42 (D-200)
   need(x.values === undefined || x.model !== undefined, `${xat}/values`, 'needs model');
   need(x.model_visible === undefined || x.model !== undefined, `${xat}/model_visible`, 'needs model');
@@ -1185,7 +1199,7 @@ function node(n, meshCount, scope, at) {
     need(Number.isInteger(x.mesh) && x.mesh >= 0 && x.mesh < meshCount, `${xat}/mesh`, `must be a recipe mesh index 0..${meshCount - 1}`);
   }
   if (n.matrix !== undefined) {
-    need(x.on === undefined && x.floor === undefined && x.aim === undefined, `${at}/matrix`, `a node placed by ${EXT} on, floor or aim cannot have a matrix`);
+    need(x.on === undefined && x.floor === undefined && x.aim === undefined && x.drop === undefined, `${at}/matrix`, `a node placed by ${EXT} on, floor, aim or drop cannot have a matrix`);
     need(['translation', 'rotation', 'euler', 'scale'].every((k) => x[k] === undefined), `${at}/matrix`,
       `a node with a matrix cannot take translation, rotation, euler or scale from ${EXT}`);
     need(Array.isArray(n.matrix) && n.matrix.length === 16 && n.matrix.every((c) => typeof c === 'number'), `${at}/matrix`, 'must be a list of 16 numbers');
@@ -1853,6 +1867,101 @@ const PHYS_EXTS = [KHR_RB, KHR_IS, OMI_BODY, OMI_SHAPE, OMI_JOINT];
 // A rigid matrix's translation and unit quaternion, rounded so a rebake writes the same bytes.
 // Draft f42 (D-200, D-219): a node's translation, rotation and scale from its local matrix, as the bake writes them.
 // shortcut: a shear (under a parent scaled unevenly and turned) is dropped; upgrade when a floor node needs one.
+// Draft f45 (D-233..D-241): each copy with `drop` moves along its direction (its parent's frame, D-234) until its shown
+// shapes touch the shown shapes of every copy of `of` and their subtrees (D-241), forward only (D-239); a miss or an
+// overlap leaves it where its own keys put it and is reported (D-235). `align` turns its +y onto the contact's normal
+// at its own place, then drops again (D-238). Drops go in order: after those that move their target or a parent (D-237).
+// shortcut: contact is found from vertices only (each shape's vertices cast at the other's triangles), so two edges
+// crossing (a rod lying across a rail) are missed; upgrade when a model drops one edge onto another.
+// shortcut: projections and lofts ending on a node are not touched (built after); upgrade when one is dropped onto.
+function dropAll(drops, tree, meshes, instances, path, keep) {
+  const misses = [];
+  if (!drops.length) return misses;
+  const geo = new Map(), under = (r, set = new Set()) => { set.add(r); r.kids.forEach((k) => under(k, set)); return set; };
+  for (const d of drops) {
+    d.target = new Set();
+    (function f(recs) { for (const r of recs) { if (r.i === d.of && !r.foreign) under(r, d.target); else f(r.kids); } })(tree);
+    need(!d.target.has(d.rec), `${d.at}/of`, 'is this node or a node above it, which dropping it would move');
+    d.up = path(tree, d.rec);
+  }
+  const order = [], state = new Map();
+  const visit = (d) => {
+    if (state.get(d) === 2) return;
+    need(state.get(d) !== 1, d.at, 'drops in a loop: each moves what another drops onto');
+    state.set(d, 1);
+    for (const e of drops) if (e !== d && (d.target.has(e.rec) || d.up.includes(e.rec))) visit(e);
+    state.set(d, 2); order.push(d);
+  };
+  drops.forEach(visit);
+  const soup = (recs) => { // the shown shapes of recs as one triangle list in model space
+    const P = [], T = [];
+    for (const r of recs) {
+      const m = meshes[r.mesh];
+      if (!r.shown || !m || m.project || m.to !== undefined) continue;
+      if (!geo.has(r.mesh)) geo.set(r.mesh, geometry(m));
+      const { positions: q, indices: ix } = geo.get(r.mesh), M = r.world, b = P.length / 3;
+      for (let k = 0; k < q.length; k += 3) for (let a = 0; a < 3; a++) P.push(M[a] * q[k] + M[4 + a] * q[k + 1] + M[8 + a] * q[k + 2] + M[12 + a]);
+      for (const t of ix) T.push(b + t);
+    }
+    return { positions: P, indices: T };
+  };
+  // the least distance along unit d at which own touches tgt, with the contact's normal facing back along d;
+  // null when no ray meets, 'overlap' when an edge of either passes through a triangle of the other, or a vertex of
+  // either lies inside the other (the first triangle its ray meets faces away from it: shapes wind outward)
+  // shortcut: an open shape's inside counts as inside (a tube dropped onto from within overlaps); upgrade when one is
+  const contact = (own, tgt, d) => {
+    if (!own.indices.length || !tgt.indices.length) return null;
+    const A = hitPrep(own), B = hitPrep(tgt);
+    for (const [{ positions: q, indices: ix }, g] of [[own, B], [tgt, A]]) {
+      for (let k = 0; k < ix.length; k++) {
+        const a = 3 * ix[k], b = 3 * ix[k % 3 === 2 ? k - 2 : k + 1], e = [q[b] - q[a], q[b + 1] - q[a + 1], q[b + 2] - q[a + 2]], l = Math.hypot(...e);
+        const h = l > 1e-9 && rayScan(g, [q[a], q[a + 1], q[a + 2]], e);
+        if (h && h.t < l - 1e-9) return 'overlap';
+      }
+    }
+    let best = null;
+    for (const [pts, g, dir] of [[own.positions, B, d], [tgt.positions, A, scale(d, -1)]]) {
+      for (let k = 0; k < pts.length; k += 3) {
+        const o = [pts[k], pts[k + 1], pts[k + 2]];
+        const h = rayScan(g, o, dir);
+        if (!h) continue;
+        if (dot(face(g, h.k), dir) > 1e-12) return 'overlap';
+        if (!best || h.t < best.t) best = { t: h.t, g, k: h.k };
+      }
+    }
+    if (!best) return null;
+    const nrm = norm(face(best.g, best.k));
+    return { t: best.t, n: dot(nrm, d) > 0 ? scale(nrm, -1) : nrm };
+  };
+  const face = ({ tri: t }, k) => cross([t[9 * k + 3], t[9 * k + 4], t[9 * k + 5]], [t[9 * k + 6], t[9 * k + 7], t[9 * k + 8]]);
+  const lin = (M, v) => [0, 1, 2].map((a) => M[a] * v[0] + M[4 + a] * v[1] + M[8 + a] * v[2]);
+  const moveTo = (rec, world) => {
+    const D = mul(world, invert(rec.world)), set = under(rec);
+    for (const r of set) r.world = r === rec ? world : mul(D, r.world);
+    for (const x of instances) if (set.has(x.rec)) x.matrix = mul(D, x.matrix);
+  };
+  for (const d of order) {
+    const n = d.rec.node, P = d.up.at(-1)?.world ?? IDENTITY, F = invert(P), dw = norm(lin(P, d.dir));
+    const tgt = soup([...d.target]), own = () => soup([...under(d.rec)]);
+    let c = contact(own(), tgt, dw);
+    if (isObj(c) && d.align) { // turn about its own origin, at its own place, then drop again
+      // shortcut: the normal is taken to the parent's frame by its inverse, right under an even scale only; upgrade for an uneven one
+      const y = norm(lin(compose([0, 0, 0], n.rotation, [1, 1, 1]), [0, 1, 0])), to = norm(lin(F, c.n));
+      const w = 1 + dot(y, to), ax = w < 1e-9 ? norm(Math.abs(y[0]) < 0.9 ? cross(y, [1, 0, 0]) : cross(y, [0, 1, 0])) : cross(y, to);
+      n.rotation = qmul(norm([...ax, w < 1e-9 ? 0 : w]), n.rotation); n.matrix = compose(n.translation, n.rotation, n.scale);
+      moveTo(d.rec, mul(P, n.matrix));
+      c = contact(own(), tgt, dw);
+    }
+    if (isObj(c)) {
+      const step = lin(F, scale(dw, c.t));
+      n.translation = n.translation.map((v, a) => v + step[a]); n.matrix = compose(n.translation, n.rotation, n.scale);
+      moveTo(d.rec, mul(P, n.matrix));
+    } else misses.push({ node: d.rec.i, at: d.at, why: c ?? 'miss' });
+    keep(d.rec.i, n);
+  }
+  return misses;
+}
+
 function settle(n, L) {
   const s = [0, 4, 8].map((c) => Math.hypot(L[c], L[c + 1], L[c + 2]) || 1);
   if (L[0] * (L[5] * L[10] - L[9] * L[6]) - L[4] * (L[1] * L[10] - L[9] * L[2]) + L[8] * (L[1] * L[6] - L[5] * L[2]) < 0) s[0] = -s[0];
@@ -1876,6 +1985,7 @@ function byName(doc) {
       each(n?.children, 'node', `/nodes/${i}/children`);
       for (const [k, kind] of [['mesh', 'mesh'], ['model', 'model'], ['aim', 'node']]) add(x, k, kind, `${xat}/${k}`);
       add(x?.on, 'mesh', 'mesh', `${xat}/on/mesh`);
+      add(x?.drop, 'of', 'node', `${xat}/drop/of`);
       each(x?.blend_joints, 'node', `${xat}/blend_joints`);
     });
     (Array.isArray(r.meshes) ? r.meshes : []).forEach((m, i) => {
@@ -2075,6 +2185,7 @@ export function hoist(doc) {
     for (const sc of Array.isArray(d.scenes) ? d.scenes : []) if (Array.isArray(sc?.nodes)) sc.nodes = sc.nodes.map(n);
     for (const x of d.nodes) if (Array.isArray(x?.children)) x.children = x.children.map(n);
     for (const x of d.nodes) if (x?.extensions?.[EXT]?.aim !== undefined) x.extensions[EXT].aim = n(x.extensions[EXT].aim); // draft f42 (D-219)
+    for (const x of d.nodes) if (isObj(x?.extensions?.[EXT]?.drop)) x.extensions[EXT].drop.of = n(x.extensions[EXT].drop.of); // draft f45
     for (const s of [...(Array.isArray(d.skins) ? d.skins : []), ...(Array.isArray(r?.skins) ? r.skins : [])]) {
       if (Array.isArray(s?.joints)) s.joints = s.joints.map(n);
       if (s?.skeleton !== undefined) s.skeleton = n(s.skeleton);
@@ -4316,12 +4427,14 @@ function hitPrep({ positions: P, indices: T }) {
   }
   return { tri, box, n };
 }
-function rayHit({ tri, box, n }, [ox, oy, oz], [dx, dy, dz]) {
+const rayHit = (g, o, d) => rayScan(g, o, d)?.t ?? -1;
+// Draft f45: the nearest crossing { t, k } (k its triangle) or null.
+function rayScan({ tri, box, n }, [ox, oy, oz], [dx, dy, dz]) {
   const l = Math.hypot(dx, dy, dz);
   if (!(l > 0)) throw new Error('hit: the direction must not be 0');
   dx /= l; dy /= l; dz /= l;
   const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz, e = 1e-9;
-  let best = Infinity;
+  let best = Infinity, bk = -1;
   for (let b = 0; b * HIT_BLOCK < n; b++) { // slab test: the ray's span inside the block's box (grown a little)
     const B = 6 * b;
     let t0 = 0, t1 = best;
@@ -4341,10 +4454,10 @@ function rayHit({ tri, box, n }, [ox, oy, oz], [dx, dy, dz]) {
       const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) / det;
       if (v < 0 || u + v > 1) continue;
       const t = (e2x * qx + e2y * qy + e2z * qz) / det;
-      if (t > 1e-9 && t < best) best = t;
+      if (t > 1e-9 && t < best) { best = t; bk = k; }
     }
   }
-  return best === Infinity ? -1 : best;
+  return best === Infinity ? null : { t: best, k: bk };
 }
 const CMP = { '==': (a, b) => a === b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b };
 // GLSL ES built-ins with GLSL's definitions (mod floors, step is edge <= x), per component on vec4s; and vec4.
@@ -4411,7 +4524,8 @@ const textureSlots = (mat) => Object.entries(TEXTURE_SLOTS)
 const isColor = (c) => Array.isArray(c) && c.length === 4 && c.every((x) => typeof x === 'number' && x >= 0 && x <= 1);
 // A recipe slot that sets core slot k: euler sets rotation.
 const twin = (x, k) => x[k] ?? (k === 'rotation' ? x.euler : undefined) ?? (k === 'translation' || k === 'rotation' ? x.on : undefined)
-  ?? (k === 'name' || k === 'mesh' ? undefined : x.floor) ?? (k === 'rotation' ? x.aim : undefined); // draft f42 (D-200, D-219)
+  ?? (k === 'name' || k === 'mesh' ? undefined : x.floor) ?? (k === 'rotation' ? x.aim : undefined)
+  ?? (k === 'translation' || (k === 'rotation' && x.drop?.align) ? x.drop : undefined); // draft f42 (D-200, D-219), f45 (D-233, D-236)
 // A number in a name: whole numbers as integers, others to 6 significant digits.
 const fmt = (v) => (Number.isInteger(v) ? String(v) : String(+v.toPrecision(6)));
 function need(ok, at, msg) { if (!ok) throw new Error(`${at || '/'}: ${msg}`); }

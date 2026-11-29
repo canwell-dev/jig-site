@@ -295,12 +295,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, mul, loadFiles, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=67bf9e4';
+import { read, bake, strip, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, mul, loadFiles, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=3a778db';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=67bf9e4', loft: 'examples/loft.gltf?v=67bf9e4', star: 'examples/star.gltf?v=67bf9e4', bench: 'examples/bench.gltf?v=67bf9e4', lathe: 'examples/lathe.gltf?v=67bf9e4', lantern: 'examples/lantern.gltf?v=67bf9e4', paths: 'examples/paths.gltf?v=67bf9e4', ends: 'examples/ends.gltf?v=67bf9e4', cushion: 'examples/cushion.gltf?v=67bf9e4',
-  sign: 'examples/sign.gltf?v=67bf9e4', chest: 'examples/chest.gltf?v=67bf9e4', door: 'examples/door.gltf?v=67bf9e4', finger: 'examples/finger.gltf?v=67bf9e4', hand: 'examples/hand.gltf?v=67bf9e4', grandpa: 'examples/grandpa.gltf?v=67bf9e4', head: 'examples/head.gltf?v=67bf9e4', bakker: 'examples/bakker.gltf?v=67bf9e4', plan: 'examples/plan.gltf?v=67bf9e4' };
+const examples = { box: 'examples/box.gltf?v=3a778db', loft: 'examples/loft.gltf?v=3a778db', star: 'examples/star.gltf?v=3a778db', bench: 'examples/bench.gltf?v=3a778db', lathe: 'examples/lathe.gltf?v=3a778db', lantern: 'examples/lantern.gltf?v=3a778db', paths: 'examples/paths.gltf?v=3a778db', ends: 'examples/ends.gltf?v=3a778db', cushion: 'examples/cushion.gltf?v=3a778db',
+  sign: 'examples/sign.gltf?v=3a778db', chest: 'examples/chest.gltf?v=3a778db', door: 'examples/door.gltf?v=3a778db', finger: 'examples/finger.gltf?v=3a778db', hand: 'examples/hand.gltf?v=3a778db', grandpa: 'examples/grandpa.gltf?v=3a778db', head: 'examples/head.gltf?v=3a778db', bakker: 'examples/bakker.gltf?v=3a778db', plan: 'examples/plan.gltf?v=3a778db', room: 'examples/room.gltf?v=3a778db' };
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -527,7 +527,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/grandpa.gltf?v=67bf9e4', location.href), gd = JSON.parse(await (await fetch(url)).text());
+    const url = new URL('examples/grandpa.gltf?v=3a778db', location.href), gd = JSON.parse(await (await fetch(url)).text());
     const o = read(gd, gd.extensions[EXT].params?.[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f) => (await fetch(new URL(f, url))).text()) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
