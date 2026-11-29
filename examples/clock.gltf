@@ -19,7 +19,8 @@
           "type": "choice",
           "options": ["hours", "minutes"],
           "default": "minutes",
-          "doc": "A tick per hour, or per minute."
+          "doc": "A tick per hour, or per minute.",
+          "live": true
         },
         "lod": {
           "type": "int",
@@ -29,7 +30,6 @@
           "doc": "Level of detail: fewer sides round the dial."
         }
       },
-      "vars": { "n": "12 + 48 * (ticks == 'minutes')" },
       "meshes": [
         {
           "lathe": {
@@ -46,9 +46,7 @@
           "material": 1
         },
         {
-          "box": {
-            "size": [0.004, "0.008 + 0.012 * max(ticks == 'hours', mod(i, 5) == 0)", 0.003]
-          },
+          "box": { "size": [0.004, "0.008 + 0.012 * (mod(i, 5) == 0)", 0.003] },
           "material": 0
         },
         { "box": { "size": [0.009, 0.085, 0.004], "radius": 0.002 }, "material": 0 },
@@ -112,8 +110,9 @@
       "extensions": {
         "JIG_recipe": {
           "name": "tick {i}",
-          "repeat": { "count": "n", "index": "i" },
-          "euler": [0, 0, "-i * 360 / n"]
+          "repeat": { "count": 60, "index": "i" },
+          "euler": [0, 0, "-i * 6"],
+          "visible": "max(ticks == 'minutes', (mod(i, 5) == 0))"
         }
       },
       "children": [
@@ -182,10 +181,7 @@
     },
     {
       "extensions": {
-        "JIG_recipe": {
-          "mesh": 1,
-          "translation": [0, "0.132 - 0.006 * max(ticks == 'hours', mod(i, 5) == 0)", 0.008]
-        }
+        "JIG_recipe": { "mesh": 1, "translation": [0, "0.132 - 0.006 * (mod(i, 5) == 0)", 0.008] }
       }
     },
     {

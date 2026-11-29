@@ -13,8 +13,8 @@
 //    head). Then neighbouring regions that cost less as one shape are merged again.
 // 4. Relations: neighbours share welded vertices; a shape hangs under its largest larger neighbour (D-172: a child
 //    node), so the head carries the nose.
-import { read, geometry, EXT, VERSION } from './jig.js?v=04ff82e';
-import { weld, cutContours, scanPiece, scanLoft } from './scan.js?v=04ff82e';
+import { read, geometry, EXT, VERSION } from './jig.js?v=67bf9e4';
+import { weld, cutContours, scanPiece, scanLoft } from './scan.js?v=67bf9e4';
 
 export const DEFAULTS = { lambda: 0.01, perShape: 0.5, weight: 1, crease: 60, depth: 3, samples: 1500 };
 const PRIMITIVES = ['sphere', 'cylinder', 'capsule', 'cone', 'box'];
@@ -392,22 +392,25 @@ function toTriangle(p, a, b, c) {
   const d = closest(p, a, b, c);
   return Number.isNaN(d) ? Math.min(dist(p, a), dist(p, b), dist(p, c)) : d;
 }
-function closest(p, a, b, c) {
-  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap);
-  if (d1 <= 0 && d2 <= 0) return dist(p, a);
-  const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
-  if (d3 >= 0 && d4 <= d3) return dist(p, b);
+function closest(p, a, b, c) { // plain numbers, no arrays: the scanner's hottest loop
+  const [px, py, pz] = p, [ax, ay, az] = a, [bx, by, bz] = b, [cx, cy, cz] = c;
+  const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az;
+  const apx = px - ax, apy = py - ay, apz = pz - az, d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return Math.hypot(apx, apy, apz);
+  const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return Math.hypot(bpx, bpy, bpz);
   const vc = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) return dist(p, add(a, scale(ab, d1 / (d1 - d3))));
-  const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
-  if (d6 >= 0 && d5 <= d6) return dist(p, c);
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return toEdge(px, py, pz, ax, ay, az, abx, aby, abz, d1 / (d1 - d3));
+  const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return Math.hypot(cpx, cpy, cpz);
   const vb = d5 * d2 - d1 * d6;
-  if (vb <= 0 && d2 >= 0 && d6 <= 0) return dist(p, add(a, scale(ac, d2 / (d2 - d6))));
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return toEdge(px, py, pz, ax, ay, az, acx, acy, acz, d2 / (d2 - d6));
   const va = d3 * d6 - d5 * d4;
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return dist(p, add(b, scale(sub(c, b), (d4 - d3) / (d4 - d3 + (d5 - d6)))));
-  const den = 1 / (va + vb + vc);
-  return dist(p, add(a, add(scale(ab, vb * den), scale(ac, vc * den))));
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return toEdge(px, py, pz, bx, by, bz, cx - bx, cy - by, cz - bz, (d4 - d3) / (d4 - d3 + (d5 - d6)));
+  const den = 1 / (va + vb + vc), v = vb * den, w = vc * den;
+  return Math.hypot(px - (ax + (abx * v + acx * w)), py - (ay + (aby * v + acy * w)), pz - (az + (abz * v + acz * w)));
 }
+const toEdge = (px, py, pz, ox, oy, oz, ex, ey, ez, t) => Math.hypot(px - (ox + ex * t), py - (oy + ey * t), pz - (oz + ez * t));
 
 // A closed piece (every edge on two triangles) for the inside test, or null for an open one.
 function pieceOf(ctx, comp) {
@@ -421,11 +424,22 @@ function pieceOf(ctx, comp) {
   return ctx.shells.get(k);
 }
 
-// Inside a closed piece: an odd number of crossings along a fixed skew ray (Moller-Trumbore).
+// Inside a closed piece: an odd number of crossings along a fixed skew ray (Moller-Trumbore). Only triangles whose
+// shadow along the ray covers p's cell can cross it: each shell's triangles are binned once on a grid across the ray.
+const RAY = [0.5773, 0.5791, 0.5755], RAY_GRID = new WeakMap();
+function rayGrid(T) {
+  const U = norm(cross(RAY, [1, 0, 0])), W = norm(cross(RAY, U)), uw = (p) => [dot(p, U), dot(p, W)], boxes = T.map((t) => { const q = t.map(uw); return [0, 1].map((k) => [Math.min(...q.map((x) => x[k])), Math.max(...q.map((x) => x[k]))]); });
+  const lo = [0, 1].map((k) => Math.min(...boxes.map((b) => b[k][0]))), hi = [0, 1].map((k) => Math.max(...boxes.map((b) => b[k][1])));
+  const n = Math.max(1, Math.ceil(Math.sqrt(T.length / 4))), cell = [0, 1].map((k) => (hi[k] - lo[k]) / n || 1), pad = 1e-9 * (hi[0] - lo[0] + hi[1] - lo[1] + 1);
+  const ix = (v, k) => Math.min(n - 1, Math.max(0, Math.floor((v - lo[k]) / cell[k]))), cells = Array.from({ length: n * n }, () => []);
+  boxes.forEach((b, i) => { for (let x = ix(b[0][0] - pad, 0); x <= ix(b[0][1] + pad, 0); x++) for (let y = ix(b[1][0] - pad, 1); y <= ix(b[1][1] + pad, 1); y++) cells[x * n + y].push(T[i]); });
+  return (p) => { const [u, w] = uw(p); return u < lo[0] - pad || u > hi[0] + pad || w < lo[1] - pad || w > hi[1] + pad ? [] : cells[ix(u, 0) * n + ix(w, 1)]; };
+}
 function insideShell(T, p) {
-  const d = [0.5773, 0.5791, 0.5755];
+  const d = RAY;
+  if (!RAY_GRID.has(T)) RAY_GRID.set(T, rayGrid(T));
   let n = 0;
-  for (const [a, b, c] of T) {
+  for (const [a, b, c] of RAY_GRID.get(T)(p)) {
     const e1 = sub(b, a), e2 = sub(c, a), h = cross(d, e2), det = dot(e1, h);
     if (Math.abs(det) < 1e-15) continue;
     const s = sub(p, a), u = dot(s, h) / det;
