@@ -1,6 +1,11 @@
 {
   "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
-  "extensionsUsed": ["JIG_recipe", "KHR_materials_sheen", "KHR_node_visibility"],
+  "extensionsUsed": [
+    "JIG_recipe",
+    "KHR_materials_emissive_strength",
+    "KHR_materials_sheen",
+    "KHR_node_visibility"
+  ],
   "extensions": {
     "JIG_recipe": {
       "version": "0.1",
@@ -2321,16 +2326,16 @@
     {
       "name": "huid (Hoofd: loft door 9 superellipsen)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.5, 0.17335, 0.10793],
-          "sheenRoughnessFactor": 0.6,
-          "baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.77582, 0.09531, 0.02732, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.5, 0.17335, 0.10793],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.77582, 0.09531, 0.02732, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.5, 0.17335, 0.10793], "sheenRoughnessFactor": 0.6 }
       }
@@ -2338,16 +2343,16 @@
     {
       "name": "huid (Oren: platte superellipsoïden)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.5, 0.17335, 0.10793],
-          "sheenRoughnessFactor": 0.6,
-          "baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.02217, 0.36625, 0.36625, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.5, 0.17335, 0.10793],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.02217, 0.36625, 0.36625, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.5, 0.17335, 0.10793], "sheenRoughnessFactor": 0.6 }
       }
@@ -2355,62 +2360,62 @@
     {
       "name": "oorbinnen (Oren: platte superellipsoïden)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.58408, 0.19462, 0.12214, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.6
+        "roughnessFactor": 0.6,
+        "baseColorFactor": [0.58408, 0.19462, 0.12214, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.58408, 0.19462, 0.12214, 1), vec4(0.02217, 0.36625, 0.36625, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.58408, 0.19462, 0.12214, 1), vec4(0.02217, 0.36625, 0.36625, 1), vormen)"
         }
       }
     },
     {
       "name": "sclera (Ogen: bollen)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.92158, 0.88792, 0.8388, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.15
+        "roughnessFactor": 0.15,
+        "baseColorFactor": [0.92158, 0.88792, 0.8388, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.92158, 0.88792, 0.8388, 1), vec4(0.89627, 0.38643, 0.00605, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.92158, 0.88792, 0.8388, 1), vec4(0.89627, 0.38643, 0.00605, 1), vormen)"
         }
       }
     },
     {
       "name": "iris (Iris en pupil: platte bollen)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.07227, 0.20508, 0.11193, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.2
+        "roughnessFactor": 0.2,
+        "baseColorFactor": [0.07227, 0.20508, 0.11193, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.07227, 0.20508, 0.11193, 1), vec4(0.14996, 0.2705, 0.41789, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.07227, 0.20508, 0.11193, 1), vec4(0.14996, 0.2705, 0.41789, 1), vormen)"
         }
       }
     },
     {
       "name": "pupil (Iris en pupil: platte bollen)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.00561, 0.00561, 0.00561, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.15
+        "roughnessFactor": 0.15,
+        "baseColorFactor": [0.00561, 0.00561, 0.00561, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.00561, 0.00561, 0.00561, 1), vec4(0.14996, 0.2705, 0.41789, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.00561, 0.00561, 0.00561, 1), vec4(0.14996, 0.2705, 0.41789, 1), vormen)"
         }
       }
     },
     {
       "name": "glans (Glans: mini-bol)",
-      "pbrMetallicRoughness": { "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.5 },
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.5, "baseColorFactor": [1, 1, 1, 1] },
       "extensions": {
         "JIG_recipe": {
-          "emissiveFactor": [1, 1, 1],
-          "baseColorFactor": "mix(vec4(1, 1, 1, 1), vec4(0.39157, 0.56471, 0.2384, 1), vormen)"
+          "/emissiveFactor": [1, 1, 1],
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(1, 1, 1, 1), vec4(0.39157, 0.56471, 0.2384, 1), vormen)"
         }
       },
       "emissiveFactor": [1, 1, 1]
@@ -2418,16 +2423,16 @@
     {
       "name": "huid (Oogleden: halve bollen met torusrand)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.5, 0.17335, 0.10793],
-          "sheenRoughnessFactor": 0.6,
-          "baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.46208, 0.13014, 0.18116, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.5, 0.17335, 0.10793],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.46208, 0.13014, 0.18116, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.5, 0.17335, 0.10793], "sheenRoughnessFactor": 0.6 }
       }
@@ -2435,29 +2440,29 @@
     {
       "name": "brauw (Wenkbrauwen: sweep langs een curve)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.213088, 0.18157600000000002, 0.161248, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.213088, 0.18157600000000002, 0.161248, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(haar * vec4(0.8, 0.8, 0.8, 1), vec4(0.19807, 0.15293, 0.26636, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar * vec4(0.8, 0.8, 0.8, 1), vec4(0.19807, 0.15293, 0.26636, 1), vormen)"
         }
       }
     },
     {
       "name": "huid (Neuspunt: taps toelopende superellipsoïde)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.5, 0.17335, 0.10793],
-          "sheenRoughnessFactor": 0.6,
-          "baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.65837, 0.36625, 0.17144, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.5, 0.17335, 0.10793],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.65837, 0.36625, 0.17144, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.5, 0.17335, 0.10793], "sheenRoughnessFactor": 0.6 }
       }
@@ -2465,16 +2470,16 @@
     {
       "name": "huid (Neusrug: sweep langs een curve)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.5, 0.17335, 0.10793],
-          "sheenRoughnessFactor": 0.6,
-          "baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.07819, 0.33716, 0.14126, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.5, 0.17335, 0.10793],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.07819, 0.33716, 0.14126, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.5, 0.17335, 0.10793], "sheenRoughnessFactor": 0.6 }
       }
@@ -2482,16 +2487,16 @@
     {
       "name": "huid (Neusvleugels: superellipsoïden)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.5, 0.17335, 0.10793],
-          "sheenRoughnessFactor": 0.6,
-          "baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.7454, 0.19462, 0.3467, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.5, 0.17335, 0.10793],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.7454, 0.19462, 0.3467, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.5, 0.17335, 0.10793], "sheenRoughnessFactor": 0.6 }
       }
@@ -2499,41 +2504,41 @@
     {
       "name": "neusgat (Neusgaten: platte bollen)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.10224, 0.02315, 0.016, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.10224, 0.02315, 0.016, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.10224, 0.02315, 0.016, 1), vec4(0.04667, 0.10224, 0.21586, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.10224, 0.02315, 0.016, 1), vec4(0.04667, 0.10224, 0.21586, 1), vormen)"
         }
       }
     },
     {
       "name": "mond (Mond: naad, boven- en onderlip als sweeps)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.06848, 0.01161, 0.01161, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.6
+        "roughnessFactor": 0.6,
+        "baseColorFactor": [0.06848, 0.01161, 0.01161, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.06848, 0.01161, 0.01161, 1), vec4(0.58408, 0.45641, 0.09759, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.06848, 0.01161, 0.01161, 1), vec4(0.58408, 0.45641, 0.09759, 1), vormen)"
         }
       }
     },
     {
       "name": "lip (Mond: naad, boven- en onderlip als sweeps)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.55834, 0.14413, 0.11193, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.4
+        "roughnessFactor": 0.4,
+        "baseColorFactor": [0.55834, 0.14413, 0.11193, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.4, 0.13868, 0.11156],
-          "sheenRoughnessFactor": 0.5,
-          "baseColorFactor": "mix(vec4(0.55834, 0.14413, 0.11193, 1), vec4(0.58408, 0.45641, 0.09759, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.4, 0.13868, 0.11156],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.5,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.55834, 0.14413, 0.11193, 1), vec4(0.58408, 0.45641, 0.09759, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.4, 0.13868, 0.11156], "sheenRoughnessFactor": 0.5 }
       }
@@ -2541,29 +2546,29 @@
     {
       "name": "snor (Snor: sweep langs een curve)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.2450512, 0.2088124, 0.1854352, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.2450512, 0.2088124, 0.1854352, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(haar * vec4(0.92, 0.92, 0.92, 1), vec4(0.26636, 0.14413, 0.3467, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar * vec4(0.92, 0.92, 0.92, 1), vec4(0.26636, 0.14413, 0.3467, 1), vormen)"
         }
       }
     },
     {
       "name": "huid (Nek: cilinder)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.80695, 0.38133, 0.20864, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "sheenColorFactor": [0.5, 0.17335, 0.10793],
-          "sheenRoughnessFactor": 0.6,
-          "baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.11444, 0.39157, 0.65141, 1), vormen)"
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.5, 0.17335, 0.10793],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.80695, 0.38133, 0.20864, 1), vec4(0.11444, 0.39157, 0.65141, 1), vormen)"
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.5, 0.17335, 0.10793], "sheenRoughnessFactor": 0.6 }
       }
@@ -2571,123 +2576,137 @@
     {
       "name": "sjaal (Sjaal: torus)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.55201, 0.06301, 0.04374, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.55201, 0.06301, 0.04374, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.55201, 0.06301, 0.04374, 1), vec4(0.86316, 0.22697, 0.08866, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.55201, 0.06301, 0.04374, 1), vec4(0.86316, 0.22697, 0.08866, 1), vormen)"
         }
       }
     },
     {
       "name": "jas (Romp: superellipsoïde)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.83077, 0.7991, 0.73791, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.75
+        "roughnessFactor": 0.75,
+        "baseColorFactor": [0.83077, 0.7991, 0.73791, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.83077, 0.7991, 0.73791, 1), vec4(0.21223, 0.43415, 0.14126, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.83077, 0.7991, 0.73791, 1), vec4(0.21223, 0.43415, 0.14126, 1), vormen)"
         }
       }
     },
     {
       "name": "haar (Haarkap: schil die de loft van het hoofd volgt)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": "mix(haar, vec4(0.77582, 0.09531, 0.02732, 1), vormen)" }
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar, vec4(0.77582, 0.09531, 0.02732, 1), vormen)"
+        }
       }
     },
     {
       "name": "haar (Lok: sweep langs een curve)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": "mix(haar, vec4(0.02217, 0.36625, 0.36625, 1), vormen)" }
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar, vec4(0.02217, 0.36625, 0.36625, 1), vormen)"
+        }
       }
     },
     {
       "name": "haar (Kuif: vijf sweeps naast elkaar)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": "mix(haar, vec4(0.89627, 0.38643, 0.00605, 1), vormen)" }
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar, vec4(0.89627, 0.38643, 0.00605, 1), vormen)"
+        }
       }
     },
     {
       "name": "haar (Haarplukken: superellipsoïden)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": "mix(haar, vec4(0.14996, 0.2705, 0.41789, 1), vormen)" }
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar, vec4(0.14996, 0.2705, 0.41789, 1), vormen)"
+        }
       }
     },
     {
       "name": "haar (Krullen: bollen op het hoofdoppervlak)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": "mix(haar, vec4(0.39157, 0.56471, 0.2384, 1), vormen)" }
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar, vec4(0.39157, 0.56471, 0.2384, 1), vormen)"
+        }
       }
     },
     {
       "name": "haar (Stekels: kegels langs de normaal)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": "mix(haar, vec4(0.46208, 0.13014, 0.18116, 1), vormen)" }
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar, vec4(0.46208, 0.13014, 0.18116, 1), vormen)"
+        }
       }
     },
     {
       "name": "haar (Knot: superellipsoïde met torus)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.85
+        "roughnessFactor": 0.85,
+        "baseColorFactor": [0.26636, 0.22697, 0.20156, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": "mix(haar, vec4(0.19807, 0.15293, 0.26636, 1), vormen)" }
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(haar, vec4(0.19807, 0.15293, 0.26636, 1), vormen)"
+        }
       }
     },
     {
       "name": "sjaal (Knot: superellipsoïde met torus)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.55201, 0.06301, 0.04374, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.55201, 0.06301, 0.04374, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(vec4(0.55201, 0.06301, 0.04374, 1), vec4(0.19807, 0.15293, 0.26636, 1), vormen)"
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.55201, 0.06301, 0.04374, 1), vec4(0.19807, 0.15293, 0.26636, 1), vormen)"
         }
       }
     }

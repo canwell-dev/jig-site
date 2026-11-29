@@ -2,12 +2,12 @@
   "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
   "extensionsUsed": [
     "JIG_recipe",
-    "KHR_physics_rigid_bodies",
+    "JIG_placement",
     "KHR_implicit_shapes",
+    "KHR_physics_rigid_bodies",
     "OMI_physics_body",
-    "OMI_physics_shape",
     "OMI_physics_joint",
-    "JIG_placement"
+    "OMI_physics_shape"
   ],
   "materials": [
     {
@@ -167,7 +167,7 @@
   "nodes": [
     {
       "name": "door",
-      "children": [1, 2, 3, 4, 7, 10, 12],
+      "children": [1, 2, 3, 4, 7, 10],
       "extensions": { "JIG_recipe": {} }
     },
     {
@@ -318,22 +318,6 @@
       "extensions": {
         "KHR_physics_rigid_bodies": { "joint": { "connectedNode": 10, "joint": 0, "enableCollision": false } },
         "OMI_physics_joint": { "connectedNode": 10, "joint": 0, "enableCollision": false },
-        "JIG_recipe": { "baked": true }
-      }
-    },
-    {
-      "name": "swing of hinge",
-      "translation": [-0.45, 1.05, 0.08],
-      "extensions": {
-        "JIG_placement": {
-          "clearance": {
-            "cylinder": { "radius": 0.8972229346275765, "height": 2.0899999141693115 },
-            "purpose": "movement",
-            "level": "required"
-          },
-          "inferred": true,
-          "from": 4
-        },
         "JIG_recipe": { "baked": true }
       }
     }

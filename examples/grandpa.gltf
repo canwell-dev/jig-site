@@ -8,13 +8,13 @@
   },
   "extensionsUsed": [
     "JIG_recipe",
-    "KHR_materials_variants",
-    "KHR_texture_transform",
-    "KHR_materials_transmission",
-    "KHR_materials_sheen",
-    "KHR_materials_diffuse_transmission",
     "VRMC_vrm",
-    "KHR_animation_pointer"
+    "KHR_animation_pointer",
+    "KHR_materials_diffuse_transmission",
+    "KHR_materials_sheen",
+    "KHR_materials_transmission",
+    "KHR_materials_variants",
+    "KHR_texture_transform"
   ],
   "extensions": {
     "JIG_recipe": {
@@ -210,20 +210,6 @@
           ]
         }
       ],
-      "character": {
-        "scheme": "vrm1_humanoid",
-        "meta": {
-          "name": "Grandpa (JIG example)",
-          "authors": ["Kadre (original design)"],
-          "version": "1",
-          "licenseUrl": "https://vrm.dev/licenses/1.0/",
-          "otherLicenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-          "creditNotation": "required",
-          "commercialUsage": "corporation",
-          "copyrightInformation": "After \"Grandpa\" by Kadre, CC-BY-4.0",
-          "references": ["https://sketchfab.com/3d-models/grandpa-83d8d29ae74e4eb89775c9c0c7bc5e45"]
-        }
-      },
       "meshes": [
         {
           "uv": "meters",
@@ -18981,7 +18967,6 @@
       },
       "baked_set": "posed"
     },
-    "KHR_materials_variants": { "variants": [{ "name": "posed" }] },
     "VRMC_vrm": {
       "specVersion": "1.0",
       "meta": {
@@ -19020,15 +19005,16 @@
           "rightShoulder": { "node": 30 }
         }
       }
-    }
+    },
+    "KHR_materials_variants": { "variants": [{ "name": "posed" }] }
   },
   "materials": [
     {
       "name": "skin",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.85, 0.58, 0.38, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.6
+        "roughnessFactor": 0.6,
+        "baseColorFactor": [0.85, 0.58, 0.38, 1]
       },
       "normalTexture": {
         "index": 1,
@@ -19037,10 +19023,10 @@
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "skin_tone",
-          "normalTexture": { "scale": [25, 25] },
-          "diffuseTransmissionFactor": 0.3,
-          "diffuseTransmissionColorFactor": [1, 0.35, 0.25]
+          "/pbrMetallicRoughness/baseColorFactor": "skin_tone",
+          "/normalTexture/extensions/KHR_texture_transform/scale": [25, 25],
+          "/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionFactor": 0.3,
+          "/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionColorFactor": [1, 0.35, 0.25]
         },
         "KHR_materials_diffuse_transmission": {
           "diffuseTransmissionFactor": 0.3,
@@ -19051,9 +19037,9 @@
     {
       "name": "jacket",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.24, 0.26, 0.26, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.24, 0.26, 0.26, 1]
       },
       "normalTexture": {
         "index": 0,
@@ -19062,10 +19048,10 @@
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "jacket_color",
-          "normalTexture": { "scale": [20, 20] },
-          "sheenColorFactor": [0.25, 0.25, 0.25],
-          "sheenRoughnessFactor": 0.7
+          "/pbrMetallicRoughness/baseColorFactor": "jacket_color",
+          "/normalTexture/extensions/KHR_texture_transform/scale": [20, 20],
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.25, 0.25, 0.25],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.7
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.25, 0.25, 0.25], "sheenRoughnessFactor": 0.7 }
       }
@@ -19073,9 +19059,9 @@
     {
       "name": "trousers",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.45, 0.3, 0.14, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.45, 0.3, 0.14, 1]
       },
       "normalTexture": {
         "index": 0,
@@ -19084,10 +19070,10 @@
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "trouser_color",
-          "normalTexture": { "scale": [20, 20] },
-          "sheenColorFactor": [0.3, 0.22, 0.12],
-          "sheenRoughnessFactor": 0.7
+          "/pbrMetallicRoughness/baseColorFactor": "trouser_color",
+          "/normalTexture/extensions/KHR_texture_transform/scale": [20, 20],
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.3, 0.22, 0.12],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.7
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.3, 0.22, 0.12], "sheenRoughnessFactor": 0.7 }
       }
@@ -19095,67 +19081,72 @@
     {
       "name": "shoe",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.05, 0.035, 0.03, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.4
+        "roughnessFactor": 0.4,
+        "baseColorFactor": [0.05, 0.035, 0.03, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.05, 0.035, 0.03, 1] } }
+      "extensions": {
+        "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.05, 0.035, 0.03, 1] }
+      }
     },
     {
       "name": "hair",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.85, 0.83, 0.78, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.9
+        "roughnessFactor": 0.9,
+        "baseColorFactor": [0.85, 0.83, 0.78, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.85, 0.83, 0.78, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.85, 0.83, 0.78, 1] } }
     },
     {
       "name": "eye",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.92, 0.92, 0.9, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.3
+        "roughnessFactor": 0.3,
+        "baseColorFactor": [0.92, 0.92, 0.9, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.92, 0.92, 0.9, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.92, 0.92, 0.9, 1] } }
     },
     {
       "name": "pupil",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.02, 0.02, 0.02, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.2
+        "roughnessFactor": 0.2,
+        "baseColorFactor": [0.02, 0.02, 0.02, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.02, 0.02, 0.02, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.02, 0.02, 0.02, 1] } }
     },
     {
       "name": "frame",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.03, 0.03, 0.03, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.3
+        "roughnessFactor": 0.3,
+        "baseColorFactor": [0.03, 0.03, 0.03, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.03, 0.03, 0.03, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.03, 0.03, 0.03, 1] } }
     },
     {
       "name": "glass",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.9, 0.95, 1, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.05
+        "roughnessFactor": 0.05,
+        "baseColorFactor": [0.9, 0.95, 1, 1]
       },
       "doubleSided": true,
       "extensions": {
-        "JIG_recipe": { "baseColorFactor": [0.9, 0.95, 1, 1], "transmissionFactor": 0.9 },
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": [0.9, 0.95, 1, 1],
+          "/extensions/KHR_materials_transmission/transmissionFactor": 0.9
+        },
         "KHR_materials_transmission": { "transmissionFactor": 0.9 }
       }
     },
     {
       "name": "cap",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.5, 0.34, 0.16, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.5, 0.34, 0.16, 1]
       },
       "normalTexture": {
         "index": 2,
@@ -19164,10 +19155,10 @@
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "cap_color",
-          "normalTexture": { "scale": [25, 25] },
-          "sheenColorFactor": [0.35, 0.25, 0.15],
-          "sheenRoughnessFactor": 0.7
+          "/pbrMetallicRoughness/baseColorFactor": "cap_color",
+          "/normalTexture/extensions/KHR_texture_transform/scale": [25, 25],
+          "/extensions/KHR_materials_sheen/sheenColorFactor": [0.35, 0.25, 0.15],
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.7
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.35, 0.25, 0.15], "sheenRoughnessFactor": 0.7 }
       }
@@ -19175,20 +19166,20 @@
     {
       "name": "tie",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.55, 0.18, 0.04, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.6
+        "roughnessFactor": 0.6,
+        "baseColorFactor": [0.55, 0.18, 0.04, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.55, 0.18, 0.04, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.55, 0.18, 0.04, 1] } }
     },
     {
       "name": "button",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.35, 0.22, 0.1, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.5
+        "roughnessFactor": 0.5,
+        "baseColorFactor": [0.35, 0.22, 0.1, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.35, 0.22, 0.1, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.35, 0.22, 0.1, 1] } }
     }
   ],
   "images": [

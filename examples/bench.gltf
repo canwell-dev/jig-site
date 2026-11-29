@@ -2,13 +2,13 @@
   "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
   "extensionsUsed": [
     "JIG_recipe",
+    "JIG_placement",
+    "KHR_implicit_shapes",
     "KHR_materials_variants",
     "KHR_node_visibility",
     "KHR_physics_rigid_bodies",
-    "KHR_implicit_shapes",
     "OMI_physics_body",
     "OMI_physics_shape",
-    "JIG_placement",
     "OMI_seat"
   ],
   "extensions": {
@@ -175,13 +175,13 @@
     {
       "name": "wood",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.35, 0.16, 0.05, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.35, 0.16, 0.05, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(wood, grime, wear * 0.3)",
+          "/pbrMetallicRoughness/baseColorFactor": "mix(wood, grime, wear * 0.3)",
           "physics": {
             "density": 700,
             "static_friction": 0.5,
@@ -194,13 +194,13 @@
     {
       "name": "metal",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.033, 0.038, 0.043, 1],
         "metallicFactor": 0.6,
-        "roughnessFactor": 0.5
+        "roughnessFactor": 0.5,
+        "baseColorFactor": [0.033, 0.038, 0.043, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "metal",
+          "/pbrMetallicRoughness/baseColorFactor": "metal",
           "physics": {
             "density": 7200,
             "static_friction": 0.7,
@@ -213,13 +213,13 @@
     {
       "name": "trim",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.21, 0.096, 0.03, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.21, 0.096, 0.03, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "mix(trim, grime, wear * 0.3)",
+          "/pbrMetallicRoughness/baseColorFactor": "mix(trim, grime, wear * 0.3)",
           "physics": {
             "density": 700,
             "static_friction": 0.5,
@@ -232,63 +232,63 @@
     {
       "name": "wood (oak)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.5, 0.3, 0.12, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.252, 0.16640000000000002, 0.08320000000000001, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "trim (oak)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.3, 0.18, 0.072, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.1608, 0.1056, 0.0528, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "wood (painted)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.08, 0.25, 0.12, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.252, 0.16640000000000002, 0.08320000000000001, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "metal (painted)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.02, 0.02, 0.02, 1],
         "metallicFactor": 0.6,
-        "roughnessFactor": 0.5
+        "roughnessFactor": 0.5,
+        "baseColorFactor": [0.02, 0.02, 0.02, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "trim (painted)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.048, 0.15, 0.072, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.1608, 0.1056, 0.0528, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "wood (picnic)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.252, 0.16640000000000002, 0.08320000000000001, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.8
+        "roughnessFactor": 0.8,
+        "baseColorFactor": [0.252, 0.16640000000000002, 0.08320000000000001, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "trim (picnic)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.1608, 0.1056, 0.0528, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.1608, 0.1056, 0.0528, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     }

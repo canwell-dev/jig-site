@@ -81,11 +81,11 @@
     {
       "name": "dial",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.9, 0.87, 0.78, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.9, 0.87, 0.78, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": "face" } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": "face" } }
     },
     {
       "name": "second",

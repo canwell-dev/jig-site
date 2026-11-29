@@ -2,10 +2,10 @@
   "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
   "extensionsUsed": [
     "JIG_recipe",
-    "KHR_materials_variants",
     "KHR_materials_emissive_strength",
+    "KHR_materials_ior",
     "KHR_materials_transmission",
-    "KHR_materials_ior"
+    "KHR_materials_variants"
   ],
   "extensions": {
     "JIG_recipe": {
@@ -107,12 +107,12 @@
     {
       "name": "glass",
       "doubleSided": true,
-      "pbrMetallicRoughness": { "roughnessFactor": 0.05, "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0 },
+      "pbrMetallicRoughness": { "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.05 },
       "extensions": {
         "JIG_recipe": {
-          "transmissionFactor": "glass",
-          "roughnessFactor": "0.05 + (1 - glass) * 0.4",
-          "ior": 1.52
+          "/extensions/KHR_materials_transmission/transmissionFactor": "glass",
+          "/pbrMetallicRoughness/roughnessFactor": "0.05 + (1 - glass) * 0.4",
+          "/extensions/KHR_materials_ior/ior": 1.52
         },
         "KHR_materials_transmission": { "transmissionFactor": 1 },
         "KHR_materials_ior": { "ior": 1.52 }
@@ -123,7 +123,7 @@
       "emissiveFactor": [1, 0.55, 0.15],
       "pbrMetallicRoughness": { "baseColorFactor": [1, 0.6, 0.2, 1], "metallicFactor": 0 },
       "extensions": {
-        "JIG_recipe": { "emissiveStrength": "flame" },
+        "JIG_recipe": { "/extensions/KHR_materials_emissive_strength/emissiveStrength": "flame" },
         "KHR_materials_emissive_strength": { "emissiveStrength": 6 }
       }
     },
@@ -133,14 +133,14 @@
       "emissiveFactor": [1, 0.7, 0.3],
       "pbrMetallicRoughness": { "baseColorFactor": [1, 0.75, 0.4, 0.25], "metallicFactor": 0 },
       "extensions": {
-        "JIG_recipe": { "emissiveStrength": "flame / 4" },
+        "JIG_recipe": { "/extensions/KHR_materials_emissive_strength/emissiveStrength": "flame / 4" },
         "KHR_materials_emissive_strength": { "emissiveStrength": 1.5 }
       }
     },
     {
       "name": "glass (frosted)",
       "doubleSided": true,
-      "pbrMetallicRoughness": { "roughnessFactor": 0.29, "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0 },
+      "pbrMetallicRoughness": { "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.29 },
       "extensions": {
         "KHR_materials_transmission": { "transmissionFactor": 0.4 },
         "KHR_materials_ior": { "ior": 1.52 },

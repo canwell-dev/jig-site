@@ -52,7 +52,6 @@
               "project": {
                 "of": 1,
                 "direction": [0, -1, 0],
-                "key": "plan",
                 "fill": true,
                 "line": 0.015,
                 "gap": 0.02
@@ -65,9 +64,7 @@
         {
           "// 4 section": "where a plane at cut slices it",
           "extrude": {
-            "outline": {
-              "project": { "of": 1, "direction": [0, -1, 0], "key": "section", "cut": "cut" }
-            },
+            "outline": { "project": { "of": 1, "direction": [0, -1, 0], "cut": "cut" } },
             "depth": 0.004
           },
           "material": 1
@@ -75,7 +72,7 @@
         {
           "// 5 elevation": "the furniture seen from the front, as a flat shape behind it",
           "extrude": {
-            "outline": { "project": { "of": 1, "direction": [0, 0, -1], "key": "front" } },
+            "outline": { "project": { "of": 1, "direction": [0, 0, -1] } },
             "depth": 0.01
           },
           "material": 1
@@ -110,10 +107,7 @@
       "name": "furniture",
       "children": [2, 4],
       "extensions": {
-        "JIG_recipe": {
-          "visible": "max(view == 0, view == 3)",
-          "visible_for": ["plan", "section", "front"]
-        },
+        "JIG_recipe": { "visible": "max(view == 0, view == 3)", "project": true },
         "KHR_node_visibility": { "visible": false }
       }
     },

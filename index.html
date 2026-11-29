@@ -295,12 +295,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, mul, loadFiles, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=3a778db';
+import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, mul, loadFiles, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=359f84e';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=3a778db', loft: 'examples/loft.gltf?v=3a778db', star: 'examples/star.gltf?v=3a778db', bench: 'examples/bench.gltf?v=3a778db', lathe: 'examples/lathe.gltf?v=3a778db', lantern: 'examples/lantern.gltf?v=3a778db', paths: 'examples/paths.gltf?v=3a778db', ends: 'examples/ends.gltf?v=3a778db', cushion: 'examples/cushion.gltf?v=3a778db',
-  sign: 'examples/sign.gltf?v=3a778db', chest: 'examples/chest.gltf?v=3a778db', door: 'examples/door.gltf?v=3a778db', finger: 'examples/finger.gltf?v=3a778db', hand: 'examples/hand.gltf?v=3a778db', grandpa: 'examples/grandpa.gltf?v=3a778db', head: 'examples/head.gltf?v=3a778db', bakker: 'examples/bakker.gltf?v=3a778db', plan: 'examples/plan.gltf?v=3a778db', room: 'examples/room.gltf?v=3a778db' };
+const examples = { box: 'examples/box.gltf?v=359f84e', loft: 'examples/loft.gltf?v=359f84e', star: 'examples/star.gltf?v=359f84e', bench: 'examples/bench.gltf?v=359f84e', lathe: 'examples/lathe.gltf?v=359f84e', lantern: 'examples/lantern.gltf?v=359f84e', paths: 'examples/paths.gltf?v=359f84e', ends: 'examples/ends.gltf?v=359f84e', cushion: 'examples/cushion.gltf?v=359f84e',
+  sign: 'examples/sign.gltf?v=359f84e', chest: 'examples/chest.gltf?v=359f84e', door: 'examples/door.gltf?v=359f84e', finger: 'examples/finger.gltf?v=359f84e', hand: 'examples/hand.gltf?v=359f84e', grandpa: 'examples/grandpa.gltf?v=359f84e', head: 'examples/head.gltf?v=359f84e', bakker: 'examples/bakker.gltf?v=359f84e', plan: 'examples/plan.gltf?v=359f84e', room: 'examples/room.gltf?v=359f84e' };
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -527,13 +527,13 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/grandpa.gltf?v=3a778db', location.href), gd = JSON.parse(await (await fetch(url)).text());
+    const url = new URL('examples/grandpa.gltf?v=359f84e', location.href), gd = JSON.parse(await (await fetch(url)).text());
     const o = read(gd, gd.extensions[EXT].params?.[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f) => (await fetch(new URL(f, url))).text()) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
     (function find(recs) { for (const r of recs) { if (r.i === hipsNode && !r.foreign) hips = [r.world[12], r.world[13], r.world[14]]; find(r.kids); } })(o.tree);
     const geos = new Map(), colorOf = (m) => {
-      const f = m.placed !== undefined ? o.placed[m.placed].pbrMetallicRoughness?.baseColorFactor : o.materials[m.material]?.baseColorFactor ?? gd.materials?.[m.material]?.pbrMetallicRoughness?.baseColorFactor;
+      const f = m.placed !== undefined ? o.placed[m.placed].pbrMetallicRoughness?.baseColorFactor : o.materials[m.material]?.['/pbrMetallicRoughness/baseColorFactor'] ?? gd.materials?.[m.material]?.pbrMetallicRoughness?.baseColorFactor;
       return new THREE.Color().setRGB(...(f ?? [0.8, 0.8, 0.8]).slice(0, 3)); // a 4th argument would be a colour space
     };
     const parts = o.instances.map((x) => ({
@@ -627,27 +627,28 @@ function draw() {
     if (!isObj(core)) return on ? matSel : matBase; // glTF's default material (D-84)
     const key = `${pm !== undefined ? `p${pm}` : mi} ${on}`;
     if (!tinted.has(key)) {
-      const x = (pm === undefined && out.materials[mi]) || {}, pbr = core.pbrMetallicRoughness ?? {}, t = (on ? matSel : matBase).clone();
-      const f = x.baseColorFactor ?? pbr.baseColorFactor ?? [1, 1, 1, 1], e = x.emissiveFactor ?? core.emissiveFactor;
+      const fin = pm === undefined && out.materials[mi] ? slots(structuredClone(core), out.materials[mi]) : core; // D-242: twins written into the material
+      const pbr = fin.pbrMetallicRoughness ?? {}, ex = fin.extensions ?? {}, t = (on ? matSel : matBase).clone();
+      const f = pbr.baseColorFactor ?? [1, 1, 1, 1], e = fin.emissiveFactor;
       t.color.setRGB(f[0], f[1], f[2]);
       if (core.alphaMode === 'BLEND') { t.transparent = true; t.opacity = f[3]; t.depthWrite = false; } // as GLTFLoader: sorted back to front, no depth write
       if (core.doubleSided) t.side = THREE.DoubleSide; // an open lathe or loft end shows its inside (D-90)
-      t.metalness = x.metallicFactor ?? pbr.metallicFactor ?? 1; t.roughness = x.roughnessFactor ?? pbr.roughnessFactor ?? 1;
+      t.metalness = pbr.metallicFactor ?? 1; t.roughness = pbr.roughnessFactor ?? 1;
       if (e && !on) t.emissive.setRGB(...e);
-      if (!on) t.emissiveIntensity = x.emissiveStrength ?? core.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1; // D-82
-      t.transmission = x.transmissionFactor ?? core.extensions?.KHR_materials_transmission?.transmissionFactor ?? 0; // D-102
-      t.ior = x.ior ?? core.extensions?.KHR_materials_ior?.ior ?? 1.5; // three.js clamps to 1..2.333
-      const sh = core.extensions?.KHR_materials_sheen ?? {}, sc = x.sheenColorFactor ?? sh.sheenColorFactor ?? [0, 0, 0]; // D-160
-      t.sheen = sc.some((c) => c > 0) ? 1 : 0; t.sheenColor.setRGB(...sc); t.sheenRoughness = x.sheenRoughnessFactor ?? sh.sheenRoughnessFactor ?? 0;
+      if (!on) t.emissiveIntensity = ex.KHR_materials_emissive_strength?.emissiveStrength ?? 1; // D-82
+      t.transmission = ex.KHR_materials_transmission?.transmissionFactor ?? 0; // D-102
+      t.ior = ex.KHR_materials_ior?.ior ?? 1.5; // three.js clamps to 1..2.333
+      const sh = ex.KHR_materials_sheen ?? {}, sc = sh.sheenColorFactor ?? [0, 0, 0]; // D-160
+      t.sheen = sc.some((c) => c > 0) ? 1 : 0; t.sheenColor.setRGB(...sc); t.sheenRoughness = sh.sheenRoughnessFactor ?? 0;
       // shortcut: three.js has no diffuse transmission, so skin shows none of it here; hosts that support it do.
       // Draft f11: texture slots, with the recipe's KHR_texture_transform over the core one.
-      const map = (slot, k, srgb) => textureOf(slot, pm !== undefined, x[k] ?? slot?.extensions?.KHR_texture_transform, srgb);
-      t.map = map(pbr.baseColorTexture, 'baseColorTexture', true);
-      t.normalMap = map(core.normalTexture, 'normalTexture', false);
-      if (t.normalMap) t.normalScale.set(core.normalTexture.scale ?? 1, core.normalTexture.scale ?? 1);
-      t.roughnessMap = t.metalnessMap = map(pbr.metallicRoughnessTexture, 'metallicRoughnessTexture', false);
-      t.aoMap = map(core.occlusionTexture, 'occlusionTexture', false);
-      t.emissiveMap = map(core.emissiveTexture, 'emissiveTexture', true);
+      const map = (slot, srgb) => textureOf(slot, pm !== undefined, slot?.extensions?.KHR_texture_transform, srgb);
+      t.map = map(pbr.baseColorTexture, true);
+      t.normalMap = map(fin.normalTexture, false);
+      if (t.normalMap) t.normalScale.set(fin.normalTexture.scale ?? 1, fin.normalTexture.scale ?? 1);
+      t.roughnessMap = t.metalnessMap = map(pbr.metallicRoughnessTexture, false);
+      t.aoMap = map(fin.occlusionTexture, false);
+      t.emissiveMap = map(fin.emissiveTexture, true);
       tinted.set(key, t); mats.push(t);
     }
     return tinted.get(key);
@@ -1111,7 +1112,7 @@ function outliner() {
       } },
       el('span', { className: `ic ${kind}` }), el('span', { className: 'nm', textContent: n.extensions?.[EXT]?.name ?? n.name ?? `node ${i}` }),
       mi !== undefined && el('small', { textContent: `${kind} ${mi}${users[mi] > 1 ? ` ×${users[mi]}` : ''}`, title: users[mi] > 1 ? `mesh ${mi} is shared by ${users[mi]} nodes` : `mesh ${mi}` }),
-      n.extensions?.[EXT]?.role && el('small', { textContent: n.extensions[EXT].role, title: `role (${R().character?.scheme ?? 'no character'}): this joint's name in the naming scheme` })); // draft f30
+      n.extensions?.[EXT]?.role && el('small', { textContent: n.extensions[EXT].role, title: 'role: this joint\'s VRM 1.0 humanoid bone' })); // draft f30
     li.style.paddingLeft = `${12 + depth * 14}px`;
     li.setAttribute('aria-selected', String(sel?.node === i)); li.setAttribute('aria-level', String(depth));
     return [li, ...(n.children ?? []).flatMap((c) => row(c, depth + 1))];
@@ -1218,11 +1219,11 @@ function posePanel() {
       el('p', {}, `Turns ${Object.keys(ps.joints ?? {}).filter((k) => !k.startsWith('//')).join(', ') || 'no joints'}. Shown alone at full weight while you edit it; the document keeps its defaults.`));
   }
   kids.push(pose);
-  const ch = r.character;
+  const ch = doc.extensions?.VRMC_vrm; // D-247: a VRM 1.0 humanoid, written as plain glTF
   if (sel) {
     const i = sel.node, name = nameOf(i), turn = ps?.joints?.[name], x = doc.nodes[i].extensions?.[EXT] ?? {};
     const js = sec(h3(`Joint · ${name ?? `node ${i}`}`));
-    if (ch?.scheme === 'vrm1_humanoid') {
+    if (ch) {
       const owner = (b) => doc.nodes.findIndex((n) => n.extensions?.[EXT]?.role === b);
       const role = el('select', { id: 'role', className: 'f', onchange: (e) => {
         const b = e.target.value, k = owner(b);
@@ -1233,10 +1234,6 @@ function posePanel() {
       ...VRM_BONES.map((b) => { const k = owner(b); return el('option', { value: b, selected: x.role === b, textContent: `${b}${VRM_REQUIRED.includes(b) ? ' *' : ''}${k >= 0 && k !== i ? ` · on ${nameOf(k) ?? `node ${k}`}` : ''}` }); }));
       role.setAttribute('aria-label', 'Humanoid role');
       js.append(el('div', { className: 'vrow one' }, el('label', { htmlFor: 'role', textContent: 'Role' }), role));
-    } else if (ch) {
-      const role = el('input', { id: 'role', className: 'f', value: x.role ?? '', autocomplete: 'off', spellcheck: false, onchange: (e) => { const v = e.target.value.trim(); if (v) X(i).role = v; else delete X(i).role; commit(); } });
-      role.setAttribute('aria-label', 'Role');
-      js.append(el('div', { className: 'vrow one' }, el('label', { htmlFor: 'role', textContent: 'Role' }), role));
     }
     if (ps) js.append(Array.isArray(turn)
       ? vecRow(`Turn °`, 'turn', turn, undefined, (a) => { ps.joints[name] = a; })
@@ -1246,17 +1243,15 @@ function posePanel() {
   }
   const c = sec(h3('Character'));
   if (!ch) c.append(el('p', {}, 'No character: the joints have no roles, so a host cannot retarget humanoid animation onto them.'),
-    btn('Make a VRM 1.0 humanoid', () => { r.character = { scheme: 'vrm1_humanoid', meta: { name: fileName.replace(/\.gltf$/, ''), authors: ['unknown'], licenseUrl: 'https://vrm.dev/licenses/1.0/' } }; note = 'Give the 15 required roles (marked *); until then the document reads as an error.'; commit(); }),
-    btn('Name my own scheme', () => { r.character = { scheme: 'custom' }; note = 'Any scheme: give each joint a role of your own (D-149).'; commit(); }));
+    btn('Make a VRM 1.0 humanoid', () => { (doc.extensions ??= {}).VRMC_vrm = { specVersion: '1.0', meta: { name: fileName.replace(/\.gltf$/, ''), authors: ['unknown'], licenseUrl: 'https://vrm.dev/licenses/1.0/' } }; if (!(doc.extensionsUsed ??= []).includes('VRMC_vrm')) doc.extensionsUsed.push('VRMC_vrm'); note = 'Give the 15 required roles (marked *); until then the document reads as an error.'; commit(); }));
   else {
-    const missing = ch.scheme === 'vrm1_humanoid' ? VRM_REQUIRED.filter((b) => !doc.nodes.some((n) => n.extensions?.[EXT]?.role === b)) : [];
+    const missing = VRM_REQUIRED.filter((b) => !doc.nodes.some((n) => n.extensions?.[EXT]?.role === b));
     const meta = ch.meta ?? {}, metaIn = (key, label, list) => el('input', { id: `meta-${key}`, className: 'f', value: list ? (meta[key] ?? []).join(', ') : meta[key] ?? '', autocomplete: 'off', spellcheck: false, ariaLabel: label,
       onchange: (e) => { const t = e.target.value.trim(); if (!t) delete meta[key]; else meta[key] = list ? t.split(',').map((x) => x.trim()).filter(Boolean) : t; if (Object.keys(meta).length) ch.meta = meta; else delete ch.meta; commit(); } });
-    const scheme = el('input', { id: 'scheme', className: 'f', value: ch.scheme, autocomplete: 'off', spellcheck: false, ariaLabel: 'Naming scheme', onchange: (e) => { const t = e.target.value.trim(); if (t) { ch.scheme = t; commit(); } } });
-    c.append(row('Scheme', scheme), row('Name', metaIn('name', 'Avatar name')), row('Authors', metaIn('authors', 'Authors, comma separated', true)), row('Licence', metaIn('licenseUrl', 'Licence URL')),
-      btn('Remove character', () => { delete r.character; commit(); }, 'The joints keep their roles in the file'),
-      el('p', {}, `Scheme ${ch.scheme}. ${doc.nodes.filter((n) => n.extensions?.[EXT]?.role).length} joints have a role.`),
-      missing.length ? el('p', { className: 'bad' }, `Missing required roles: ${missing.join(', ')}.`) : ch.scheme === 'vrm1_humanoid' && el('p', {}, 'All 15 required roles are given.'));
+    c.append(row('Name', metaIn('name', 'Avatar name')), row('Authors', metaIn('authors', 'Authors, comma separated', true)), row('Licence', metaIn('licenseUrl', 'Licence URL')),
+      btn('Remove VRM', () => { delete doc.extensions.VRMC_vrm; doc.extensionsUsed = doc.extensionsUsed?.filter((e) => e !== 'VRMC_vrm'); for (const n of doc.nodes) if (n.extensions?.[EXT]) delete n.extensions[EXT].role; commit(); }, 'Drops VRMC_vrm and every role'),
+      el('p', {}, `VRM 1.0 humanoid (root VRMC_vrm). ${doc.nodes.filter((n) => n.extensions?.[EXT]?.role).length} joints have a role.`),
+      missing.length ? el('p', { className: 'bad' }, `Missing required roles: ${missing.join(', ')}.`) : el('p', {}, 'All 15 required roles are given.'));
   }
   kids.push(c);
   $('#propsBody').replaceChildren(...kids);
@@ -1578,11 +1573,11 @@ function modelsSec() {
 function placeSec(i) {
   const x = doc.nodes[i].extensions?.[EXT] ?? {}, ms = R().models ?? [];
   const S = sec(h3('Placed model'), row('Model', choose('modelPick', 'Placed model', [['', 'none'], ...ms.map((m, j) => [j, `model ${j} · ${m.uri ?? 'embedded'}`])], x.model ?? '', (v) => {
-    if (v === '') { delete X(i).model; delete X(i).values; delete X(i).model_visible; } else { X(i).model = +v; delete X(i).values; }
+    if (v === '') { delete X(i).model; delete X(i).values; } else { X(i).model = +v; delete X(i).values; }
   })));
   if (x.model === undefined) { if (!ms.length) put(S, el('small', { textContent: 'Add a model on the document panel (click empty space) to place it here.' })); return S; }
   const P = docOf(ms[x.model])?.extensions?.[EXT]?.params ?? {}, V = x.values ?? {};
-  put(S, row('Shown', optField('modelVisible', X(i), 'model_visible', 'Model visible (0 hides the placed model alone)', undefined, 1)),
+  put(S,
     ...Object.entries(P).filter(([k, p]) => isObj(p) && !k.startsWith('//')).map(([k, p]) => {
       const set = (v) => { (X(i).values ??= {})[k] = v; };
       const f = p.type === 'choice' ? choose(`val-${k}`, k, [['', `default (${p.default})`], ...p.options], V[k] ?? '', (v) => { const vs = X(i).values; if (v !== '') set(v); else if (vs) { delete vs[k]; if (!Object.keys(vs).length) delete X(i).values; } })
@@ -1614,7 +1609,7 @@ function nodeSecs(i) {
         field('onAt', on.t ?? on.d, undefined, (v) => { on[byD ? 'd' : 't'] = v; }, 'Along'), optField('onU', on, 'u', 'Round (u)', undefined, 'curve')),
       el('small', { textContent: "At the parent's origin. With u (0..1 round the ring) it sits on the surface, z outward; without, on the curve." })));
   } else if (lofts.length) res.push(sec(btn('Place on a loft', () => { X(i).on = { mesh: lofts[0][0], t: 0.5 }; commit(); }, 'Sit this node on a loft, at t along it (D-106)')));
-  // Light (D-113, D-119)
+  // Light (D-113, D-119, D-246): an own light by index; one from another document is edited in the JSON
   const lights = doc.extensions?.KHR_lights_punctual?.lights ?? [];
   const L = sec(h3('Light'), row('Light', choose('light', 'Light', [['', 'none'], ...lights.map((l, k) => [k, l.name ?? `light ${k} · ${l.type}`]), ['new', '+ New point light']], x.light ?? '', (v) => {
     if (v === 'new') {
@@ -1624,12 +1619,13 @@ function nodeSecs(i) {
     } else if (v === '') { delete X(i).light; delete doc.nodes[i].extensions?.KHR_lights_punctual; } else X(i).light = +v;
   })));
   const lt = lights[x.light];
+  if (isObj(x.light)) put(L, el('p', {}, `From ${x.light.from?.uri ?? '?'}: ${x.light.from?.light ?? '?'}. Edit it in the JSON.`));
   if (isObj(lt)) {
-    const tw = () => ((lt.extensions ??= {})[EXT] ??= {}), t = lt.extensions?.[EXT] ?? {};
-    put(L, row('Type', choose('lightType', 'Light type', ['point', 'spot', 'directional'], lt.type, (v) => { lt.type = v; if (v === 'spot') lt.spot ??= {}; else delete lt.spot; if (v === 'directional') { delete lt.range; delete t.range; } })),
-      colorRow('lightColor', 'Color', 3, t.color ?? lt.color ?? [1, 1, 1], t.color ?? lt.color ?? [1, 1, 1], (v) => { tw().color = v; }),
-      row('Intensity', field('lightI', t.intensity ?? lt.intensity ?? 1, undefined, (v) => { tw().intensity = v; }, 'Intensity')),
-      lt.type !== 'directional' && row('Range', Object.assign(field('lightR', t.range, undefined, (v) => { tw().range = v; }, 'Range'), { placeholder: '∞' })),
+    const tw = () => ((lt.extensions ??= {})[EXT] ??= {}), t = Object.fromEntries(Object.entries(lt.extensions?.[EXT] ?? {}).map(([k, v]) => [k.slice(1), v])); // twins by pointer (D-242)
+    put(L, row('Type', choose('lightType', 'Light type', ['point', 'spot', 'directional'], lt.type, (v) => { lt.type = v; if (v === 'spot') lt.spot ??= {}; else delete lt.spot; if (v === 'directional') { delete lt.range; delete lt.extensions?.[EXT]?.['/range']; } })),
+      colorRow('lightColor', 'Color', 3, t.color ?? lt.color ?? [1, 1, 1], t.color ?? lt.color ?? [1, 1, 1], (v) => { tw()['/color'] = v; }),
+      row('Intensity', field('lightI', t.intensity ?? lt.intensity ?? 1, undefined, (v) => { tw()['/intensity'] = v; }, 'Intensity')),
+      lt.type !== 'directional' && row('Range', Object.assign(field('lightR', t.range, undefined, (v) => { tw()['/range'] = v; }, 'Range'), { placeholder: '∞' })),
       lt.type === 'spot' && el('div', { className: 'vrow two' }, el('span', { className: 'lbl', textContent: 'Cone in, out' }),
         field('spotIn', lt.spot.innerConeAngle ?? 0, undefined, (v) => { if (isStr(v)) return; lt.spot.innerConeAngle = v; }, 'Inner cone (radians)'),
         field('spotOut', lt.spot.outerConeAngle ?? Math.PI / 4, undefined, (v) => { if (isStr(v)) return; lt.spot.outerConeAngle = v; }, 'Outer cone (radians)')),
@@ -1721,7 +1717,7 @@ function extrudeProps(e, om) {
       field('bevel', e.bevel ?? 0, om?.bevel ?? 0, (v) => { if (v === 0) delete e.bevel; else e.bevel = v; }, 'Bevel')));
   if (e.outline?.project !== undefined) { // §5.10: a projected outline
     const p = e.outline.project ?? {};
-    return [settings, sec(h3('Projected outline'), el('p', {}, `The region node ${p.of} covers, seen along [${(p.direction ?? []).join(', ')}]${p.cut !== undefined ? `, cut ${p.cut} back` : ''}${p.line !== undefined ? `, as a line ${p.line} wide` : ''}${p.key ? `; parts hidden for "${p.key}" count when their visible_for names it` : ''}. Edit it in the JSON.`))];
+    return [settings, sec(h3('Projected outline'), el('p', {}, `The region node ${p.of} covers, seen along [${(p.direction ?? []).join(', ')}]${p.cut !== undefined ? `, cut ${p.cut} back` : ''}${p.line !== undefined ? `, as a line ${p.line} wide` : ''}. Edit it in the JSON.`))];
   }
   const loops = sec(h3(`Loops · ${1 + (e.holes ?? []).length}`),
     el('div', { className: 'acts' }, ...[0, ...(e.holes ?? []).map((_, j) => j + 1)].map((j) => {
@@ -1751,14 +1747,17 @@ function materialSec(m) {
   const res = sec(h3('Material'), el('div', { className: 'vrow one' }, el('label', { htmlFor: 'matPick', textContent: 'Uses' }), pick));
   const mat = mats[k];
   if (!isObj(mat)) return res;
-  const x = () => ((mat.extensions ??= {})[EXT] ??= {}), ev = out?.materials?.[k] ?? {}, pbr = mat.pbrMetallicRoughness ?? {}, ext = mat.extensions ?? {};
+  const tw = {}; // the panel's slot names over the twin pointers they write, created on first write
+  for (const [k2, q] of Object.entries(PTR)) Object.defineProperty(tw, k2, { get: () => mat.extensions?.[EXT]?.[q], set: (v) => { ((mat.extensions ??= {})[EXT] ??= {})[q] = v; } });
+  const x = () => tw, evp = out?.materials?.[k] ?? {}, ev = Object.fromEntries(Object.entries(PTR).map(([s, q]) => [s, evp[q]])), pbr = mat.pbrMetallicRoughness ?? {}, ext = mat.extensions ?? {};
   const now = { // recipe, else core, else glTF's default
     baseColorFactor: pbr.baseColorFactor ?? [1, 1, 1, 1], metallicFactor: pbr.metallicFactor ?? 1, roughnessFactor: pbr.roughnessFactor ?? 1,
     emissiveFactor: mat.emissiveFactor ?? [0, 0, 0], emissiveStrength: ext.KHR_materials_emissive_strength?.emissiveStrength ?? 1,
     transmissionFactor: ext.KHR_materials_transmission?.transmissionFactor ?? 0, ior: ext.KHR_materials_ior?.ior ?? 1.5,
     sheenColorFactor: ext.KHR_materials_sheen?.sheenColorFactor ?? [0, 0, 0], sheenRoughnessFactor: ext.KHR_materials_sheen?.sheenRoughnessFactor ?? 0,
     diffuseTransmissionFactor: ext.KHR_materials_diffuse_transmission?.diffuseTransmissionFactor ?? 0,
-    diffuseTransmissionColorFactor: ext.KHR_materials_diffuse_transmission?.diffuseTransmissionColorFactor ?? [1, 1, 1], ...ext[EXT],
+    diffuseTransmissionColorFactor: ext.KHR_materials_diffuse_transmission?.diffuseTransmissionColorFactor ?? [1, 1, 1],
+    ...Object.fromEntries(Object.entries(PTR).filter(([, q]) => ext[EXT]?.[q] !== undefined).map(([s, q]) => [s, ext[EXT][q]])),
   };
   const val = (slot) => ev[slot] ?? now[slot];
   const num = (slot, label) => el('div', { className: 'vrow one' }, el('label', { htmlFor: `mat-${slot}`, textContent: label }),
@@ -1785,9 +1784,14 @@ function materialSec(m) {
     mat.alphaMode === 'MASK' && row('Cutoff', field('alphaCutoff', mat.alphaCutoff ?? 0.5, undefined, (v) => { if (typeof v === 'number') mat.alphaCutoff = v; }, 'Alpha cutoff')),
     row('2 sided', check('doubleSided', 'Double sided', mat.doubleSided, (v) => { if (v) mat.doubleSided = true; else delete mat.doubleSided; })),
     ...TEX_SLOTS.map(([slot, label]) => texRow(mat, slot, label, x)),
-    R().physics && matPhysics(mat, x));
+    R().physics && matPhysics(mat, () => ((mat.extensions ??= {})[EXT] ??= {})));
   return res;
 }
+// The material panel's slots and the twin pointers they write (D-242).
+const PTR = { baseColorFactor: '/pbrMetallicRoughness/baseColorFactor', metallicFactor: '/pbrMetallicRoughness/metallicFactor', roughnessFactor: '/pbrMetallicRoughness/roughnessFactor',
+  emissiveFactor: '/emissiveFactor', emissiveStrength: '/extensions/KHR_materials_emissive_strength/emissiveStrength', transmissionFactor: '/extensions/KHR_materials_transmission/transmissionFactor',
+  ior: '/extensions/KHR_materials_ior/ior', sheenColorFactor: '/extensions/KHR_materials_sheen/sheenColorFactor', sheenRoughnessFactor: '/extensions/KHR_materials_sheen/sheenRoughnessFactor',
+  diffuseTransmissionFactor: '/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionFactor', diffuseTransmissionColorFactor: '/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionColorFactor' };
 // A library material (D-162..D-167): the file, the material's name there, and values for the library's parameters.
 function libSec(res, mat, from) {
   const tw = mat.extensions[EXT], lib = files[from.uri], P = lib?.extensions?.[EXT]?.params ?? {};
@@ -1811,7 +1815,8 @@ function texRow(mat, slot, label, x) {
   const inPbr = slot === 'baseColorTexture' || slot === 'metallicRoughnessTexture', holder = () => (inPbr ? (mat.pbrMetallicRoughness ??= {}) : mat), cur = (inPbr ? mat.pbrMetallicRoughness : mat)?.[slot];
   const texName = (t, j) => t?.name ?? doc.images?.[t?.source]?.name ?? doc.images?.[t?.source]?.uri?.slice(0, 60).split('/').pop() ?? `texture ${j}`;
   const setTex = (j) => { holder()[slot] = { index: j }; };
-  const dropTwin = () => { const tw = mat.extensions?.[EXT]; if (!tw) return; delete tw[slot]; if (!Object.keys(tw).length) delete mat.extensions[EXT]; };
+  const ptr = (key) => `${inPbr ? '/pbrMetallicRoughness' : ''}/${slot}/extensions/KHR_texture_transform/${key}`;
+  const dropTwin = () => { const tw = mat.extensions?.[EXT]; if (!tw) return; for (const key of ['offset', 'rotation', 'scale']) delete tw[ptr(key)]; if (!Object.keys(tw).length) delete mat.extensions[EXT]; };
   const S = el('div', {}, row(label, choose(`tex-${slot}`, label, [['', 'none'], ...(doc.textures ?? []).map((t, j) => [j, texName(t, j)]), ['file', '+ Image file…']], cur?.index ?? '', (v) => {
     if (v === '') { delete holder()[slot]; dropTwin(); }
     else if (v !== 'file') setTex(+v);
@@ -1820,10 +1825,10 @@ function texRow(mat, slot, label, x) {
       note = `${f.name} is embedded as a data: URI.`; commit(); }; rd.readAsDataURL(f); });
   })));
   if (cur) {
-    const t = mat.extensions?.[EXT]?.[slot] ?? {}, tw = () => (x()[slot] ??= {});
-    const pair = (key, def, lab) => [0, 1].map((a) => field(`tex-${slot}-${key}${a}`, t[key]?.[a] ?? def, undefined, (v) => { const o = tw(); o[key] = [...(o[key] ?? [def, def])]; o[key][a] = v; }, `${label} ${lab} ${'uv'[a]}`));
+    const t = Object.fromEntries(['offset', 'rotation', 'scale'].map((key) => [key, mat.extensions?.[EXT]?.[ptr(key)]])), tw = () => ((mat.extensions ??= {})[EXT] ??= {});
+    const pair = (key, def, lab) => [0, 1].map((a) => field(`tex-${slot}-${key}${a}`, t[key]?.[a] ?? def, undefined, (v) => { const o = tw(); o[ptr(key)] = [...(o[ptr(key)] ?? [def, def])]; o[ptr(key)][a] = v; }, `${label} ${lab} ${'uv'[a]}`));
     put(S, el('div', { className: 'vrow q' }, el('span', { className: 'lbl', textContent: 'Off, scale' }), ...pair('offset', 0, 'offset'), ...pair('scale', 1, 'scale')),
-      row('Turn', field(`tex-${slot}-rot`, t.rotation ?? 0, undefined, (v) => { tw().rotation = v; }, `${label} rotation (radians)`)));
+      row('Turn', field(`tex-${slot}-rot`, t.rotation ?? 0, undefined, (v) => { tw()[ptr('rotation')] = v; }, `${label} rotation (radians)`)));
   }
   return S;
 }

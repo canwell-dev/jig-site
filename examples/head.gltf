@@ -2,9 +2,10 @@
   "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
   "extensionsUsed": [
     "JIG_recipe",
-    "KHR_materials_variants",
-    "KHR_materials_sheen",
+    "KHR_materials_emissive_strength",
     "KHR_materials_diffuse_transmission",
+    "KHR_materials_sheen",
+    "KHR_materials_variants",
     "KHR_node_visibility"
   ],
   "extensions": {
@@ -43,7 +44,8 @@
           "default": 0.62,
           "min": 0.4,
           "max": 0.85,
-          "doc": "Iris as a fraction of the eyeball: big and dark reads cartoon."
+          "doc": "Iris as a fraction of the eyeball: big and dark reads cartoon.",
+          "morph": true
         },
         "eye_color": { "type": "color", "default": [0.09, 0.05, 0.03, 1] },
         "nose_length": { "default": 0.035, "min": 0.015, "max": 0.06, "unit": "m" },
@@ -2746,18 +2748,18 @@
     {
       "name": "skin",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.75, 0.47, 0.33, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.62
+        "roughnessFactor": 0.62,
+        "baseColorFactor": [0.75, 0.47, 0.33, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "skin",
-          "sheenColorFactor": "skin * 0.35",
-          "sheenRoughnessFactor": 0.6,
-          "diffuseTransmissionFactor": 0.25,
-          "diffuseTransmissionColorFactor": [0.9, 0.3, 0.2]
+          "/pbrMetallicRoughness/baseColorFactor": "skin",
+          "/extensions/KHR_materials_sheen/sheenColorFactor": "skin * 0.35",
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.6,
+          "/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionFactor": 0.25,
+          "/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionColorFactor": [0.9, 0.3, 0.2]
         },
         "KHR_materials_sheen": {
           "sheenColorFactor": [0.26249999999999996, 0.16449999999999998, 0.11549999999999999],
@@ -2772,88 +2774,95 @@
     {
       "name": "eye white",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.92, 0.9, 0.86, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.15
+        "roughnessFactor": 0.15,
+        "baseColorFactor": [0.92, 0.9, 0.86, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.92, 0.9, 0.86, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.92, 0.9, 0.86, 1] } }
     },
     {
       "name": "iris",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.09, 0.05, 0.03, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.2
+        "roughnessFactor": 0.2,
+        "baseColorFactor": [0.09, 0.05, 0.03, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": "eye_color" } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": "eye_color" } }
     },
     {
       "name": "pupil",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.01, 0.01, 0.01, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.1
+        "roughnessFactor": 0.1,
+        "baseColorFactor": [0.01, 0.01, 0.01, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.01, 0.01, 0.01, 1] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.01, 0.01, 0.01, 1] } }
     },
     {
       "name": "lips",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.575, 0.23900000000000002, 0.183, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.45
+        "roughnessFactor": 0.45,
+        "baseColorFactor": [0.575, 0.23900000000000002, 0.183, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": "mix(skin, lip_color, 0.7)" } }
+      "extensions": {
+        "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": "mix(skin, lip_color, 0.7)" }
+      }
     },
     {
       "name": "hair",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.12, 0.06, 0.03, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.12, 0.06, 0.03, 1]
       },
       "doubleSided": true,
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "hair_color",
-          "sheenColorFactor": "hair_color * 1.6",
-          "sheenRoughnessFactor": 0.4
+          "/pbrMetallicRoughness/baseColorFactor": "hair_color",
+          "/extensions/KHR_materials_sheen/sheenColorFactor": "hair_color * 1.6",
+          "/extensions/KHR_materials_sheen/sheenRoughnessFactor": 0.4
         },
         "KHR_materials_sheen": { "sheenColorFactor": [0.192, 0.096, 0.048], "sheenRoughnessFactor": 0.4 }
       }
     },
     {
       "name": "catchlight",
-      "pbrMetallicRoughness": { "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.5 },
-      "extensions": { "JIG_recipe": { "baseColorFactor": [1, 1, 1, 1], "emissiveFactor": [1, 1, 1] } },
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.5, "baseColorFactor": [1, 1, 1, 1] },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": [1, 1, 1, 1],
+          "/emissiveFactor": [1, 1, 1]
+        }
+      },
       "emissiveFactor": [1, 1, 1]
     },
     {
       "name": "frame",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.02, 0.02, 0.02, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.35
+        "roughnessFactor": 0.35,
+        "baseColorFactor": [0.02, 0.02, 0.02, 1]
       },
-      "extensions": { "JIG_recipe": { "baseColorFactor": "frame_color" } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": "frame_color" } }
     },
     {
       "name": "lens",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.85, 0.92, 1, 0.12],
         "metallicFactor": 0,
-        "roughnessFactor": 0.05
+        "roughnessFactor": 0.05,
+        "baseColorFactor": [0.85, 0.92, 1, 0.12]
       },
       "doubleSided": true,
       "alphaMode": "BLEND",
-      "extensions": { "JIG_recipe": { "baseColorFactor": [0.85, 0.92, 1, 0.12] } }
+      "extensions": { "JIG_recipe": { "/pbrMetallicRoughness/baseColorFactor": [0.85, 0.92, 1, 0.12] } }
     },
     {
       "name": "skin (square elder)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.72, 0.5, 0.4, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.62
+        "roughnessFactor": 0.62,
+        "baseColorFactor": [0.62, 0.4, 0.26, 1]
       },
       "doubleSided": true,
       "extensions": {
@@ -2871,18 +2880,18 @@
     {
       "name": "lips (square elder)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.5660000000000001, 0.24800000000000003, 0.20400000000000001, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.45
+        "roughnessFactor": 0.45,
+        "baseColorFactor": [0.536, 0.21800000000000003, 0.162, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "hair (square elder)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.75, 0.75, 0.75, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.35, 0.15, 0.05, 1]
       },
       "doubleSided": true,
       "extensions": {
@@ -2893,9 +2902,9 @@
     {
       "name": "skin (round kid)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.62, 0.4, 0.26, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.62
+        "roughnessFactor": 0.62,
+        "baseColorFactor": [0.62, 0.4, 0.26, 1]
       },
       "doubleSided": true,
       "extensions": {
@@ -2913,18 +2922,18 @@
     {
       "name": "lips (round kid)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.536, 0.21800000000000003, 0.162, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.45
+        "roughnessFactor": 0.45,
+        "baseColorFactor": [0.536, 0.21800000000000003, 0.162, 1]
       },
       "extensions": { "JIG_recipe": { "baked": true } }
     },
     {
       "name": "hair (round kid)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.02, 0.015, 0.01, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.35, 0.15, 0.05, 1]
       },
       "doubleSided": true,
       "extensions": {
@@ -2935,9 +2944,9 @@
     {
       "name": "hair (pear postman)",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.35, 0.15, 0.05, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.35, 0.15, 0.05, 1]
       },
       "doubleSided": true,
       "extensions": {

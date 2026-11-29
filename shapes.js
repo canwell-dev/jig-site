@@ -13,8 +13,8 @@
 //    head). Then neighbouring regions that cost less as one shape are merged again.
 // 4. Relations: neighbours share welded vertices; a shape hangs under its largest larger neighbour (D-172: a child
 //    node), so the head carries the nose.
-import { read, geometry, EXT, VERSION } from './jig.js?v=3a778db';
-import { weld, cutContours, scanPiece, scanLoft } from './scan.js?v=3a778db';
+import { read, geometry, EXT, VERSION } from './jig.js?v=359f84e';
+import { weld, cutContours, scanPiece, scanLoft } from './scan.js?v=359f84e';
 
 export const DEFAULTS = { lambda: 0.01, perShape: 0.5, weight: 1, crease: 60, depth: 3, samples: 1500 };
 const PRIMITIVES = ['sphere', 'cylinder', 'capsule', 'cone', 'box'];
@@ -558,7 +558,7 @@ export function shapesDoc({ shapes }, { source = 'a mesh' } = {}) {
     const q = frameQuat(axes).map((c) => +c.toFixed(6));
     return { translation: t.map((c) => +c.toFixed(4)), ...(Math.abs(q[3]) < 1 - 1e-9 && { rotation: q }) };
   };
-  const nodes = shapes.map((s) => ({ name: `${s.kind} ${s.id}`, extensions: { [EXT]: { mesh: s.id, ...local(s) } } }));
+  const nodes = shapes.map((s) => { const { rotation, ...at } = local(s); return { name: `${s.kind} ${s.id}`, ...(rotation && { rotation }), extensions: { [EXT]: { mesh: s.id, ...at } } }; }); // a fixed turn is core glTF (D-251)
   shapes.forEach((s) => { if (s.parent !== null) (nodes[s.parent].children ??= []).push(s.id); });
   const round = (m) => (m.loft || m.lathe || m.cylinder || m.cone || m.sphere || m.capsule ? Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, sides: 32 }])) : m);
   return {

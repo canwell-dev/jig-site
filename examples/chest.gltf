@@ -2,24 +2,24 @@
   "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
   "extensionsUsed": [
     "JIG_recipe",
-    "KHR_physics_rigid_bodies",
+    "JIG_placement",
     "KHR_implicit_shapes",
+    "KHR_physics_rigid_bodies",
     "OMI_physics_body",
-    "OMI_physics_shape",
     "OMI_physics_joint",
-    "JIG_placement"
+    "OMI_physics_shape"
   ],
   "materials": [
     {
       "name": "wood",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.42, 0.24, 0.11, 1],
         "metallicFactor": 0,
-        "roughnessFactor": 0.7
+        "roughnessFactor": 0.7,
+        "baseColorFactor": [0.42, 0.24, 0.11, 1]
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": [0.42, 0.24, 0.11, 1],
+          "/pbrMetallicRoughness/baseColorFactor": [0.42, 0.24, 0.11, 1],
           "physics": {
             "density": 700,
             "static_friction": 0.5,
@@ -224,7 +224,7 @@
   "nodes": [
     {
       "name": "chest",
-      "children": [1, 2, 3, 4, 5, 8, 11, 13, 16, 18, 20, 21],
+      "children": [1, 2, 3, 4, 5, 8, 11, 13, 16, 18],
       "extensions": {
         "JIG_recipe": { "mesh": 0, "translation": [0, "plank / 2", 0] },
         "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 0 }, "physicsMaterial": 0 } },
@@ -474,39 +474,6 @@
       "extensions": {
         "KHR_physics_rigid_bodies": { "joint": { "connectedNode": 18, "joint": 1, "enableCollision": false } },
         "OMI_physics_joint": { "connectedNode": 18, "joint": 1, "enableCollision": false },
-        "JIG_recipe": { "baked": true }
-      }
-    },
-    {
-      "name": "swing of drawer",
-      "translation": [0, 0.079499999, 0.197999999],
-      "extensions": {
-        "JIG_placement": {
-          "clearance": {
-            "size": [0.7599999904632568, 0.1389999981597066, 0.8100000030249357],
-            "purpose": "movement",
-            "level": "required"
-          },
-          "inferred": true,
-          "from": 5
-        },
-        "JIG_recipe": { "baked": true }
-      }
-    },
-    {
-      "name": "swing of lid",
-      "translation": [0, 0.491, -0.225],
-      "rotation": [0, 0, -0.707106781, 0.707106781],
-      "extensions": {
-        "JIG_placement": {
-          "clearance": {
-            "cylinder": { "radius": 0.4503598501438983, "height": 0.800000011920929 },
-            "purpose": "movement",
-            "level": "required"
-          },
-          "inferred": true,
-          "from": 8
-        },
         "JIG_recipe": { "baked": true }
       }
     }

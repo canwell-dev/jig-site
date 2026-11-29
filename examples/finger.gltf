@@ -596,7 +596,6 @@
     {
       "name": "skin_proximal",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.8, 0.55, 0.45, 1],
         "baseColorTexture": {
           "index": 0,
           "extensions": {
@@ -604,7 +603,8 @@
           }
         },
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.8, 0.55, 0.45, 1]
       },
       "normalTexture": {
         "index": 1,
@@ -615,22 +615,24 @@
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "tone",
-          "baseColorTexture": { "offset": [0, "0.1 - 0.8 * r / l1"], "scale": [1, "0.8 * (l1 + r + r) / l1"] },
-          "normalTexture": { "offset": [0, "0.1 - 0.8 * r / l1"], "scale": [1, "0.8 * (l1 + r + r) / l1"] }
+          "/pbrMetallicRoughness/baseColorFactor": "tone",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": [0, "0.1 - 0.8 * r / l1"],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": [1, "0.8 * (l1 + r + r) / l1"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": [0, "0.1 - 0.8 * r / l1"],
+          "/normalTexture/extensions/KHR_texture_transform/scale": [1, "0.8 * (l1 + r + r) / l1"]
         }
       }
     },
     {
       "name": "skin_middle",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.8, 0.55, 0.45, 1],
         "baseColorTexture": {
           "index": 0,
           "extensions": { "KHR_texture_transform": { "offset": [0, -0.1], "scale": [1, 1.2] } }
         },
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.8, 0.55, 0.45, 1]
       },
       "normalTexture": {
         "index": 1,
@@ -639,16 +641,17 @@
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "tone",
-          "baseColorTexture": { "offset": [0, "0.1 - 0.8 * r / l2"], "scale": [1, "0.8 * (l2 + r + r) / l2"] },
-          "normalTexture": { "offset": [0, "0.1 - 0.8 * r / l2"], "scale": [1, "0.8 * (l2 + r + r) / l2"] }
+          "/pbrMetallicRoughness/baseColorFactor": "tone",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": [0, "0.1 - 0.8 * r / l2"],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": [1, "0.8 * (l2 + r + r) / l2"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": [0, "0.1 - 0.8 * r / l2"],
+          "/normalTexture/extensions/KHR_texture_transform/scale": [1, "0.8 * (l2 + r + r) / l2"]
         }
       }
     },
     {
       "name": "skin_tip",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [0.8, 0.55, 0.45, 1],
         "baseColorTexture": {
           "index": 2,
           "extensions": {
@@ -656,7 +659,8 @@
           }
         },
         "metallicFactor": 0,
-        "roughnessFactor": 0.55
+        "roughnessFactor": 0.55,
+        "baseColorFactor": [0.8, 0.55, 0.45, 1]
       },
       "normalTexture": {
         "index": 3,
@@ -667,9 +671,11 @@
       },
       "extensions": {
         "JIG_recipe": {
-          "baseColorFactor": "tone",
-          "baseColorTexture": { "offset": [0, "0.1 - 0.9 * r / l3"], "scale": [1, "0.9 * (l3 + r + 0) / l3"] },
-          "normalTexture": { "offset": [0, "0.1 - 0.9 * r / l3"], "scale": [1, "0.9 * (l3 + r + 0) / l3"] }
+          "/pbrMetallicRoughness/baseColorFactor": "tone",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": [0, "0.1 - 0.9 * r / l3"],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": [1, "0.9 * (l3 + r + 0) / l3"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": [0, "0.1 - 0.9 * r / l3"],
+          "/normalTexture/extensions/KHR_texture_transform/scale": [1, "0.9 * (l3 + r + 0) / l3"]
         }
       }
     },

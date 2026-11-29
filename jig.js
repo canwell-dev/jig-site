@@ -22,7 +22,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   const rat = `/extensions/${EXT}`;
   const r = doc.extensions?.[EXT];
   need(isObj(r), rat, 'must be an object');
-  only(r, ['version', 'params', 'sets', 'vars', 'functions', 'floor', 'meshes', 'models', 'skins', 'character', 'clips', 'poses', 'placement', 'physics', 'lights', 'baked_values', 'baked_set'], rat);
+  only(r, ['version', 'params', 'sets', 'vars', 'functions', 'floor', 'meshes', 'models', 'skins', 'clips', 'poses', 'placement', 'physics', 'baked_values', 'baked_set'], rat);
   need(r.version === VERSION, `${rat}/version`, `must be "${VERSION}"`);
 
   need(r.params === undefined || isObj(r.params), `${rat}/params`, 'must be an object');
@@ -66,7 +66,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       params[name] = { ...p, value: !!(values[name] ?? baked?.[name] ?? p.default) };
       continue;
     }
-    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'live'], at);
+    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'live', ...(p.type === undefined ? ['morph'] : [])], at);
+    need(p.morph === undefined || p.morph === true, `${at}/morph`, 'must be true, or left out'); // D-252: checked by the bake
     const int = p.type === 'int'; // draft f25: whole numbers, rounded half away from zero
     for (const k of ['default', 'min', 'max']) need(int ? Number.isInteger(p[k]) : typeof p[k] === 'number', `${at}/${k}`, int ? 'must be a whole number' : 'must be a number');
     need(p.min <= p.default && p.default <= p.max, at, 'needs min <= default <= max');
@@ -148,40 +149,10 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   need(doc.materials === undefined || Array.isArray(doc.materials), '/materials', 'must be a list');
   const materialAt = (m, i, scope) => {
     const x = m?.extensions?.[EXT], at = `/materials/${i}/extensions/${EXT}`;
-    for (const [k, place] of Object.entries(MATERIAL_SLOTS)) { // an expression in a core slot would pass through unbaked
-      const [v, kat] = place === 'pbr' ? [m?.pbrMetallicRoughness?.[k], 'pbrMetallicRoughness/'] : place === 'top' ? [m?.[k], ''] : [m?.extensions?.[EXT_SLOTS[k][0]]?.[k], `extensions/${EXT_SLOTS[k][0]}/`];
-      need(typeof v !== 'string', `/materials/${i}/${kat}${k}`, `is an expression; it goes in extensions.${EXT}.${k}`);
-    }
+    if (isObj(m)) noCoreExpr(m, `/materials/${i}`);
     if (x === undefined || isBaked(m)) return null;
     need(isObj(x), at, 'must be an object');
-    only(x, [...Object.keys(MATERIAL_SLOTS), ...Object.keys(TEXTURE_SLOTS), 'physics'], at); // physics: draft f37, read by physicsOf
-    const unit = (v) => Math.min(1, Math.max(0, v));
-    const o = {};
-    if (x.baseColorFactor !== undefined) o.baseColorFactor = color(x.baseColorFactor, 4, scope, `${at}/baseColorFactor`);
-    for (const k of ['metallicFactor', 'roughnessFactor']) if (x[k] !== undefined) o[k] = unit(num(x[k], scope, `${at}/${k}`));
-    if (x.emissiveFactor !== undefined) o.emissiveFactor = color(x.emissiveFactor, 3, scope, `${at}/emissiveFactor`);
-    // Draft f12 (D-82): KHR_materials_emissive_strength's twin, clamped to >= 0.
-    if (x.emissiveStrength !== undefined) o.emissiveStrength = Math.max(0, num(x.emissiveStrength, scope, `${at}/emissiveStrength`));
-    // Draft f19 (D-102): KHR_materials_transmission's and KHR_materials_ior's twins; ior is >= 1 or exactly 0, as the extension.
-    if (x.transmissionFactor !== undefined) o.transmissionFactor = unit(num(x.transmissionFactor, scope, `${at}/transmissionFactor`));
-    if (x.ior !== undefined) { const v = num(x.ior, scope, `${at}/ior`); o.ior = v === 0 ? 0 : Math.max(1, v); }
-    // Draft f33 (D-160): KHR_materials_sheen's and KHR_materials_diffuse_transmission's factor twins.
-    for (const k of ['sheenColorFactor', 'diffuseTransmissionColorFactor']) if (x[k] !== undefined) o[k] = color(x[k], 3, scope, `${at}/${k}`);
-    for (const k of ['sheenRoughnessFactor', 'diffuseTransmissionFactor']) if (x[k] !== undefined) o[k] = unit(num(x[k], scope, `${at}/${k}`));
-    // Draft f11 (D-81): a texture slot's KHR_texture_transform, its values numbers or expressions.
-    for (const [k, place] of Object.entries(TEXTURE_SLOTS)) {
-      const t = x[k], tat = `${at}/${k}`;
-      if (t === undefined) continue;
-      need(isObj(t), tat, 'must be an object');
-      only(t, ['offset', 'rotation', 'scale'], tat);
-      const core = place === 'pbr' ? m.pbrMetallicRoughness?.[k] : m[k];
-      need(isObj(core) && Number.isInteger(core.index), tat, `needs the core ${place === 'pbr' ? 'pbrMetallicRoughness.' : ''}${k} it transforms`);
-      o[k] = {};
-      if (t.offset !== undefined) o[k].offset = vec(t.offset, 2, scope, `${tat}/offset`);
-      if (t.rotation !== undefined) o[k].rotation = num(t.rotation, scope, `${tat}/rotation`);
-      if (t.scale !== undefined) o[k].scale = vec(t.scale, 2, scope, `${tat}/scale`);
-    }
-    return o;
+    return twinsOf(x, m, scope, at, ['physics']); // D-242: twins by pointer; physics: draft f37, read by physicsOf
   };
   // Draft f20 (D-104): a material is evaluated in the scope of each copy whose mesh uses it, as a mesh is (D-92).
   // materials[i] is material i at the first copy that uses it (at the parameters when none does); a copy where it
@@ -193,6 +164,15 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   const materials = (doc.materials ?? []).map((m, i) => {
     if (isStub(m)) return null;
     try { return materialAt(m, i, scope); } catch (e) { pending.set(i, e); return null; }
+  });
+  // D-243: a camera's twins, at the parameters (a camera belongs to no copy).
+  need(doc.cameras === undefined || Array.isArray(doc.cameras), '/cameras', 'must be a list');
+  const cameras = (doc.cameras ?? []).map((c, i) => {
+    const x = c?.extensions?.[EXT], at = `/cameras/${i}/extensions/${EXT}`;
+    if (isObj(c)) noCoreExpr(c, `/cameras/${i}`);
+    if (x === undefined || isBaked(c)) return null;
+    need(isObj(x), at, 'must be an object');
+    return twinsOf(x, c, scope, at);
   });
   // Draft f15 (D-92): a recipe mesh is evaluated in the scope of each copy that draws it, so it sees that copy's
   // indices and rows. meshes[i] is recipe mesh i at the first copy that draws it (at the parameters when none does);
@@ -302,56 +282,36 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     if (!lightKey.has(key)) lightKey.set(key, lights.push(l) - 1);
     return lightKey.get(key);
   };
-  // Draft f24 (D-119): a light's recipe `color`, `intensity`, `range`, evaluated in the scope of the node that picks
-  // it; the evaluated light is a baked one, equal ones shared.
+  // Draft f24 (D-119, D-242): a light's twins, evaluated in the scope of the node that picks it; the evaluated light
+  // is a baked one, equal ones shared.
   const lightOf = (k, s, at) => {
     const l = lights[k], x = l.extensions?.[EXT], xat = `${lat}/lights/${k}/extensions/${EXT}`;
     if (x === undefined) return k;
     need(isObj(x), xat, 'must be an object');
-    only(x, ['color', 'intensity', 'range'], xat);
-    const { [EXT]: _, ...ext } = l.extensions, o = { ...l, extensions: ext };
+    const { [EXT]: _, ...ext } = l.extensions, o = structuredClone({ ...l, extensions: ext });
     if (!Object.keys(ext).length) delete o.extensions;
-    if (x.color !== undefined) o.color = color(x.color, 3, s, `${xat}/color`);
-    if (x.intensity !== undefined) { o.intensity = num(x.intensity, s, `${xat}/intensity`); need(o.intensity >= 0, `${xat}/intensity`, `must be >= 0, is ${o.intensity} (at ${at})`); }
-    if (x.range !== undefined) { o.range = num(x.range, s, `${xat}/range`); need(o.range > 0, `${xat}/range`, `must be > 0, is ${o.range} (at ${at})`); }
-    return addLight(o);
+    let tw;
+    try { tw = twinsOf(x, l, s, xat); } catch (e) { throw new Error(`${e.message} (at ${at})`); }
+    return addLight(slots(o, tw));
   };
-  // Draft f42 (D-206): the root `lights` names presets, evaluated at the parameters, for this document's nodes and others'.
-  need(r.lights === undefined || isObj(r.lights), `${rat}/lights`, 'must be an object: name -> { type, color, intensity, range, inner_cone, outer_cone }');
-  const presets = Object.fromEntries(Object.entries(r.lights ?? {}).filter(([k]) => !k.startsWith('//')).map(([k, p]) => {
-    const pat = `${rat}/lights/${k}`;
-    need(isObj(p), pat, 'must be an object');
-    only(p, LIGHT_KEYS, pat);
-    need(p.type !== undefined, `${pat}/type`, 'is required: "point", "spot" or "directional"');
-    const o = lightKeys(p, scope, pat);
-    punctual(o, pat);
-    return [k, o];
-  }));
-  // A node's `light` (D-206): { "light": name } (a preset of this document) or { "from": { "uri", "light" } } (another
-  // document's), with preset keys beside it as overrides, evaluated in the node's scope: a baked light, equal ones shared.
-  const presetLight = (x, s, at) => {
-    need(isObj(x), at, `must be a light index, { "light": name } or { "from": { "uri", "light" } }`);
-    only(x, ['light', 'from', ...LIGHT_KEYS], at);
-    need((x.light === undefined) !== (x.from === undefined), at, 'needs light or from, not both');
-    let base, name;
-    if (x.light !== undefined) {
-      name = x.light;
-      need(typeof name === 'string' && Object.hasOwn(presets, name), `${at}/light`, `must name a light of ${rat}/lights`);
-      base = presets[name];
-    } else {
-      const fat = `${at}/from`;
-      need(isObj(x.from), fat, 'must be { "uri": …, "light": … }');
-      only(x.from, ['uri', 'light'], fat);
-      const lib = resolve(x.from.uri, `${fat}/uri`, `${fat}/uri`);
-      need(lib.doc !== doc && !stack.includes(lib.doc) && stack.length < 16, `${fat}/uri`, 'refers to itself, or nests deeper than 16');
-      let sub;
-      try { sub = readOnce(lib.doc, {}, { files, stack: [...stack, doc] }); } catch (e) { need(false, fat, `in ${lib.label}: ${e.message}`); }
-      name = x.from.light;
-      need(typeof name === 'string' && Object.hasOwn(sub.presets, name), `${fat}/light`, `no light "${name}" in ${lib.label}`);
-      base = sub.presets[name];
-    }
-    const o = { ...base, ...lightKeys(x, s, at) };
-    return addLight(punctual(o, at, name));
+  // D-246: a node's light from another document, `{ "from": { "uri", "light" } }`: a core light there named by its glTF
+  // name, read at that document's own values, as a material stub is (D-162); pointer twins beside it override it in
+  // the node's scope. The evaluated light is a baked one, equal ones shared.
+  const lightFrom = (x, s, at) => {
+    need(isObj(x), at, 'must be a light index or { "from": { "uri", "light" } }');
+    const fat = `${at}/from`;
+    need(isObj(x.from), fat, 'must be { "uri": …, "light": … }');
+    only(x.from, ['uri', 'light'], fat);
+    const lib = resolve(x.from.uri, `${fat}/uri`, `${fat}/uri`), name = x.from.light;
+    need(lib.doc !== self && !stack.includes(lib.doc) && stack.length < 16, `${fat}/uri`, 'refers to itself, or nests deeper than 16');
+    need(typeof name === 'string' && name !== '', `${fat}/light`, 'must be a light name');
+    const names = (lib.doc?.extensions?.[KHR_LIGHTS]?.lights ?? []).map((l) => l?.name), k = names.indexOf(name);
+    need(k >= 0, `${fat}/light`, `no light "${name}" in ${lib.label}`);
+    need(names.indexOf(name, k + 1) < 0, `${fat}/light`, `more than one light "${name}" in ${lib.label}`);
+    let sub;
+    try { sub = readOnce(lib.doc, {}, { files, stack: [...stack, self] }); } catch (e) { need(false, fat, `in ${lib.label}: ${e.message}`); }
+    const base = structuredClone(sub.ownLight(k));
+    return addLight(slots(base, twinsOf(x, base, s, at, ['from'])));
   };
   // A document by `uri` as glTF's: a data: URI holding the JSON, or a file name looked up in `files`.
   const resolve = (uri, at, label) => {
@@ -462,38 +422,29 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   });
   const owner = {}; // marks the records of this document, so a node's blend_joints names its own joints
 
-  // Draft f30 (D-148..D-151): a character's naming scheme and its joints' roles, one role per joint node; under
-  // vrm1_humanoid, VRM 1.0's bone names and `meta` for the bake's VRMC_vrm.
-  const cat = `${rat}/character`;
+  // Draft f30 (D-148, D-247): a figure is a VRM 1.0 humanoid when the author writes the root VRMC_vrm (specVersion,
+  // meta) as plain glTF; its joints give VRM bone names as `role`, and the bake fills humanoid.humanBones.
+  const cat = `/extensions/${VRMC}`;
   let character;
-  if (r.character !== undefined) {
-    need(isObj(r.character), cat, 'must be an object');
-    only(r.character, ['scheme', 'meta'], cat);
-    need(typeof r.character.scheme === 'string' && r.character.scheme !== '', `${cat}/scheme`, 'must be a non-empty string');
-    const vrm = r.character.scheme === 'vrm1_humanoid', meta = r.character.meta;
-    if (vrm) {
-      need(isObj(meta), `${cat}/meta`, 'must be an object: VRM 1.0 meta, with name, authors and licenseUrl');
-      need(typeof meta.name === 'string' && meta.name !== '', `${cat}/meta/name`, 'must be a non-empty string');
-      need(Array.isArray(meta.authors) && meta.authors.length > 0 && meta.authors.every((a) => typeof a === 'string' && a !== ''), `${cat}/meta/authors`, 'must be a non-empty list of non-empty strings');
-      need(meta.licenseUrl === VRM_LICENSE, `${cat}/meta/licenseUrl`, `must be "${VRM_LICENSE}", as VRM 1.0 says; another license goes in otherLicenseUrl`);
-    } else need(meta === undefined, `${cat}/meta`, 'is only for scheme "vrm1_humanoid"');
-    character = { scheme: r.character.scheme, meta, roles: [] };
+  if (doc.extensions?.[VRMC] !== undefined) {
+    need(isObj(doc.extensions[VRMC]), cat, 'must be an object: VRM 1.0, with specVersion and meta');
+    character = { scheme: 'vrm1_humanoid', meta: doc.extensions[VRMC].meta, roles: [] };
   }
   src.forEach((n, i) => {
     const role = n?.extensions?.[EXT]?.role, at = `/nodes/${i}/extensions/${EXT}/role`;
     if (role === undefined || isBaked(n)) return;
-    need(character, at, `needs ${rat}/character`);
+    need(character, at, `needs the root extensions.${VRMC} (VRM 1.0)`);
     need(typeof role === 'string' && role !== '', at, 'must be a non-empty string');
     need(jointOf.has(i), at, 'must be on a joint (a node listed in a skin, §6.3)');
     need(!repeated.has(i), at, 'a repeated node has several copies; give each its own node');
     const twice = character.roles.find((x) => x.role === role);
     need(!twice, at, `"${role}" is already the role of node ${twice?.node}`);
-    if (character.scheme === 'vrm1_humanoid') need(VRM_BONES.includes(role), at, `"${role}" is not a VRM 1.0 humanoid bone`);
+    need(VRM_BONES.includes(role), at, `"${role}" is not a VRM 1.0 humanoid bone`);
     character.roles.push({ role, node: i });
   });
-  if (character?.scheme === 'vrm1_humanoid') {
+  if (character) {
     const missing = VRM_REQUIRED.filter((b) => !character.roles.some((x) => x.role === b));
-    need(!missing.length, cat, `vrm1_humanoid needs the roles ${missing.join(', ')}`);
+    need(!missing.length, cat, `a VRM humanoid needs the roles ${missing.join(', ')}`);
   }
 
   // Draft f32 (D-156, D-158, D-159): poses turn named joints by eulers times a weight, after their own rotation; the sum
@@ -515,7 +466,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // transform applies after the placement.
   const nodeAt = (raw, s, at) => {
     const n = node(raw, recipeMeshes.length, s, at), on = n.jig.on, oat = `${at}/extensions/${EXT}/on`;
-    need(n.jig.light === undefined || isObj(n.jig.light) || (Number.isInteger(n.jig.light) && n.jig.light >= 0 && n.jig.light < ownLights), `${at}/extensions/${EXT}/light`, // an object: a preset (D-206)
+    need(n.jig.light === undefined || isObj(n.jig.light) || (Number.isInteger(n.jig.light) && n.jig.light >= 0 && n.jig.light < ownLights), `${at}/extensions/${EXT}/light`, // an object: from another document (D-246)
       ownLights ? `must be a light index 0..${ownLights - 1}` : `must be a light index, and the document has no ${KHR_LIGHTS} lights`);
     need(n.jig.aim === undefined || seen.has(n.jig.aim), `${at}/extensions/${EXT}/aim`, 'must be a node of the default scene (its index or name)');
     if (on === undefined) return n;
@@ -554,14 +505,6 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const m = { ...meshes[j], clip };
     return intern(m, `clip ${JSON.stringify(m)}`);
   };
-  // Draft f42 (D-218): a repeat's `along` puts each copy `at` metres along a loft's path (clamped), turned to its frame.
-  const alongOf = (n, al, s, aat) => {
-    need(isObj(al), aat, 'must be { "path", "at" }');
-    only(al, ['path', 'at'], aat);
-    need(n.jig.on === undefined, aat, 'cannot stand next to on');
-    const m = loftOf(al.path, s, `${aat}/path`), d = num(al.at, s, `${aat}/at`);
-    return placeOn(n, loftPlace(m, Math.min(1, Math.max(0, d / curveLength(loftCurve(m))))));
-  };
   const ends = new Map(); // D-220: a loft mesh with `to` -> the copy that draws it
   // Draft f42 (D-200): a floor node's frame: its parents' place and turn about y, at the floor's height, y straight up
   // and unscaled; the parents' x and z axes laid flat (y part dropped), their length kept.
@@ -590,13 +533,12 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       const sk = repeatVars(rep?.vars, rep ? { ...s, [rep.index]: k, ...rep.rows?.[k] } : s, `${xat}/repeat/vars`), c = rep ? [...copy, k] : copy;
       if (x?.if !== undefined && num(x.if, sk, `${xat}/if`) === 0) return []; // draft f42 (D-213): this copy is left out, as if never written
       const n = nodeAt(src[i], sk, at), ri = n.mesh;
-      if (rep?.along !== undefined) alongOf(n, rep.along, sk, `${xat}/repeat/along`);
       if (turn.has(i)) { n.rotation = qmul(n.rotation, eulerQuat(turn.get(i))); n.matrix = compose(n.translation, n.rotation, n.scale); }
       const vis = shown && (!rep || k < rep.count) && n.visible;
       if (n.mesh !== undefined) n.mesh = meshAt(n.mesh, sk);
       const mm = mapsOf(n.jig, sk, xat, maps), mapped = n.mesh === undefined ? undefined : remat(n.mesh, mm); // D-201
       if (mapped !== undefined) n.mesh = mapped;
-      n.light = n.jig.light === undefined ? undefined : isObj(n.jig.light) ? presetLight(n.jig.light, sk, `${xat}/light`) : lightOf(n.jig.light, sk, `${xat}/light`); // the light it carries
+      n.light = n.jig.light === undefined ? undefined : isObj(n.jig.light) ? lightFrom(n.jig.light, sk, `${xat}/light`) : lightOf(n.jig.light, sk, `${xat}/light`); // the light it carries
       if (n.mesh !== undefined && meshes[n.mesh].project) { if (projections.has(n.mesh)) n.mesh = meshes.push({ ...meshes[n.mesh] }) - 1; projections.set(n.mesh, null); } // §5.10: one per copy
       const frame = n.jig.floor ? floorFrame(parent) : parent, own = { t: n.translation, r: n.rotation, s: n.scale };
       let world = mul(frame, n.matrix);
@@ -624,7 +566,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       if (vis && it) instances.push(it);
       if (rec.drawn && it && b) skinned.push(it);
       // Draft f24 (D-118): the placed model first, so the node's children see its bounds.
-      const kids = n.children.filter((ch) => !isBaked(src[ch])), p = n.jig.model === undefined ? null : place(n.jig, sk, xat, rec, vis && n.modelVisible, c, b, kids.length > 0, mm);
+      const kids = n.children.filter((ch) => !isBaked(src[ch])), p = n.jig.model === undefined ? null : place(n.jig, sk, xat, rec, vis, c, b, kids.length > 0, mm);
       rec.kids = kids.flatMap((ch) => walk(ch, world, p?.bounds ? { ...sk, ...p.bounds } : sk, vis, rec.drawn, c, b, cl, mm, tg));
       if (p && cl.length) { // D-216: placed shapes are cut too
         p.tree.forEach(function cut(r) { if (r.mesh !== undefined) r.mesh = clipMesh(r.mesh, cl, r.world); r.kids.forEach(cut); });
@@ -699,9 +641,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       r.kids.forEach(relink);
     };
     copy.tree.forEach(relink);
-    if (!vis) copy.tree.forEach(function hide(r) { r.shown = false; r.kids.forEach(hide); }); // model_visible 0 (D-118)
+    if (!vis) copy.tree.forEach(function hide(r) { r.shown = false; r.kids.forEach(hide); });
     if (!rec.drawn) copy.tree.forEach(function drop(r) { r.drawn = false; r.kids.forEach(drop); });
-    if (!rec.node.modelVisible) copy.tree.forEach((r) => { r.hidden = true; }); // baked hidden (D-130)
     const inst = vis ? copy.instances.map((si) => ({ node: rec.i, mesh: si.rec.mesh, matrix: mul(rec.world, si.matrix), copy: [...c, ...si.copy], rec: si.rec, model: true })) : [];
     return { tree: copy.tree, inst, bounds: wantBounds ? modelBounds(sub) : null, body: sub.body };
   };
@@ -799,7 +740,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       const restTree = live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo }).tree : tree;
       const restWorld = new Map();
       (function pair(a, b) { a.forEach((x, k) => { restWorld.set(x, b[k]?.world ?? x.world); pair(x.kids, b[k]?.kids ?? []); }); })(tree, restTree);
-      physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, items, restWorld, placedPhys);
+      physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, restWorld, placedPhys);
     }
     else (function none(recs) { for (const x of recs) { need(!x.phys || x.foreign, `/nodes/${x.i}/extensions/${EXT}`, `${Object.keys(x.phys ?? {})[0]} needs ${rat}/physics`); none(x.kids); } })(tree);
   }
@@ -807,7 +748,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // Draft f42 (D-204): a placed document's root motion and mass, the placing node's default body; none when it gives neither.
   const rb = stack.length && r.physics !== undefined ? bodySpec(r.physics, scope, `${rat}/physics`, ['motion', 'mass', 'filter']) : undefined;
   const body = rb && (rb.motion !== undefined || rb.mass !== undefined) ? { motion: rb.motion ?? 'static', mass: rb.mass } : undefined;
-  const out = { params, sets, vars, presets, placement, misses, physics, materialPhys, placedPhys, body, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, placed, placedTextures, lights, finished };
+  const out = { params, sets, vars, placement, misses, physics, materialPhys, placedPhys, body, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, cameras, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, placed, placedTextures, lights, finished, ownLight: (k) => lights[lightOf(k, scope, `${lat}/lights/${k}`)] };
   // Draft f28 (D-146): skinned shapes are built and weighted at the bind pose, every live parameter at its default,
   // and follow their joints from there. Done once, by the outermost document.
   if (!stack.length && !rest && skins.some((js) => js.length)) {
@@ -846,7 +787,7 @@ function posesOf(ps, src, repeated, scope, rat) {
       need(i !== -1, jat, 'several nodes have this name');
       need(!repeated.has(i), jat, `node ${i} is repeated; a pose turns one node`);
       const x = src[i].extensions?.[EXT];
-      need(x?.euler !== undefined || x?.rotation !== undefined, jat, `node ${i} needs a recipe euler or rotation: a pose makes its core rotation the bake's`);
+      need(x?.euler !== undefined, jat, `node ${i} needs a recipe euler: a pose makes its core rotation the bake's`);
       const v = vec(e, 3, scope, jat), t = turn.get(i) ?? [0, 0, 0];
       turn.set(i, t.map((c, a) => c + w * v[a]));
     }
@@ -967,7 +908,7 @@ export function blendWeights(p, bones, w) {
 // Draft f26 (D-129, D-130): parameter -> the first bake slot it can reach, worked out from the document alone,
 // without evaluating, in every branch. Bake slots: recipe mesh slots, a repeat's count, and a placed document's
 // values that reach one there; and (D-137, D-230) a visible over a joint or a placed document with skins or under a
-// joint, a model_visible of such a document, and (D-231) a values entry under a joint that moves a node there that is
+// joint, and (D-231) a values entry under a joint that moves a node there that is
 // no joint (out.moves). Everything else is
 // live. Local names (vars, repeat vars, rows, model_*) pass on the parameters they read; they are pooled across the
 // document, which only errs towards bake (D-134).
@@ -1022,18 +963,17 @@ function bakeSlots(r, src, valueSinks, params, jointOf, skinnedPlaced) {
   src.forEach((n, i) => {
     const x = n?.extensions?.[EXT], xat = `/nodes/${i}/extensions/${EXT}`;
     if (x?.visible !== undefined && (carries(i) || projects(i))) sink(`${xat}/visible`, reads(x.visible));
-    if (x?.model_visible !== undefined && skinned(i, x)) sink(`${xat}/model_visible`, reads(x.model_visible));
     if (x?.blend !== undefined) sink(`${xat}/blend`, reads(x.blend)); // draft f28: weights are baked
     // D-216: a clip cuts the baked shapes below it, so it and every move of a node under it are bake slots
     for (const k of ['box', 'plane']) if (isObj(x?.clip?.[k])) walk(x.clip[k], `${xat}/clip/${k}`);
-    if (underClip(parent.get(i))) for (const k of ['translation', 'rotation', 'euler', 'scale', 'on', 'drop', 'values']) if (x?.[k] !== undefined) walk(x[k], `${xat}/${k}`);
+    if (underClip(parent.get(i))) for (const k of ['translation', 'euler', 'scale', 'on', 'drop', 'values']) if (x?.[k] !== undefined) walk(x[k], `${xat}/${k}`);
   });
   (Array.isArray(r.skins) ? r.skins : []).forEach((sk, k) => { if (sk?.blend !== undefined) sink(`/extensions/${EXT}/skins/${k}/blend`, reads(sk.blend)); });
   // D-231: the parameters that move a node other than a joint (its shapes, drawn by a skin's mesh, would not follow live);
   // a document placed under a joint bakes the values that reach them
   out.moves = new Set();
   const gather = (v) => { if (typeof v === 'string') for (const p of from(reads(v))) out.moves.add(p); else if (Array.isArray(v)) v.forEach(gather); else if (isObj(v)) for (const [k, e] of Object.entries(v)) if (!k.startsWith('//')) gather(e); };
-  src.forEach((n, i) => { const x = n?.extensions?.[EXT]; if (x && !jointOf.has(i)) for (const k of ['translation', 'rotation', 'euler', 'scale', 'on', 'drop', 'values', 'repeat']) gather(x[k]); });
+  src.forEach((n, i) => { const x = n?.extensions?.[EXT]; if (x && !jointOf.has(i)) for (const k of ['translation', 'euler', 'scale', 'on', 'drop', 'values', 'repeat']) gather(x[k]); });
   return out;
 }
 
@@ -1094,8 +1034,8 @@ export async function loadFiles(doc, load, files = {}) {
     files[u] = JSON.parse(await load(u));
     await loadFiles(files[u], load, files);
   }
-  const presets = (Array.isArray(doc?.nodes) ? doc.nodes : []).map((n) => n?.extensions?.[EXT]?.light); // draft f42 (D-206): light presets
-  for (const m of [...(Array.isArray(doc?.materials) ? doc.materials : []).map((x) => x?.extensions?.[EXT]), ...presets]) { // draft f34: library materials
+  const lightLibs = (Array.isArray(doc?.nodes) ? doc.nodes : []).map((n) => n?.extensions?.[EXT]?.light); // D-246: lights from another document
+  for (const m of [...(Array.isArray(doc?.materials) ? doc.materials : []).map((x) => x?.extensions?.[EXT]), ...lightLibs]) { // draft f34: library materials
     const u = m?.from?.uri;
     if (typeof u !== 'string' || u.startsWith('data:') || Object.hasOwn(files, u)) continue;
     files[u] = JSON.parse(await load(u));
@@ -1108,19 +1048,19 @@ export async function loadFiles(doc, load, files = {}) {
 // A node's `repeat` (D-44): count rounded and clamped to 0..1024; the index is a fresh lower_snake_case name.
 function repeat(r, scope, at) {
   need(isObj(r), at, 'must be an object');
-  only(r, ['count', 'index', 'each', 'vars', 'along'], at);
+  only(r, ['count', 'index', 'each', 'vars'], at);
   const fresh = (name, nat) => {
     need(typeof name === 'string' && /^[a-z_][a-z0-9_]*$/.test(name), nat, 'must be a lower_snake_case name');
     need(!Object.hasOwn(scope, name) && !Object.hasOwn(FUNCS, name) && !scope[USER]?.[name], nat, `"${name}" is already a parameter, variable, enclosing name or function`);
   };
   fresh(r.index, `${at}/index`);
-  if (r.each === undefined) return { count: Math.min(1024, Math.max(0, Math.round(num(r.count, scope, `${at}/count`)))), index: r.index, vars: r.vars, along: r.along };
+  if (r.each === undefined) return { count: Math.min(1024, Math.max(0, Math.round(num(r.count, scope, `${at}/count`)))), index: r.index, vars: r.vars };
   // Draft f10 (D-75): one row of named values per copy; a row's values do not see the rows' names.
   need(r.count === undefined, `${at}/count`, 'cannot stand next to each (the rows are the count)');
   const rows = list(r.each, `${at}/each`), keys = isObj(rows[0]) ? Object.keys(rows[0]).filter((k) => !k.startsWith('//')) : [];
   need(rows.length <= 1024, `${at}/each`, 'has more than 1024 rows');
   keys.forEach((k) => { fresh(k, `${at}/each/0/${k}`); need(k !== r.index, `${at}/each/0/${k}`, 'is the index'); });
-  return { count: rows.length, index: r.index, vars: r.vars, along: r.along, rows: rows.map((row, j) => {
+  return { count: rows.length, index: r.index, vars: r.vars, rows: rows.map((row, j) => {
     need(isObj(row), `${at}/each/${j}`, 'must be an object');
     const ks = Object.keys(row).filter((k) => !k.startsWith('//'));
     need(ks.length === keys.length && ks.every((k) => keys.includes(k)), `${at}/each/${j}`, `must have the keys of row 0: ${keys.join(', ')}`);
@@ -1189,19 +1129,17 @@ function node(n, meshCount, scope, at) {
   const xat = `${at}/extensions/${EXT}`;
   const x = n.extensions?.[EXT] ?? {};
   need(isObj(x), xat, 'must be an object');
-  only(x, ['name', 'mesh', 'translation', 'rotation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'visible_for', 'model_visible', 'blend', 'blend_joints', 'role', 'clip', 'if', 'floor', 'aim', 'drop', ...PLACE_KEYS, ...PHYS_KEYS], xat);
+  only(x, ['name', 'mesh', 'translation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'project', 'blend', 'blend_joints', 'role', 'clip', 'if', 'floor', 'aim', 'drop', ...PLACE_KEYS, ...PHYS_KEYS], xat);
   need(x.floor === undefined || x.floor === true, `${xat}/floor`, 'must be true, or left out'); // draft f42 (D-200)
   need(x.values === undefined || x.model !== undefined, `${xat}/values`, 'needs model');
-  need(x.model_visible === undefined || x.model !== undefined, `${xat}/model_visible`, 'needs model');
-  need(x.visible_for === undefined || (Array.isArray(x.visible_for) && x.visible_for.every((k) => typeof k === 'string' && k !== '')), `${xat}/visible_for`, 'must be a list of projection keys (non-empty strings)');
-  need(x.rotation === undefined || x.euler === undefined, `${xat}/euler`, 'cannot stand next to rotation');
+  need(x.project === undefined || typeof x.project === 'boolean', `${xat}/project`, 'must be true or false'); // D-254
   if (x.mesh !== undefined) {
     need(Number.isInteger(x.mesh) && x.mesh >= 0 && x.mesh < meshCount, `${xat}/mesh`, `must be a recipe mesh index 0..${meshCount - 1}`);
   }
   if (n.matrix !== undefined) {
     need(x.on === undefined && x.floor === undefined && x.aim === undefined && x.drop === undefined, `${at}/matrix`, `a node placed by ${EXT} on, floor, aim or drop cannot have a matrix`);
-    need(['translation', 'rotation', 'euler', 'scale'].every((k) => x[k] === undefined), `${at}/matrix`,
-      `a node with a matrix cannot take translation, rotation, euler or scale from ${EXT}`);
+    need(['translation', 'euler', 'scale'].every((k) => x[k] === undefined), `${at}/matrix`,
+      `a node with a matrix cannot take translation, euler or scale from ${EXT}`);
     need(Array.isArray(n.matrix) && n.matrix.length === 16 && n.matrix.every((c) => typeof c === 'number'), `${at}/matrix`, 'must be a list of 16 numbers');
   }
   const pick = (k, size, dflt) => {
@@ -1211,12 +1149,7 @@ function node(n, meshCount, scope, at) {
     return n[k];
   };
   const translation = pick('translation', 3, [0, 0, 0]);
-  let rotation = pick('rotation', 4, [0, 0, 0, 1]);
-  if (x.rotation !== undefined) {
-    const len = Math.hypot(...rotation);
-    need(len > 1e-9, `${xat}/rotation`, 'must not be all zero');
-    rotation = rotation.map((c) => c / len); // normalized (D-9), so the baked glTF is unit
-  }
+  let rotation = pick('rotation', 4, [0, 0, 0, 1]); // D-251: euler is the only recipe rotation
   if (x.euler !== undefined) rotation = eulerQuat(vec(x.euler, 3, scope, `${xat}/euler`));
   const scale = pick('scale', 3, [1, 1, 1]);
   const children = n.children ?? [];
@@ -1228,10 +1161,9 @@ function node(n, meshCount, scope, at) {
     name = x.name.replace(/\{([^{}]*)\}/g, (_, e) => fmt(num(e, scope, `${xat}/name`)));
     need(name !== '' && !/[{}]/.test(name), `${xat}/name`, 'must give a non-empty name without unmatched { or }');
   }
-  // Draft f24 (D-116, D-118): 0 hides the node and its subtree (KHR_node_visibility); model_visible the placed model alone.
+  // Draft f24 (D-116): 0 hides the node and its subtree (KHR_node_visibility).
   const visible = x.visible === undefined || num(x.visible, scope, `${xat}/visible`) !== 0;
-  const modelVisible = x.model_visible === undefined || num(x.model_visible, scope, `${xat}/model_visible`) !== 0;
-  return { name, mesh: x.mesh, translation, rotation, scale, matrix: n.matrix ?? compose(translation, rotation, scale), children, jig: x, visible, modelVisible };
+  return { name, mesh: x.mesh, translation, rotation, scale, matrix: n.matrix ?? compose(translation, rotation, scale), children, jig: x, visible };
 }
 
 // Draft f42 (D-216): a node's clip, in its frame, as half-spaces f = [a, b, c, d] (a·x + b·y + c·z + d): `all` keeps
@@ -1524,7 +1456,7 @@ function implicitOf(m) {
   if (m.kind === 'capsule') return { type: 'capsule', radius: r, height: h };
   return { type: 'cylinder', height: h, radiusBottom: m.profile[0][0], radiusTop: m.profile[1][0] };
 }
-function physicsOf(p, tree, meshes, doc, scope, rat, items, restWorld, placedPhys) {
+function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys) {
   const at = `${rat}/physics`, root = bodySpec(p, scope, at, ['motion', 'mass', 'filter']);
   const mats = (doc.materials ?? []).map((m, i) => physMaterial(m, i, scope));
   root.motion ??= 'static';
@@ -1568,50 +1500,10 @@ function physicsOf(p, tree, meshes, doc, scope, rat, items, restWorld, placedPhy
     b.mass ??= b.weight ?? 0;
     delete b.weight;
   }
-  // The swing of each joint as a movement clearance on its parent body, unless the node declares one (0.19 G.16).
-  const range = (v, deg) => (v === false ? [0] : v === true ? (deg ? Array.from({ length: 12 }, (_, k) => -180 + 30 * k) : [0]) : Array.from({ length: 9 }, (_, k) => v[0] + ((v[1] - v[0]) * k) / 8));
-  for (const b of bodies) {
-    if (!b.joint || b.rec.place?.clearance?.purpose === 'movement' || [...b.joint.turn, ...b.joint.slide].every((v) => v === false)) continue;
-    const pts = b.colliders.filter((c) => !c.trigger).flatMap((c) => cornersOf(c.geo, c.matrix));
-    if (!pts.length) continue;
-    const rest = (x) => (x.rec ? restWorld.get(x.rec) : x.world), toParent = mul(invert(rest(b.parent)), rest(b)), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    const turning = [0, 1, 2].filter((a) => b.joint.turn[a] !== false);
-    if (turning.length === 1 && b.joint.slide.every((v) => v === false)) { // D-207: a hinge sweeps a cylinder round its axis, whatever its limits
-      const a = turning[0], cols = [0, 1, 2].map((k) => norm([toParent[4 * k], toParent[4 * k + 1], toParent[4 * k + 2]])), d = cols[a], o = [toParent[12], toParent[13], toParent[14]];
-      let r = 0, t0 = Infinity, t1 = -Infinity;
-      for (const q of pts) {
-        const w = [0, 1, 2].map((k) => toParent[k] * q[0] + toParent[4 + k] * q[1] + toParent[8 + k] * q[2] + toParent[12 + k] - o[k]), t = w[0] * d[0] + w[1] * d[1] + w[2] * d[2];
-        t0 = Math.min(t0, t); t1 = Math.max(t1, t);
-        r = Math.max(r, Math.hypot(...w.map((v, k) => v - t * d[k])));
-      }
-      const yTo = [eulerQuat([0, 0, -90]), [0, 0, 0, 1], eulerQuat([90, 0, 0])][a]; // the cylinder's y onto the hinge axis
-      items.push({ node: b.parent.node, holder: b.parent.rec, jointed: b.rec, name: b.rec.name, world: mul(b.parent.world, compose(o.map((v, k) => v + d[k] * (t0 + t1) / 2), qmul(frameQuat(...cols), yTo), [1, 1, 1])),
-        foreign: !!b.rec.foreign, clearance: { cylinder: { radius: r, height: t1 - t0 }, purpose: 'movement', level: 'required' }, inferred: true, from: b.node });
-      continue;
-    }
-    const [tx, ty, tz] = b.joint.turn.map((v) => range(v, true)), [sx, sy, sz] = b.joint.slide.map((v) => range(v, false));
-    for (const ax of tx) for (const ay of ty) for (const az of tz) for (const lx of sx) for (const ly of sy) for (const lz of sz) {
-      const M = mul(toParent, compose([lx, ly, lz], eulerQuat([ax, ay, az]), [1, 1, 1]));
-      for (const q of pts) for (let a = 0; a < 3; a++) {
-        const v = M[a] * q[0] + M[4 + a] * q[1] + M[8 + a] * q[2] + M[12 + a];
-        lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v);
-      }
-    }
-    items.push({ node: b.parent.node, holder: b.parent.rec, jointed: b.rec, name: b.rec.name, world: mul(b.parent.world, compose(lo.map((v, a) => (v + hi[a]) / 2), [0, 0, 0, 1], [1, 1, 1])),
-      foreign: !!b.rec.foreign, clearance: { size: hi.map((v, a) => v - lo[a]), purpose: 'movement', level: 'required' }, inferred: true, from: b.node });
-  }
   for (const b of bodies) if (b.joint) b.anchor = mul(invert(b.up ? restWorld.get(b.up) : IDENTITY), restWorld.get(b.rec)); // a root's joins the scene (D-205)
   return { bodies: bodies.map((b) => ({ ...b, parent: b.parent ? bodies.indexOf(b.parent) : null })) };
 }
 const boundsOf = (P) => [[0, 1, 2].map((a) => Math.min(...P.filter((_, i) => i % 3 === a))), [0, 1, 2].map((a) => Math.max(...P.filter((_, i) => i % 3 === a)))];
-// The 8 corners of a geometry's bounds, moved by matrix M.
-function cornersOf(g, M) {
-  const [lo, hi] = boundsOf(g.positions);
-  return [0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
-    const q = [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]];
-    return [0, 1, 2].map((a) => M[a] * q[0] + M[4 + a] * q[1] + M[8 + a] * q[2] + M[12 + a]);
-  });
-}
 // Mass properties of colliders (each { geo, matrix, material.density }) in the body's frame, by Eberly's polyhedral
 // integrals over each closed triangle mesh. shortcut: a hull's volume is its mesh's, not its convex hull's; the same for
 // the convex shapes JIG makes, less for a hollow one; an open mesh's integrals depend on its frame (taken as its own);
@@ -1760,21 +1652,25 @@ function animatable(g, at) {
     m.set(`pointer /nodes/${i}/extensions/${KHR_NV}/visible`, n.extensions?.[KHR_NV]?.visible ?? true);
     m.set(`?a node's mesh or children (node ${i})`, [n.mesh, n.children, n.skin]);
   });
-  (g.materials ?? []).forEach((mt, i) => {
-    const pbr = mt.pbrMetallicRoughness ?? {}, at = `/materials/${i}`;
-    m.set(`pointer ${at}/pbrMetallicRoughness/baseColorFactor`, pbr.baseColorFactor ?? [1, 1, 1, 1]);
-    m.set(`pointer ${at}/pbrMetallicRoughness/metallicFactor`, pbr.metallicFactor ?? 1);
-    m.set(`pointer ${at}/pbrMetallicRoughness/roughnessFactor`, pbr.roughnessFactor ?? 1);
-    m.set(`pointer ${at}/emissiveFactor`, mt.emissiveFactor ?? [0, 0, 0]);
-    for (const [k, [e, def]] of Object.entries(EXT_SLOTS)) m.set(`pointer ${at}/extensions/${e}/${k}`, mt.extensions?.[e]?.[k] ?? def); // draft f38: twin slots
-    const rest = Object.fromEntries(Object.entries(mt.extensions ?? {}).map(([e, v]) => [e, Object.fromEntries(Object.entries(v).filter(([k]) => EXT_SLOTS[k]?.[0] !== e))]).filter(([, v]) => Object.keys(v).length));
-    m.set(`?material ${i}'s other extensions or texture transforms`, JSON.stringify([rest, pbr.baseColorTexture, pbr.metallicRoughnessTexture, mt.normalTexture, mt.occlusionTexture, mt.emissiveTexture]));
-  });
-  lights.forEach((l, i) => {
-    m.set(`pointer /extensions/KHR_lights_punctual/lights/${i}/color`, l.color ?? [1, 1, 1]);
-    m.set(`pointer /extensions/KHR_lights_punctual/lights/${i}/intensity`, l.intensity ?? 1);
-    m.set(`?light ${i}'s range or cone`, JSON.stringify([l.range, l.spot]));
-  });
+  // D-245: every number or number list of a material, light or camera is a pointer target; anything else a change
+  // no channel is written for. A twin always writes its property (D-244), so a clip finds it in every key.
+  const leaves = (o, at, what) => {
+    const other = [];
+    (function walk(v, ptr) {
+      for (const [k, x] of Object.entries(v)) {
+        const q = `${ptr}/${k}`;
+        if (k === EXT) continue;
+        if (typeof x === 'number' && k !== 'index' && k !== 'texCoord') m.set(`pointer ${at}${q}`, x);
+        else if (Array.isArray(x) && x.length && x.every((y) => typeof y === 'number')) m.set(`pointer ${at}${q}`, x);
+        else if (isObj(x)) walk(x, q);
+        else other.push([q, x]);
+      }
+    })(o, '');
+    m.set(`?${what}'s ${other.map(([q]) => q).join(', ') || 'keys'}`, JSON.stringify(other));
+  };
+  (g.materials ?? []).forEach((mt, i) => leaves(mt, `/materials/${i}`, `material ${i}`));
+  lights.forEach((l, i) => leaves(l, `/extensions/KHR_lights_punctual/lights/${i}`, `light ${i}`));
+  (g.cameras ?? []).forEach((c, i) => leaves(c, `/cameras/${i}`, `camera ${i}`));
   return m;
 }
 
@@ -1832,7 +1728,7 @@ function clipStates(keys, at) {
   S(0); S(vs.length - 1); span(0, vs.length - 1);
   return keys.map((k) => states[vs.indexOf(k[p])]);
 }
-const VRMC = 'VRMC_vrm', VRM_LICENSE = 'https://vrm.dev/licenses/1.0/';
+const VRMC = 'VRMC_vrm';
 // VRM 1.0 humanoid bones (draft f30, D-149); the first 15 are required.
 export const VRM_REQUIRED = ['hips', 'spine', 'head', 'leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'rightUpperLeg', 'rightLowerLeg', 'rightFoot',
   'leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand'];
@@ -1840,26 +1736,6 @@ export const VRM_BONES = [...VRM_REQUIRED, 'chest', 'upperChest', 'neck', 'leftE
   ...['left', 'right'].flatMap((s) => [`${s}ThumbMetacarpal`, `${s}ThumbProximal`, `${s}ThumbDistal`,
     ...['Index', 'Middle', 'Ring', 'Little'].flatMap((f) => [`${s}${f}Proximal`, `${s}${f}Intermediate`, `${s}${f}Distal`])])];
 const KHR_LIGHTS = 'KHR_lights_punctual';
-// Draft f42 (D-206): a light preset's keys, KHR_lights_punctual's (cones in degrees, as every recipe angle), and
-// their evaluated values in scope s.
-const LIGHT_KEYS = ['type', 'color', 'intensity', 'range', 'inner_cone', 'outer_cone'];
-function lightKeys(x, s, at) {
-  const o = {};
-  if (x.type !== undefined) { need(['point', 'spot', 'directional'].includes(x.type), `${at}/type`, 'must be "point", "spot" or "directional"'); o.type = x.type; }
-  if (x.color !== undefined) o.color = color(x.color, 3, s, `${at}/color`);
-  for (const k of ['intensity', 'range', 'inner_cone', 'outer_cone']) if (x[k] !== undefined) o[k] = num(x[k], s, `${at}/${k}`);
-  return o;
-}
-// The KHR_lights_punctual light of evaluated preset keys o (KHR's defaults left out), named `name`.
-function punctual(o, at, name) {
-  need(o.intensity === undefined || o.intensity >= 0, at, `intensity must be >= 0, is ${o.intensity}`);
-  need(o.range === undefined || o.range > 0, at, `range must be > 0, is ${o.range}`);
-  const spot = o.type === 'spot', inner = o.inner_cone ?? 0, outer = o.outer_cone ?? 45;
-  need(spot || (o.inner_cone === undefined && o.outer_cone === undefined), at, 'inner_cone and outer_cone are for a spot light');
-  need(!spot || (inner >= 0 && inner < outer && outer <= 90), at, `needs 0 <= inner_cone < outer_cone <= 90 (degrees), is ${inner}, ${outer}`);
-  return { ...(name !== undefined && { name }), type: o.type, ...(o.color && { color: o.color }), ...(o.intensity !== undefined && { intensity: o.intensity }),
-    ...(o.range !== undefined && { range: o.range }), ...(spot && { spot: { innerConeAngle: (inner * Math.PI) / 180, outerConeAngle: (outer * Math.PI) / 180 } }) };
-}
 const JIG_PLACEMENT = 'JIG_placement', OMI_SEAT = 'OMI_seat';
 // Draft f37: physics written both as Khronos' drafts and as OMI's, from the same bodies.
 const KHR_RB = 'KHR_physics_rigid_bodies', KHR_IS = 'KHR_implicit_shapes', OMI_BODY = 'OMI_physics_body', OMI_SHAPE = 'OMI_physics_shape', OMI_JOINT = 'OMI_physics_joint';
@@ -2083,12 +1959,12 @@ const placeExt = (p) => {
   return o;
 };
 const KHR_NV = 'KHR_node_visibility';
-const KHR_ES = 'KHR_materials_emissive_strength';
-// Recipe slots kept in a material extension: [extension, default]; the bake writes the extension only off the default.
-const EXT_SLOTS = { emissiveStrength: [KHR_ES, 1], transmissionFactor: ['KHR_materials_transmission', 0], ior: ['KHR_materials_ior', 1.5],
-  sheenColorFactor: ['KHR_materials_sheen', [0, 0, 0]], sheenRoughnessFactor: ['KHR_materials_sheen', 0],
-  diffuseTransmissionFactor: ['KHR_materials_diffuse_transmission', 0], diffuseTransmissionColorFactor: ['KHR_materials_diffuse_transmission', [1, 1, 1]] };
-const MATERIAL_EXTS = [KHR_TT, ...new Set(Object.values(EXT_SLOTS).map(([e]) => e))];
+// The extension names used anywhere in a glTF value.
+const extsIn = (v, out = new Set()) => {
+  if (Array.isArray(v)) v.forEach((x) => extsIn(x, out));
+  else if (isObj(v)) for (const [k, x] of Object.entries(v)) { if (k === 'extensions' && isObj(x)) Object.keys(x).forEach((e) => out.add(e)); extsIn(x, out); }
+  return out;
+};
 const isBaked = (o) => o?.extensions?.[EXT]?.baked === true;
 
 // Remove the bake's cache: every item marked baked, and the core node slots that have a twin in JIG_recipe.
@@ -2105,32 +1981,19 @@ export function strip(doc) {
     if (!d[k].length) delete d[k];
   }
   if (d.extensions?.[EXT]?.clips !== undefined && Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_AP); // draft f31: cache of the clips
-  if (d.extensions?.[EXT]?.character !== undefined && d.extensions[VRMC] !== undefined) { // VRMC_vrm comes from the character (draft f30)
-    delete d.extensions[VRMC];
-    if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== VRMC);
-  }
+  if (isObj(d.extensions?.[VRMC]) && (d.nodes ?? []).some((n) => n?.extensions?.[EXT]?.role !== undefined)) delete d.extensions[VRMC].humanoid; // the roles' cache (D-247)
   if (d.extensions?.[EXT]?.sets !== undefined && d.extensions[KHR_VARIANTS] !== undefined) { // variants come from the sets
     delete d.extensions[KHR_VARIANTS];
     if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_VARIANTS);
   }
-  for (const m of Array.isArray(d.materials) ? d.materials : []) {
-    const x = m?.extensions?.[EXT];
+  const used = new Set(); // D-242: twins of materials and cameras; their extensions leave extensionsUsed when no longer there
+  for (const o of [...(Array.isArray(d.materials) ? d.materials : []), ...(Array.isArray(d.cameras) ? d.cameras : [])]) {
+    const x = o?.extensions?.[EXT];
     if (!isObj(x)) continue;
-    for (const [k, place] of Object.entries(MATERIAL_SLOTS)) {
-      if (x[k] === undefined) continue;
-      if (place === 'top') delete m[k];
-      else if (place === 'ext') { if (isObj(m.extensions)) { delete m.extensions[EXT_SLOTS[k][0]]; if (!Object.keys(m.extensions).length) delete m.extensions; } }
-      else if (isObj(m.pbrMetallicRoughness)) delete m.pbrMetallicRoughness[k];
-    }
-    for (const [k, place] of Object.entries(TEXTURE_SLOTS)) { // the cache of a texture transform twin (draft f11)
-      const core = place === 'top' ? m[k] : m.pbrMetallicRoughness?.[k];
-      if (x[k] === undefined || !isObj(core?.extensions)) continue;
-      delete core.extensions[KHR_TT];
-      if (!Object.keys(core.extensions).length) delete core.extensions;
-    }
-    if (isObj(m.pbrMetallicRoughness) && !Object.keys(m.pbrMetallicRoughness).length) delete m.pbrMetallicRoughness;
+    stripTwins(o, x);
+    twinExts(x).forEach((e) => used.add(e));
   }
-  for (const e of MATERIAL_EXTS) if (Array.isArray(d.extensionsUsed) && !JSON.stringify(d.materials ?? []).includes(`"${e}"`)) {
+  for (const e of used) if (Array.isArray(d.extensionsUsed) && !JSON.stringify([d.materials, d.cameras]).includes(`"${e}"`)) {
     d.extensionsUsed = d.extensionsUsed.filter((u) => u !== e);
   }
   for (const sc of Array.isArray(d.scenes) ? d.scenes : []) { // drop baked skinned-mesh roots (draft f10); a baked root body gives back its roots (D-205); a name stays (D-215)
@@ -2207,6 +2070,7 @@ export function hoist(doc) {
 // morphs: false skips the morph target search (D-232), for a test that only asks whether a bake goes through
 export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true } = {}) {
   const d = strip(hoist(doc));
+  const ownExts = [...(Array.isArray(d.extensionsUsed) ? d.extensionsUsed : [])]; // what the bake adds comes after, sorted, so a rebake of the strip is the same
   const clean = quick ? d : structuredClone(d); // the recipe without its cache, for the clip keys' bakes below
   const r = d.extensions?.[EXT];
   if (typeof set === 'string') {
@@ -2323,7 +2187,8 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
       ...(ts && { weights: ts.map(() => 0), extras: { targetNames: ts.map((t) => t.name) } }) });
   }
   out.materials.forEach((m, i) => { if (m) slots(d.materials[i], m); }); // the material cache (D-57)
-  for (const e of MATERIAL_EXTS) if (JSON.stringify(d.materials ?? []).includes(`"${e}"`) && !d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
+  out.cameras.forEach((c, i) => { if (c) slots(d.cameras[i], c); }); // D-243
+  for (const e of extsIn([d.materials, d.cameras])) if (e !== EXT && !d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
 
   // Nodes outside any repeat get their cache in place; each shown copy of a repeated node becomes a baked node,
   // with baked copies of its subtree, appended to the repeated node's children (D-45); so does each shown node of
@@ -2370,14 +2235,6 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   if (drawn.some((rec) => rec.hidden) && !d.extensionsUsed.includes(KHR_NV)) d.extensionsUsed.push(KHR_NV);
   if (out.physics) writePhysics(d, out.physics, (rec) => (rec ? nodeOf.get(rec) : undefined), meshAt, add);
   // Draft f36 (sketch): placement as evaluated values, so a host that runs no JIG reader has them.
-  // Draft f37 (Q-5): an inferred swing clearance on a baked node under its parent body's node (or a scene root).
-  for (const it of out.placement.items) {
-    if (!it.inferred) continue;
-    const local = it.holder ? mul(invert(it.holder.world), it.world) : it.world, [t, q] = trs(local); // D-207: a cylinder's turned to its hinge
-    const n = add('nodes', { name: `swing of ${it.name ?? `node ${it.from}`}`, translation: t, ...(String(q) !== '0,0,0,1' && { rotation: q }),
-      extensions: { [JIG_PLACEMENT]: { clearance: it.clearance, inferred: true, from: nodeOf.get(it.jointed) } } });
-    if (it.holder) (d.nodes[nodeOf.get(it.holder)].children ??= []).push(n); else d.scenes[d.scene].nodes.push(n);
-  }
   const { items: _, ...model } = out.placement;
   if (Object.keys(model).length) d.extensions[JIG_PLACEMENT] = model;
   for (const e of [JIG_PLACEMENT, OMI_SEAT]) if (JSON.stringify([d.nodes, d.extensions]).includes(`"${e}"`) && !d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
@@ -2429,9 +2286,9 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     }
   });
 
-  // Draft f30 (D-151): a vrm1_humanoid character as VRM 1.0, its humanoid bones the joint nodes.
-  if (out.character?.scheme === 'vrm1_humanoid') {
-    d.extensions[VRMC] = { specVersion: '1.0', meta: structuredClone(out.character.meta),
+  // Draft f30 (D-247): the author's VRMC_vrm gets its humanoid bones, the joint nodes of the roles.
+  if (out.character) {
+    d.extensions[VRMC] = { ...d.extensions[VRMC],
       humanoid: { humanBones: Object.fromEntries(out.character.roles.toSorted((a, b) => VRM_BONES.indexOf(a.role) - VRM_BONES.indexOf(b.role)).map(({ role, node: i }) => [role, { node: i }])) } };
     if (!d.extensionsUsed.includes(VRMC)) d.extensionsUsed.push(VRMC);
   }
@@ -2449,6 +2306,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
       const series = states.map((st) => st.get(key));
       if (series.every((v) => JSON.stringify(v) === JSON.stringify(v0))) continue;
       need(!key.startsWith('?'), cat, `changes ${key.slice(1)}, which no animation channel is written for`);
+      need(series.every((v) => v !== undefined), cat, `changes ${key.split(' ')[1]}, which is not there at every key`);
       const [kind, path] = key.split(' ');
       if (kind === 'rotation') for (let i = 1; i < series.length; i++) { // the short way between keys
         const a = series[i - 1], b = series[i];
@@ -2463,12 +2321,6 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
         channels.push({ sampler, target: { path: 'pointer', extensions: { [KHR_AP]: { pointer: path } } } });
         const nv = path.match(/^\/nodes\/(\d+)\/extensions\/KHR_node_visibility\/visible$/); // the pointer needs the property there
         if (nv) { const n = d.nodes[+nv[1]]; n.extensions = { ...n.extensions, [KHR_NV]: { visible: n.extensions?.[KHR_NV]?.visible ?? true } }; }
-        const mx = path.match(/^\/materials\/(\d+)\/extensions\/([^/]+)\/([^/]+)$/); // draft f38: a twin slot's extension, written even at its default
-        if (mx) {
-          const mt = d.materials[+mx[1]], [e, k] = [mx[2], mx[3]];
-          mt.extensions = { ...mt.extensions, [e]: { ...mt.extensions?.[e], [k]: mt.extensions?.[e]?.[k] ?? EXT_SLOTS[k][1] } };
-          if (!d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
-        }
       } else channels.push({ sampler, target: { node: +path, path: kind } });
     }
     if (!channels.length) continue; // a clip that changes nothing writes no animation
@@ -2482,6 +2334,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   let at = 0;
   for (const c of chunks) { bin.set(c, at); at += c.byteLength; }
   add('buffers', { byteLength: bin.byteLength, uri: uri ?? `data:application/octet-stream;base64,${base64(bin)}` });
+  if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = [...ownExts, ...d.extensionsUsed.filter((e) => !ownExts.includes(e)).sort()];
   // Draft f23 (D-110): the cache-only arrays go last in the file, so the recipe reads first.
   const last = ['meshes', 'accessors', 'bufferViews', 'buffers'];
   const gltf = Object.fromEntries([...Object.entries(d).filter(([k]) => !last.includes(k)), ...last.filter((k) => d[k]).map((k) => [k, d[k]])]);
@@ -2495,12 +2348,11 @@ const rangeOf = (P) => {
   return { min, max };
 };
 
-// Draft f44 (D-232): bake parameters a morph target carries exactly. A number parameter qualifies when, read at its
-// min, its max and the baked value (half way when the baked value is an end; ±50% without a range), the meshes keep
-// their list, triangles and uvs, every baked unskinned mesh's positions and normals lie on one straight line through the
-// three, and nothing else the bake writes from shapes changes (skinned shapes, joints, physics, placement). The ones
-// moving one mesh must add up: moved all at once they give the sum of their moves, else the one in most failing pairs
-// is dropped until they do. mesh index -> [{ name, dp, dn }]: the move per unit of the parameter (dn null when the
+// Draft f44 (D-232, D-252): the number parameters marked `"morph": true`, written as morph targets. Each must be bake and,
+// read at its min, its max and the baked value (half way when the baked value is an end), keep the meshes' list,
+// triangles and uvs, move every baked unskinned mesh's positions and normals along one straight line through the three,
+// and change nothing else the bake writes from shapes (skinned shapes, joints, physics, placement); else an error at its
+// `morph`. Moved all at once they must give the sum of their moves. mesh index -> [{ name, dp, dn }]: the move per unit of the parameter (dn null when the
 // normals stay); the bake writes them as targets named in extras.targetNames, weight = value - baked value.
 const NUMBER = /-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi;
 function morphs(d, out, used, files) {
@@ -2519,14 +2371,15 @@ function morphs(d, out, used, files) {
   const tolOf = (A, C) => { let size = 0; for (let i = 0; i < A.length; i++) size = Math.max(size, Math.abs(A[i]), Math.abs(C[i])); return 1e-6 * size + 1e-7; };
   const cands = [];
   for (const [k, p] of Object.entries(base)) {
-    const rp = r.params[k];
-    if (p.live || rp.type !== undefined || typeof p.value !== 'number') continue;
-    const v0 = p.value, lo = rp.min ?? v0 - 0.5 * (Math.abs(v0) || 1), hi = rp.max ?? v0 + 0.5 * (Math.abs(v0) || 1);
-    if (!(hi > lo)) continue;
+    const rp = r.params[k], mat = `/extensions/${EXT}/params/${k}/morph`, no = (why) => need(false, mat, why);
+    if (rp.morph !== true) continue;
+    if (p.live) no('the parameter is live: a host sets it with a JIG reader, no morph target needed');
+    const v0 = p.value, lo = rp.min, hi = rp.max;
+    if (!(hi > lo)) no('needs max > min');
     const vs = [lo, v0 === lo || v0 === hi ? (lo + hi) / 2 : v0, hi];
     let outs;
-    try { outs = vs.map((v) => (v === v0 ? out : read(d, { ...values, [k]: v }, { files }))); } catch { continue; }
-    if (outs.some((o) => o.meshes.length !== out.meshes.length || sign(o) !== s0)) continue;
+    try { outs = vs.map((v) => (v === v0 ? out : read(d, { ...values, [k]: v }, { files }))); } catch (e) { no(`the document does not read at every value: ${e.message}`); }
+    if (outs.some((o) => o.meshes.length !== out.meshes.length || sign(o) !== s0)) no('it changes the list of meshes, a skinned shape, a joint, physics or placement');
     const moves = new Map(), t = (vs[1] - vs[0]) / (vs[2] - vs[0]);
     const line = (A, B, C) => { // B on the line A..C at t: the move per unit, null when nothing moves, undefined off the line
       const tol = tolOf(A, C), D = new Float32Array(A.length);
@@ -2543,7 +2396,7 @@ function morphs(d, out, used, files) {
       const recs = outs.map((o) => plain(o.meshes[mi])), key = plain(out.meshes[mi]);
       if (recs.every((x) => x === key)) continue;
       // shortcut: its recipe's numbers must lie on the line too before any triangles are built (a curve of them could still
-      // give straight triangles; such a parameter just stays bake); upgrade if a model needs one
+      // give straight triangles; such a parameter is refused); upgrade if a model needs one
       const nums = recs.map((x) => x.match(NUMBER) ?? []), words = recs.map((x) => x.replace(NUMBER, '#'));
       if (!words.every((w) => w === words[0]) || !nums.every((n) => n.length === nums[0].length) || line(nums[0].map(Number), nums[1].map(Number), nums[2].map(Number)) === undefined) { ok = false; break; }
       const g = geometry(out.meshes[mi]), [a, b, c] = outs.map((o) => geometry(o.meshes[mi]));
@@ -2552,7 +2405,9 @@ function morphs(d, out, used, files) {
       if (dp === undefined || dn === undefined) { ok = false; break; }
       if (dp || dn) moves.set(mi, { dp: dp ?? new Float32Array(a.positions.length), dn });
     }
-    if (ok && moves.size) cands.push({ name: k, moves, v0, step: (hi - lo) / 2 });
+    if (!ok) no('it does not move the meshes along a straight line (or changes their triangles or uvs)');
+    if (!moves.size) no('it moves no baked mesh');
+    cands.push({ name: k, moves, v0, step: (hi - lo) / 2 });
   }
   // They add up: all moved at once (each by half its range) against the sum of their moves, on every mesh.
   const sums = (list) => {
@@ -2570,14 +2425,8 @@ function morphs(d, out, used, files) {
       return true;
     });
   };
-  let keep = cands;
-  if (keep.length > 1 && !sums(keep)) {
-    const shares = (a, b) => [...a.moves.keys()].some((mi) => b.moves.has(mi)), bad = new Map(keep.map((c) => [c, 0]));
-    keep.forEach((a, i) => keep.slice(i + 1).forEach((b) => { if (shares(a, b) && !sums([a, b])) { bad.set(a, bad.get(a) + 1); bad.set(b, bad.get(b) + 1); } }));
-    while (keep.length > 1 && !sums(keep)) { const worst = keep.reduce((w, c) => (bad.get(c) > bad.get(w) ? c : w)); keep = keep.filter((c) => c !== worst); }
-    if (keep.length === 1 && !sums(keep)) keep = [];
-  }
-  for (const c of keep) for (const [mi, m] of c.moves) { if (!res.has(mi)) res.set(mi, []); res.get(mi).push({ name: c.name, ...m }); }
+  need(cands.length < 2 || sums(cands), `/extensions/${EXT}/params/${cands[0]?.name}/morph`, `the morph parameters ${cands.map((c) => c.name).join(', ')} do not add up: moved at once they give other shapes than the sum of their moves`);
+  for (const c of cands) for (const [mi, m] of c.moves) { if (!res.has(mi)) res.set(mi, []); res.get(mi).push({ name: c.name, ...m }); }
   return res;
 }
 
@@ -2981,7 +2830,6 @@ function dentsOf(l, scope, at, length) {
     need((d.t === undefined) !== (d.d === undefined), dat, 'needs t or d, not both');
     need(d.falloff === undefined || FALLOFF.includes(d.falloff), `${dat}/falloff`, `must be one of ${FALLOFF.map((x) => `"${x}"`).join(', ')}`);
     const rep = d.repeat === undefined ? null : repeat(d.repeat, scope, `${dat}/repeat`);
-    need(rep?.along === undefined, `${dat}/repeat/along`, "is for a node's repeat (D-218)");
     return Array.from({ length: rep ? rep.count : 1 }, (_, k) => {
       const s = rep ? repeatVars(rep.vars, { ...scope, [rep.index]: k, ...rep.rows?.[k] }, `${dat}/repeat/vars`) : scope;
       let t;
@@ -3402,12 +3250,11 @@ function projected(e, scope, at) {
   const oat = `${at}/outline`, pat = `${oat}/project`, p = e.outline.project;
   only(e.outline, ['project'], oat);
   need(isObj(p), pat, 'must be an object');
-  only(p, ['of', 'direction', 'key', 'cut', 'fill', 'line', 'cell', 'gap'], pat);
+  only(p, ['of', 'direction', 'cut', 'fill', 'line', 'cell', 'gap'], pat);
   need(Number.isInteger(p.of) && p.of >= 0, `${pat}/of`, 'must be a node index');
   need(Array.isArray(p.direction) && p.direction.length === 3, `${pat}/direction`, 'must be [x, y, z]');
   const direction = p.direction.map((c, a) => num(c, scope, `${pat}/direction/${a}`));
   need(Math.hypot(...direction) > 1e-12, `${pat}/direction`, 'must not be all zero');
-  need(p.key === undefined || (typeof p.key === 'string' && p.key !== ''), `${pat}/key`, 'must be a non-empty string');
   need(p.fill === undefined || typeof p.fill === 'boolean', `${pat}/fill`, 'must be true or false');
   const opt = (k, ok, what) => {
     if (p[k] === undefined) return undefined;
@@ -3422,13 +3269,13 @@ function projected(e, scope, at) {
   need(depth > 0, `${at}/depth`, `must be > 0, is ${depth}`);
   const bevel = e.bevel === undefined ? 0 : num(e.bevel, scope, `${at}/bevel`);
   need(bevel >= 0 && bevel <= depth / 2, `${at}/bevel`, `must be in 0..depth / 2 (${depth / 2}), is ${bevel}`);
-  return { type: 'extrude', project: { of: p.of, direction, key: p.key, cut, fill: !!p.fill, line, cell, gap, at: pat }, depth, ...(bevel > 0 && { bevel }) };
+  return { type: 'extrude', project: { of: p.of, direction, cut, fill: !!p.fill, line, cell, gap, at: pat }, depth, ...(bevel > 0 && { bevel }) };
 }
 
 // A projection's extrude, from the read tree: the shapes under every drawn copy of node `of` (placed models too),
 // in the frame of the copy that draws the projection (`rec`; none: the model's). Shown shapes count; under a node with
-// `visible_for`, shapes count, shown or hidden, exactly when it names the projection's key (D-196); a copy hidden by its
-// own `visible` counts only when its own `visible_for` names the key (D-202). Copies a repeat
+// `project` (D-254), shapes count, shown or hidden, when it is true and never when false; a copy hidden by its own
+// `visible` counts only with its own `"project": true` (D-202). Copies a repeat
 // leaves out never count, nor do other projections.
 function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
   const p = m.project;
@@ -3438,12 +3285,12 @@ function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
   if (Math.hypot(...u) < 1e-6) u = sub([0, 0, -1], scale(w, -w[2])); // looking along x: u is −z
   u = norm(u);
   const v = cross(w, u), tris = [], geo = new Map();
-  // forced: what the nearest `visible_for` above says for this key (D-196); without one, shown shapes count
+  // forced: what the nearest `project` above says (D-254); without one, shown shapes count
   const take = (r, forced, shown) => {
     if (!r.drawn) return;
-    const vf = r.node.jig?.visible_for;
-    if (vf) forced = vf.includes(p.key);
-    else if (!r.node.visible) forced = false; // D-202: hidden by its own visible, a parent's visible_for brings it not back
+    const pr = r.node.jig?.project;
+    if (pr !== undefined) forced = pr;
+    else if (!r.node.visible) forced = false; // D-202: hidden by its own visible, a parent's project brings it not back
     const own = shown && !r.hidden, here = forced ?? own;
     if (here && r.mesh !== undefined && !skip.has(r.mesh)) {
       if (!geo.has(r.mesh)) geo.set(r.mesh, geometry(meshes[r.mesh]));
@@ -3455,7 +3302,7 @@ function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
       };
       for (let t = 0; t < ix.length; t += 3) tris.push([at(ix[t]), at(ix[t + 1]), at(ix[t + 2])]);
     }
-    for (const k of r.kids) take(k, forced, k.owner !== r.owner ? own && r.node.modelVisible !== false : own); // a placed model's records have its owner
+    for (const k of r.kids) take(k, forced, own);
   };
   (function find(recs) { for (const r of recs) { if (r.i === p.of && !r.foreign) take(r, undefined, true); else find(r.kids); } })(tree);
   const pieces = tris.length ? traceRegion(tris, p) : [];
@@ -4496,23 +4343,80 @@ function pcg3d(x, y, z) {
 }
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-// Material slots a recipe may set, and where glTF keeps them (D-6 amended).
-const MATERIAL_SLOTS = { baseColorFactor: 'pbr', metallicFactor: 'pbr', roughnessFactor: 'pbr', emissiveFactor: 'top', emissiveStrength: 'ext', transmissionFactor: 'ext', ior: 'ext',
-  sheenColorFactor: 'ext', sheenRoughnessFactor: 'ext', diffuseTransmissionFactor: 'ext', diffuseTransmissionColorFactor: 'ext' };
-// Write evaluated material slots into their core glTF places; returns the material.
-function slots(core, m) {
-  const pbr = Object.fromEntries(Object.entries(m).filter(([k]) => MATERIAL_SLOTS[k] === 'pbr'));
-  if (Object.keys(pbr).length) core.pbrMetallicRoughness = { ...pbr, ...core.pbrMetallicRoughness };
-  if (m.emissiveFactor) core.emissiveFactor = m.emissiveFactor;
-  for (const [k, [e, def]] of Object.entries(EXT_SLOTS)) { // slots sharing an extension (sheen) go in one object
-    if (m[k] !== undefined && JSON.stringify(m[k]) !== JSON.stringify(def)) core.extensions = { ...core.extensions, [e]: { ...core.extensions?.[e], [k]: m[k] } };
+// D-242..D-244: a twin is a JSON-pointer key on a glTF object's JIG_recipe, relative to that object, spelled as
+// KHR_animation_pointer spells it. Its value is clamped to the property's range in the ratified Khronos schemas:
+// property name -> [channels (0 a number, 3/4 a color, 2 a vec2), min, max, exclusive min]. Unknown names are unclamped.
+const TWIN_RANGE = {
+  baseColorFactor: [4, 0, 1], metallicFactor: [0, 0, 1], roughnessFactor: [0, 0, 1], emissiveFactor: [3, 0, 1], alphaCutoff: [0, 0, Infinity],
+  scale: [-1], strength: [0, 0, 1], offset: [2], rotation: [0], // a texture slot's normal scale or occlusion strength; KHR_texture_transform
+  emissiveStrength: [0, 0, Infinity], transmissionFactor: [0, 0, 1], ior: [0, 1, Infinity], sheenColorFactor: [3, 0, 1], sheenRoughnessFactor: [0, 0, 1],
+  diffuseTransmissionFactor: [0, 0, 1], diffuseTransmissionColorFactor: [3, 0, 1], clearcoatFactor: [0, 0, 1], clearcoatRoughnessFactor: [0, 0, 1],
+  specularFactor: [0, 0, 1], specularColorFactor: [3, 0, Infinity], thicknessFactor: [0, 0, Infinity], attenuationDistance: [0, 0, Infinity, true],
+  attenuationColor: [3, 0, 1], iridescenceFactor: [0, 0, 1], iridescenceIor: [0, 1, Infinity], anisotropyStrength: [0, 0, 1], anisotropyRotation: [0], dispersion: [0, 0, Infinity],
+  color: [3, 0, 1], intensity: [0, 0, Infinity], range: [0, 0, Infinity, true], innerConeAngle: [0, 0, Math.PI / 2], outerConeAngle: [0, 0, Math.PI / 2], // KHR_lights_punctual
+  yfov: [0, 0, Infinity, true], aspectRatio: [0, 0, Infinity, true], znear: [0, 0, Infinity], zfar: [0, 0, Infinity, true], xmag: [0], ymag: [0], // a camera
+};
+// The objects a twin's pointer may add on the way to its property; any other step must already be in the core object.
+const TWIN_ADDS = (seg, prev) => seg === 'pbrMetallicRoughness' || seg === 'extensions' || prev === 'extensions' || seg === 'spot';
+const esc = (k) => k.replace(/~/g, '~0').replace(/\//g, '~1'); // a key inside a JSON path (RFC 6901)
+// The twins of glTF object `core` set in its JIG_recipe `x` (other keys listed in `keep`), evaluated in scope s:
+// { pointer: value }.
+function twinsOf(x, core, s, at, keep = []) {
+  const o = {};
+  for (const [k, v] of Object.entries(x)) {
+    if (k.startsWith('//') || keep.includes(k)) continue;
+    const kat = `${at}/${esc(k)}`, seg = k.split('/').slice(1);
+    need(k.startsWith('/') && seg.length && seg.every((p) => p !== '' && !p.includes('~')), kat, `unknown key; a twin is a JSON pointer such as "/pbrMetallicRoughness/baseColorFactor"`);
+    const name = seg[seg.length - 1];
+    need(name !== 'index' && name !== 'texCoord' && seg[0] !== 'extras' && seg[0] !== 'name', kat, 'names no number a twin may set');
+    let c = core;
+    seg.slice(0, -1).forEach((p, i) => {
+      need(isObj(c?.[p]) || (c?.[p] === undefined && TWIN_ADDS(p, seg[i - 1])), kat, `needs the core ${seg.slice(0, i + 1).join('.')} it sets a value in`);
+      c = c?.[p];
+    });
+    need(typeof c?.[name] !== 'string', kat, `the core ${seg.join('.')} is text`);
+    const [n, min = -Infinity, max = Infinity, open] = TWIN_RANGE[name] ?? [Array.isArray(v) ? v.length : 0];
+    let val;
+    if ((n === 3 || n === 4) && (max === 1 || !Array.isArray(v))) val = color(v, n, s, kat); // a vec4 expression is clamped to 0..1 (D-103)
+    else if (n === -1) val = Array.isArray(v) ? vec(v, 2, s, kat) : num(v, s, kat); // `scale`: a texture slot's number or a transform's vec2
+    else val = n ? vec(v, n, s, kat) : num(v, s, kat);
+    const clamp = (y) => (name === 'ior' && y === 0 ? 0 : Math.min(max, Math.max(min, y))); // ior: 0 or >= 1, as the extension
+    val = Array.isArray(val) ? val.map(clamp) : clamp(val);
+    if (open) need([val].flat().every((y) => y > min), kat, `must be > ${min}, is ${val}`);
+    o[k] = val;
   }
-  for (const [k, place] of Object.entries(TEXTURE_SLOTS)) {
-    if (!m[k]) continue;
-    const slot = place === 'pbr' ? core.pbrMetallicRoughness[k] : core[k];
-    slot.extensions = { ...slot.extensions, [KHR_TT]: m[k] };
+  return o;
+}
+// Write evaluated twins { pointer: value } into glTF object `core`, adding the objects on the way; returns it.
+export function slots(core, tw) {
+  for (const [k, v] of Object.entries(tw)) {
+    const seg = k.split('/').slice(1);
+    let c = core;
+    for (const p of seg.slice(0, -1)) c = isObj(c[p]) ? c[p] : (c[p] = {});
+    c[seg[seg.length - 1]] = v;
   }
   return core;
+}
+// Remove the cache of glTF object `core`'s twins (its recipe `x`): each value a twin sets, and the objects left empty.
+function stripTwins(core, x) {
+  for (const k of Object.keys(x)) {
+    if (!k.startsWith('/')) continue;
+    const seg = k.split('/').slice(1), up = [core];
+    for (const p of seg.slice(0, -1)) { const c = up[up.length - 1]?.[p]; if (!isObj(c)) break; up.push(c); }
+    if (up.length < seg.length) continue;
+    delete up[up.length - 1][seg[seg.length - 1]];
+    for (let i = up.length - 1; i > 0; i--) if (!Object.keys(up[i]).length && TWIN_ADDS(seg[i - 1], seg[i - 2])) delete up[i - 1][seg[i - 1]];
+  }
+}
+// The extensions twins name: what a bake lists in extensionsUsed.
+const twinExts = (x) => Object.keys(x ?? {}).flatMap((k) => [...k.matchAll(/\/extensions\/([^/]+)/g)].map((m) => m[1]));
+// A core slot holding an expression would pass through unbaked: an error naming the twin to write instead.
+function noCoreExpr(o, at, ptr = '') {
+  for (const [k, v] of Object.entries(o ?? {})) {
+    if (k === EXT || k === 'extras') continue;
+    if (typeof v === 'string' && TWIN_RANGE[k]) need(false, `${at}${ptr}/${k}`, `is an expression; it goes in the twin "${ptr}/${k}"`);
+    if (isObj(v)) noCoreExpr(v, at, `${ptr}/${k}`);
+  }
 }
 // Draft f11: glTF material texture slots; a recipe twin of the same name sets the slot's KHR_texture_transform.
 const TEXTURE_SLOTS = { baseColorTexture: 'pbr', metallicRoughnessTexture: 'pbr', normalTexture: 'top', occlusionTexture: 'top', emissiveTexture: 'top' };
