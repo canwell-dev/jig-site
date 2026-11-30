@@ -108,7 +108,10 @@ kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--line); bor
 .stab small { color: var(--mute); font: 11px var(--mono); }
 .dent { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 62px var(--xw); gap: 4px; align-items: center; margin-bottom: 4px; }
 .ptable .pdet { grid-column: 1 / -1; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px; padding: 4px 0 8px 12px; border-left: 2px solid var(--chip); }
-.pname { display: flex; gap: 2px; min-width: 0; } .pname .f { min-width: 0; }
+.pname { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; } .pname .f { min-width: 0; flex: 1; }
+.pname .plabel { flex-basis: 100%; padding-left: 20px; font-size: 11px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.credits { margin-top: 6px; font-size: 11px; color: var(--mute); overflow-wrap: anywhere; }
+.ptable .pgroup { grid-column: 1 / -1; justify-self: start; background: none; border: 0; padding: 6px 0 2px; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--fg); cursor: pointer; }
 .srow small, .prow small { color: var(--mute); font: 11px var(--mono); }
 .idx { font: 11px var(--mono); padding: 2px 0; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); cursor: pointer; }
 .idx.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -296,13 +299,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=7092cc2';
+import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=d342650';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=7092cc2', loft: 'examples/loft.gltf?v=7092cc2', star: 'examples/star.gltf?v=7092cc2', bench: 'examples/bench.gltf?v=7092cc2', lathe: 'examples/lathe.gltf?v=7092cc2', lantern: 'examples/lantern.gltf?v=7092cc2', paths: 'examples/paths.gltf?v=7092cc2', ends: 'examples/ends.gltf?v=7092cc2', cushion: 'examples/cushion.gltf?v=7092cc2',
-  sign: 'examples/sign.gltf?v=7092cc2', chest: 'examples/chest.gltf?v=7092cc2', door: 'examples/door.gltf?v=7092cc2', finger: 'examples/finger.gltf?v=7092cc2', hand: 'examples/hand.gltf?v=7092cc2', grandpa: 'examples/grandpa.gltf?v=7092cc2', head: 'examples/head.gltf?v=7092cc2', bakker: 'examples/bakker.gltf?v=7092cc2', plan: 'examples/plan.gltf?v=7092cc2', room: 'examples/room.gltf?v=7092cc2',
-  platform: 'examples/tour/platform.gltf?v=7092cc2', kiosk: 'examples/tour/kiosk.gltf?v=7092cc2', signal: 'examples/tour/signal.gltf?v=7092cc2', porter: 'examples/tour/figure.gltf?v=7092cc2', shapes: 'examples/tour/shapes.gltf?v=7092cc2', library: 'examples/tour/library.gltf?v=7092cc2' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.gltf?v=d342650', loft: 'examples/loft.gltf?v=d342650', bench: 'examples/bench.gltf?v=d342650',
+  finger: 'examples/finger.gltf?v=d342650', hand: 'examples/hand.gltf?v=d342650', grandpa: 'examples/grandpa.gltf?v=d342650', head: 'examples/head.gltf?v=d342650', bakker: 'examples/bakker.gltf?v=d342650',
+  platform: 'examples/tour/platform.gltf?v=d342650', kiosk: 'examples/tour/kiosk.gltf?v=d342650', signal: 'examples/tour/signal.gltf?v=d342650', porter: 'examples/tour/figure.gltf?v=d342650', shapes: 'examples/tour/shapes.gltf?v=d342650', library: 'examples/tour/library.gltf?v=d342650' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -546,7 +549,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/grandpa.gltf?v=7092cc2', location.href), gd = JSON.parse(await (await fetch(url)).text());
+    const url = new URL('examples/grandpa.gltf?v=d342650', location.href), gd = JSON.parse(await (await fetch(url)).text());
     const o = read(gd, gd.extensions[EXT].params?.[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
@@ -1491,7 +1494,7 @@ function props() {
   const body = $('#propsBody'), kids = [];
   if (!sel || !doc.nodes?.[sel.node]) {
     const r = R();
-    kids.push(sec(el('h2', {}, 'Document'), el('p', {}, `${doc.nodes?.length ?? 0} nodes, ${r.meshes?.length ?? 0} meshes, ${Object.keys(r.params ?? {}).length} parameters. Click an object or press Shift A to add one.`)),
+    kids.push(sec(el('h2', {}, 'Document'), el('p', {}, `${doc.nodes?.length ?? 0} nodes, ${r.meshes?.length ?? 0} meshes, ${Object.keys(r.params ?? {}).length} parameters. Click an object or press Shift A to add one.`), credits()),
       sec(h3('Floor'), el('div', { className: 'vrow one' }, el('label', { htmlFor: 'floor', textContent: 'y' }),
         field('floor', r.floor ?? 0, out?.floor, (v) => { r.floor = v; }, 'Floor y')),
       el('p', {}, 'Where the model stands. Without it, the lowest point on the vertical line through the origin.')), modelsSec(), placementDocSec(), physicsDocSec());
@@ -2350,14 +2353,21 @@ function dragPoint(sh, j, dir, q) {
 function sketchUp() { if (sketchDrag) { sketchDrag = null; commit(); } }
 
 // ---------- parameters ----------
-let varOut = {}, sliderOut = {}, chosenSet = '', openParam = '';
+let varOut = {}, sliderOut = {}, chosenSet = '', openParam = '', folded = new Set(); // folded: parameter groups shut (draft f54)
 // A parameter's kind (D-47, D-53, D-107, D-123) and hints (D-121, D-122). A new kind gets a valid default; sets and
 // tried values of the old kind are dropped, as they would no longer read.
 const KINDS = ['number', 'int', 'bool', 'choice', 'color'];
+// Draft f53 (D-305): one line per credit, the document's own and its placed documents', from their KHR_xmp_json_ld
+// packets: title, creator, rights or license.
+const words = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(words) : isObj(v) ? words(v['@list'] ?? v['@set'] ?? v['@value'] ?? v['@id'] ?? v['rdf:_1'] ?? []) : []);
+function credits() {
+  const lines = (out?.credits ?? []).map((c) => ['dc:title', 'dc:creator', 'dc:rights', 'xmpRights:WebStatement', 'cc:license'].flatMap((k) => words(c[k]).slice(0, k === 'dc:creator' ? 9 : 1)).join(' · ')).filter(Boolean);
+  return lines.length ? el('div', { className: 'credits' }, ...lines.map((t) => el('div', { textContent: t }))) : '';
+}
 function paramDetails(k, p) {
   const r = R(), kind = p.type ?? 'number', ranged = kind === 'number' || kind === 'int';
   const setKind = (to) => {
-    const n = typeof p.default === 'number' ? p.default : 0, keep = { ...(p.doc !== undefined && { doc: p.doc }), ...(p.live !== undefined && { live: p.live }) };
+    const n = typeof p.default === 'number' ? p.default : 0, keep = Object.fromEntries(['doc', 'label', 'group', 'live'].filter((h) => p[h] !== undefined).map((h) => [h, p[h]]));
     const lo = Math.min(p.min ?? 0, n), hi = Math.max(p.max ?? 1, n, lo + 1);
     r.params[k] = to === 'number' ? { default: n, min: lo, max: hi, ...keep }
       : to === 'int' ? { type: 'int', default: Math.round(n), min: Math.floor(lo), max: Math.ceil(hi), ...keep }
@@ -2371,10 +2381,14 @@ function paramDetails(k, p) {
     onchange: (e) => { const o = [...new Set(e.target.value.split(',').map((t) => t.trim()).filter(Boolean))]; if (o.length < 2) { note = 'A choice needs at least 2 options.'; return status(); } p.options = o; if (!o.includes(p.default)) p.default = o[0]; commit(); } });
   const docIn = el('input', { id: `p-doc-${k}`, className: 'f', value: p.doc ?? '', placeholder: 'what it does', autocomplete: 'off', ariaLabel: `${k} note`,
     onchange: (e) => { const t = e.target.value.trim(); if (t) p.doc = t; else delete p.doc; commit(); } });
+  const hint = (h, what) => el('input', { id: `p-${h}-${k}`, className: 'f', value: p[h] ?? '', placeholder: what, autocomplete: 'off', ariaLabel: `${k} ${h}`,
+    onchange: (e) => { const t = e.target.value.trim(); if (t) p[h] = t; else delete p[h]; commit(); } });
   return el('div', { className: 'pdet' },
     el('label', { htmlFor: `p-kind-${k}`, textContent: 'Kind' }), choose(`p-kind-${k}`, `${k} kind`, KINDS, kind, setKind),
     opts && el('label', { htmlFor: `p-opts-${k}`, textContent: 'Options' }), opts,
     el('label', { htmlFor: `p-doc-${k}`, textContent: 'Note' }), docIn,
+    el('label', { htmlFor: `p-label-${k}`, textContent: 'Label' }), hint('label', 'shown name'),
+    el('label', { htmlFor: `p-group-${k}`, textContent: 'Group' }), hint('group', 'heading it folds under'),
     ranged && el('label', { htmlFor: `p-step-${k}`, textContent: 'Step' }), ranged && optField(`p-step-${k}`, p, 'step', `${k} step`, undefined, 'none'),
     ranged && el('label', { htmlFor: `p-unit-${k}`, textContent: 'Unit' }), ranged && choose(`p-unit-${k}`, `${k} unit`, [['', 'none'], ['m', 'm'], ['deg', 'deg'], ['%', '%'], ['s', 's']], p.unit ?? '', (v) => { if (v) p.unit = v; else delete p.unit; }),
     el('label', { htmlFor: `p-live-${k}`, textContent: 'Live' }), el('span', {}, check(`p-live-${k}`, `${k} promised live`, p.live, (v) => { if (v) p.live = true; else delete p.live; }),
@@ -2431,19 +2445,27 @@ function params() {
   const grid1 = el('div', { className: 'ptable' },
     el('span', { className: 'hd', title: 'A bar on the left: changing it rebakes the meshes (bake); no bar: live' }, 'parameter'), el('span', { className: 'hd' }, 'try a value'), el('span', { className: 'hd', style: 'text-align:right' }, 'now'),
     el('span', { className: 'hd wide' }, 'default'), el('span', { className: 'hd wide' }, 'min'), el('span', { className: 'hd wide' }, 'max'), el('span'),
-    ...Object.keys(P).filter((k) => isObj(P[k])).flatMap((k) => {
+    ...grouped(Object.keys(P).filter((k) => isObj(P[k]))).flatMap((k) => {
+      if (isObj(k)) return [el('button', { type: 'button', className: 'pgroup', textContent: `${folded.has(k.group) ? '▸' : '▾'} ${k.group}`, ariaExpanded: String(!folded.has(k.group)),
+        onclick: () => { if (!folded.delete(k.group)) folded.add(k.group); params(); } })];
       const p = P[k], now = out?.params?.[k]?.value ?? p.default;
+      if (folded.has(p.group)) return [];
       const row = paramRow(k, p, now);
       row[0] = el('span', { className: 'pname' }, el('button', { type: 'button', className: 'x', textContent: openParam === k ? '▾' : '▸', title: 'Kind and hints', ariaLabel: `${k}: kind and hints`, ariaExpanded: String(openParam === k),
-        onclick: () => { openParam = openParam === k ? '' : k; params(); } }), row[0]);
+        onclick: () => { openParam = openParam === k ? '' : k; params(); } }), row[0], typeof p.label === 'string' && el('small', { className: 'plabel', textContent: p.label }));
       if (openParam === k) row.push(paramDetails(k, p));
       // draft f25: the parameter's note as a tooltip on its name; draft f26: a mark when it changes the baked meshes
       const bakes = out?.params?.[k]?.live === false;
       row[0].classList.toggle('bake', bakes);
-      row[0].title = [p.doc, bakes ? 'Bake: changes the baked meshes or a copy count.' : 'Live: changes no baked mesh, so a game may set it every frame.'].filter((t) => typeof t === 'string').join('\n');
+      row[0].title = [p.label, p.doc, bakes ? 'Bake: changes the baked meshes or a copy count.' : 'Live: changes no baked mesh, so a game may set it every frame.'].filter((t) => typeof t === 'string').join('\n');
       return row;
     }),
     el('div', { style: 'grid-column:1/-1' }, btn('+ Parameter', () => { r.params = { ...(r.params ?? {}), [fresh('p', taken)]: { default: 1, min: 0, max: 2 } }; commit(); })));
+  // draft f54 (D-309): ungrouped parameters first, then each group under a heading, in order of first appearance
+  function grouped(keys) {
+    const groups = [...new Set(keys.map((k) => P[k].group).filter((g) => typeof g === 'string'))];
+    return [...keys.filter((k) => typeof P[k].group !== 'string'), ...groups.flatMap((g) => [{ group: g }, ...keys.filter((k) => P[k].group === g)])];
+  }
   function paramRow(k, p, now) {
       if (p.type === 'bool') { // a checkbox to try, a checkbox for the default; no range
         const box = (id, label, checked, on) => { const e = el('input', { id, type: 'checkbox', checked, onchange: (ev) => on(ev.target.checked) }); e.setAttribute('aria-label', label); return e; };

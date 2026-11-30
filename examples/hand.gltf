@@ -1,6 +1,10 @@
 {
-  "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
-  "extensionsUsed": ["JIG_recipe", "KHR_texture_transform"],
+  "asset": {
+    "version": "2.0",
+    "generator": "JIG 0.1 reference baker",
+    "extensions": { "KHR_xmp_json_ld": { "packet": 0 } }
+  },
+  "extensionsUsed": ["JIG_recipe", "KHR_xmp_json_ld", "KHR_texture_transform"],
   "extensions": {
     "JIG_recipe": {
       "version": "0.1",
@@ -300,6 +304,30 @@
         }
       ],
       "baked_values": { "curl": 15, "spread": 4, "skin_tone": [0.8, 0.55, 0.45, 1] }
+    },
+    "KHR_xmp_json_ld": {
+      "packets": [
+        {
+          "@context": {
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "cc": "http://creativecommons.org/ns#"
+          },
+          "dc:title": "Hand (JIG example)",
+          "dc:rights": "Skin textures projected from MakeHuman, CC0",
+          "dc:source": "https://github.com/makehumancommunity/makehuman",
+          "cc:license": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        {
+          "@context": {
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "cc": "http://creativecommons.org/ns#"
+          },
+          "dc:title": "Finger (JIG example)",
+          "dc:rights": "Skin textures projected from MakeHuman, CC0",
+          "dc:source": "https://github.com/makehumancommunity/makehuman",
+          "cc:license": "https://creativecommons.org/publicdomain/zero/1.0/"
+        }
+      ]
     }
   },
   "scene": 0,
@@ -418,10 +446,10 @@
     },
     {
       "name": "finger_0",
+      "extensions": { "KHR_xmp_json_ld": { "packet": 1 }, "JIG_recipe": { "baked": true } },
       "translation": [0.016, 0.01, 0.002],
       "rotation": [-0.2631824188286992, -0.26606990087945565, -0.2740020455494373, 0.8859259005696786],
-      "children": [5],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "children": [5]
     },
     { "name": "finger_1/nail", "extensions": { "JIG_recipe": { "baked": true } } },
     {
@@ -446,10 +474,10 @@
     },
     {
       "name": "finger_1",
+      "extensions": { "KHR_xmp_json_ld": { "packet": 1 }, "JIG_recipe": { "baked": true } },
       "translation": [0.029, 0.094, 0.0026],
       "rotation": [0, 0, -0.05233595624294383, 0.9986295347545738],
-      "children": [10],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "children": [10]
     },
     { "name": "finger_2/nail", "extensions": { "JIG_recipe": { "baked": true } } },
     {
@@ -474,10 +502,10 @@
     },
     {
       "name": "finger_2",
+      "extensions": { "KHR_xmp_json_ld": { "packet": 1 }, "JIG_recipe": { "baked": true } },
       "translation": [0.0095, 0.096, 0.0003],
       "rotation": [0, 0, -0.01745240643728351, 0.9998476951563913],
-      "children": [15],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "children": [15]
     },
     { "name": "finger_3/nail", "extensions": { "JIG_recipe": { "baked": true } } },
     {
@@ -502,10 +530,10 @@
     },
     {
       "name": "finger_3",
+      "extensions": { "KHR_xmp_json_ld": { "packet": 1 }, "JIG_recipe": { "baked": true } },
       "translation": [-0.0105, 0.094, 0.0003],
       "rotation": [0, 0, 0.01745240643728351, 0.9998476951563913],
-      "children": [20],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "children": [20]
     },
     { "name": "finger_4/nail", "extensions": { "JIG_recipe": { "baked": true } } },
     {
@@ -530,10 +558,10 @@
     },
     {
       "name": "finger_4",
+      "extensions": { "KHR_xmp_json_ld": { "packet": 1 }, "JIG_recipe": { "baked": true } },
       "translation": [-0.03, 0.088, 0.0028],
       "rotation": [0, 0, 0.05233595624294383, 0.9986295347545738],
-      "children": [25],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "children": [25]
     },
     {
       "name": "skin 0",

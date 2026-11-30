@@ -13,6 +13,7 @@
     "KHR_node_visibility",
     "KHR_physics_rigid_bodies",
     "KHR_texture_transform",
+    "KHR_xmp_json_ld",
     "OMI_physics_body",
     "OMI_physics_joint",
     "OMI_physics_shape",
@@ -1032,6 +1033,18 @@
         }
       ]
     },
+    "KHR_xmp_json_ld": {
+      "packets": [
+        {
+          "@context": {
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "cc": "http://creativecommons.org/ns#"
+          },
+          "dc:title": "Kiosk (JIG feature tour)",
+          "dc:rights": "An example of the JIG feature tour"
+        }
+      ]
+    },
     "KHR_implicit_shapes": {
       "shapes": [
         { "type": "box", "box": { "size": [10, 0.9, 3] } },
@@ -1587,7 +1600,8 @@
             "lit": 1
           },
           "translation": [-2, 0, -0.6]
-        }
+        },
+        "KHR_xmp_json_ld": { "packet": 0 }
       },
       "translation": [-2, 0, -0.6]
     },

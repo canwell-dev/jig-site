@@ -1,14 +1,13 @@
 {
   "asset": {
     "version": "2.0",
-    "extras": {
-      "credit": "After \"Grandpa\" (https://sketchfab.com/3d-models/grandpa-83d8d29ae74e4eb89775c9c0c7bc5e45) by Kadre, CC-BY-4.0"
-    },
+    "extensions": { "KHR_xmp_json_ld": { "packet": 0 } },
     "generator": "JIG 0.1 reference baker"
   },
   "extensionsUsed": [
     "JIG_recipe",
     "VRMC_vrm",
+    "KHR_xmp_json_ld",
     "KHR_animation_pointer",
     "KHR_materials_diffuse_transmission",
     "KHR_materials_sheen",
@@ -19005,6 +19004,21 @@
           "rightShoulder": { "node": 30 }
         }
       }
+    },
+    "KHR_xmp_json_ld": {
+      "packets": [
+        {
+          "@context": {
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "cc": "http://creativecommons.org/ns#"
+          },
+          "dc:title": "Grandpa (JIG example)",
+          "dc:creator": { "@list": ["Kadre (original design)"] },
+          "dc:rights": "After \"Grandpa\" by Kadre, CC-BY-4.0",
+          "dc:source": "https://sketchfab.com/3d-models/grandpa-83d8d29ae74e4eb89775c9c0c7bc5e45",
+          "cc:license": "https://creativecommons.org/licenses/by/4.0/"
+        }
+      ]
     },
     "KHR_materials_variants": { "variants": [{ "name": "posed" }] }
   },

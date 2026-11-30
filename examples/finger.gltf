@@ -1,6 +1,10 @@
 {
-  "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
-  "extensionsUsed": ["JIG_recipe", "KHR_texture_transform"],
+  "asset": {
+    "version": "2.0",
+    "generator": "JIG 0.1 reference baker",
+    "extensions": { "KHR_xmp_json_ld": { "packet": 0 } }
+  },
+  "extensionsUsed": ["JIG_recipe", "KHR_xmp_json_ld", "KHR_texture_transform"],
   "extensions": {
     "JIG_recipe": {
       "version": "0.1",
@@ -555,6 +559,20 @@
         "curl": 10,
         "tone": [0.8, 0.55, 0.45, 1]
       }
+    },
+    "KHR_xmp_json_ld": {
+      "packets": [
+        {
+          "@context": {
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "cc": "http://creativecommons.org/ns#"
+          },
+          "dc:title": "Finger (JIG example)",
+          "dc:rights": "Skin textures projected from MakeHuman, CC0",
+          "dc:source": "https://github.com/makehumancommunity/makehuman",
+          "cc:license": "https://creativecommons.org/publicdomain/zero/1.0/"
+        }
+      ]
     }
   },
   "scene": 0,

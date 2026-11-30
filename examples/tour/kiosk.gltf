@@ -1,7 +1,12 @@
 {
-  "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
+  "asset": {
+    "version": "2.0",
+    "extensions": { "KHR_xmp_json_ld": { "packet": 0 } },
+    "generator": "JIG 0.1 reference baker"
+  },
   "extensionsUsed": [
     "JIG_recipe",
+    "KHR_xmp_json_ld",
     "JIG_placement",
     "KHR_implicit_shapes",
     "KHR_lights_punctual",
@@ -394,6 +399,18 @@
         "wall": 0.2,
         "window": 0
       }
+    },
+    "KHR_xmp_json_ld": {
+      "packets": [
+        {
+          "@context": {
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "cc": "http://creativecommons.org/ns#"
+          },
+          "dc:title": "Kiosk (JIG feature tour)",
+          "dc:rights": "An example of the JIG feature tour"
+        }
+      ]
     },
     "KHR_materials_variants": { "variants": [{ "name": "green" }, { "name": "claret" }] },
     "KHR_lights_punctual": {

@@ -41,9 +41,10 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(isObj(p), at, 'must be an object');
     need(p.type === undefined || ['int', 'bool', 'color', 'choice'].includes(p.type), `${at}/type`, 'must be "int", "bool", "color" or "choice" (leave it out for a number)');
     need(p.doc === undefined || typeof p.doc === 'string', `${at}/doc`, 'must be a string'); // draft f25: hints, no effect on the model
+    for (const k of ['label', 'group']) need(p[k] === undefined || (typeof p[k] === 'string' && p[k].trim() !== ''), `${at}/${k}`, 'must be a non-empty string'); // draft f54 (D-307, D-309)
     need(p.live === undefined || p.live === true, `${at}/live`, 'must be true, or left out'); // draft f26 (D-131): checked below
     if (p.type === 'choice') { // draft f21: one of named options, its index 0, 1, ... in expressions
-      only(p, ['type', 'options', 'default', 'doc', 'live'], at);
+      only(p, ['type', 'options', 'default', 'doc', 'label', 'group', 'live'], at);
       need(Array.isArray(p.options) && p.options.length >= 2 && p.options.every((o) => typeof o === 'string' && o !== ''), `${at}/options`, 'must be a list of at least 2 non-empty strings');
       need(new Set(p.options).size === p.options.length, `${at}/options`, 'must not repeat an option');
       need(p.options.includes(p.default), `${at}/default`, `must be one of ${JSON.stringify(p.options)}`);
@@ -54,7 +55,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       continue;
     }
     if (p.type === 'color') { // draft f6: linear [r, g, b, a] in 0..1, as glTF's baseColorFactor; a vec4 in expressions (D-91)
-      only(p, ['type', 'default', 'doc', 'live'], at);
+      only(p, ['type', 'default', 'doc', 'label', 'group', 'live'], at);
       need(isColor(p.default), `${at}/default`, 'must be a color: linear [r, g, b, a], numbers 0..1');
       if (baked) need(isColor(baked[name]), `${rat}/baked_values/${name}`, 'must be a color: linear [r, g, b, a], numbers 0..1 (baked_values holds every parameter)');
       const v = values[name] ?? baked?.[name] ?? p.default;
@@ -63,13 +64,13 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       continue;
     }
     if (p.type === 'bool') { // D-47: true/false, 1/0 in expressions
-      only(p, ['type', 'default', 'doc', 'live'], at);
+      only(p, ['type', 'default', 'doc', 'label', 'group', 'live'], at);
       need(typeof p.default === 'boolean', `${at}/default`, 'must be true or false');
       if (baked) need(typeof baked[name] === 'boolean', `${rat}/baked_values/${name}`, 'must be true or false (baked_values holds every parameter)');
       params[name] = { ...p, value: !!(values[name] ?? baked?.[name] ?? p.default) };
       continue;
     }
-    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'live', ...(p.type === undefined ? ['morph'] : [])], at);
+    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'label', 'group', 'live', ...(p.type === undefined ? ['morph'] : [])], at);
     need(p.morph === undefined || p.morph === true, `${at}/morph`, 'must be true, or left out'); // D-252: checked by the bake
     const int = p.type === 'int'; // draft f25: whole numbers, rounded half away from zero
     for (const k of ['default', 'min', 'max']) need(int ? Number.isInteger(p[k]) : typeof p[k] === 'number', `${at}/${k}`, int ? 'must be a whole number' : 'must be a number');
@@ -280,6 +281,10 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(isObj(l) && ['point', 'spot', 'directional'].includes(l.type), `${lat}/lights/${k}`, 'must be a light with type "point", "spot" or "directional"');
     return !isBaked(l);
   }), ownLights = lights.length, lightKey = new Map();
+  // Draft f53 (D-303): the document's credit, its asset's KHR_xmp_json_ld packet; placed documents' join `credits`.
+  const xp = doc.asset.extensions?.[XMP]?.packet, packets = doc.extensions?.[XMP]?.packets;
+  need(xp === undefined || (Array.isArray(packets) && Number.isInteger(xp) && isObj(packets[xp])), `/asset/extensions/${XMP}/packet`, `must be an index into /extensions/${XMP}/packets`);
+  const credit = xp === undefined ? undefined : packets[xp], credits = credit ? [credit] : [];
   const addLight = (l) => {
     const key = JSON.stringify(l);
     if (!lightKey.has(key)) lightKey.set(key, lights.push(l) - 1);
@@ -620,6 +625,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     // draft f26: reaches a bake slot there; D-231: under a joint, also one moving a node there that is no joint
     for (const k of Object.keys(vals)) if (!sub.params[k].live || (bone && sub.params[k].moves)) valueSinks.set(`${xat}/values/${k}`, x.values[k]);
     if (sub.skins.length) skinnedPlaced.add(rec.i);
+    if (sub.credit) rec.credit = sub.credit; // D-303: the bake points the placing node to it
+    for (const c of sub.credits) if (!credits.some((o) => JSON.stringify(o) === JSON.stringify(c))) credits.push(c);
     // Its materials come along (D-78): each one a shape uses, at this copy's values, as a finished glTF material.
     m.stripped ??= stripOnce(m.doc);
     const mdir = m.dir ?? dir, sd = m.stripped;
@@ -831,7 +838,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // Draft f42 (D-204): a placed document's root motion and mass, the placing node's default body; none when it gives neither.
   const rb = stack.length && r.physics !== undefined ? bodySpec(r.physics, scope, `${rat}/physics`, ['motion', 'mass', 'filter']) : undefined;
   const body = rb && (rb.motion !== undefined || rb.mass !== undefined) ? { motion: rb.motion ?? 'static', mass: rb.mass } : undefined;
-  const out = { params, sets, vars, placement, misses, physics, materialPhys, placedPhys, body, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, cameras, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, placed, placedTextures, lights, finished, ownLight: (k) => lights[lightOf(k, scope, `${lat}/lights/${k}`)] };
+  const out = { params, sets, vars, placement, misses, physics, materialPhys, placedPhys, body, credit, credits, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, cameras, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, placed, placedTextures, lights, finished, ownLight: (k) => lights[lightOf(k, scope, `${lat}/lights/${k}`)] };
   // Draft f28 (D-146): skinned shapes are built and weighted at the bind pose, every live parameter at its default,
   // and follow their joints from there. Done once, by the outermost document.
   if (!stack.length && !rest && skins.some((js) => js.length)) {
@@ -1962,7 +1969,7 @@ export const VRM_REQUIRED = ['hips', 'spine', 'head', 'leftUpperLeg', 'leftLower
 export const VRM_BONES = [...VRM_REQUIRED, 'chest', 'upperChest', 'neck', 'leftEye', 'rightEye', 'jaw', 'leftToes', 'rightToes', 'leftShoulder', 'rightShoulder',
   ...['left', 'right'].flatMap((s) => [`${s}ThumbMetacarpal`, `${s}ThumbProximal`, `${s}ThumbDistal`,
     ...['Index', 'Middle', 'Ring', 'Little'].flatMap((f) => [`${s}${f}Proximal`, `${s}${f}Intermediate`, `${s}${f}Distal`])])];
-const KHR_LIGHTS = 'KHR_lights_punctual';
+const KHR_LIGHTS = 'KHR_lights_punctual', XMP = 'KHR_xmp_json_ld';
 const JIG_PLACEMENT = 'JIG_placement', OMI_SEAT = 'OMI_seat', JIG_CLIP = 'JIG_clip'; // JIG_CLIP: a live clip (D-263)
 // Draft f37: physics written both as Khronos' drafts and as OMI's, from the same bodies.
 const KHR_RB = 'KHR_physics_rigid_bodies', KHR_IS = 'KHR_implicit_shapes', OMI_BODY = 'OMI_physics_body', OMI_SHAPE = 'OMI_physics_shape', OMI_JOINT = 'OMI_physics_joint';
@@ -2296,6 +2303,7 @@ export function strip(doc) {
     if (x?.visible !== undefined && isObj(n.extensions)) delete n.extensions[KHR_NV]; // its twin (D-130)
     if (isObj(x) && PLACE_KEYS.some((k) => x[k] !== undefined) && isObj(n.extensions)) { delete n.extensions[JIG_PLACEMENT]; delete n.extensions[OMI_SEAT]; } // draft f36
     if (x?.clip !== undefined && isObj(n.extensions)) delete n.extensions[JIG_CLIP]; // its twin (D-263)
+    if (x?.model !== undefined && isObj(n.extensions)) delete n.extensions[XMP]; // the placed document's credit (D-304)
   }
   if (d.extensions?.[EXT]?.placement !== undefined) delete d.extensions[JIG_PLACEMENT];
   if (d.extensions?.[EXT]?.physics !== undefined) { // draft f37: all physics comes from the recipe
@@ -2316,6 +2324,22 @@ export function strip(doc) {
       delete d.extensions[KHR_LIGHTS];
       if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_LIGHTS);
     }
+  }
+  const px = d.extensions?.[XMP];
+  if (Array.isArray(px?.packets)) { // D-304: packets nothing points to leave, the rest renumbered
+    const refs = [];
+    (function walk(o) {
+      if (Array.isArray(o)) return o.forEach(walk);
+      if (!isObj(o)) return;
+      const ref = o.extensions?.[XMP];
+      if (isObj(ref) && Number.isInteger(ref.packet) && ref.packet >= 0 && ref.packet < px.packets.length) refs.push(ref);
+      Object.values(o).forEach(walk);
+    })(d);
+    const keep = [...new Set(refs.map((ref) => ref.packet))].sort((a, b) => a - b);
+    px.packets = keep.map((k) => px.packets[k]);
+    refs.forEach((ref) => { ref.packet = keep.indexOf(ref.packet); });
+    if (!px.packets.length) delete px.packets;
+    if (!Object.keys(px).length) delete d.extensions[XMP];
   }
   // an extension only baked items used (a library material's, D-162) leaves with them, so a rebake lists it where a
   // first bake does: after the document's own (§7)
@@ -2531,6 +2555,12 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   // with baked copies of its subtree, appended to the repeated node's children (D-45); so does each shown node of
   // a placed document (draft f10). A shape bound to a joint is drawn by its skin's mesh, not by its node.
   const nodeOf = new Map();
+  // D-303: a placed document's credit, shared with an equal packet already in the list
+  const packetOf = (c) => {
+    const list = ((d.extensions[XMP] ??= {}).packets ??= []), k = list.findIndex((o) => JSON.stringify(o) === JSON.stringify(c));
+    if (!d.extensionsUsed.includes(XMP)) d.extensionsUsed.push(XMP);
+    return k >= 0 ? k : list.push(structuredClone(c)) - 1;
+  };
   // D-299: copies that are plain leaves (a shape, no children drawn, light, visibility, placement, clip, physics or
   // joint) drawing one baked mesh under one parent become one node whose EXT_mesh_gpu_instancing holds their
   // transforms; not a copy with a body or collider (written on its node), nor in a document with clips, whose
@@ -2566,6 +2596,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     if (rec.hidden) b.extensions = { ...b.extensions, [KHR_NV]: { visible: false } };
     if (rec.place) b.extensions = { ...b.extensions, ...placeExt(rec.place) };
     if (rec.liveClip) b.extensions = { ...b.extensions, [JIG_CLIP]: rec.clipSpec }; // D-263
+    if (rec.credit) b.extensions = { ...b.extensions, [XMP]: { packet: packetOf(rec.credit) } }; // D-303
     for (const [k, id] of [['translation', '0,0,0'], ['rotation', '0,0,0,1'], ['scale', '1,1,1']]) if (String(n[k]) !== id) b[k] = n[k];
     if (kids.length) b.children = kids;
     const i = add('nodes', b);
@@ -2593,6 +2624,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
         nodeOf.set(rec, rec.i);
         if (rec.place && rec.drawn) Object.assign(d.nodes[rec.i].extensions, placeExt(rec.place)); // draft f36
         if (rec.liveClip) d.nodes[rec.i].extensions[JIG_CLIP] = rec.clipSpec; // D-263
+        if (rec.credit) d.nodes[rec.i].extensions[XMP] = { packet: packetOf(rec.credit) }; // D-303
         return place(rec.kids);
       }
       if (!rec.drawn) return;
