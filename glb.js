@@ -12,7 +12,7 @@
 // ignored: the bind pose.
 // Triangles, strips and fans (modes 4, 5, 6; points and lines have no triangles), sparse accessors, and morph targets at
 // the node's weights (else the mesh's), as glTF 2.0 §3.6.2.4, §3.7.2.1 and §3.7.2.2 (D-284).
-import { compose, mul } from './jig.js?v=d342650';
+import { compose, mul } from './jig.js?v=3693024';
 
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const GET = { 5120: ['getInt8', 1, 127], 5121: ['getUint8', 1, 255], 5122: ['getInt16', 2, 32767],
