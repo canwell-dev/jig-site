@@ -300,13 +300,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=b225634';
+import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=1c4b229';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=b225634', loft: 'examples/loft.gltf?v=b225634', bench: 'examples/bench.gltf?v=b225634',
-  finger: 'examples/finger.gltf?v=b225634', hand: 'examples/hand.gltf?v=b225634', passenger: 'examples/passenger.gltf?v=b225634', head: 'examples/head.gltf?v=b225634', bakker: 'examples/bakker.gltf?v=b225634',
-  platform: 'examples/tour/platform.gltf?v=b225634', kiosk: 'examples/tour/kiosk.gltf?v=b225634', signal: 'examples/tour/signal.gltf?v=b225634', porter: 'examples/tour/figure.gltf?v=b225634', shapes: 'examples/tour/shapes.gltf?v=b225634', library: 'examples/tour/library.gltf?v=b225634' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.gltf?v=1c4b229', loft: 'examples/loft.gltf?v=1c4b229', bench: 'examples/bench.gltf?v=1c4b229',
+  finger: 'examples/finger.gltf?v=1c4b229', hand: 'examples/hand.gltf?v=1c4b229', passenger: 'examples/passenger.gltf?v=1c4b229', head: 'examples/head.gltf?v=1c4b229', bakker: 'examples/bakker.gltf?v=1c4b229',
+  platform: 'examples/tour/platform.gltf?v=1c4b229', kiosk: 'examples/tour/kiosk.gltf?v=1c4b229', signal: 'examples/tour/signal.gltf?v=1c4b229', porter: 'examples/tour/figure.gltf?v=1c4b229', shapes: 'examples/tour/shapes.gltf?v=1c4b229', library: 'examples/tour/library.gltf?v=1c4b229' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -551,7 +551,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/passenger.gltf?v=b225634', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
+    const url = new URL('examples/passenger.gltf?v=1c4b229', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
     const o = read(gd, ps.pose?.options?.includes(pose) ? { pose } : ps[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];

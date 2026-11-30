@@ -959,7 +959,7 @@ function expressionsOf(e, params, rat) {
     for (const [k, v] of Object.entries(vs)) {
       const p = params[k];
       need(p !== undefined && p.type === undefined, `${en}/${k}`, 'is not a number parameter');
-      need(typeof v === 'number' && !(v < p.min) && !(v > p.max), `${en}/${k}`, `must be a number within the parameter's range, is ${JSON.stringify(v)}`);
+      need(typeof v === 'number' && Number.isFinite(v), `${en}/${k}`, `must be a number, is ${JSON.stringify(v)}`); // clamped when read, as a set's (D-334)
     }
     return { name, values: vs };
   });
@@ -2922,13 +2922,16 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   const bin = new Uint8Array(offset);
   let at = 0;
   for (const c of chunks) { bin.set(c, at); at += c.byteLength; }
-  add('buffers', { byteLength: bin.byteLength, uri: uri ?? `data:application/octet-stream;base64,${base64(bin)}` });
+  // glTF wants byteLength >= 1: a document that draws nothing (a material library) gets no buffer of its own
+  // (placed assets' buffers are numbered after it: then 4 zero bytes hold its place)
+  const own = bin.byteLength ? bin : assetBuffers.length ? new Uint8Array(4) : null;
+  if (own) add('buffers', { byteLength: own.byteLength, uri: uri ?? `data:application/octet-stream;base64,${base64(own)}` });
   for (const b of assetBuffers) add('buffers', b); // draft f56: after the bake's own, as copyAsset numbered them
   if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = [...ownExts, ...d.extensionsUsed.filter((e) => !ownExts.includes(e)).sort()];
   // Draft f23 (D-110): the cache-only arrays go last in the file, so the recipe reads first.
   const last = ['meshes', 'accessors', 'bufferViews', 'buffers'];
   const gltf = Object.fromEntries([...Object.entries(d).filter(([k]) => !last.includes(k)), ...last.filter((k) => d[k]).map((k) => [k, d[k]])]);
-  return { gltf, bin, matByMesh };
+  return { gltf, bin: own ?? bin, matByMesh };
 }
 
 // A VEC3 accessor's min and max.
@@ -2953,8 +2956,9 @@ const plain = (v) => { // records by their path: they link to each other (bound 
     return x;
   });
 };
-// what a morph target may not change: skinned shapes, joints, physics, placement
-const sign = (o) => plain([o.skinned.map((x) => [x.mesh, x.matrix]), o.skins.map((js) => js.map((j) => j.world)), o.physics ?? null, o.placement]);
+// what a morph target may not change: skinned shapes, joints, placement
+// D-336: physics is not in it: a morph target keeps the baked physics, as an expression does (D-328)
+const sign = (o) => plain([o.skinned.map((x) => [x.mesh, x.matrix]), o.skins.map((js) => js.map((j) => j.world)), o.placement]);
 
 // Draft f55 (D-321): each expression one morph target per mesh it moves, the shapes read at its values minus the baked
 // shapes; the read must keep the meshes' list, triangles and uvs and what `sign` covers. mesh index -> [{ name, dp, dn }].
@@ -3048,7 +3052,7 @@ function morphs(d, out, used, files) {
       const nums = recs.map((x) => x.match(NUMBER) ?? []), words = recs.map((x) => x.replace(NUMBER, '#'));
       if (!words.every((w) => w === words[0]) || !nums.every((n) => n.length === nums[0].length) || line(nums[0].map(Number), nums[1].map(Number), nums[2].map(Number)) === undefined) { ok = false; break; }
       const g = geometry(out.meshes[mi]), [a, b, c] = outs.map((o) => geometry(o.meshes[mi]));
-      if (![a, b, c].every((x) => same(x.indices, g.indices) && same(x.uvs, g.uvs) && x.positions.length === g.positions.length)) { ok = false; break; }
+      if (![a, b, c].every((x) => same(x.indices, g.indices) && x.positions.length === g.positions.length)) { ok = false; break; } // uvs stay the baked ones (D-336)
       const dp = line(a.positions, b.positions, c.positions), dn = dp === undefined ? undefined : line(a.normals, b.normals, c.normals);
       if (dp === undefined || dn === undefined) { ok = false; break; }
       if (dp || dn) moves.set(mi, { dp: dp ?? new Float32Array(a.positions.length), dn });
