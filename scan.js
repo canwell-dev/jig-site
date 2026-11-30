@@ -10,8 +10,8 @@
 // 3. Sections: start with the two ends; add the ring the blend misses most until every ring is within tolerance.
 // 4. Points: every section gets the same N smooth points at the same angles (the fewest that stay within
 //    tolerance), so the loft blends point to point without twisting.
-import { loftCurve, loftFrame, outline, curveLength, roundSection } from './jig.js?v=359f84e';
-import { nodeOrigins, jointParts } from './glb.js?v=359f84e';
+import { loftCurve, loftFrame, outline, curveLength, roundSection } from './jig.js?v=7092cc2';
+import { nodeOrigins, jointParts } from './glb.js?v=7092cc2';
 
 const SLICES = 40; // rings along the curve
 const RES = 64;    // points per ring
@@ -248,15 +248,13 @@ export function alignContour(prev, cur) {
 // and last kept sections, as a loft holds its end sections out to its path's ends.
 // Returns { path, sections, start } (start: where the path starts, in the scan's own coordinates).
 export function jigLoft(loft, { origin = [0, 0, 0], points = 24, symmetric = false, from = 0, to = 1 } = {}) {
-  const r = (x) => +x.toFixed(3), length = curveLength(loftCurve({ path: loft.path }));
+  const r = (x) => +x.toFixed(3), curve = loftCurve({ path: loft.path }), length = curveLength(curve);
   const kept = loft.sections.filter((x) => x.t >= from - 1e-9 && x.t <= to + 1e-9);
   if (!kept.length) throw new Error(`jigLoft: no sections between ${from} and ${to}`);
   const d0 = kept[0].t * length, d1 = kept[kept.length - 1].t * length;
-  // The path from d0 to d1 (along its polyline). shortcut: a smooth path's length is its polyline's; fine for the
-  // nearly straight paths a guide gives.
-  const at = (d) => { let a = 0; for (let i = 1; i < loft.path.length; i++) { const p = loft.path[i - 1], q = loft.path[i], l = Math.hypot(...q.map((c, k) => c - p[k])); if (a + l >= d - 1e-9 || i === loft.path.length - 1) return p.map((c, k) => c + (q[k] - c) * Math.min(1, (d - a) / l)); a += l; } return loft.path[0]; };
-  let a = 0; const inside = [];
-  for (let i = 1; i < loft.path.length - 1; i++) { a += Math.hypot(...loft.path[i].map((c, k) => c - loft.path[i - 1][k])); if (a > d0 + 1e-6 && a < d1 - 1e-6) inside.push(loft.path[i]); }
+  // The path from d0 to d1 along the smooth curve the loft follows: its ends on the curve, and the path points between.
+  const at = (d) => loftFrame(curve, d / length).p, sAt = (i) => curve.find((c) => c.segment === i).t * length;
+  const inside = loft.path.slice(1, -1).filter((_, k) => { const a = sAt(k + 1); return a > d0 + 1e-6 && a < d1 - 1e-6; });
   const path = [at(d0), ...inside, at(d1)];
   const ring = (pts) => {
     let q = resampleContour(pts.map(([u, v]) => [u, v]), points * 4);
@@ -723,21 +721,39 @@ export function symmetryPlane(P, guess = [1, 0, 0], { span = 40, tol } = {}) {
 }
 
 // The straightened pose with each leaf joint on the centre line (a head: its origin within a tenth of its pieces' width
-// of the root's mid-plane x = root's x) turned so its pieces' mirror plane stands on that mid-plane, normal along x.
+// of the body's mid-plane, measured as the mirror plane of all its pieces) turned so its pieces' mirror plane stands
+// on that mid-plane.
 // Turns of under half a degree, or for parts too unlike a mirror (symmetric under 0.5, within symmetryPlane's own
 // tol: 1/80 of the part's size), are left out.
 // Returns { pose, levelled: [{ joint, tilt, symmetric, miss }] }.
-// shortcut: the body's mid-plane is taken as x = const (straightPose puts the arms along x); a figure turned at its root
-// needs that plane measured too.
+// A joint's guide for scanPiece (tools/autoscan.mjs, tools/scanviz.mjs): from its origin toward the child that goes
+// on the way it comes in (the hips up the spine), a leaf on that way. S: node origins; a joint's attach stands in.
+export function jointGuide(sk, S, n, tol) {
+  const J = sk.joints, place = (c) => S[J[c].attach ?? c], unit = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
+  const way = J[n].parent ? unit(sub(S[n], S[J[n].parent])) : [0, 1, 0];
+  const next = J[n].children.reduce((a, c) => (!a || dot(unit(sub(place(c), S[n])), way) > dot(unit(sub(place(a), S[n])), way) ? c : a), null);
+  return [S[n], next ? place(next) : S[n].map((c, i) => c + way[i] * tol)];
+}
+// The triangles of a piece not all inside one of `scans` (scanPiece stations), as a new piece.
+export function trimPiece(p, scans) {
+  const V = (i) => p.positions.slice(3 * i, 3 * i + 3), inAny = new Map(), keep = [];
+  const isIn = (i) => { if (!inAny.has(i)) inAny.set(i, scans.some((s) => insideScan(s, V(i)))); return inAny.get(i); };
+  for (let t = 0; t < p.indices.length; t += 3) if (![0, 1, 2].every((k) => isIn(p.indices[t + k]))) keep.push(...p.indices.slice(t, t + 3));
+  const at = new Map(), positions = [], indices = keep.map((i) => { if (!at.has(i)) { at.set(i, positions.length / 3); positions.push(...V(i)); } return at.get(i); });
+  return { ...p, positions, indices };
+}
+
 export function levelPose(gltf, sk, pose) {
   const S = nodeOrigins(gltf, pose), parts = jointParts(gltf, pose, sk.owner), extra = [], levelled = [];
+  const pts = (ps) => ps.flatMap((p) => Array.from({ length: p.positions.length / 3 }, (_, i) => [p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]]));
+  const body = parts.length ? symmetryPlane(pts(parts)) : { normal: [1, 0, 0], d: S[sk.root][0] }, nb = body.normal;
   for (const [n, j] of Object.entries(sk.joints)) {
     if (j.children.length) continue;
-    const P = parts.filter((p) => p.joint === n).flatMap((p) => Array.from({ length: p.positions.length / 3 }, (_, i) => [p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]]));
+    const P = pts(parts.filter((p) => p.joint === n));
     if (P.length < 50) continue;
-    const xs = P.map((p) => p[0]), width = Math.max(...xs) - Math.min(...xs);
-    if (Math.abs(S[n][0] - S[sk.root][0]) > 0.1 * width) continue;
-    const sym = symmetryPlane(P), axis = cross(sym.normal, [1, 0, 0]);
+    const xs = P.map((p) => dot(p, nb)), width = Math.max(...xs) - Math.min(...xs);
+    if (Math.abs(dot(S[n], nb) - body.d) > 0.1 * width) continue;
+    const sym = symmetryPlane(P, nb), axis = cross(sym.normal, nb);
     levelled.push({ joint: n, tilt: sym.tilt, symmetric: sym.symmetric, miss: sym.miss });
     if (sym.tilt >= 0.5 && sym.symmetric >= 0.5) extra.push([n, { turn: [...axis, sym.tilt] }]);
   }

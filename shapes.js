@@ -13,8 +13,8 @@
 //    head). Then neighbouring regions that cost less as one shape are merged again.
 // 4. Relations: neighbours share welded vertices; a shape hangs under its largest larger neighbour (D-172: a child
 //    node), so the head carries the nose.
-import { read, geometry, EXT, VERSION } from './jig.js?v=359f84e';
-import { weld, cutContours, scanPiece, scanLoft } from './scan.js?v=359f84e';
+import { read, geometry, EXT, VERSION } from './jig.js?v=7092cc2';
+import { weld, cutContours, scanPiece, scanLoft } from './scan.js?v=7092cc2';
 
 export const DEFAULTS = { lambda: 0.01, perShape: 0.5, weight: 1, crease: 60, depth: 3, samples: 1500 };
 const PRIMITIVES = ['sphere', 'cylinder', 'capsule', 'cone', 'box'];
@@ -240,7 +240,8 @@ function splitRegion(ctx, r, depth) {
 }
 
 // Candidate splits: [faces, faces, ...]. Peel: the triangles off the best primitive by over 2 tol, in connected
-// bits of at least 2% of the region. Cuts: across the main axis at a crease loop or a jump in cross-section.
+// bits of at least 2% of the region. Cuts: across the main axis at a crease loop or a jump in cross-section, else
+// across the next axis that has one (D-287; every axis at once doubles a scan's time for no better shapes so far).
 function splits(ctx, r) {
   const out = [], f = fit(ctx, r), prim = f.tried.find((c) => PRIMITIVES.includes(c.kind)) ?? f.best;
   if (prim) {
@@ -253,7 +254,9 @@ function splits(ctx, r) {
   }
   const { centre, axes } = frames(ctx, r, r.faces.map((i) => ctx.tris[i])), cos = Math.cos((ctx.opts.crease * Math.PI) / 180);
   const creases = creaseEdges(ctx, r, cos);
-  for (const a of axes.slice(0, 1)) { // shortcut: cuts across the main axis only; try the others when a model needs it
+  const peeled = out.length;
+  for (const a of axes) {
+    if (out.length > peeled) break; // D-287: the next axis only when the ones before cut nothing
     const h = (p) => dot(sub(p, centre), a), hs = r.faces.map((i) => h(centroid(ctx, i))), h0 = Math.min(...hs), h1 = Math.max(...hs);
     if (!(h1 - h0 > 4 * ctx.tol)) continue;
     const cuts = [...clusters(creases.map(([p, q]) => (h(ctx.V[p]) + h(ctx.V[q])) / 2), 2 * ctx.tol).map((c) => c + ctx.tol / 4), ...jumps(r.samples.map(h), r.samples.map((p) => len(sub(sub(p, centre), scale(a, h(p))))), ctx.tol)];

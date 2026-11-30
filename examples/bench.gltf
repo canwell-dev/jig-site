@@ -119,9 +119,13 @@
     "KHR_implicit_shapes": {
       "shapes": [
         { "type": "box", "box": { "size": [1.6, 0.04, 0.42] } },
+        { "type": "box", "box": { "size": [0.05, 0.41000000000000003, 0.05] } },
+        { "type": "box", "box": { "size": [0.034999999999999996, 0.04, 0.31] } },
         { "type": "box", "box": { "size": [0.05, 0.42, 0.05] } },
         { "type": "box", "box": { "size": [1.49, 0.09, 0.025] } },
-        { "type": "box", "box": { "size": [1.49, 0.12, 0.025] } }
+        { "type": "box", "box": { "size": [1.49, 0.12, 0.025] } },
+        { "type": "box", "box": { "size": [0.05, 0.22, 0.05] } },
+        { "type": "box", "box": { "size": [0.07, 0.03, 0.39999999999999997] } }
       ]
     },
     "KHR_physics_rigid_bodies": {
@@ -145,10 +149,14 @@
     "OMI_physics_shape": {
       "shapes": [
         { "type": "box", "box": { "size": [1.6, 0.04, 0.42] } },
+        { "type": "box", "box": { "size": [0.05, 0.41000000000000003, 0.05] } },
+        { "type": "box", "box": { "size": [0.034999999999999996, 0.04, 0.31] } },
         { "type": "convex", "convex": { "mesh": 7 } },
         { "type": "box", "box": { "size": [0.05, 0.42, 0.05] } },
         { "type": "box", "box": { "size": [1.49, 0.09, 0.025] } },
-        { "type": "box", "box": { "size": [1.49, 0.12, 0.025] } }
+        { "type": "box", "box": { "size": [1.49, 0.12, 0.025] } },
+        { "type": "box", "box": { "size": [0.05, 0.22, 0.05] } },
+        { "type": "box", "box": { "size": [0.07, 0.03, 0.39999999999999997] } }
       ]
     },
     "OMI_physics_body": {
@@ -442,19 +450,34 @@
     {
       "name": "leg",
       "mesh": 1,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.20500000000000002, -0.155]
     },
     {
       "name": "leg",
       "mesh": 1,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.20500000000000002, 0.155]
     },
     {
       "name": "stretcher",
       "mesh": 2,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 2 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 2, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.12, 0]
     },
     {
@@ -466,7 +489,7 @@
         "KHR_physics_rigid_bodies": {
           "collider": { "geometry": { "mesh": 7, "convexHull": true }, "physicsMaterial": 1 }
         },
-        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+        "OMI_physics_body": { "collider": { "shape": 3, "physicsMaterial": 1 } }
       }
     },
     {
@@ -478,19 +501,34 @@
     {
       "name": "leg",
       "mesh": 1,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.20500000000000002, -0.155]
     },
     {
       "name": "leg",
       "mesh": 1,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.20500000000000002, 0.155]
     },
     {
       "name": "stretcher",
       "mesh": 2,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 2 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 2, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.12, 0]
     },
     {
@@ -502,7 +540,7 @@
         "KHR_physics_rigid_bodies": {
           "collider": { "geometry": { "mesh": 7, "convexHull": true }, "physicsMaterial": 1 }
         },
-        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+        "OMI_physics_body": { "collider": { "shape": 3, "physicsMaterial": 1 } }
       }
     },
     {
@@ -513,19 +551,34 @@
     {
       "name": "leg",
       "mesh": 1,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.20500000000000002, -0.155]
     },
     {
       "name": "leg",
       "mesh": 1,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.20500000000000002, 0.155]
     },
     {
       "name": "stretcher",
       "mesh": 2,
-      "extensions": { "KHR_node_visibility": { "visible": false }, "JIG_recipe": { "baked": true } },
+      "extensions": {
+        "KHR_node_visibility": { "visible": false },
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 2 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 2, "physicsMaterial": 1 } }
+      },
       "translation": [0, 0.12, 0]
     },
     {
@@ -537,7 +590,7 @@
         "KHR_physics_rigid_bodies": {
           "collider": { "geometry": { "mesh": 7, "convexHull": true }, "physicsMaterial": 1 }
         },
-        "OMI_physics_body": { "collider": { "shape": 1, "physicsMaterial": 1 } }
+        "OMI_physics_body": { "collider": { "shape": 3, "physicsMaterial": 1 } }
       }
     },
     {
@@ -552,8 +605,8 @@
       "translation": [-0.745, 0.21, 0],
       "extensions": {
         "JIG_recipe": { "baked": true },
-        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
-        "OMI_physics_body": { "collider": { "shape": 2, "physicsMaterial": 1 } }
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 3 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 4, "physicsMaterial": 1 } }
       }
     },
     {
@@ -562,8 +615,8 @@
       "translation": [0.745, 0.21, 0],
       "extensions": {
         "JIG_recipe": { "baked": true },
-        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 1 }, "physicsMaterial": 1 } },
-        "OMI_physics_body": { "collider": { "shape": 2, "physicsMaterial": 1 } }
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 3 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 4, "physicsMaterial": 1 } }
       }
     },
     {
@@ -573,8 +626,8 @@
       "rotation": [0, 0, 0.0009438032264140914, 0.9999995546176357],
       "extensions": {
         "JIG_recipe": { "baked": true },
-        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 2 }, "physicsMaterial": 0 } },
-        "OMI_physics_body": { "collider": { "shape": 3, "physicsMaterial": 0 } }
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 4 }, "physicsMaterial": 0 } },
+        "OMI_physics_body": { "collider": { "shape": 5, "physicsMaterial": 0 } }
       }
     },
     {
@@ -584,21 +637,29 @@
       "rotation": [0, 0, 0.0011588441650539126, 0.9999993285398752],
       "extensions": {
         "JIG_recipe": { "baked": true },
-        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 3 }, "physicsMaterial": 0 } },
-        "OMI_physics_body": { "collider": { "shape": 4, "physicsMaterial": 0 } }
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 5 }, "physicsMaterial": 0 } },
+        "OMI_physics_body": { "collider": { "shape": 6, "physicsMaterial": 0 } }
       }
     },
     {
       "name": "arm post",
       "mesh": 5,
       "translation": [0, 0.11, 0.155],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "extensions": {
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 6 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 7, "physicsMaterial": 1 } }
+      }
     },
     {
       "name": "arm",
       "mesh": 6,
       "translation": [0.01, 0.235, 0.02],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "extensions": {
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 7 }, "physicsMaterial": 0 } },
+        "OMI_physics_body": { "collider": { "shape": 8, "physicsMaterial": 0 } }
+      }
     },
     {
       "name": "arm rest",
@@ -611,13 +672,21 @@
       "name": "arm post",
       "mesh": 5,
       "translation": [0, 0.11, 0.155],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "extensions": {
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 6 }, "physicsMaterial": 1 } },
+        "OMI_physics_body": { "collider": { "shape": 7, "physicsMaterial": 1 } }
+      }
     },
     {
       "name": "arm",
       "mesh": 6,
       "translation": [0.01, 0.235, 0.02],
-      "extensions": { "JIG_recipe": { "baked": true } }
+      "extensions": {
+        "JIG_recipe": { "baked": true },
+        "KHR_physics_rigid_bodies": { "collider": { "geometry": { "shape": 7 }, "physicsMaterial": 0 } },
+        "OMI_physics_body": { "collider": { "shape": 8, "physicsMaterial": 0 } }
+      }
     },
     {
       "name": "arm rest",

@@ -62,6 +62,7 @@ kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--line); bor
 #tree li { display: flex; gap: 7px; align-items: center; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
 #tree li:hover { background: var(--chip); }
 #tree li.scn { color: var(--mute); cursor: default; background: none; }
+#tree li.drop { outline: 2px dashed var(--accent); outline-offset: -2px; } /* a node dragged over a new parent */
 #tree li.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 #tree li:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 #tree .nm { overflow: hidden; text-overflow: ellipsis; }
@@ -205,7 +206,7 @@ if (!HTMLScriptElement.supports?.('importmap')) addEventListener('DOMContentLoad
       <button type="button" role="menuitem" data-file="bake">Bake &amp; download<small>with meshes</small></button>
       <button type="button" role="menuitem" data-file="copy">Copy glTF text</button>
     </div>
-    <input id="open" type="file" accept=".gltf,model/gltf+json" hidden>
+    <input id="open" type="file" accept=".gltf,model/gltf+json,image/*,.bin" multiple hidden>
     <button class="btn" id="undo" type="button" title="Undo (Ctrl Z)">↶ Undo</button>
     <button class="btn" id="redo" type="button" title="Redo (Ctrl Shift Z)">↷ Redo</button>
     <span class="sep"></span>
@@ -295,12 +296,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, mul, loadFiles, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=359f84e';
+import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=7092cc2';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=359f84e', loft: 'examples/loft.gltf?v=359f84e', star: 'examples/star.gltf?v=359f84e', bench: 'examples/bench.gltf?v=359f84e', lathe: 'examples/lathe.gltf?v=359f84e', lantern: 'examples/lantern.gltf?v=359f84e', paths: 'examples/paths.gltf?v=359f84e', ends: 'examples/ends.gltf?v=359f84e', cushion: 'examples/cushion.gltf?v=359f84e',
-  sign: 'examples/sign.gltf?v=359f84e', chest: 'examples/chest.gltf?v=359f84e', door: 'examples/door.gltf?v=359f84e', finger: 'examples/finger.gltf?v=359f84e', hand: 'examples/hand.gltf?v=359f84e', grandpa: 'examples/grandpa.gltf?v=359f84e', head: 'examples/head.gltf?v=359f84e', bakker: 'examples/bakker.gltf?v=359f84e', plan: 'examples/plan.gltf?v=359f84e', room: 'examples/room.gltf?v=359f84e' };
+const examples = { box: 'examples/box.gltf?v=7092cc2', loft: 'examples/loft.gltf?v=7092cc2', star: 'examples/star.gltf?v=7092cc2', bench: 'examples/bench.gltf?v=7092cc2', lathe: 'examples/lathe.gltf?v=7092cc2', lantern: 'examples/lantern.gltf?v=7092cc2', paths: 'examples/paths.gltf?v=7092cc2', ends: 'examples/ends.gltf?v=7092cc2', cushion: 'examples/cushion.gltf?v=7092cc2',
+  sign: 'examples/sign.gltf?v=7092cc2', chest: 'examples/chest.gltf?v=7092cc2', door: 'examples/door.gltf?v=7092cc2', finger: 'examples/finger.gltf?v=7092cc2', hand: 'examples/hand.gltf?v=7092cc2', grandpa: 'examples/grandpa.gltf?v=7092cc2', head: 'examples/head.gltf?v=7092cc2', bakker: 'examples/bakker.gltf?v=7092cc2', plan: 'examples/plan.gltf?v=7092cc2', room: 'examples/room.gltf?v=7092cc2',
+  platform: 'examples/tour/platform.gltf?v=7092cc2', kiosk: 'examples/tour/kiosk.gltf?v=7092cc2', signal: 'examples/tour/signal.gltf?v=7092cc2', porter: 'examples/tour/figure.gltf?v=7092cc2', shapes: 'examples/tour/shapes.gltf?v=7092cc2', library: 'examples/tour/library.gltf?v=7092cc2' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -323,7 +325,12 @@ const r4 = (v) => +(+v).toFixed(4);
 const withUnit = (v, unit) => (unit === '%' ? `${fmt(v * 100)} %` : unit === 'deg' ? `${fmt(v)}°` : unit ? `${fmt(v)} ${unit}` : fmt(v));
 const fmt = (v) => (Array.isArray(v) ? `vec4(${v.map(fmt).join(', ')})` : v === undefined || !Number.isFinite(+v) ? '' : String(+(+v).toFixed(3)));
 const R = () => doc.extensions[EXT];
-const meshOf = (i) => doc.nodes?.[i]?.extensions?.[EXT]?.mesh;
+const meshOf = (i) => { // D-215: a node may name its recipe mesh; the index, or undefined when the name names none
+  const m = doc.nodes?.[i]?.extensions?.[EXT]?.mesh;
+  if (typeof m !== 'string') return m;
+  const k = (R().meshes ?? []).findIndex((x) => x?.name === m);
+  return k < 0 ? undefined : k;
+};
 const shapeKind = (m) => ['loft', 'extrude', 'lathe', 'text', 'cylinder', 'cone', 'sphere', 'capsule', 'superellipsoid', 'torus'].find((k) => m?.[k]) ?? 'box';
 const loftOf = (i) => R().meshes?.[meshOf(i)]?.loft;
 const latheOf = (i) => R().meshes?.[meshOf(i)]?.lathe;
@@ -331,8 +338,9 @@ const extrudeOf = (i) => { const e = R().meshes?.[meshOf(i)]?.extrude; return e?
 // Edit mode: every shape (a lathe's or extrude's round forms and arc items are edited in the JSON).
 const editable = (i) => (meshOf(i) !== undefined && !!R().meshes?.[meshOf(i)] && !R().meshes[meshOf(i)].text && !(R().meshes[meshOf(i)].extrude && !extrudeOf(i))) || hasHandles(i); // text and projections: in Properties or the JSON
 // Placement items and joints have handles in Edit mode too (draft f36, f37).
-const hasHandles = (i) => { const x = doc.nodes[i]?.extensions?.[EXT]; return !!(x && (x.clearance || x.opening || x.support || x.use?.seat || x.joint)); };
-// shortcut: a path with a corner radius, an arc or a spiral (D-99) has no point editor; edit its JSON
+const limited = (i) => ['turn', 'slide'].some((k) => out?.physics?.bodies.find((b) => b.node === i)?.joint?.[k].some(Array.isArray)); // a joint with a limit to drag (not fixed, not free)
+const hasHandles = (i) => { const x = doc.nodes[i]?.extensions?.[EXT]; return !!(x && (x.clearance || x.opening || x.support || x.use?.seat || (x.joint && limited(i)))); };
+// A path of plain points only: a click adds a point to it (with arcs, spirals or corner radii, pathGrips drags their parts).
 const plainPath = (l) => l?.path.every((p) => Array.isArray(p) && p.length === 3);
 const X = (i) => ((doc.nodes[i].extensions ??= {})[EXT] ??= {});
 const DEFAULTS = { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
@@ -406,6 +414,7 @@ function redo() { if (future.length) { past.push(future.pop()); doc = JSON.parse
 // ---------- three.js ----------
 const vp = $('#vp');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.localClippingEnabled = true; // live clips (D-263)
 // Sharper than 2 costs fill rate on phones; a software renderer (no GPU, headless checks) draws at 1.
 const gl = renderer.getContext(), gpu = gl.getExtension('WEBGL_debug_renderer_info');
 const software = /swiftshader|llvmpipe|software/i.test(gpu ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL) : '');
@@ -489,8 +498,8 @@ for (const el of document.querySelectorAll('.gut')) {
 
 let geos = [], mats = [], drawn = null, edit = null; // drawn: { out, matOf } of the shapes in meshLayer // edit: { curve, group, mesh, rings } of the loft being edited
 // Draft f11: a material slot's texture as three.js does it for glTF (GLTFLoader): image by uri relative to the
-// document (an example's URL or the folder a document was opened from, see openFromFolder; a file opened with the
-// plain picker resolves against the page, so only data: URIs work there),
+// document (an example's URL, the folder a document was opened from, see openFromFolder, or the files picked with it
+// in the plain picker, by name),
 // glTF's wrap modes, no flip, KHR_texture_transform as offset, rotation and repeat. Images are cached by URL.
 let docBase = null;
 const images = new Map(), loader = new THREE.ImageLoader(), WRAP = { 33071: THREE.ClampToEdgeWrapping, 33648: THREE.MirroredRepeatWrapping };
@@ -498,10 +507,20 @@ function textureOf(slot, placed, transform, srgb) {
   if (!Number.isInteger(slot?.index)) return null;
   const e = placed ? out.placedTextures[slot.index]
     : { image: doc.images?.[doc.textures?.[slot.index]?.source], sampler: doc.samplers?.[doc.textures?.[slot.index]?.sampler] };
-  if (typeof e?.image?.uri !== 'string') return null;
   const img = (url) => new Promise((ok) => loader.load(url, ok, undefined, () => ok(null))), t = new THREE.Texture();
-  const key = docBase?.root ? `${docBase.dir.join('/')}|${e.image.uri}` : new URL(e.image.uri, docBase ?? location.href).href;
-  if (!images.has(key)) images.set(key, busy(docBase?.root ? folderFile(docBase, e.image.uri).then((f) => img(URL.createObjectURL(f)), () => null) : img(key)));
+  const fileOf = (u) => (docBase?.root ? folderFile(docBase, u) : fetch(new URL(u, docBase ?? location.href)).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }));
+  let key, load;
+  if (typeof e?.image?.uri === 'string') {
+    key = docBase?.root ? `${docBase.dir.join('/')}|${e.image.uri}` : new URL(e.image.uri, docBase ?? location.href).href;
+    load = () => (docBase?.root ? fileOf(e.image.uri).then((f) => img(URL.createObjectURL(f)), () => null) : img(key));
+  } else if (Number.isInteger(e?.image?.bufferView) && !placed) { // D-266: an image in a buffer view, its buffer a data: uri or a file
+    const bv = doc.bufferViews?.[e.image.bufferView], buf = doc.buffers?.[bv?.buffer], data = imageData(doc, e.image);
+    if (!bv || typeof buf?.uri !== 'string') return null;
+    key = `${docBase?.root ? docBase.dir.join('/') : docBase ?? ''}|${buf.uri}|${e.image.bufferView}`;
+    load = () => (data ? img(data) : fileOf(buf.uri).then((f) => f.slice(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength, e.image.mimeType))
+      .then((b) => img(URL.createObjectURL(b)), () => null));
+  } else return null;
+  if (!images.has(key)) images.set(key, busy(load()));
   images.get(key).then((img) => { if (img) { t.image = img; t.needsUpdate = true; redraw(); } });
   t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = WRAP[e.sampler?.wrapS] ?? THREE.RepeatWrapping; t.wrapT = WRAP[e.sampler?.wrapT] ?? THREE.RepeatWrapping;
@@ -527,8 +546,8 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/grandpa.gltf?v=359f84e', location.href), gd = JSON.parse(await (await fetch(url)).text());
-    const o = read(gd, gd.extensions[EXT].params?.[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f) => (await fetch(new URL(f, url))).text()) });
+    const url = new URL('examples/grandpa.gltf?v=7092cc2', location.href), gd = JSON.parse(await (await fetch(url)).text());
+    const o = read(gd, gd.extensions[EXT].params?.[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
     (function find(recs) { for (const r of recs) { if (r.i === hipsNode && !r.foreign) hips = [r.world[12], r.world[13], r.world[14]]; find(r.kids); } })(o.tree);
@@ -581,7 +600,7 @@ function placementOverlay() {
     const box = (size, c, opacity) => { const geo = new THREE.BoxGeometry(...size); g.add(solid(geo, c, opacity), edges(geo, c)); };
     const cyl = (c, col, opacity) => { const geo = new THREE.CylinderGeometry(c.radius, c.radius, c.height, 32); g.add(solid(geo, col, opacity), edges(geo, col)); };
     if (it.clearance) (it.clearance.cylinder ? cyl : box)(it.clearance.cylinder ?? it.clearance.size, PLACE_COLORS[it.clearance.purpose], it.clearance.level === 'required' ? 0.16 : 0.07);
-    if (it.opening) box(it.opening.size, PLACE_COLORS.opening, it.opening.passage ? 0.12 : 0.25);
+    if (it.opening) (it.opening.cylinder ? cyl : box)(it.opening.cylinder ?? it.opening.size, PLACE_COLORS.opening, it.opening.passage ? 0.12 : 0.25);
     if (it.support) {
       const geo = new THREE.PlaneGeometry(...it.support.size).rotateX(-Math.PI / 2);
       g.add(solid(geo, PLACE_COLORS.support, 0.3), edges(geo, PLACE_COLORS.support));
@@ -640,7 +659,10 @@ function draw() {
       t.ior = ex.KHR_materials_ior?.ior ?? 1.5; // three.js clamps to 1..2.333
       const sh = ex.KHR_materials_sheen ?? {}, sc = sh.sheenColorFactor ?? [0, 0, 0]; // D-160
       t.sheen = sc.some((c) => c > 0) ? 1 : 0; t.sheenColor.setRGB(...sc); t.sheenRoughness = sh.sheenRoughnessFactor ?? 0;
-      // shortcut: three.js has no diffuse transmission, so skin shows none of it here; hosts that support it do.
+      // KHR_materials_diffuse_transmission, which three.js lacks: light from behind lets through as the extension's thin
+      // model has it, (1 − f) of the front's diffuse plus f × colour of the back's (factors only; its textures are not read).
+      const dt = ex.KHR_materials_diffuse_transmission;
+      if (dt?.diffuseTransmissionFactor > 0) diffuseThrough(t, dt.diffuseTransmissionFactor, dt.diffuseTransmissionColorFactor ?? [1, 1, 1]);
       // Draft f11: texture slots, with the recipe's KHR_texture_transform over the core one.
       const map = (slot, srgb) => textureOf(slot, pm !== undefined, slot?.extensions?.KHR_texture_transform, srgb);
       t.map = map(pbr.baseColorTexture, true);
@@ -658,6 +680,7 @@ function draw() {
     if (inst.deformed) geos.push(g);
     const m = new THREE.Mesh(g, matOf(out.meshes[inst.mesh], sel?.node === inst.node));
     m.matrixAutoUpdate = false; m.matrix.fromArray(inst.matrix); m.userData.node = inst.node; m.userData.mesh = inst.mesh;
+    if (inst.rec?.liveClips) liveCut(m, inst.rec.liveClips);
     meshLayer.add(m);
   }
   // Draft f23 (D-113): the KHR_lights_punctual lights of shown nodes, as GLTFLoader makes them (shining along -z).
@@ -676,6 +699,48 @@ function draw() {
   lit(out.tree);
   drawn = { out, matOf };
   drawHelpers();
+}
+// The shader patches a material gets (diffuseThrough, liveCut) chain: each runs the one before.
+function patchShader(t, key, f) {
+  const prev = t.onBeforeCompile, prevKey = t.customProgramCacheKey.bind(t);
+  t.onBeforeCompile = (sh, r) => { prev.call(t, sh, r); f(sh); };
+  t.customProgramCacheKey = () => `${prevKey()}|${key}`;
+}
+function diffuseThrough(t, factor, color) {
+  const u = { dtFactor: { value: factor }, dtColor: { value: new THREE.Color(...color) } };
+  const front = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
+  patchShader(t, 'dt', (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = 'uniform float dtFactor; uniform vec3 dtColor;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
+      THREE.ShaderChunk.lights_physical_pars_fragment.replace(front, 'reflectedLight.directDiffuse += ( irradiance * ( 1.0 - dtFactor ) + saturate( -dot( geometryNormal, directLight.direction ) ) * directLight.color * dtFactor * dtColor ) * BRDF_Lambert( material.diffuseColor );'));
+  });
+}
+// D-263: a live clip cut at run time, each clip on its own: one kept inside (`all`) drops what lies past any of its
+// half-spaces, one kept outside drops what lies inside all of them. Three.js clipping planes take one mode per
+// material, so the mesh's own material tests them in its fragment shader, model-frame half-spaces moved with the model
+// each frame (it stands on its floor).
+function liveCut(m, clips) {
+  const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], hs = clips.map((c) => localClip(c, I));
+  const local = hs.flatMap((h) => h.f), start = [0], kinds = hs.map((h) => (h.all ? 1 : 0));
+  hs.forEach((h) => start.push(start.at(-1) + h.f.length));
+  const u = { clipF: { value: local.map(() => new THREE.Vector4()) }, clipStart: { value: start }, clipAll: { value: kinds } }, inv = new THREE.Matrix4();
+  const was = m.material;
+  m.material = Object.assign(was.clone(), { onBeforeCompile: was.onBeforeCompile, customProgramCacheKey: was.customProgramCacheKey }); // clone() leaves the patches out
+  patchShader(m.material, `clip${local.length}:${hs.length}`, (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'varying vec3 vClipWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvClipWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = `#define CLIPN ${local.length}\n#define CLIPG ${hs.length}\nuniform vec4 clipF[CLIPN]; uniform int clipStart[CLIPG + 1]; uniform int clipAll[CLIPG]; varying vec3 vClipWorld;\n` +
+      sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      for (int g = 0; g < CLIPG; g++) {
+        bool past = false;
+        for (int k = clipStart[g]; k < clipStart[g + 1]; k++) if (dot(clipF[k].xyz, vClipWorld) + clipF[k].w > 0.0) past = true;
+        if (clipAll[g] == 1 ? past : !past) discard;
+      }`);
+  });
+  m.onBeforeRender = () => { // f in the model frame, as f(M⁻¹ p) in the world
+    const e = inv.copy(model.matrixWorld).invert().elements;
+    local.forEach((h, k) => u.clipF.value[k].set(...[0, 1, 2, 3].map((j) => h[0] * e[4 * j] + h[1] * e[4 * j + 1] + h[2] * e[4 * j + 2] + h[3] * e[4 * j + 3])));
+  };
 }
 // Overlays and the edit handles of the selection, on top of the drawn shapes.
 function drawHelpers() {
@@ -697,6 +762,13 @@ function drawHelpers() {
         new THREE.PointsMaterial({ color: on ? hot : blue, size: on ? 13 : 9, sizeAttenuation: false, depthTest: false }));
       dot.renderOrder = 11; group.add(dot);
     });
+    const grips = [...(editTool === 'path' && !plainPath(loftOf(sel.node)) ? pathGrips(loftOf(sel.node)) : []), ...domeGrips(m, curve)];
+    for (const g of grips) {
+      const on = sel.grip === g.grip, d = new THREE.Points(new THREE.BufferGeometry().setFromPoints([g.p]),
+        new THREE.PointsMaterial({ color: on ? hot : blue, size: on ? 13 : g.grip.endsWith(':point') ? 9 : 8, sizeAttenuation: false, depthTest: false }));
+      d.renderOrder = 11; group.add(d);
+      if (g.from) group.add(line([g.from, g.p], blue));
+    }
     const rings = m.sections.map((s, j) => {
       const f = loftFrame(curve, s.t);
       const ring = turn(outline(s.points), s.twist).map(([u, v]) => v3(f.p.map((c, a) => c + u * f.x[a] + v * f.y[a])));
@@ -716,7 +788,7 @@ function drawHelpers() {
       }, (a, b) => group.add(line([a.clone().applyMatrix4(frame), b.clone().applyMatrix4(frame)], blue)));
     }
     helperLayer.add(group);
-    edit = { curve, group, mesh: m, rings, frame, dots };
+    edit = { curve, group, mesh: m, rings, frame, dots, grips };
   } else if (mode === 'edit' && inst && ['lathe', 'box', 'extrude'].includes(out.meshes[inst.mesh].type)) {
     // A lathe: its profile on its plane (r along x, z = 0), points and handles. A box: a grip on each face (size) and
     // one on the top front edge where the rounding starts (radius). An extrude: the selected loop's points on the
@@ -762,6 +834,26 @@ function drawHelpers() {
   }
   itemEdit = mode === 'edit' && sel ? itemGrips(sel.node) : null;
   model.updateMatrixWorld(true);
+  extentEdit = extentGrips();
+}
+// GAPS editor 3: a document whose parameters include width, height or depth (§3.3) shows, with nothing selected in
+// Object mode, a grip on the matching face of its bounding box; dragging it sets that parameter's value as its slider
+// does (not the document), scaled by how far the face moved, so the model stretches by its own rules.
+let extentEdit = null, extentGrip = null, extentDrag = null;
+const EXTENTS = ['width', 'height', 'depth'];
+function extentGrips() {
+  const P = R().params ?? {}, keys = EXTENTS.map((k) => (isObj(P[k]) && (P[k].type ?? 'number') === 'number' ? k : null));
+  if (mode !== 'object' || sel || !keys.some(Boolean) || !meshLayer.children.length) { extentGrip = null; return null; }
+  const box = new THREE.Box3().setFromObject(meshLayer).applyMatrix4(model.matrixWorld.clone().invert()), c = box.getCenter(new THREE.Vector3());
+  const group = new THREE.Group(), blue = new THREE.Color(css('--helper')), hot = new THREE.Color(css('--accent')), grips = [];
+  keys.forEach((k, a) => {
+    if (!k) return;
+    const p = c.clone().setComponent(a, box.max.getComponent(a)), on = extentGrip === a;
+    const d = new THREE.Points(new THREE.BufferGeometry().setFromPoints([p]), new THREE.PointsMaterial({ color: on ? hot : blue, size: on ? 15 : 11, sizeAttenuation: false, depthTest: false }));
+    d.renderOrder = 11; group.add(d); grips.push({ a, k, p });
+  });
+  helperLayer.add(group);
+  return { group, grips, box };
 }
 // Handles of a node's placement items and joint limits, in the node's frame (its first shown copy): a grip on each
 // face of a clearance or opening, each edge of a support, the seat's points, and a joint's limits (a turn's ends on
@@ -777,6 +869,10 @@ function itemGrips(i) {
   for (const k of ['clearance', 'opening']) if (it?.[k]?.size) {
     const half = it[k].size.map((c) => c / 2);
     for (const a of [0, 1, 2]) for (const sg of [1, -1]) grips.push({ grip: `item:${k}:${'xyz'[a]}${sg > 0 ? '+' : '-'}`, p: v3([0, 1, 2].map((b) => (b === a ? sg * half[a] : 0))), axis: a });
+  } else if (it?.[k]?.cylinder) { // D-207, D-260: a cylinder along the node's y: its radius and height
+    const { radius: r, height: h } = it[k].cylinder;
+    line(Array.from({ length: 33 }, (_, n) => v3([r * Math.cos((n * Math.PI) / 16), 0, r * Math.sin((n * Math.PI) / 16)])), true);
+    grips.push({ grip: `item:${k}:radius`, p: v3([r, 0, 0]), axis: 0 }, { grip: `item:${k}:height`, p: v3([0, h / 2, 0]), axis: 1 });
   }
   if (it?.support) {
     const [hx, hz] = it.support.size.map((c) => c / 2);
@@ -802,7 +898,10 @@ function itemGrips(i) {
 // A handle dragged to p (in the node's frame). Expressions keep their form (dragTo).
 function dragItem(grip, p) {
   const [, kind, a, b] = grip.split(':'), x = X(sel.node);
-  if (kind === 'clearance' || kind === 'opening' || kind === 'support') {
+  if ((a === 'radius' || a === 'height') && isObj(x[kind]?.cylinder)) { // D-207, D-260
+    const c = x[kind].cylinder;
+    c[a] = dragTo(c[a], Math.max(0.001, a === 'radius' ? p.x : 2 * p.y), `${kind} ${a}`);
+  } else if (kind === 'clearance' || kind === 'opening' || kind === 'support') {
     const src = x[kind].size; if (!Array.isArray(src)) return;
     const ax = 'xyz'.indexOf(a[0]), sg = a[1] === '+' ? 1 : -1, k = kind === 'support' ? ax / 2 : ax;
     src[k] = dragTo(src[k], Math.max(0.001, 2 * sg * p.getComponent(ax)), `${kind} size ${a[0]}`);
@@ -818,6 +917,73 @@ function dragItem(grip, p) {
 }
 
 // A box or extrude grip dragged to p (in the shape's axes): the box symmetric about its centre.
+// GAPS editor 1: a path's items in 3D. A point: one grip. A corner radius: a grip on the line to the point before,
+// where the corner's arc starts. An arc or spiral: its center, its radius where it starts (a spiral's end radius
+// where it ends) and its end angle; radius and angle grips move in the arc's plane.
+const PLANES = { xy: [0, 1, 2], yz: [1, 2, 0], zx: [2, 0, 1] };
+function pathEval(l) {
+  const scope = out.nodes[sel.node]?.scope ?? {}, ev = (v) => (isStr(v) ? +evalExpr(v, scope) : v);
+  const pts = l.path.map((it) => (Array.isArray(it) ? it.slice(0, 3).map(ev) : null));
+  const corner = (j) => { // the unit way back along the path from point j, and tan of half its corner angle
+    const n = pts.length, a = pts[(j - 1 + n) % n], b = pts[(j + 1) % n], P = pts[j];
+    if (!a || !b) return null;
+    const u = v3(a).sub(v3(P)).normalize(), w = v3(b).sub(v3(P)).normalize(), half = Math.acos(Math.max(-1, Math.min(1, u.dot(w)))) / 2;
+    return half > 1e-6 ? { u, k: Math.tan(half) } : null;
+  };
+  const arc = (it) => {
+    const kind = it.arc ? 'arc' : 'spiral', a = it[kind], [ia, ib, n] = PLANES[a.plane ?? 'xy'], c = a.center.map(ev);
+    const r0 = ev(kind === 'arc' ? a.radius : a.radius[0]), r1 = kind === 'arc' ? r0 : ev(a.radius[1]), from = ev(a.from);
+    const to = a.length !== undefined ? from + (r0 ? (ev(a.length) / r0) * 180 / Math.PI : 0) : ev(a.to);
+    const at = (r, deg, lift = 0) => { const q = [...c], t = (deg * Math.PI) / 180; q[ia] += r * Math.cos(t); q[ib] += r * Math.sin(t); q[n] += lift; return q; };
+    return { kind, a, ia, ib, n, c, r0, r1, from, to, at, rise: a.rise === undefined ? 0 : ev(a.rise) };
+  };
+  return { ev, pts, corner, arc };
+}
+function pathGrips(l) {
+  const { ev, pts, corner, arc } = pathEval(l), grips = [];
+  l.path.forEach((it, j) => {
+    if (Array.isArray(it)) {
+      grips.push({ grip: `path:${j}:point`, p: v3(pts[j]), axis: 'all' });
+      const c = isObj(it[3]) && corner(j);
+      if (c) grips.push({ grip: `path:${j}:corner`, p: v3(pts[j]).addScaledVector(c.u, ev(it[3].radius) / c.k), axis: 'all', from: v3(pts[j]) });
+      return;
+    }
+    const A = arc(it), plane = `plane${A.n}`;
+    grips.push({ grip: `path:${j}:center`, p: v3(A.c), axis: 'all' });
+    if (A.r0 > 0) grips.push({ grip: `path:${j}:radius`, p: v3(A.at(A.r0, A.from)), axis: plane, from: v3(A.c) });
+    if (A.kind === 'spiral') grips.push({ grip: `path:${j}:radius1`, p: v3(A.at(A.r1, A.to, A.rise)), axis: plane, from: v3(A.c) });
+    else if (A.r0 > 0) grips.push({ grip: `path:${j}:to`, p: v3(A.at(A.r0, A.to, A.rise)), axis: plane, from: v3(A.c) });
+  });
+  return grips;
+}
+// GAPS editor 2: a dome's depth as a grip at its pole, moved along the end's tangent; cap_depth is that distance over
+// the end ring's mean radius, ring and centre as the reader builds them (loftDomeBase: resampled, scaled, D-275's centre).
+function domeGrips(m, curve) {
+  return ['start', 'end'].filter((e) => m.caps?.[e] === 'dome').map((e) => {
+    const t = e === 'start' ? 0 : 1, f = loftFrame(curve, t), { c, R } = loftDomeBase(m, t);
+    const base = v3(f.p.map((p, a) => p + c[0] * f.x[a] + c[1] * f.y[a])), dir = v3(f.z).multiplyScalar(e === 'start' ? -1 : 1);
+    return { grip: `dome:${e}`, p: base.clone().addScaledVector(dir, m.capDepth * R), axis: 'all', from: base, dir, R };
+  });
+}
+function dragPath(l, grip, q) {
+  const [, js, key] = grip.split(':'), j = +js, it = l.path[j], p = q.toArray(), { pts, corner, arc } = pathEval(l);
+  if (key === 'point') { it.splice(0, 3, ...keep(it.slice(0, 3), p, `point ${j}`)); return; }
+  if (key === 'corner') {
+    const c = corner(j);
+    if (c) it[3].radius = dragTo(it[3].radius, Math.max(0.001, v3(p).sub(v3(pts[j])).dot(c.u) * c.k), `point ${j} radius`);
+    return;
+  }
+  const A = arc(it), a = A.a, what = `${A.kind} ${j}`;
+  if (key === 'center') { a.center = keep(a.center, p, `${what} center`); return; }
+  const r = Math.max(0.001, Math.hypot(p[A.ia] - A.c[A.ia], p[A.ib] - A.c[A.ib]));
+  if (key === 'radius' && A.kind === 'arc') a.radius = dragTo(a.radius, r, `${what} radius`);
+  else if (key === 'radius' || key === 'radius1') { const k = key === 'radius' ? 0 : 1; a.radius = [...a.radius]; a.radius[k] = dragTo(a.radius[k], r, `${what} radius ${k}`); }
+  else if (key === 'to') {
+    const d = (Math.atan2(p[A.ib] - A.c[A.ib], p[A.ia] - A.c[A.ia]) * 180) / Math.PI, to = d + 360 * Math.round((A.to - d) / 360); // nearest the angle now
+    if (a.length !== undefined) a.length = dragTo(a.length, (A.r0 * (to - A.from) * Math.PI) / 180, `${what} length`);
+    else a.to = dragTo(a.to, to, `${what} to`);
+  }
+}
 function dragGrip(m, grip, p) {
   const om = edit.mesh;
   if (m.box && grip === 'radius') {
@@ -887,14 +1053,24 @@ function parentWorld(i) {
 let locked = []; // why the gizmo is off: 'matrix', 'on' or 'rotation' (a quaternion holding expressions)
 function placeGizmo() {
   redraw();
-  tc.detach(); locked = []; tc.showX = tc.showY = tc.showZ = true; tc.setSpace('world'); secDrag = null;
+  tc.detach(); locked = []; tc.showX = tc.showY = tc.showZ = true; tc.setSpace('world'); secDrag = null; extentDrag = null;
+  const eg = extentGrip !== null && extentEdit?.grips.find((g) => g.a === extentGrip);
+  if (eg && out) { // an extent grip: along its axis, in the model's frame
+    pivot.matrix.identity(); pivot.updateMatrixWorld(true);
+    proxy.position.copy(eg.p); proxy.quaternion.identity(); proxy.scale.set(1, 1, 1);
+    tc.setMode('translate'); tc.setSpace('local'); tc.showX = eg.a === 0; tc.showY = eg.a === 1; tc.showZ = eg.a === 2;
+    const b = extentEdit.box;
+    extentDrag = { ...eg, min: b.min.getComponent(eg.a), e0: b.max.getComponent(eg.a) - b.min.getComponent(eg.a), v0: out.params[eg.k].value };
+    tc.attach(proxy);
+    return;
+  }
   if (!out || !sel || !out.nodes[sel.node]) return;
   const n = out.nodes[sel.node];
   if (mode === 'object') {
     if (doc.nodes[sel.node].matrix) { locked = ['matrix']; return; }
-    if (doc.nodes[sel.node].extensions?.[EXT]?.on) { locked = ['on']; return; } // shortcut: placed on a loft (D-106), no gizmo in the placed frame
     pivot.matrix.fromArray(parentWorld(sel.node));
-    proxy.position.fromArray(n.translation); proxy.quaternion.fromArray(n.rotation); proxy.scale.fromArray(n.scale);
+    if (n.onFrame) pivot.matrix.multiply(new THREE.Matrix4().fromArray(n.onFrame)); // placed on a loft (D-106): the gizmo works in the placed frame
+    proxy.position.fromArray(n.own?.translation ?? n.translation); proxy.quaternion.fromArray(n.own?.rotation ?? n.rotation); proxy.scale.fromArray(n.scale);
     const src = (gizmo === 'rotate' && eulerSrc(sel.node)) || nodeSrc(sel.node, SLOT[gizmo]);
     if (gizmo === 'rotate' && !eulerSrc(sel.node) && src.some(isStr)) { locked = ['rotation']; return; }
     const sk = sizeKeys(sel.node);
@@ -935,6 +1111,13 @@ function placeGizmo() {
     tc.setMode('translate'); tc.setSpace('local');
     if (typeof o.axis === 'number') { tc.showX = o.axis === 0; tc.showY = o.axis === 1; tc.showZ = o.axis === 2; }
     else if (o.axis.startsWith('plane')) { const a = +o.axis.slice(5); tc.showX = a !== 0; tc.showY = a !== 1; tc.showZ = a !== 2; }
+  } else if ((sel.grip?.startsWith('path:') || sel.grip?.startsWith('dome:')) && edit?.grips) {
+    const o = edit.grips.find((g) => g.grip === sel.grip);
+    if (!o) return;
+    pivot.matrix.copy(edit.group.matrix);
+    proxy.position.copy(o.p); proxy.quaternion.identity(); proxy.scale.set(1, 1, 1);
+    tc.setMode('translate'); tc.setSpace('local');
+    if (o.axis.startsWith('plane')) { const a = +o.axis.slice(5); tc.showX = a !== 0; tc.showY = a !== 1; tc.showZ = a !== 2; }
   } else if ((sel.point !== undefined || sel.grip) && edit?.flat) {
     // In the shape's own axes: a point moves in its plane, a grip along its axis.
     const o = sel.grip ? edit.grips.find((g) => g.grip === sel.grip) : edit.dots.find((d) => d.j === sel.point && d.dir === (sel.dir ?? 0));
@@ -963,6 +1146,11 @@ function dragTo(src, v, what) {
 }
 const keep = (src, now, what) => now.map((c, k) => dragTo(src[k], c, `${what} ${'xyz'[k]}`));
 function onGizmo() {
+  if (extentDrag) {
+    const { a, k, min, e0, v0 } = extentDrag, P = R().params[k], e = proxy.position.getComponent(a) - min;
+    if (e0 > 1e-9 && e > 1e-9) { values[k] = r4(Math.min(P.max ?? Infinity, Math.max(P.min ?? -Infinity, (v0 * e) / e0))); live(); }
+    return;
+  }
   if (!sel) return;
   if (mode === 'object') {
     const slot = SLOT[tc.mode], src = nodeSrc(sel.node, slot), scope = out.nodes[sel.node]?.scope ?? {};
@@ -990,6 +1178,11 @@ function onGizmo() {
     dragSection(loftOf(sel.node).sections[sel.section], tc.mode);
   } else if (sel.grip?.startsWith('item:')) {
     dragItem(sel.grip, proxy.position);
+  } else if (sel.grip?.startsWith('path:')) {
+    dragPath(loftOf(sel.node), sel.grip, proxy.position);
+  } else if (sel.grip?.startsWith('dome:')) {
+    const g = edit.grips.find((o) => o.grip === sel.grip), l = loftOf(sel.node);
+    if (g) l.cap_depth = dragTo(l.cap_depth ?? 1, Math.max(0.01, proxy.position.clone().sub(g.from).dot(g.dir) / g.R), 'dome depth');
   } else if (sel.grip) {
     dragGrip(R().meshes[meshOf(sel.node)], sel.grip, proxy.position);
   } else if (sel.point !== undefined && (latheOf(sel.node) || extrudeOf(sel.node))) {
@@ -1015,6 +1208,12 @@ function segDist(q, a, b) {
 }
 function pick(e) {
   const rect = canvas.getBoundingClientRect(), q = [e.clientX - rect.left, e.clientY - rect.top];
+  if (extentEdit) {
+    let best = null;
+    for (const o of extentEdit.grips) { const p = o.p.clone().applyMatrix4(helperLayer.matrixWorld).project(camera), d = Math.hypot((p.x + 1) / 2 * rect.width - q[0], (1 - p.y) / 2 * rect.height - q[1]); if (d < 12 && (!best || d < best.d)) best = { ...o, d }; }
+    extentGrip = best ? best.a : null;
+    if (best) return update();
+  }
   if (mode === 'edit' && itemEdit) {
     let best = null;
     for (const o of itemEdit.grips) { const p = o.p.clone().applyMatrix4(itemEdit.group.matrixWorld).project(camera), d = Math.hypot((p.x + 1) / 2 * rect.width - q[0], (1 - p.y) / 2 * rect.height - q[1]); if (d < 12 && (!best || d < best.d)) best = { ...o, d }; }
@@ -1037,8 +1236,11 @@ function pick(e) {
       }
     } else {
       const l = loftOf(sel.node);
+      let grip = null; // path items' and domes' grips, in either tool
+      edit.grips.forEach((o) => { const s = scr(o.p), d = Math.hypot(s[0] - q[0], s[1] - q[1]); if (d < 12 && (!grip || d < grip.d)) grip = { ...o, d }; });
+      if (grip) { sel = { node: sel.node, grip: grip.grip }; return update(); }
       if (editTool === 'path') {
-        if (!plainPath(l)) return;
+        if (!plainPath(l)) return; // path items: no point added by a click (which item would it join?)
         let best = null;
         edit.mesh.path.forEach((p, j) => { const s = scr(v3(p)), d = Math.hypot(s[0] - q[0], s[1] - q[1]); if (d < 14 && (!best || d < best.d)) best = { j, d }; });
         if (best) { sel = { node: sel.node, point: best.j }; return update(); }
@@ -1090,6 +1292,7 @@ function pick(e) {
   select(hit ? { node: hit.object.userData.node } : null);
 }
 function select(s) {
+  extentGrip = null;
   if (mode === 'pose' && s) { const j = jointAbove(s.node); s = j === null ? null : { node: j }; }
   sel = s;
   if (mode === 'edit' && (!sel || !editable(sel.node))) mode = 'object';
@@ -1097,6 +1300,22 @@ function select(s) {
 }
 
 // ---------- outliner ----------
+// GAPS editor 4: a node dragged onto another in the outliner becomes its child (onto the scene row: a root), as the
+// Parent field does; not onto itself or a node under it.
+let dragNode = null;
+function dropOn(li, p) {
+  const ok = () => dragNode !== null && dragNode !== p && !(p >= 0 && subtree(dragNode).includes(p)) && parentOf(dragNode) !== p;
+  li.addEventListener('dragend', () => { dragNode = null; $('#tree .drop')?.classList.remove('drop'); });
+  li.addEventListener('dragover', (e) => { if (!ok()) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; li.classList.add('drop'); });
+  li.addEventListener('dragleave', () => li.classList.remove('drop'));
+  li.addEventListener('drop', (e) => {
+    e.preventDefault(); li.classList.remove('drop');
+    if (!ok()) return;
+    const i = dragNode; dragNode = null;
+    reparent(i, p); sel = { node: i }; note = `Moved ${nameOf(i) ?? `node ${i}`} under ${p < 0 ? 'the scene' : nameOf(p) ?? `node ${p}`}.`;
+    commit();
+  });
+}
 function outliner() {
   const roots = doc.scenes?.[doc.scene ?? 0]?.nodes ?? [];
   const users = {};
@@ -1114,10 +1333,14 @@ function outliner() {
       mi !== undefined && el('small', { textContent: `${kind} ${mi}${users[mi] > 1 ? ` ×${users[mi]}` : ''}`, title: users[mi] > 1 ? `mesh ${mi} is shared by ${users[mi]} nodes` : `mesh ${mi}` }),
       n.extensions?.[EXT]?.role && el('small', { textContent: n.extensions[EXT].role, title: 'role: this joint\'s VRM 1.0 humanoid bone' })); // draft f30
     li.style.paddingLeft = `${12 + depth * 14}px`;
+    li.dataset.node = i; li.draggable = true; li.ondragstart = (e) => { dragNode = i; e.dataTransfer.setData('text/plain', nameOf(i) ?? `node ${i}`); e.dataTransfer.effectAllowed = 'move'; };
+    dropOn(li, i);
     li.setAttribute('aria-selected', String(sel?.node === i)); li.setAttribute('aria-level', String(depth));
     return [li, ...(n.children ?? []).flatMap((c) => row(c, depth + 1))];
   };
-  $('#tree').replaceChildren(el('li', { className: 'scn', role: 'none' }, `Scene ${doc.scene ?? 0}`), ...roots.flatMap((i) => row(i, 1)));
+  const scn = el('li', { className: 'scn', role: 'none' }, `Scene ${doc.scene ?? 0}`);
+  dropOn(scn, -1);
+  $('#tree').replaceChildren(scn, ...roots.flatMap((i) => row(i, 1)));
   const stop = $('#tree .sel') ?? $('#tree [role=treeitem]'); if (stop) stop.tabIndex = 0;
 }
 
@@ -1546,8 +1769,8 @@ function jointSec(i, j) {
 function fetchFile(uri) { return busy(fetchFileNow(uri)); }
 async function fetchFileNow(uri) {
   if (uri.startsWith('data:') || Object.hasOwn(files, uri)) return;
-  const get = docBase?.root ? async (u) => (await folderFile(docBase, u)).text()
-    : async (u) => { const res = await fetch(new URL(u, docBase ?? location.href)); if (!res.ok) throw new Error(`${res.status}`); return res.text(); };
+  const get = docBase?.root ? async (u, bin) => { const f = await folderFile(docBase, u); return bin ? f.arrayBuffer() : f.text(); }
+    : async (u, bin) => { const res = await fetch(new URL(u, docBase ?? location.href)); if (!res.ok) throw new Error(`${res.status}`); return bin ? res.arrayBuffer() : res.text(); };
   await loadFiles({ extensions: { [EXT]: { models: [{ uri }] } } }, get, files)
     .catch((e) => { note = `Could not load ${uri}: ${e.message}. Use "From file…" for a file on your computer.`; });
 }
@@ -1665,11 +1888,9 @@ function loftProps(l, om) {
     row('Wall', optField('thickness', l, 'thickness', 'Wall thickness', undefined, 'solid')),
     el('small', { textContent: 'Wall: a thickness makes a hollow shell; it needs an end with cap none.' }));
   const enter = (s) => { mode = 'edit'; sel = { node: i, ...s }; update(); };
-  const path = !plainPath(l) ? sec(h3(`Path · ${l.path.length} items`), el('small', { textContent: 'Corner radii, arcs or spirals: edit the JSON.' })) : sec(h3(`Path · ${l.path.length} points`),
-    ...l.path.map((p, j) => el('div', { className: 'prow' },
-      el('button', { type: 'button', className: `idx${sel.point === j ? ' on' : ''}`, textContent: j, title: 'Select this point', onclick: () => { editTool = 'path'; enter({ point: j }); } }),
-      ...p.map((v, k) => field(`pt${j}-${k}`, v, om?.path?.[j]?.[k], (x) => { p[k] = x; }, `Point ${j} ${'xyz'[k]}`, k)),
-      el('button', { type: 'button', className: 'x', textContent: '×', title: 'Delete point', ariaLabel: `Delete point ${j}`, onclick: () => delPoint(j) }))));
+  const path = sec(h3(`Path · ${l.path.length} ${plainPath(l) ? 'points' : 'items'}`), ...pathRows(l, om, enter),
+    el('div', { className: 'acts' }, btn('+ Arc', () => addArc(l), 'An arc of a quarter turn on from the last point, in the xy plane'),
+      !l.path.some((it) => !Array.isArray(it)) && btn('Round corners', () => roundCorners(l), 'A corner radius on every point where the path turns') || ''));
   const sections = sec(h3(`Sections · ${l.sections.length}`, el('span', { className: 'grow' })),
     el('div', { className: 'srow' }, el('span'), el('small', { textContent: 't or d' }), el('small', { textContent: 'twist °' }), el('span'), el('span')),
     ...l.sections.map((s, j) => el('div', { className: 'srow' },
@@ -1689,6 +1910,60 @@ function loftProps(l, om) {
   if (s && l.sections.every((x) => plainPoints(x.points))) res.push(...shapePanel(`Section ${sel.section}`, 'Adding or removing a point does it in every section.'));
   else if (s) res.push(roundPanel(l, s, om));
   return res;
+}
+
+// GAPS editor 1: the path's items as fields. A point: x, y, z, and with corner radii its radius (left empty: none).
+// An arc or spiral: center, radius (a spiral's start and end), from, to or length, plane and rise.
+function pathRows(l, om, enter) {
+  const plain = plainPath(l), radii = !l.path.some((it) => !Array.isArray(it)) && l.path.some((it) => isObj(it[3]));
+  const idx = (j, sub) => el('button', { type: 'button', className: `idx${(plain ? sel.point === j : sel.grip?.startsWith(`path:${j}:`)) ? ' on' : ''}`, textContent: j, title: 'Select this item',
+    onclick: () => { editTool = 'path'; enter(plain ? { point: j } : { grip: `path:${j}:${sub}` }); } });
+  const del = (j) => el('button', { type: 'button', className: 'x', textContent: '×', title: 'Delete item', ariaLabel: `Delete path item ${j}`, onclick: () => delPoint(j) });
+  return l.path.flatMap((it, j) => {
+    if (Array.isArray(it)) {
+      const rows = [el('div', { className: 'prow' }, idx(j, 'point'),
+        ...it.slice(0, 3).map((v, k) => field(`pt${j}-${k}`, v, plain ? om?.path?.[j]?.[k] : undefined, (x) => { it[k] = x; }, `Point ${j} ${'xyz'[k]}`, k)), del(j))];
+      if (radii) {
+        const holder = isObj(it[3]) ? it[3] : {}, f = field(`pt${j}-r`, holder.radius, undefined, (x) => { it[3] = { ...holder, radius: x }; }, `Point ${j} corner radius`);
+        f.placeholder = 'none';
+        f.addEventListener('change', () => { if (f.value.trim() === '' && isObj(it[3])) { it.length = 3; commit(); } });
+        rows.push(row('Corner r', f));
+      }
+      return rows;
+    }
+    const kind = it.arc ? 'arc' : 'spiral', a = it[kind], sub = (k) => `${kind}${j}-${k}`;
+    const head = el('div', { className: 'prow' }, idx(j, 'center'), el('small', { textContent: kind }), el('span'), el('span'), del(j));
+    const radius = kind === 'arc' ? row('Radius', field(sub('r'), a.radius, undefined, (x) => { a.radius = x; }, `${kind} ${j} radius`))
+      : row('Radius', ...[0, 1].map((k) => field(sub(`r${k}`), a.radius[k], undefined, (x) => { a.radius = [...a.radius]; a.radius[k] = x; }, `${kind} ${j} radius ${k}`)));
+    const end = a.length !== undefined ? ['length', 'Length'] : ['to', 'To'];
+    return [head, vecRow('Center', sub('c'), a.center, undefined, (v) => { a.center = v; }), radius,
+      el('div', { className: 'vrow two' }, el('span', { className: 'lbl', textContent: `From, ${end[0]}` }),
+        field(sub('from'), a.from, undefined, (x) => { a.from = x; }, `${kind} ${j} from`), field(sub(end[0]), a[end[0]], undefined, (x) => { a[end[0]] = x; }, `${kind} ${j} ${end[0]}`)),
+      row('Plane', choose(sub('plane'), `${kind} ${j} plane`, ['xy', 'yz', 'zx'], a.plane ?? 'xy', (v) => { if (v === 'xy') delete a.plane; else a.plane = v; })),
+      row('Rise', optField(sub('rise'), a, 'rise', `${kind} ${j} rise`, undefined, 0))];
+  });
+}
+// A quarter-turn arc on from the path's last point (evaluated), its radius a quarter of the path's last leg, so the
+// curve runs on; the arc's first point is that point, which the reader drops (§5.2).
+function addArc(l) {
+  const om = out.instances.find((i) => i.node === sel.node && !i.model) && out.meshes[out.instances.find((i) => i.node === sel.node && !i.model).mesh];
+  const P = om?.path ?? [[0, 0, 0], [0, 1, 0]], e = P.at(-1), leg = Math.hypot(...e.map((c, a) => c - P.at(-2)[a])) || 1, r = r4(leg / 4);
+  l.path.push({ arc: { center: [r4(e[0] - r), r4(e[1]), r4(e[2])], radius: r, from: 0, to: 90 } });
+  editTool = 'path'; mode = 'edit'; sel = { node: sel.node, grip: `path:${l.path.length - 1}:to` };
+  note = 'Added an arc; drag its end angle, radius or center.';
+  commit();
+}
+// A corner radius on each point where a plain path turns: a fifth of its shorter leg.
+function roundCorners(l) {
+  const scope = out.nodes[sel.node]?.scope ?? {}, ev = (v) => (isStr(v) ? +evalExpr(v, scope) : v), P = l.path.map((p) => p.slice(0, 3).map(ev)), n = P.length;
+  l.path.forEach((p, j) => {
+    if ((!l.closed && (j === 0 || j === n - 1)) || isObj(p[3])) return;
+    const a = P[(j - 1 + n) % n], b = P[(j + 1) % n], u = v3(a).sub(v3(P[j])), w = v3(b).sub(v3(P[j]));
+    if (u.clone().normalize().dot(w.clone().normalize()) < -0.9999) return; // runs straight on: no corner
+    p[3] = { radius: r4(Math.min(u.length(), w.length()) / 5) };
+  });
+  note = 'Corner radii on every turn; drag a radius grip on the path, or type it.';
+  commit();
 }
 
 // A loft whose sections are not all points: the selected section's round form as fields (D-89, D-101, D-105),
@@ -2349,7 +2624,7 @@ function duplicate(linked) {
 }
 // Delete a node; its children take its place. Its mesh goes too once no node uses it (the recipe keeps one mesh).
 function removeNode(n) {
-  const r = R(), at = (k) => doc.nodes[k]?.extensions?.[EXT]?.mesh, mesh = at(n), kids = doc.nodes[n].children ?? [];
+  const r = R(), at = meshOf, mesh = at(n), kids = doc.nodes[n].children ?? []; // indices, a mesh named by a node too (D-215)
   const lists = [...(doc.scenes ?? []).map((s) => s.nodes ?? []), ...doc.nodes.map((d) => d.children ?? [])];
   for (const l of lists) { const k = l.indexOf(n); if (k >= 0) l.splice(k, 1, ...kids); }
   doc.nodes.splice(n, 1);
@@ -2357,7 +2632,7 @@ function removeNode(n) {
   for (const d of doc.nodes) if (!d.children?.length) delete d.children;
   if (mesh !== undefined && r.meshes.length > 1 && !doc.nodes.some((_, k) => at(k) === mesh)) {
     r.meshes.splice(mesh, 1);
-    for (const d of doc.nodes) { const x = d.extensions?.[EXT]; if (x?.mesh > mesh) x.mesh--; }
+    for (const d of doc.nodes) { const x = d.extensions?.[EXT]; if (typeof x?.mesh === 'number' && x.mesh > mesh) x.mesh--; }
   }
   sel = null; mode = 'object'; note = `Deleted node ${n}.`;
   commit();
@@ -2405,7 +2680,6 @@ function hint() {
   if (note) return note;
   const lockMsg = locked[0] === 'rotation' ? 'Rotation is a quaternion holding expressions, so the gizmo is off. Edit it in Properties.'
     : locked[0] === 'matrix' ? 'This node uses a matrix. Edit it in Source.'
-    : locked[0] === 'on' ? 'This node is placed on a loft (on). Edit t and u in Properties.'
     : locked[0] === 'nopose' ? 'No pose to turn the joint in: press + Pose in Properties.'
     : locked[0] === 'noname' ? 'A pose turns joints by name: give this joint a name of its own (Object mode, Properties).'
     : locked[0] === 'weight' ? `The weight of ${activePose} is 0 here, so a turn would not show: raise it in Properties.` : '';
@@ -2443,7 +2717,7 @@ function update() {
   // A point is a section's (in the Sections tool), a path point, or a lathe profile point; dir picks one of its handles.
   const ex = extrudeOf(sel?.node), loop = ex && (Math.min(sel.loop ?? 0, (ex.holes ?? []).length) ? ex.holes[Math.min(sel.loop ?? 0, ex.holes.length) - 1] : ex.outline);
   const ptsOf = () => (sel.section !== undefined ? loftOf(sel.node).sections[sel.section].points : loftOf(sel.node)?.path ?? latheOf(sel.node)?.profile ?? loop);
-  if (sel?.grip && !(mode === 'edit' && (R().meshes[meshOf(sel.node)]?.box || ex || sel.grip.startsWith('item:')))) { const { grip, ...rest } = sel; sel = rest; }
+  if (sel?.grip && !(mode === 'edit' && (R().meshes[meshOf(sel.node)]?.box || ex || sel.grip.startsWith('item:') || (sel.grip.startsWith('path:') && loftOf(sel.node)?.path[+sel.grip.split(':')[1]] !== undefined) || (sel.grip.startsWith('dome:') && !!loftOf(sel.node))))) { const { grip, ...rest } = sel; sel = rest; }
   if (sel?.point !== undefined && !(Array.isArray(ptsOf()) && sel.point < ptsOf().length)) { const { point, dir, ...rest } = sel; sel = rest; }
   if (sel?.dir && !(ptsOf()[sel.point]?.length >= 4)) { const { dir, ...rest } = sel; sel = rest; }
   if (mode === 'edit' && !(sel && editable(sel.node))) mode = 'object';
@@ -2522,7 +2796,7 @@ async function openExampleNow(name, fresh = false) {
   if (name === 'new') { load(stringify(clean), 'model.gltf', fresh); history.replaceState(null, '', location.pathname); return; }
   try {
     const url = new URL(examples[name], location.href), text = await (await fetch(url)).text();
-    load(text, `${name}.gltf`, fresh, await loadFiles(JSON.parse(text), async (f) => (await fetch(new URL(f, url))).text()), url.href);
+    load(text, `${name}.gltf`, fresh, await loadFiles(JSON.parse(text), async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }), url.href);
   }
   catch (e) { note = `Open example ${name}: ${e.message}`; return status(); }
   history.replaceState(null, '', `?example=${name}`); // a reload keeps the example
@@ -2540,13 +2814,21 @@ async function openFromFolder() {
     if (!path) { folder = null; note = `${handle.name} is not inside the opened folder; Open again and pick a folder that holds it.`; return status(); }
     const base = { root: folder, dir: path.slice(0, -1), handle }, text = await busy(handle.getFile().then((f) => f.text()));
     images.clear(); // a file may have changed on disk since
-    load(text, handle.name, false, await busy(loadFiles(JSON.parse(text), async (u) => (await folderFile(base, u)).text())), base);
+    load(text, handle.name, false, await busy(loadFiles(JSON.parse(text), async (u, bin) => { const f = await folderFile(base, u); return bin ? f.arrayBuffer() : f.text(); })), base);
     history.replaceState(null, '', location.pathname);
   } catch (e) { if (e.name !== 'AbortError') { note = `Open: ${e.message}`; status(); } }
 }
 // A uri relative to the document, as a File from the opened folder (absolute and data: URIs are fetched).
 async function folderFile({ root, dir }, uri) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(uri)) { const res = await fetch(uri); if (!res.ok) throw new Error(`${res.status}`); return res.blob(); }
+  if (root.picked) { // by its path next to the document when the browser gives paths (a picked folder), else by name
+    const u = decodeURIComponent(uri.split(/[?#]/)[0]), n = u.split('/').pop(), byPath = root.picked.byPath.get(joinUri(root.picked.dir, u));
+    if (byPath) return byPath;
+    const named = root.picked.byName.get(n) ?? [];
+    if (named.length > 1) throw new Error(`${named.length} picked files are named ${n}: pick their folder instead, so their paths tell them apart`);
+    if (!named.length) throw new Error(`${n} was not picked with the document (Open: pick it too)`);
+    return named[0];
+  }
   const parts = [...dir];
   for (const s of uri.split(/[?#]/)[0].split('/').map(decodeURIComponent)) {
     if (s === '..') { if (!parts.length) throw new Error(`${uri} is outside the opened folder`); parts.pop(); }
@@ -2589,7 +2871,20 @@ const fileActions = {
 const exHead = $('#exHead');
 exHead.after(...Object.keys(examples).map((name) => el('button', { type: 'button', role: 'menuitem', textContent: name, onclick: () => { closeMenus(); openExample(name); } })));
 for (const b of $('#fileMenu').querySelectorAll('[data-file]')) b.onclick = () => { closeMenus(); fileActions[b.dataset.file](); };
-$('#open').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) { load(await f.text(), f.name); history.replaceState(null, '', location.pathname); } };
+// GAPS editor 5: the plain picker takes the document with the files it names (images, placed documents), found by
+// path next to it when the browser gives one (webkitRelativePath), else by file name; two picked files with one name and
+// no paths are an error when the document asks for that name.
+$('#open').onchange = async (e) => {
+  const all = [...e.target.files], f = all.find((x) => /\.gltf$/i.test(x.name)) ?? all[0]; e.target.value = '';
+  if (!f) return;
+  const rel = (x) => x.webkitRelativePath || x.name, dir = rel(f).slice(0, rel(f).lastIndexOf('/') + 1), byName = new Map();
+  for (const x of all) byName.set(x.name, [...(byName.get(x.name) ?? []), x]);
+  const base = { root: { picked: { byPath: new Map(all.filter((x) => x.webkitRelativePath).map((x) => [x.webkitRelativePath, x])), byName, dir } }, dir: [] }, text = await f.text();
+  images.clear();
+  try { load(text, f.name, false, await busy(loadFiles(JSON.parse(text), async (u, bin) => { const f = await folderFile(base, u); return bin ? f.arrayBuffer() : f.text(); })), base); }
+  catch (err) { note = `Open ${f.name}: ${err.message}`; return status(); }
+  history.replaceState(null, '', location.pathname);
+};
 
 $('#undo').onclick = undo; $('#redo').onclick = redo;
 $('#mObject').onclick = () => { mode = 'object'; if (sel) sel = { node: sel.node }; update(); };
@@ -2667,9 +2962,57 @@ if (panels) {
       else if (err) console.error(`Error panels ${name} handles ${i}: a drag in place broke the document: ${err}`);
       else console.log(`panels ${name} handles ${i}: ${itemEdit.grips.length} grips, ${JSON.stringify(Object.fromEntries(['clearance', 'opening', 'support', 'joint'].filter((k) => X(i)[k]).map((k) => [k, X(i)[k]])))}`);
     });
+    for (let i = 0; i < (doc.nodes?.length ?? 0); i++) if (loftOf(i) && (!plainPath(loftOf(i)) || JSON.stringify(loftOf(i).caps ?? '').includes('dome')) && out.instances.some((x) => x.node === i && !x.model)) step(`path ${i}`, () => { // GAPS editor 1, 2
+      mode = 'edit'; editTool = 'path'; sel = { node: i }; update();
+      for (const g of edit?.grips ?? []) { sel = { node: i, grip: g.grip }; update(); proxy.position.copy(g.p); onGizmo(); }
+      if (!edit?.grips?.length) console.error(`Error panels ${name} path ${i}: no grips drawn`);
+      else if (err) console.error(`Error panels ${name} path ${i}: a drag in place broke the document: ${err}`);
+      else console.log(`panels ${name} path ${i}: ${edit.grips.length} grips`);
+      const g = edit?.grips?.find((o) => !o.grip.endsWith(':point')); // one moved for real: the item must change
+      if (g) {
+        const was = JSON.stringify(loftOf(i));
+        sel = { node: i, grip: g.grip }; update(); proxy.position.copy(g.p.clone().lerp(g.from ?? g.p.clone().addScalar(1), -0.3)); onGizmo();
+        if (JSON.stringify(loftOf(i)) === was || err) console.error(`Error panels ${name} path ${i}: dragging ${g.grip} ${err ? `broke the document: ${err}` : 'changed nothing'}`);
+        else console.log(`panels ${name} path ${i}: ${g.grip} dragged, ${JSON.stringify(g.grip.startsWith('dome') ? loftOf(i).cap_depth : loftOf(i).path[+g.grip.split(':')[1]])}`);
+        doc = JSON.parse(past.at(-1)); evaluate();
+      }
+    });
+    step('extent', () => { // GAPS editor 3: each extent grip dragged 10% out sets its parameter
+      mode = 'object'; select(null);
+      for (const g of extentEdit?.grips ?? []) {
+        extentGrip = g.a; update();
+        const was = out.params[g.k].value, p = proxy.position.clone(); p.setComponent(g.a, p.getComponent(g.a) + 0.1 * extentDrag.e0); proxy.position.copy(p); onGizmo();
+        if (err || out.params[g.k].value === was && was !== R().params[g.k].max) console.error(`Error panels ${name} extent ${g.k}: ${err || 'the value did not change'}`);
+        else console.log(`panels ${name} extent ${g.k}: ${was} -> ${out.params[g.k].value}`);
+        delete values[g.k]; extentGrip = null; evaluate();
+      }
+    });
+    step('outliner drag', () => { // GAPS editor 4: the first root dropped onto the last root becomes its child
+      const roots = doc.scenes?.[doc.scene ?? 0]?.nodes ?? [];
+      if (roots.length < 2) return;
+      const [a, b] = [roots[0], roots.at(-1)], li = (k) => $(`#tree [data-node="${k}"]`), dt = new DataTransfer();
+      li(a).dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true }));
+      li(b).dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+      li(b).dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+      if (parentOf(a) !== b || err) console.error(`Error panels ${name} outliner drag: node ${a} ${err ? `broke the document: ${err}` : `is under ${parentOf(a)}, not ${b}`}`);
+      else console.log(`panels ${name} outliner drag: ${a} under ${b}`);
+      undo();
+    });
     step('pose', () => { mode = 'object'; select(null); if (joints().size) $('#mPose').click(); });
     step('params', () => { mode = 'object'; for (const k of Object.keys(R().params ?? {})) { openParam = k; params(); } });
   }
+  try { // GAPS editor 5: a document and its image through the plain picker; the image found by name
+    const png = await new Promise((ok) => { const c = document.createElement('canvas'); c.width = c.height = 2; c.toBlob(ok); });
+    const g = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: '0.1', meshes: [{ box: { size: [1, 1, 1] }, material: 0 }] } },
+      scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }], images: [{ uri: 'maps/tex.png' }], textures: [{ source: 0 }],
+      materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }] };
+    const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(g)], 'picked.gltf')); dt.items.add(new File([png], 'tex.png', { type: 'image/png' }));
+    $('#open').files = dt.files; $('#open').dispatchEvent(new Event('change'));
+    for (let k = 0; k < 50 && fileName !== 'picked.gltf'; k++) await new Promise((ok) => setTimeout(ok, 50));
+    const got = await Promise.all([...images.values()]);
+    if (fileName !== 'picked.gltf' || !got.some(Boolean)) console.error(`Error panels picker: ${fileName !== 'picked.gltf' ? 'not opened' : 'its image did not load'}`);
+    else console.log('panels picker: image loaded by name');
+  } catch (e) { console.error(`Error panels picker: ${e.stack}`); }
   console.log('panels done');
 }
 </script>

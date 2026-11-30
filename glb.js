@@ -10,8 +10,9 @@
 //   parent: the parent joint's name.
 // Skinned meshes are posed by their joints and inverse bind matrices (glTF 2.0 §3.7.3), the node's own transform
 // ignored: the bind pose.
-// shortcut: triangles only (mode 4), no sparse accessors, no morph targets; add them when a file needs them.
-import { compose, mul } from './jig.js?v=359f84e';
+// Triangles, strips and fans (modes 4, 5, 6; points and lines have no triangles), sparse accessors, and morph targets at
+// the node's weights (else the mesh's), as glTF 2.0 §3.6.2.4, §3.7.2.1 and §3.7.2.2 (D-284).
+import { compose, mul } from './jig.js?v=7092cc2';
 
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const GET = { 5120: ['getInt8', 1, 127], 5121: ['getUint8', 1, 255], 5122: ['getInt16', 2, 32767],
@@ -40,13 +41,28 @@ export function parseGltf(bytes, load) {
 // An accessor as a flat array of numbers (normalized integers scaled to 0..1 or -1..1).
 function accessor({ json, buffers }, i) {
   const a = json.accessors[i], n = SIZE[a.type], [get, size, max] = GET[a.componentType], out = new Float64Array(a.count * n);
-  if (a.bufferView === undefined) return out;
-  const v = json.bufferViews[a.bufferView], buf = buffers[v.buffer], stride = v.byteStride || n * size;
-  const dv = new DataView(buf.buffer, buf.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0));
-  for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) {
-    const x = dv[get](k * stride + c * size, true);
-    out[k * n + c] = a.normalized && max ? Math.max(x / max, -1) : x;
+  const read = (view, offset, count, cget, csize, cmax, comps, normalized, put) => {
+    const v = json.bufferViews[view], buf = buffers[v.buffer], stride = v.byteStride || comps * csize;
+    const dv = new DataView(buf.buffer, buf.byteOffset + (v.byteOffset ?? 0) + (offset ?? 0));
+    for (let k = 0; k < count; k++) for (let c = 0; c < comps; c++) {
+      const x = dv[cget](k * stride + c * csize, true);
+      put(k, c, normalized && cmax ? Math.max(x / cmax, -1) : x);
+    }
+  };
+  if (a.bufferView !== undefined) read(a.bufferView, a.byteOffset, a.count, get, size, max, n, a.normalized, (k, c, x) => { out[k * n + c] = x; });
+  if (a.sparse) { // the listed elements replaced (glTF 2.0 §3.6.2.4)
+    const sp = a.sparse, at = new Array(sp.count), [iget, isize] = GET[sp.indices.componentType];
+    read(sp.indices.bufferView, sp.indices.byteOffset, sp.count, iget, isize, 0, 1, false, (k, _, x) => { at[k] = x; });
+    read(sp.values.bufferView, sp.values.byteOffset, sp.count, get, size, max, n, a.normalized, (k, c, x) => { out[at[k] * n + c] = x; });
   }
+  return out;
+}
+// Triangle corners of a primitive's index list by its mode: 4 as given, 5 a strip (every other one turned back), 6 a fan.
+function triangles(mode, idx) {
+  if (mode === 4) return idx;
+  const out = [];
+  if (mode === 5) for (let k = 0; k + 2 < idx.length; k++) out.push(...(k % 2 ? [idx[k + 1], idx[k], idx[k + 2]] : [idx[k], idx[k + 1], idx[k + 2]]));
+  if (mode === 6) for (let k = 1; k + 1 < idx.length; k++) out.push(idx[0], idx[k], idx[k + 1]);
   return out;
 }
 
@@ -148,9 +164,12 @@ function meshNode(gltf, world, ni) {
   const ibm = skin && (skin.inverseBindMatrices !== undefined ? accessor(gltf, skin.inverseBindMatrices) : null);
   const joints = skin?.joints.map((j, k) => mul(world[j], ibm ? Array.from(ibm.subarray(16 * k, 16 * k + 16)) : IDENTITY));
   const V = [], tris = [], weights = [];
+  const mw = n.weights ?? json.meshes[n.mesh].weights ?? [];
   for (const p of json.meshes[n.mesh].primitives) {
-    if ((p.mode ?? 4) !== 4) continue;
+    const mode = p.mode ?? 4;
+    if (mode < 4) continue;
     const pos = accessor(gltf, p.attributes.POSITION), base = V.length, count = pos.length / 3;
+    (p.targets ?? []).forEach((t, k) => { if (mw[k] && t.POSITION !== undefined) accessor(gltf, t.POSITION).forEach((d, q) => { pos[q] += mw[k] * d; }); });
     const j = skin && p.attributes.JOINTS_0 !== undefined && accessor(gltf, p.attributes.JOINTS_0);
     const w = skin && p.attributes.WEIGHTS_0 !== undefined && accessor(gltf, p.attributes.WEIGHTS_0);
     for (let k = 0; k < count; k++) {
@@ -164,7 +183,7 @@ function meshNode(gltf, world, ni) {
       V.push(v); weights.push(vw);
     }
     const idx = p.indices !== undefined ? accessor(gltf, p.indices) : Array.from({ length: count }, (_, k) => k);
-    for (const i of idx) tris.push(base + i);
+    for (const i of triangles(mode, idx)) tris.push(base + i);
   }
   return { V, tris, skin, weights };
 }

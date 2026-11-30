@@ -4,14 +4,17 @@
 export const VERSION = '0.1';
 export const EXT = 'JIG_recipe';
 export const UNITS = ['m', 'deg', '%', 's']; // draft f25: a value is stored in its unit; % is a 0..1 fraction shown as 0..100
+export const LIMITS = { copies: 100000 }; // draft f52 (D-297): copies one read may build, an error at the slot that crosses it; no triangle cap
 
 // Read a document. `values` overrides parameter values by name (over baked_values, over defaults).
 // Returns { params, vars, floor, meshes, nodes, instances, tree, skins } or throws an Error whose message starts with
 // the JSON path. `meshes` are the evaluated recipe meshes, then those of placed documents (draft f10);
 // `instances` are { node, mesh, matrix, rec, model } for every shape drawn in the default scene, matrix = world
 // transform, column-major as in glTF; `node` is the node of this document that draws or places it.
-// `files` (draft f10): file name -> document, for a model's relative `uri`, as if all were in one folder.
-export function read(doc, values = {}, { files = {}, stack = [], rest = false, memo = new Map() } = {}) {
+// `files` (draft f10): file name -> document, for a model's relative `uri`; names are relative to the outermost
+// document's folder, and `dir` is this document's folder in those terms ('' for the outermost, '../models/' for one
+// placed from there), so a placed document's own uris resolve next to it (loadFiles names them the same way).
+export function read(doc, values = {}, { files = {}, stack = [], rest = false, memo = new Map(), dir = '' } = {}) {
   need(isObj(doc), '', 'document must be an object');
   need(isObj(doc.asset) && doc.asset.version === '2.0', '/asset/version', 'must be "2.0" (a glTF 2.0 document)');
   need(Array.isArray(doc.extensionsUsed) && doc.extensionsUsed.includes(EXT), '/extensionsUsed', `must list "${EXT}"`);
@@ -183,7 +186,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     return meshKey.get(key);
   };
   let own;
-  const materialNames = (doc.materials ?? []).map((m) => m?.name);
+  const materialNames = (doc.materials ?? []).map((m) => (isBaked(m) ? undefined : m?.name)); // the cache's copies keep a stub's name (D-222)
   // Mesh record m drawn in material j of this document, in scope s: an own material, a copy's finished one, or a stub's.
   const withMaterial = (m, j, s, at) => {
     m.material = j;
@@ -196,7 +199,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
         const { extensions: { [EXT]: _, ...ext } = {}, ...rest } = structuredClone(own.materials[j]);
         const mat = slots({ ...rest, ...(Object.keys(ext).length && { extensions: ext }) }, o);
         delete m.material;
-        m.placed = addPlaced(lift(mat, ownTexture(own), '', at), physMaterial(doc.materials[j], j, s));
+        m.placed = addPlaced(lift(mat, ownTexture(own), dir, at), physMaterial(doc.materials[j], j, s));
       }
     }
     return m;
@@ -251,7 +254,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   const placed = [], placedKey = new Map(); // draft f10 (D-78): materials of placed documents, as finished glTF materials
   const placedPhys = []; // draft f37: each placed material's physical material (library or placed document's), or null
   // Draft f11: the textures those materials use, each { texture, image, sampler } with the image's uri made relative
-  // to this document; a placed material's texture slots index this list.
+  // to the outermost document's folder (`dir`); a placed material's texture slots index this list.
   const placedTextures = [], textureKey = new Map();
   const lift = (mat, lookup, dir, at) => {
     for (const slot of textureSlots(mat)) {
@@ -305,24 +308,25 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const lib = resolve(x.from.uri, `${fat}/uri`, `${fat}/uri`), name = x.from.light;
     need(lib.doc !== self && !stack.includes(lib.doc) && stack.length < 16, `${fat}/uri`, 'refers to itself, or nests deeper than 16');
     need(typeof name === 'string' && name !== '', `${fat}/light`, 'must be a light name');
-    const names = (lib.doc?.extensions?.[KHR_LIGHTS]?.lights ?? []).map((l) => l?.name), k = names.indexOf(name);
+    const names = (lib.doc?.extensions?.[KHR_LIGHTS]?.lights ?? []).map((l) => (isBaked(l) ? undefined : l?.name)), k = names.indexOf(name);
     need(k >= 0, `${fat}/light`, `no light "${name}" in ${lib.label}`);
     need(names.indexOf(name, k + 1) < 0, `${fat}/light`, `more than one light "${name}" in ${lib.label}`);
     let sub;
-    try { sub = readOnce(lib.doc, {}, { files, stack: [...stack, self] }); } catch (e) { need(false, fat, `in ${lib.label}: ${e.message}`); }
+    try { sub = readOnce(lib.doc, {}, { files, stack: [...stack, self], dir: lib.dir ?? dir }); } catch (e) { need(false, fat, `in ${lib.label}: ${e.message}`); }
     const base = structuredClone(sub.ownLight(k));
     return addLight(slots(base, twinsOf(x, base, s, at, ['from'])));
   };
   // A document by `uri` as glTF's: a data: URI holding the JSON, or a file name looked up in `files`.
   const resolve = (uri, at, label) => {
-    need(typeof uri === 'string' && uri !== '', at, 'must be a non-empty string');
+    uriRule(uri, at);
     const data = /^data:[^,]*?(;base64)?,(.*)$/s.exec(uri);
     if (data) {
       try { return { doc: JSON.parse(data[1] ? atob(data[2]) : decodeURIComponent(data[2])), label }; }
       catch (e) { need(false, at, `is not a JSON document: ${e.message}`); }
     }
-    need(Object.hasOwn(files, uri), at, `no file "${uri}" next to this document`);
-    return { doc: files[uri], label: uri, dir: uri.slice(0, uri.lastIndexOf('/') + 1) };
+    const name = joinUri(dir, uri);
+    need(Object.hasOwn(files, name), at, `no file "${uri}" next to this document`);
+    return { doc: files[name], label: uri, dir: name.slice(0, name.lastIndexOf('/') + 1) };
   };
   // A placed or library document, read once per values within the outermost read: 6820 reads of one library in the
   // station scene. The result is shared, so a caller that changes its records copies them first.
@@ -349,14 +353,14 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const lib = resolve(x.from.uri, `${fat}/uri`, `${fat}/uri`), name = x.from.material;
     need(lib.doc !== self && !stack.includes(lib.doc) && stack.length < 16, `${fat}/uri`, 'refers to itself, or nests deeper than 16');
     need(typeof name === 'string' && name !== '', `${fat}/material`, 'must be a material name');
-    const names = Array.isArray(lib.doc?.materials) ? lib.doc.materials.map((m) => m?.name) : [], k = names.indexOf(name);
+    const names = Array.isArray(lib.doc?.materials) ? lib.doc.materials.map((m) => (isBaked(m) ? undefined : m?.name)) : [], k = names.indexOf(name);
     need(k >= 0, `${fat}/material`, `no material "${name}" in ${lib.label}`);
     need(names.indexOf(name, k + 1) < 0, `${fat}/material`, `more than one material "${name}" in ${lib.label}`);
     const vals = valuesOf(lib, x.values, s, `${at}/values`), key = `${j} ${JSON.stringify(vals)}`;
     if (stubKey.has(key)) return stubKey.get(key); // D-221: made once per evaluated values
     let sub;
-    try { sub = readOnce(lib.doc, vals, { files, stack: [...stack, self] }); } catch (e) { need(false, fat, `in ${lib.label}: ${e.message}`); }
-    const mat = lift(sub.finished(k), (i) => sub.placedTextures[i], lib.dir ?? '', fat);
+    try { sub = readOnce(lib.doc, vals, { files, stack: [...stack, self], dir: lib.dir ?? dir }); } catch (e) { need(false, fat, `in ${lib.label}: ${e.message}`); }
+    const mat = lift(sub.finished(k), (i) => sub.placedTextures[i], '', fat); // its textures are named from the outermost folder already
     if (doc.materials[j].name !== undefined) mat.name = doc.materials[j].name; // D-222: the stub's name, not the library's
     stubKey.set(key, addPlaced(mat, sub.materialPhys(k)));
     return stubKey.get(key);
@@ -367,10 +371,11 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     only(m, ['uri', 'document', 'name'], at);
     need(m.name === undefined || typeof m.name === 'string', `${at}/name`, 'must be a string'); // draft f42 (D-215)
     need((m.uri === undefined) !== (m.document === undefined), at, 'needs one of uri or document');
-    if (m.document !== undefined) return { doc: m.document, label: `models/${k}` };
+    if (m.document !== undefined) return { doc: m.document, label: `models/${k}`, dir };
     return resolve(m.uri, `${at}/uri`, `models/${k}`);
   });
 
+  for (const k of ['images', 'buffers']) if (Array.isArray(doc[k])) doc[k].forEach((o, i) => { if (o?.uri !== undefined) uriRule(o.uri, `/${k}/${i}/uri`); }); // D-296
   need(doc.nodes === undefined || Array.isArray(doc.nodes), '/nodes', 'must be a list');
   const src = doc.nodes ?? [];
 
@@ -479,9 +484,10 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     else { const L = curveLength(loftCurve(m)), d = num(on.d, s, `${oat}/d`); t = Math.min(1, Math.max(0, (d < 0 ? L + d : d) / L)); }
     const u = on.u === undefined ? undefined : num(on.u, s, `${oat}/u`);
     need(u === undefined || (u >= 0 && u <= 1), `${oat}/u`, `must be in 0..1, is ${u}`);
+    // D-262: on a loft that ends on a node, placed again on its moved path once the tree is built (onEnds)
+    if (recipeMeshes[on.mesh]?.loft?.to !== undefined) n.onEnd = { mi: on.mesh, s, u, ...(on.t !== undefined ? { t } : { d: num(on.d, s, `${oat}/d`) }), own: { translation: [...n.translation], rotation: [...n.rotation] } };
     return placeOn(n, loftPlace(m, t, u));
   };
-  // shortcut: a loft read here ignores its own `to` (D-220); upgrade when a node rides a cord.
   const loftOf = (mi, s, mat) => {
     need(Number.isInteger(mi) && mi >= 0 && mi < recipeMeshes.length, mat, `must be a recipe mesh index 0..${recipeMeshes.length - 1}`);
     const m = meshIn(mi, s);
@@ -489,8 +495,9 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     return m;
   };
   // The node's own transform after the frame f ({ p, x, y, z }) on a loft.
-  const placeOn = (n, f) => {
+  const placeOn = (n, f) => { // onFrame, own: the placed frame and the node's own translation and rotation in it, for the editor's gizmo
     const q = frameQuat(f.x, f.y, f.z), R = compose([0, 0, 0], q, [1, 1, 1]);
+    n.onFrame = compose(f.p, q, [1, 1, 1]); n.own = { translation: [...n.translation], rotation: [...n.rotation] };
     n.translation = [0, 1, 2].map((a) => f.p[a] + R[a] * n.translation[0] + R[4 + a] * n.translation[1] + R[8 + a] * n.translation[2]);
     n.rotation = qmul(q, n.rotation);
     n.matrix = compose(n.translation, n.rotation, n.scale);
@@ -515,6 +522,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   };
   const aims = []; // draft f42 (D-219): copies with `aim`, turned once the tree is built
   const drops = []; // draft f45 (D-233): copies with `drop`, moved once the aims are done
+  const onEnds = []; // D-262: copies `on` a loft with `to`, placed again once the loft's end is known
   const dropOf = (v, s, n, xat) => {
     const at = `${xat}/drop`;
     need(isObj(v), at, 'must be { "of", "direction", "align" }');
@@ -526,6 +534,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(Math.hypot(...dir) > 0, `${at}/direction`, 'must not be 0');
     return { of: v.of, dir, align: !!v.align, at };
   };
+  let copies = 0; // D-297: records built, placed documents' included
+  const count = (recs) => recs.reduce((a, q) => a + 1 + count(q.kids), 0);
   const walk = (i, parent, s, shown, drawn, copy, bone, clips = [], maps = [], toggle = false) => {
     const x = src[i].extensions?.[EXT], at = `/nodes/${i}`, xat = `${at}/extensions/${EXT}`;
     const rep = isObj(x) && x.repeat !== undefined ? repeat(x.repeat, s, `${xat}/repeat`) : null;
@@ -542,13 +552,17 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       if (n.mesh !== undefined && meshes[n.mesh].project) { if (projections.has(n.mesh)) n.mesh = meshes.push({ ...meshes[n.mesh] }) - 1; projections.set(n.mesh, null); } // §5.10: one per copy
       const frame = n.jig.floor ? floorFrame(parent) : parent, own = { t: n.translation, r: n.rotation, s: n.scale };
       let world = mul(frame, n.matrix);
-      if (n.jig.floor) { settle(n, mul(invert(parent), world)); world = mul(parent, n.matrix); } // the bake writes it under its glTF parent
-      const cl = n.jig.clip === undefined ? clips : [...clips, { world, ...clipOf(n.jig.clip, sk, `${xat}/clip`) }];
-      if (n.mesh !== undefined && cl.length) n.mesh = clipMesh(n.mesh, cl, world);
+      const floorLocal = n.jig.floor ? n.matrix : undefined; // its transform in the level frame, kept for D-280
+      if (n.jig.floor) { settle(n, mul(invert(parent), world), `${xat}/floor`); world = mul(parent, n.matrix); } // the bake writes it under its glTF parent
+      const co = n.jig.clip === undefined ? null : clipOf(n.jig.clip, sk, `${xat}/clip`), cl = co ? [...clips, { world, node: i, all: co.all, f: co.f }] : clips;
       nodes[i] ??= { ...n, repeated: repeated.has(i), scope: sk }; // scope: the first copy's, for editor drags
       // drawn: baked, shown or not; hidden: its own visible is 0 (D-130: baked with KHR_node_visibility false)
+      need(++copies <= LIMITS.copies, rep ? `${xat}/repeat` : at, `builds more than ${LIMITS.copies} copies in one read (D-297)`);
       const rec = { i, node: n, rep: !!rep, shown: vis, drawn: drawn && (!rep || k < rep.count), hidden: !n.visible, kids: [], world, name: n.name, mesh: n.mesh, light: n.light };
       if (mapped !== undefined) rec.mapped = true;
+      if (floorLocal) rec.floorLocal = floorLocal;
+      if (n.mesh !== undefined && cl.length) rec.cl = cl; // cut once it is known which clips are live (D-264)
+      if (co) rec.clipSpec = co.spec;
       if (rep) rec.k = k; // its copy, to match records across reads (D-214)
       let b = bone;
       rec.owner = owner;
@@ -557,6 +571,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       if (n.mesh !== undefined && b) { rec.bound = b; if (tg) rec.toggle = true; }
       if (n.jig.aim !== undefined) aims.push({ rec, ...own, at: `${xat}/aim` });
       if (n.jig.drop !== undefined) drops.push({ rec, ...dropOf(n.jig.drop, sk, n, xat) });
+      if (n.onEnd) { onEnds.push({ rec, ...n.onEnd }); delete n.onEnd; }
       if (n.jig.blend !== undefined || n.jig.blend_joints !== undefined) rec.blend = blendOf(n.jig, sk, xat, b, rec.bound);
       if (PLACE_KEYS.some((k) => n.jig[k] !== undefined)) rec.place = placeOf(n.jig, sk, xat, clipNames);
       if (PHYS_KEYS.some((k) => n.jig[k] !== undefined)) rec.phys = physOf(n.jig, sk, xat);
@@ -569,9 +584,9 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       const kids = n.children.filter((ch) => !isBaked(src[ch])), p = n.jig.model === undefined ? null : place(n.jig, sk, xat, rec, vis, c, b, kids.length > 0, mm);
       rec.kids = kids.flatMap((ch) => walk(ch, world, p?.bounds ? { ...sk, ...p.bounds } : sk, vis, rec.drawn, c, b, cl, mm, tg));
       if (p && cl.length) { // D-216: placed shapes are cut too
-        p.tree.forEach(function cut(r) { if (r.mesh !== undefined) r.mesh = clipMesh(r.mesh, cl, r.world); r.kids.forEach(cut); });
-        for (const s of p.inst) s.mesh = s.rec.mesh;
+        p.tree.forEach(function cut(r) { if (r.mesh !== undefined) r.cl = [...(r.cl ?? []), ...cl]; r.kids.forEach(cut); });
       }
+      if (p) { copies += count(p.tree); need(copies <= LIMITS.copies, `${xat}/model`, `builds more than ${LIMITS.copies} copies in one read (D-297)`); }
       if (p) { rec.kids.push(...p.tree); instances.push(...p.inst); skinned.push(...p.inst.filter((x) => x.rec.bound)); if (p.body) rec.placedBody = p.body; }
       return rec;
     }).flat();
@@ -601,21 +616,21 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(m.doc !== self && !stack.includes(m.doc) && stack.length < 16, `${xat}/model`, 'places itself, or nests deeper than 16');
     const vals = valuesOf(m, x.values, s, `${xat}/values`);
     let sub;
-    try { sub = readOnce(m.doc, vals, { files, stack: [...stack, self], rest }); } catch (e) { need(false, `${xat}/model`, `in ${m.label}: ${e.message}`); }
+    try { sub = readOnce(m.doc, vals, { files, stack: [...stack, self], rest, dir: m.dir ?? dir }); } catch (e) { need(false, `${xat}/model`, `in ${m.label}: ${e.message}`); }
     // draft f26: reaches a bake slot there; D-231: under a joint, also one moving a node there that is no joint
     for (const k of Object.keys(vals)) if (!sub.params[k].live || (bone && sub.params[k].moves)) valueSinks.set(`${xat}/values/${k}`, x.values[k]);
     if (sub.skins.length) skinnedPlaced.add(rec.i);
     // Its materials come along (D-78): each one a shape uses, at this copy's values, as a finished glTF material.
     m.stripped ??= stripOnce(m.doc);
-    const dir = m.dir ?? '', sd = m.stripped;
+    const mdir = m.dir ?? dir, sd = m.stripped;
     const own = ownTexture(sd, `${xat}/model`, `in ${m.label}: `); // a texture of the placed document itself
     // Its shapes join this document's, shared with equal shapes placed before (D-92).
     const remap = sub.meshes.map(({ material, placed: pm, stub: _, ...mesh }) => {
-      if (pm !== undefined) mesh.placed = addPlaced(lift(structuredClone(sub.placed[pm]), (i) => sub.placedTextures[i], dir, `${xat}/model`), sub.placedPhys[pm]);
+      if (pm !== undefined) mesh.placed = addPlaced(lift(structuredClone(sub.placed[pm]), (i) => sub.placedTextures[i], '', `${xat}/model`), sub.placedPhys[pm]); // named from the outermost folder already
       else if (material !== undefined) {
         const { extensions: { [EXT]: _, ...ext } = {}, ...rest } = structuredClone(sd.materials[material]);
         const mat = slots({ ...rest, ...(Object.keys(ext).length && { extensions: ext }) }, sub.materials[material] ?? {});
-        mesh.placed = addPlaced(lift(mat, own, dir, `${xat}/model`), sub.materialPhys(material));
+        mesh.placed = addPlaced(lift(mat, own, mdir, `${xat}/model`), sub.materialPhys(material));
       }
       return intern(mesh, `placed ${JSON.stringify(mesh)}`);
     });
@@ -648,6 +663,46 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   };
   const floor = r.floor === undefined ? undefined : num(r.floor, scope, `${rat}/floor`);
   const tree = roots.flatMap((i) => walk(i, IDENTITY, scope, true, true, [], null));
+  (doc.materials ?? []).forEach((m, i) => { const x = m?.extensions?.[EXT]; if (isObj(x)) for (const [k, v] of Object.entries(x)) if (slotTwin(m, x, k)) valueSinks.set(`/materials/${i}/extensions/${EXT}/${esc(k)}`, v); }); // D-259: on or off is baked
+  const slotsOf = bakeSlots(r, src, valueSinks, Object.keys(params), jointOf, skinnedPlaced);
+  for (const [k, at] of slotsOf) {
+    params[k].live = false;
+    need(!r.params[k].live, `${rat}/params/${k}/live`, `is live, but reaches ${at}, which changes the baked meshes`);
+  }
+  for (const k of slotsOf.moves) Object.defineProperty(params[k], 'moves', { value: true }); // not enumerable: not part of the parameter's record
+  for (const p of Object.values(params)) p.live ??= true;
+  // D-269: a node under a joint that a live parameter moves draws its shapes, and those under it bound to a joint
+  // above it, as plain meshes on their nodes (rigid), so its transform stays live in the baked glTF
+  (function rigidAll(recs) {
+    for (const r of recs) {
+      if (!r.foreign && [...(slotsOf.rigidReads.get(r.i) ?? [])].some((p) => params[p].live)) {
+        const inside = new Set();
+        (function mark(q) { inside.add(q); q.kids.forEach(mark); })(r);
+        for (const q of inside) if (q.bound && !inside.has(q.bound.rec)) {
+          need(!q.blend, `/nodes/${q.i}/extensions/${EXT}/blend`, 'is blended, but a live parameter moves a node above it under its joint, which draws it rigid (D-269)');
+          delete q.bound; delete q.toggle;
+        }
+      } else rigidAll(r.kids);
+    }
+  })(tree);
+  for (let k = skinned.length - 1; k >= 0; k--) if (!skinned[k].rec.bound) skinned.splice(k, 1);
+  // D-216, D-264: shapes under a clip are cut now, before aims and drops, by the clips no live parameter moves
+  // anything under; a live clip leaves them whole, and the bake writes it as JIG_clip on its node (D-263).
+  const liveClip = (i) => [...(slotsOf.clipReads.get(i) ?? [])].some((p) => params[p].live);
+  (function cutAll(recs) {
+    for (const r of recs) {
+      if (r.clipSpec && liveClip(r.i)) r.liveClip = true;
+      if (r.cl) {
+        const keep = r.cl.filter((c) => !liveClip(c.node)), live = r.cl.filter((c) => liveClip(c.node)), old = r.mesh;
+        if (keep.length) { r.mesh = clipMesh(r.mesh, keep, r.world); if (!r.foreign && !r.rep && nodes[r.i]) nodes[r.i].mesh = r.mesh; }
+        if (ends.has(old) && r.mesh !== old) { ends.set(r.mesh, ends.get(old)); ends.delete(old); }
+        if (live.length) r.liveClips = live;
+        delete r.cl;
+      }
+      cutAll(r.kids);
+    }
+  })(tree);
+  for (const x of instances) x.mesh = x.rec.mesh;
   // Draft f42 (D-219): each aiming copy turns its +z toward its target's origin, +y as near its frame's +y as it can,
   // then its own rotation; its subtree moves along. Again until nothing moves, as one aim may move another's target.
   // The target's copy is the one nearest the aiming copy: under its nearest ancestor that holds one.
@@ -660,23 +715,51 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       const n = a.rec.node, to = n.jig.aim, up = path(tree, a.rec), t = [...[...up].reverse().map((r) => [r]), tree].reduce((f, recs) => f ?? find(recs, to), null);
       need(!find([a.rec], to), a.at, 'is this node or a node under it, which turning it would move');
       if (!t) continue; // no copy of the target is built: the node keeps its own rotation
-      // shortcut: a floor node under an aiming one turns with it as any child; upgrade when a plan drawing hangs under an aim
       const P = up.at(-1)?.world ?? IDENTITY, frame = n.jig.floor ? floorFrame(P) : P, F = invert(frame);
       const d = [0, 1, 2].map((k) => t.world[12 + k] - a.rec.world[12 + k]), z = [0, 1, 2].map((k) => F[k] * d[0] + F[4 + k] * d[1] + F[8 + k] * d[2]);
       if (Math.hypot(...z) < 1e-12) continue;
       const zn = norm(z), x = cross([0, 1, 0], zn), xn = Math.hypot(...x) < 1e-9 ? [1, 0, 0] : norm(x); // straight up or down: x stays
       const rotation = qmul(frameQuat(xn, cross(zn, xn), zn), a.r), M = compose(a.t, rotation, a.s);
       let world = mul(frame, M);
-      if (n.jig.floor) { settle(n, mul(invert(P), world)); world = mul(P, n.matrix); } else Object.assign(n, { rotation, matrix: M });
+      if (n.jig.floor) { settle(n, mul(invert(P), world), a.at.replace(/aim$/, 'floor')); world = mul(P, n.matrix); } else Object.assign(n, { rotation, matrix: M });
       if (world.every((v, k) => Math.abs(v - a.rec.world[k]) < 1e-9)) continue;
       moved = true;
-      const D = mul(world, invert(a.rec.world)), under = new Set();
-      (function move(r) { r.world = r === a.rec ? world : mul(D, r.world); under.add(r); r.kids.forEach(move); })(a.rec);
-      for (const x of instances) if (under.has(x.rec)) x.matrix = mul(D, x.matrix);
+      const under = new Map();
+      (function move(r, P, D) { // D-280: a floor node below stays level, its subtree with it
+        let w = r === a.rec ? world : mul(D, r.world);
+        if (r !== a.rec && r.floorLocal) {
+          w = mul(floorFrame(P), r.floorLocal);
+          settle(r.node, mul(invert(P), w), `/nodes/${r.i}/extensions/${EXT}/floor`);
+          if (!repeated.has(r.i)) Object.assign(nodes[r.i], { translation: r.node.translation, rotation: r.node.rotation, scale: r.node.scale, matrix: r.node.matrix });
+        }
+        const Dr = mul(w, invert(r.world));
+        r.world = w; under.set(r, Dr);
+        r.kids.forEach((k) => move(k, w, Dr));
+      })(a.rec, P, null);
+      for (const x of instances) if (under.has(x.rec)) x.matrix = mul(under.get(x.rec), x.matrix);
       if (!repeated.has(a.rec.i)) Object.assign(nodes[a.rec.i], { translation: n.translation, rotation: n.rotation, scale: n.scale, matrix: n.matrix });
     }
   }
-  const misses = dropAll(drops, tree, meshes, instances, path, (i, n) => { if (!repeated.has(i)) Object.assign(nodes[i], { translation: n.translation, rotation: n.rotation, matrix: n.matrix }); });
+  const worldOf = (i) => { let w; (function find(recs) { for (const r of recs) { if (w) return; if (r.i === i && !r.foreign) w = r.world; else find(r.kids); } })(tree); return w ?? nodes[i]?.matrix ?? IDENTITY; };
+  const built = (r) => { // D-281: a projection or a loft ending on a node, as the tree stands
+    const m = meshes[r.mesh];
+    if (m.to !== undefined) {
+      const e = ends.get(r.mesh);
+      if (!e || m.to >= src.length) return null;
+      const M = mul(invert(e.rec.world), worldOf(m.to)), { material: _, ...g } = mesh(recipeMeshes[e.ri], e.s, `${rat}/meshes/${e.ri}`, materialNames, [M[12], M[13], M[14]]);
+      return { ...m, ...g };
+    }
+    if (rest || m.project.of >= src.length || projections.get(r.mesh) !== r) return null;
+    return projectMesh(m, r, tree, meshes, src.length, new Set(meshes.flatMap((x, j) => (x?.project ? [j] : []))));
+  };
+  const dependsOn = (r) => { // the nodes a built shape reads
+    const m = meshes[r.mesh], out = [];
+    const at = (i) => (function find(recs) { for (const x of recs) { if (x.i === i && !x.foreign) out.push(x); find(x.kids); } })(tree);
+    if (m?.to !== undefined) at(m.to);
+    if (m?.project) at(m.project.of);
+    return out;
+  };
+  const misses = dropAll(drops, tree, meshes, instances, path, (i, n) => { if (!repeated.has(i)) Object.assign(nodes[i], { translation: n.translation, rotation: n.rotation, matrix: n.matrix }); }, built, dependsOn);
   src.forEach((n, i) => { if (!nodes[i] && !isBaked(n) && !seen.has(i)) nodes[i] = nodeAt(n, scope, `/nodes/${i}`); }); // D-213: a node of the scene no copy builds is not checked
   const inScene = new Set([...seen].map((i) => src[i].extensions?.[EXT]?.mesh));
   for (let i = 0; i < recipeMeshes.length; i++) if (meshes[i] === undefined) { // drawn by no copy
@@ -697,20 +780,36 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const M = mul(invert(rec.world), w ?? nodes[to]?.matrix ?? IDENTITY), { material: _, ...geo } = mesh(recipeMeshes[ri], s, `${rat}/meshes/${ri}`, materialNames, [M[12], M[13], M[14]]);
     meshes[j] = { ...meshes[j], ...geo };
   }
+  // D-262: a copy `on` a loft that ends on a node, placed again on the moved path (the loft in its parent's frame, as
+  // `on` reads it), its subtree and shapes moved with it.
+  for (const o of onEnds) {
+    const P = path(tree, o.rec).at(-1)?.world ?? IDENTITY, to = recipeMeshes[o.mi].loft.to;
+    let w;
+    (function find(recs) { for (const r of recs) { if (w) return; if (r.i === to && !r.foreign) w = r.world; else find(r.kids); } })(tree);
+    const M = mul(invert(P), w ?? nodes[to]?.matrix ?? IDENTITY), m = mesh(recipeMeshes[o.mi], o.s, `${rat}/meshes/${o.mi}`, materialNames, [M[12], M[13], M[14]]);
+    const L = o.t === undefined ? curveLength(loftCurve(m)) : 1, t = o.t ?? Math.min(1, Math.max(0, (o.d < 0 ? L + o.d : o.d) / L));
+    const n = o.rec.node;
+    Object.assign(n, { translation: [...o.own.translation], rotation: [...o.own.rotation] });
+    placeOn(n, loftPlace(m, t, o.u));
+    const world = mul(P, n.matrix), D = mul(world, invert(o.rec.world)), under = new Set();
+    (function move(r) { r.world = r === o.rec ? world : mul(D, r.world); under.add(r); r.kids.forEach(move); })(o.rec);
+    for (const x of instances) if (under.has(x.rec)) x.matrix = mul(D, x.matrix);
+    if (!repeated.has(o.rec.i)) Object.assign(nodes[o.rec.i], { translation: n.translation, rotation: n.rotation, matrix: n.matrix, onFrame: n.onFrame, own: n.own });
+  }
   // §5.10 (D-195): projected outlines, once every shape is in the tree. Only a shown copy's is worked out (D-197): a
-  // hidden one, or one no copy draws, is empty. A rest read (a clip key, a rest or bind pose) draws none either: a clip
-  // key bakes no shapes, the poses need frames.
+  // hidden one, or one no copy draws, is empty. A rest read (a clip key, a rest or bind pose) draws none either (a clip
+  // key bakes no shapes, the poses need frames), but for a projection bound to a skin joint (D-283).
   const pj = new Set(meshes.flatMap((m, j) => (m?.project ? [j] : [])));
   for (const j of pj) need(meshes[j].project.of < src.length, `${meshes[j].project.at}/of`, `must be a node index 0..${src.length - 1}`); // shown or not
-  // shortcut: a projection bound to a joint is empty at its bind pose; upgrade when a skinned model projects itself
-  for (const j of pj) meshes[j] = rest || !projections.get(j)?.shown ? { type: 'extrude', pieces: [], frame: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], depth: meshes[j].depth } : projectMesh(meshes[j], projections.get(j), tree, meshes, src.length, pj);
+  // D-283: a projection bound to a skin joint is built in a rest read too: the skin moves it from the bind pose (skinPose)
+  for (const j of pj) meshes[j] = { ...((rest && !projections.get(j)?.bound) || !projections.get(j)?.shown ? { type: 'extrude', pieces: [], frame: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], depth: meshes[j].depth } : projectMesh(meshes[j], projections.get(j), tree, meshes, src.length, pj)), projected: true };
   for (const [j, clip] of projClip) meshes[j] = { ...meshes[j], clip };
   // Draft f34: material i as a finished glTF material whose textures index `placedTextures`, for a referring document.
   const finished = (i) => {
     if (isStub(doc.materials[i])) return structuredClone(placed[stubAt(i, scope)]);
     own ??= stack.length ? stripOnce(doc) : strip(doc); // the outermost document may be edited between reads
     const { extensions: { [EXT]: _, ...ext } = {}, ...rest } = structuredClone(own.materials[i]);
-    return lift(slots({ ...rest, ...(Object.keys(ext).length && { extensions: ext }) }, materials[i] ?? {}), ownTexture(own), '', `/materials/${i}`);
+    return lift(slots({ ...rest, ...(Object.keys(ext).length && { extensions: ext }) }, materials[i] ?? {}), ownTexture(own), dir, `/materials/${i}`);
   };
   (doc.materials ?? []).forEach((m, i) => { if (isStub(m) && !stubUsed.has(i)) stubAt(i, pickScope ?? scope); }); // used by no copy: checked at the parameters (D-211: a picking copy's)
 
@@ -718,13 +817,6 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // through the origin, or 0 when no shape crosses that line. The default builds geometry, so it is worked out
   // only when asked for: a placed document's floor, which is ignored, never is.
   // Draft f26 (D-129..D-131): a parameter is live unless some value of it can reach a bake slot.
-  const slotsOf = bakeSlots(r, src, valueSinks, Object.keys(params), jointOf, skinnedPlaced);
-  for (const [k, at] of slotsOf) {
-    params[k].live = false;
-    need(!r.params[k].live, `${rat}/params/${k}/live`, `is live, but reaches ${at}, which changes the baked meshes`);
-  }
-  for (const k of slotsOf.moves) Object.defineProperty(params[k], 'moves', { value: true }); // not enumerable: not part of the parameter's record
-  for (const p of Object.values(params)) p.live ??= true;
   const clips = stack.length ? [] : clipsOf(r.clips, params, scope, rat); // draft f31: the outermost document's
   let low;
   // Draft f36: the model's mounts, tags and wall gap (a placed document's are ignored, as its floor), and the
@@ -733,17 +825,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   (function all(recs) { for (const x of recs) if (x.shown) { if (x.place) items.push({ node: x.i, name: x.name, world: x.world, foreign: !!x.foreign, ...x.place }); all(x.kids); } })(tree);
   const placement = { ...(stack.length ? {} : modelPlacement(r.placement, scope, `${rat}/placement`)), items };
   // Draft f37: bodies, colliders and joints, when the recipe switches physics on; done by the outermost document.
-  let physics;
-  if (!stack.length && !rest) {
-    if (r.physics !== undefined) {
-      const live = Object.entries(params).filter(([, p]) => p.live && JSON.stringify(p.value) !== JSON.stringify(p.default));
-      const restTree = live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo }).tree : tree;
-      const restWorld = new Map();
-      (function pair(a, b) { a.forEach((x, k) => { restWorld.set(x, b[k]?.world ?? x.world); pair(x.kids, b[k]?.kids ?? []); }); })(tree, restTree);
-      physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, restWorld, placedPhys);
-    }
-    else (function none(recs) { for (const x of recs) { need(!x.phys || x.foreign, `/nodes/${x.i}/extensions/${EXT}`, `${Object.keys(x.phys ?? {})[0]} needs ${rat}/physics`); none(x.kids); } })(tree);
-  }
+  let physics; // worked out below, after the skins' weights (D-271)
+  if (!stack.length && !rest && r.physics === undefined) (function none(recs) { for (const x of recs) { need(!x.phys || x.foreign, `/nodes/${x.i}/extensions/${EXT}`, `${Object.keys(x.phys ?? {})[0]} needs ${rat}/physics`); none(x.kids); } })(tree);
   const materialPhys = (i) => (isStub(doc.materials[i]) ? placedPhys[stubAt(i, scope)] : physMaterial(doc.materials[i], i, scope));
   // Draft f42 (D-204): a placed document's root motion and mass, the placing node's default body; none when it gives neither.
   const rb = stack.length && r.physics !== undefined ? bodySpec(r.physics, scope, `${rat}/physics`, ['motion', 'mass', 'filter']) : undefined;
@@ -753,7 +836,14 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // and follow their joints from there. Done once, by the outermost document.
   if (!stack.length && !rest && skins.some((js) => js.length)) {
     const live = Object.entries(params).filter(([, p]) => p.live && JSON.stringify(p.value) !== JSON.stringify(p.default));
-    skinPose(out, live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo }) : out);
+    skinPose(out, live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir }) : out);
+  }
+  if (!stack.length && !rest && r.physics !== undefined) {
+    const live = Object.entries(params).filter(([, p]) => p.live && JSON.stringify(p.value) !== JSON.stringify(p.default));
+    const restTree = live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir }).tree : tree;
+    const restWorld = new Map();
+    (function pair(a, b) { a.forEach((x, k) => { restWorld.set(x, b[k]?.world ?? x.world); pair(x.kids, b[k]?.kids ?? []); }); })(tree, restTree);
+    out.physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, restWorld, placedPhys, out);
   }
   return out;
 }
@@ -847,6 +937,7 @@ function skinPose(out, rest) {
   });
   const geoms = new Map();
   cur.forEach((x, n) => {
+    if (out.meshes[x.mesh].projected && rest !== out) out.meshes[x.mesh] = rest.meshes[was[n].mesh]; // D-283: as projected at the bind pose
     const s = x.rec.bound.skin, js = out.skins[s], B = was[n].matrix;
     x.rest = B;
     const w = x.rec.blend?.w ?? out.skinBlend[s] ?? 0;
@@ -964,9 +1055,24 @@ function bakeSlots(r, src, valueSinks, params, jointOf, skinnedPlaced) {
     const x = n?.extensions?.[EXT], xat = `/nodes/${i}/extensions/${EXT}`;
     if (x?.visible !== undefined && (carries(i) || projects(i))) sink(`${xat}/visible`, reads(x.visible));
     if (x?.blend !== undefined) sink(`${xat}/blend`, reads(x.blend)); // draft f28: weights are baked
-    // D-216: a clip cuts the baked shapes below it, so it and every move of a node under it are bake slots
+    // D-216: a clip's box or plane is a bake slot (the cut it makes); the moves under it are not (D-264)
     for (const k of ['box', 'plane']) if (isObj(x?.clip?.[k])) walk(x.clip[k], `${xat}/clip/${k}`);
-    if (underClip(parent.get(i))) for (const k of ['translation', 'euler', 'scale', 'on', 'drop', 'values']) if (x?.[k] !== undefined) walk(x[k], `${xat}/${k}`);
+  });
+  // D-264: the parameters that move a node under each clip; read() makes a clip live when one of them is live
+  out.clipReads = new Map();
+  const clipsAbove = (i, l = []) => (i === undefined ? l : clipsAbove(parent.get(i), src[i]?.extensions?.[EXT]?.clip !== undefined ? [...l, i] : l));
+  const names = (v, acc) => { if (typeof v === 'string') for (const p of from(reads(v))) acc.add(p); else if (Array.isArray(v)) v.forEach((e) => names(e, acc)); else if (isObj(v)) for (const [k, e] of Object.entries(v)) if (!k.startsWith('//')) names(e, acc); return acc; };
+  src.forEach((n, i) => {
+    const x = n?.extensions?.[EXT], above = clipsAbove(parent.get(i));
+    if (!above.length || !x) return;
+    const got = names(['translation', 'euler', 'scale', 'on', 'drop', 'values'].map((k) => x[k]), new Set());
+    for (const a of above) for (const p of got) (out.clipReads.get(a) ?? out.clipReads.set(a, new Set()).get(a)).add(p);
+  });
+  // D-269: the parameters that move each node other than a joint under a joint; read() draws its shapes rigid when one is live
+  out.rigidReads = new Map();
+  src.forEach((n, i) => {
+    const x = n?.extensions?.[EXT];
+    if (x && !jointOf.has(i) && underJoint(parent.get(i))) out.rigidReads.set(i, names(['translation', 'euler', 'scale', 'on', 'drop'].map((k) => x[k]), new Set()));
   });
   (Array.isArray(r.skins) ? r.skins : []).forEach((sk, k) => { if (sk?.blend !== undefined) sink(`/extensions/${EXT}/skins/${k}/blend`, reads(sk.blend)); });
   // D-231: the parameters that move a node other than a joint (its shapes, drawn by a skin's mesh, would not follow live);
@@ -1022,27 +1128,70 @@ function valuesOf(m, values, s, at) {
 const ownTexture = (sd, at = '', pre = '') => (i) => {
   const { source, sampler, ...texture } = sd.textures?.[i] ?? {};
   need(isObj(sd.textures?.[i]) && isObj(sd.images?.[source]), at, `${pre}texture ${i} or its image is missing`);
-  return { texture, image: sd.images[source], sampler: sampler === undefined ? undefined : sd.samplers?.[sampler] };
+  let image = sd.images[source];
+  if (image.bufferView !== undefined) { // D-266: carried over as a data: uri, so the placing document needs no buffer of the placed one
+    const { bufferView: _, mimeType: __, ...rest } = image, uri = imageData(sd, image);
+    need(uri !== undefined, at, `${pre}image ${source} in a buffer view needs a mimeType and its buffer, a data: uri or a file loadFiles reads (D-272)`);
+    image = { ...rest, uri };
+  }
+  return { texture, image, sampler: sampler === undefined ? undefined : sd.samplers?.[sampler] };
 };
 
-// Draft f10: the files a document's models name by relative `uri`, and theirs, as { name: document }, for read's
-// `files`. `load(name)` returns a file's text (or a promise of it); names are relative to one folder.
-export async function loadFiles(doc, load, files = {}) {
-  for (const m of doc?.extensions?.[EXT]?.models ?? []) {
-    const u = m?.uri;
-    if (typeof u !== 'string' || u.startsWith('data:') || Object.hasOwn(files, u)) continue;
-    files[u] = JSON.parse(await load(u));
-    await loadFiles(files[u], load, files);
-  }
+// Draft f48 (D-266): an image kept in a buffer view (glTF's bufferView + mimeType) as a data: uri, when its buffer
+// is a data: uri; otherwise undefined (the caller loads the buffer's file).
+export function imageData(doc, image) {
+  const bv = doc?.bufferViews?.[image?.bufferView], m = doc?.buffers?.[bv?.buffer]?.uri?.match?.(/^data:[^,]*;base64,(.*)$/);
+  if (!m || typeof image.mimeType !== 'string') return undefined;
+  const all = atob(m[1]), o = bv.byteOffset ?? 0;
+  return `data:${image.mimeType};base64,${btoa(all.slice(o, o + bv.byteLength))}`;
+}
+
+// Draft f10: the files a document's models, library materials and lights name by relative `uri`, and theirs, as
+// { name: document }, for read's `files`. `load(name)` returns a file's text (or a promise of it); every name is
+// relative to the first document's folder: a placed document's own uris are resolved next to it (`dir`).
+// D-272: a placed document's buffer its images sit in, when a file, is read with `load(name, true)` (its bytes) and
+// kept as a data: uri in the loaded copy, so its images come over as D-266 says.
+export async function loadFiles(doc, load, files = {}, dir = '') {
+  const add = async (u) => {
+    if (typeof u !== 'string' || u.startsWith('data:')) return;
+    const name = joinUri(dir, u);
+    if (Object.hasOwn(files, name)) return;
+    const sd = files[name] = JSON.parse(await load(name)), at = name.slice(0, name.lastIndexOf('/') + 1);
+    const used = new Set((Array.isArray(sd.images) ? sd.images : []).map((im) => sd.bufferViews?.[im?.bufferView]?.buffer));
+    for (const b of used) {
+      const buf = sd.buffers?.[b];
+      if (typeof buf?.uri === 'string' && !buf.uri.startsWith('data:')) buf.uri = `data:application/octet-stream;base64,${base64(new Uint8Array(await load(joinUri(at, buf.uri), true)))}`;
+    }
+    await loadFiles(sd, load, files, at);
+  };
+  for (const m of doc?.extensions?.[EXT]?.models ?? []) await add(m?.uri);
   const lightLibs = (Array.isArray(doc?.nodes) ? doc.nodes : []).map((n) => n?.extensions?.[EXT]?.light); // D-246: lights from another document
-  for (const m of [...(Array.isArray(doc?.materials) ? doc.materials : []).map((x) => x?.extensions?.[EXT]), ...lightLibs]) { // draft f34: library materials
-    const u = m?.from?.uri;
-    if (typeof u !== 'string' || u.startsWith('data:') || Object.hasOwn(files, u)) continue;
-    files[u] = JSON.parse(await load(u));
-    await loadFiles(files[u], load, files);
-  }
-  if (Array.isArray(doc?.extensions?.[EXT]?.models)) for (const m of doc.extensions[EXT].models) if (m?.document) await loadFiles(m.document, load, files);
+  for (const m of [...(Array.isArray(doc?.materials) ? doc.materials : []).map((x) => x?.extensions?.[EXT]), ...lightLibs]) await add(m?.from?.uri); // draft f34: library materials
+  if (Array.isArray(doc?.extensions?.[EXT]?.models)) for (const m of doc.extensions[EXT].models) if (m?.document) await loadFiles(m.document, load, files, dir);
   return files;
+}
+
+// Draft f52 (D-296): a uri is a data: URI or a relative reference as glTF's (RFC 3986): no scheme, no leading /, no
+// backslash, so a reader never fetches over a network because a document asks; `..` is allowed, a host keeps every
+// file under a root it chooses.
+export function uriRule(uri, at) {
+  need(typeof uri === 'string' && uri !== '', at, 'must be a non-empty string');
+  if (uri.startsWith('data:')) return;
+  need(!/^[a-z][a-z0-9+.-]*:/i.test(uri), at, `"${uri}" must be a data: URI or a relative path, not a URL with a scheme (D-296)`);
+  need(!uri.startsWith('/') && !uri.includes('\\'), at, `"${uri}" must be a relative path: no leading / and no \\ (D-296)`);
+}
+
+// A relative uri resolved against a folder ('' or ending in /), with . and .. folded; a uri with a scheme or a
+// leading / is returned as it is.
+export function joinUri(dir, uri) {
+  if (/^([a-z][a-z0-9+.-]*:|\/)/i.test(uri)) return uri;
+  const out = [];
+  for (const p of (dir + uri).split('/')) {
+    if (p === '.') continue;
+    if (p === '..' && out.length && out.at(-1) !== '..') out.pop();
+    else out.push(p);
+  }
+  return out.join('/');
 }
 
 // A node's `repeat` (D-44): count rounded and clamped to 0..1024; the index is a fresh lower_snake_case name.
@@ -1180,7 +1329,7 @@ function clipOf(x, s, at) {
     const size = vec(x.box.size, 3, s, `${bat}/size`), c = x.box.center === undefined ? [0, 0, 0] : vec(x.box.center, 3, s, `${bat}/center`);
     size.forEach((v, a) => need(v > 0, `${bat}/size/${a}`, `must be > 0, is ${v}`));
     const f = [0, 1, 2].flatMap((a) => [1, -1].map((g) => [...[0, 1, 2].map((b) => (b === a ? g : 0)), -g * c[a] - size[a] / 2]));
-    return { all: x.keep === 'inside', f };
+    return { all: x.keep === 'inside', f, spec: { box: { size, center: c }, keep: x.keep ?? 'outside' } };
   }
   const pat = `${at}/plane`;
   need(isObj(x.plane), pat, 'must be { "normal", "offset" }');
@@ -1188,10 +1337,11 @@ function clipOf(x, s, at) {
   const n = vec(x.plane.normal, 3, s, `${pat}/normal`), d = x.plane.offset === undefined ? 0 : num(x.plane.offset, s, `${pat}/offset`);
   need(Math.hypot(...n) > 1e-12, `${pat}/normal`, 'must not be all zero');
   const u = norm(n), g = x.keep === 'outside' ? -1 : 1; // inside: the side the normal points away from
-  return { all: true, f: [[...u.map((c) => g * c), -g * d]] };
+  return { all: true, f: [[...u.map((c) => g * c), -g * d]], spec: { plane: { normal: n, offset: d }, keep: x.keep ?? 'inside' } };
 }
-// A clip { world, all, f } in the frame of a shape at world W: each f taken through W⁻¹·world.
-function localClip({ world, all, f }, W) {
+// A clip { world, all, f } in the frame of a shape at world W: each f taken through W⁻¹·world. Exported for viewers
+// that cut a live clip at run time (D-263): W the identity gives the model frame.
+export function localClip({ world, all, f }, W) {
   const L = mul(invert(world), W);
   return { all, f: f.map((h) => [0, 1, 2, 3].map((col) => (col === 3 ? h[3] : 0) + h[0] * L[4 * col] + h[1] * L[4 * col + 1] + h[2] * L[4 * col + 2])) };
 }
@@ -1270,29 +1420,29 @@ function placeOf(x, s, xat, clipNames) {
     }
     return u;
   });
+  // A box `size` or a `cylinder` { radius, height } along the node's y, centred on the node (D-207, D-260).
+  const shapeOf = (v, at) => {
+    need((v.size === undefined) !== (v.cylinder === undefined), at, 'needs size (a box) or cylinder, not both');
+    if (v.size !== undefined) return { size: box(v.size, 3, `${at}/size`) };
+    const cat = `${at}/cylinder`;
+    need(isObj(v.cylinder), cat, 'must be { radius, height }');
+    only(v.cylinder, ['radius', 'height'], cat);
+    const [radius, height] = ['radius', 'height'].map((k) => { const c = num(v.cylinder[k], s, `${cat}/${k}`); need(c > 0, `${cat}/${k}`, `must be > 0, is ${c}`); return c; });
+    return { cylinder: { radius, height } };
+  };
   // A clearance: space kept free, a box centred on the node (IFC Clearance); may overlap another model's clearance.
   // Draft f42 (D-207): or a cylinder, its axis along the node's y, centred on the node.
   pick('clearance', ['size', 'cylinder', 'purpose', 'level'], (v, at) => {
-    need((v.size === undefined) !== (v.cylinder === undefined), at, 'needs size (a box) or cylinder, not both');
     need(PURPOSES.includes(v.purpose), `${at}/purpose`, `must be one of ${JSON.stringify(PURPOSES)}`);
     need(v.level === undefined || LEVELS.includes(v.level), `${at}/level`, `must be one of ${JSON.stringify(LEVELS)}`);
-    let shape;
-    if (v.size !== undefined) shape = { size: box(v.size, 3, `${at}/size`) };
-    else {
-      const cat = `${at}/cylinder`;
-      need(isObj(v.cylinder), cat, 'must be { radius, height }');
-      only(v.cylinder, ['radius', 'height'], cat);
-      const [radius, height] = ['radius', 'height'].map((k) => { const c = num(v.cylinder[k], s, `${cat}/${k}`); need(c > 0, `${cat}/${k}`, `must be > 0, is ${c}`); return c; });
-      shape = { cylinder: { radius, height } };
-    }
-    return { ...shape, purpose: v.purpose, level: v.level ?? 'required' };
+    return { ...shapeOf(v, at), purpose: v.purpose, level: v.level ?? 'required' };
   });
   // An opening: a box the host cuts from the wall the model is mounted on (IFC IfcOpeningElement); a passage lets people through.
-  // Draft f42 (D-208): `floor: true` cuts it from the host's ground instead.
-  pick('opening', ['size', 'passage', 'floor'], (v, at) => {
+  // Draft f42 (D-208): `floor: true` cuts it from the host's ground instead. D-260: or a cylinder, as a clearance.
+  pick('opening', ['size', 'cylinder', 'passage', 'floor'], (v, at) => {
     need(v.passage === undefined || typeof v.passage === 'boolean', `${at}/passage`, 'must be true or false');
     need(v.floor === undefined || typeof v.floor === 'boolean', `${at}/floor`, 'must be true or false');
-    return { size: box(v.size, 3, `${at}/size`), passage: v.passage ?? false, ...(v.floor && { floor: true }) };
+    return { ...shapeOf(v, at), passage: v.passage ?? false, ...(v.floor && { floor: true }) };
   });
   // A support: a flat area facing the node's +y that others may stand on, size along x and z.
   pick('support', ['size', 'clear_height'], (v, at) => {
@@ -1456,16 +1606,17 @@ function implicitOf(m) {
   if (m.kind === 'capsule') return { type: 'capsule', radius: r, height: h };
   return { type: 'cylinder', height: h, radiusBottom: m.profile[0][0], radiusTop: m.profile[1][0] };
 }
-function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys) {
+function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys, out) {
   const at = `${rat}/physics`, root = bodySpec(p, scope, at, ['motion', 'mass', 'filter']);
   const mats = (doc.materials ?? []).map((m, i) => physMaterial(m, i, scope));
   root.motion ??= 'static';
   // Draft f42 (D-205): the scene is the root body, whatever its roots; a single root that starts no body carries it.
   const starts = (rec) => !!(rec.phys?.body || rec.phys?.joint || rec.placedBody), one = tree.length === 1 && !starts(tree[0]) ? tree[0] : null;
   const bodies = [{ node: one ? one.i : null, rec: one, parent: null, world: one ? one.world : IDENTITY, motion: root.motion, mass: root.mass, filter: root.filter, colliders: [], at }];
+  const bodyAt = new Map(), skinnedAuto = [];
   (function walk(recs, b, density, thickness, up) {
     for (const rec of recs) {
-      if (!rec.shown) continue;
+      if (!rec.drawn) continue; // D-268: a hidden part keeps its collider, on the node KHR_node_visibility turns off with it
       const ph = rec.phys ?? {}, pb = rec.placedBody, xat = `/nodes/${rec.i}/extensions/${EXT}`;
       let body = b;
       if (starts(rec)) { // D-204: a placed document's root motion and mass are the default; the node's own body wins
@@ -1476,8 +1627,15 @@ function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys) {
       }
       const dens = ph.density ?? density, thick = ph.thickness ?? thickness, c = ph.collider ?? { from: 'auto' };
       const ms = meshes[rec.mesh], own = ms?.material === undefined ? (ms?.placed === undefined ? null : placedPhys[ms.placed]) : mats[ms.material];
-      if (c.from === 'shape' || (c.from !== 'none' && rec.mesh !== undefined && !rec.bound && !(ph.collider === undefined && own?.collider === false))) { // shortcut: a skinned shape infers no collider; declare one on its joint
+      bodyAt.set(rec, body);
+      const infer = c.from !== 'none' && rec.mesh !== undefined && !(ph.collider === undefined && own?.collider === false);
+      if (infer && rec.bound && c.from !== 'shape') { // D-271: a hull per joint, after the walk
+        need(c.from !== 'box', `${xat}/collider`, 'a shape bound to a skin takes a hull per joint; declare a box on the joint node');
+        skinnedAuto.push({ rec, own, dens, thick, filter: c.filter, trigger: c.trigger ?? false });
+      }
+      if (c.from === 'shape' || (infer && !rec.bound)) {
         const m = c.shape ?? meshes[rec.mesh], g = geometry(m);
+        if (c.from !== 'shape' && !g.indices.length) { walk(rec.kids, body, dens, thick, rec); continue; } // D-301: an empty shape (D-197) has no collider
         let shape = c.from === 'hull' ? null : implicitOf(m), local = IDENTITY, geo = g;
         if (c.from === 'box') {
           const [lo, hi] = boundsOf(g.positions);
@@ -1493,6 +1651,7 @@ function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys) {
       walk(rec.kids, body, dens, thick, rec);
     }
   })(tree, bodies[0], undefined, undefined, null);
+  for (const a of skinnedAuto) skinColliders(a, out, bodyAt);
   for (const b of bodies) {
     Object.assign(b, massOf(b.colliders.filter((c) => !c.trigger)));
     if (b.motion !== 'static') need(b.volume > 1e-12 || b.mass !== undefined, b.at, 'a moving body whose colliders have no volume needs a mass');
@@ -1503,11 +1662,60 @@ function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys) {
   for (const b of bodies) if (b.joint) b.anchor = mul(invert(b.up ? restWorld.get(b.up) : IDENTITY), restWorld.get(b.rec)); // a root's joins the scene (D-205)
   return { bodies: bodies.map((b) => ({ ...b, parent: b.parent ? bodies.indexOf(b.parent) : null })) };
 }
+// Draft f49 (D-271): a shape bound to a skin gets, on each joint that is some vertex's strongest (largest weight, the
+// lower joint on a tie), the convex hull of those vertices at the bind pose, in the joint's frame.
+function skinColliders({ rec, own, dens, thick, filter, trigger }, out, bodyAt) {
+  const x = out.skinned.find((y) => y.rec === rec), s = rec.bound.skin, js = out.skins[s];
+  if (!x) return;
+  const g = x.restGeo ?? geometry(out.meshes[x.mesh]), B = x.restGeo ? IDENTITY : x.rest ?? x.matrix, n = g.positions.length / 3;
+  const own0 = js.indexOf(rec.bound.rec), groups = new Map();
+  for (let v = 0; v < n; v++) {
+    const k = x.weights ? x.weights.joints[4 * v] : own0, [px, py, pz] = g.positions.subarray(3 * v, 3 * v + 3); // weights come largest first
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push([0, 1, 2].map((a) => B[a] * px + B[4 + a] * py + B[8 + a] * pz + B[12 + a]));
+  }
+  const { collider: _, ...ownMat } = own ?? {}, material = { ...PHYS_MATERIAL, ...ownMat, ...(dens !== undefined && { density: dens }), ...(thick !== undefined && { thickness: thick }) };
+  for (const [k, pts] of [...groups].sort((a, b) => a[0] - b[0])) {
+    const j = js[k], toJoint = invert(out.restJoints?.[s][k] ?? j.world), body = bodyAt.get(j);
+    const geo = convexHull(pts.map((p) => [0, 1, 2].map((a) => toJoint[a] * p[0] + toJoint[4 + a] * p[1] + toJoint[8 + a] * p[2] + toJoint[12 + a])));
+    if (!geo || !body) continue; // flat: nothing to collide with
+    body.colliders.push({ node: j.i, rec: j, shape: { type: 'hull', geo }, local: IDENTITY, world: j.world, matrix: mul(invert(body.world), j.world), material, trigger, filter: filter ?? body.filter, geo });
+  }
+}
+
+// Draft f49 (D-271): the convex hull of points [[x, y, z], …] as a geometry wound outward, or null when they are flat.
+// Incremental: each point outside some faces replaces them with a fan from their horizon.
+export function convexHull(pts) {
+  if (pts.length < 4) return null;
+  const [lo, hi] = boundsOf(pts.flat()), eps = 1e-9 * Math.max(1e-6, ...hi.map((v, a) => v - lo[a]));
+  const ax = [0, 1, 2].reduce((m, a) => (hi[a] - lo[a] > hi[m] - lo[m] ? a : m), 0);
+  let a = 0, b = 0;
+  pts.forEach((p, i) => { if (p[ax] < pts[a][ax]) a = i; if (p[ax] > pts[b][ax]) b = i; });
+  const far = (f) => { let k = -1, best = eps; pts.forEach((p, i) => { const d = f(p); if (d > best) { best = d; k = i; } }); return k; };
+  const ab = sub(pts[b], pts[a]), c = far((p) => Math.hypot(...cross(sub(p, pts[a]), ab)) / Math.hypot(...ab));
+  if (c < 0) return null;
+  const nrm = norm(cross(ab, sub(pts[c], pts[a])));
+  const d = far((p) => Math.abs(dot(sub(p, pts[a]), nrm)));
+  if (d < 0) return null;
+  const face = (i, j, k) => { const m = norm(cross(sub(pts[j], pts[i]), sub(pts[k], pts[i]))); return { v: [i, j, k], n: m, o: dot(m, pts[i]) }; };
+  const [p, q] = dot(sub(pts[d], pts[a]), nrm) > 0 ? [c, b] : [b, c]; // d behind the face a, p, q
+  let faces = [face(a, p, q), face(p, a, d), face(q, p, d), face(a, q, d)];
+  pts.forEach((pt, i) => {
+    if (i === a || i === b || i === c || i === d) return;
+    const seen = faces.filter((f) => dot(f.n, pt) - f.o > eps);
+    if (!seen.length) return;
+    const edges = new Set(seen.flatMap((f) => f.v.map((u, e) => `${u},${f.v[(e + 1) % 3]}`)));
+    faces = faces.filter((f) => !seen.includes(f));
+    for (const e of edges) { const [u, v] = e.split(',').map(Number); if (!edges.has(`${v},${u}`)) faces.push(face(u, v, i)); }
+  });
+  const at = new Map(), positions = [], indices = [];
+  for (const f of faces) for (const i of f.v) { if (!at.has(i)) { at.set(i, at.size); positions.push(...pts[i]); } indices.push(at.get(i)); }
+  return { positions: Float32Array.from(positions), normals: new Float32Array(3 * at.size), uvs: new Float32Array(2 * at.size), indices: Uint32Array.from(indices) };
+}
 const boundsOf = (P) => [[0, 1, 2].map((a) => Math.min(...P.filter((_, i) => i % 3 === a))), [0, 1, 2].map((a) => Math.max(...P.filter((_, i) => i % 3 === a)))];
 // Mass properties of colliders (each { geo, matrix, material.density }) in the body's frame, by Eberly's polyhedral
-// integrals over each closed triangle mesh. shortcut: a hull's volume is its mesh's, not its convex hull's; the same for
-// the convex shapes JIG makes, less for a hollow one; an open mesh's integrals depend on its frame (taken as its own);
-// upgrade when a model's mass looks wrong. Returns { volume, weight,
+// integrals over each closed triangle mesh: a closed mesh's own (its material, a cup's walls), an open one's convex
+// hull's (D-276; an open mesh's own integrals would depend on its frame). Returns { volume, weight,
 // com, inertia (principal moments), orientation (their frame, a quaternion) }.
 // A geometry's integrals in its own frame, once per geometry (the station scene repeats one mesh in thousands of
 // colliders): [volume, ∫x, ∫y, ∫z, ∫x², ∫y², ∫z², ∫xy, ∫yz, ∫zx], signed as its triangles wind.
@@ -1534,13 +1742,32 @@ function integralsOf(g) {
   INTEGRALS.set(g, q);
   return q;
 }
+// Draft f50 (D-276): the solid a collider's mass is taken from: its geometry when closed (every edge, welded by
+// position, met once each way), else that geometry's convex hull.
+const SOLID = new WeakMap(), CLOSED = new WeakMap();
+function solidOf(g) {
+  if (!SOLID.has(g)) SOLID.set(g, isClosed(g) ? g : convexHull(Array.from({ length: g.positions.length / 3 }, (_, i) => [0, 1, 2].map((a) => g.positions[3 * i + a]))) ?? g);
+  return SOLID.get(g);
+}
+function isClosed(g) {
+  if (CLOSED.has(g)) return CLOSED.get(g);
+  const id = new Map(), key = (i) => { const k = [0, 1, 2].map((a) => g.positions[3 * i + a].toFixed(6)).join(); if (!id.has(k)) id.set(k, id.size); return id.get(k); };
+  const edges = new Map(), I = g.indices;
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {
+    const u = key(I[t + e]), v = key(I[t + (e + 1) % 3]);
+    if (u !== v) edges.set(`${u},${v}`, (edges.get(`${u},${v}`) ?? 0) + 1);
+  }
+  const closed = [...edges].every(([k, n]) => { const [u, v] = k.split(','); return edges.get(`${v},${u}`) === n; });
+  CLOSED.set(g, closed);
+  return closed;
+}
 function massOf(colliders) {
   const I = new Array(10).fill(0);
   let volume = 0;
   for (const c of colliders) {
     // The local integrals moved by M (x' = A x + t): V' = |det A| V, m' = |det A| (A m + t V),
     // S' = |det A| (A S Aᵀ + (A m) tᵀ + t (A m)ᵀ + V t tᵀ); |det|, as a mirror turns the mesh inside out.
-    const M = c.matrix, q = integralsOf(c.geo), A = [[M[0], M[4], M[8]], [M[1], M[5], M[9]], [M[2], M[6], M[10]]], t = [M[12], M[13], M[14]];
+    const M = c.matrix, q = integralsOf(solidOf(c.geo)), A = [[M[0], M[4], M[8]], [M[1], M[5], M[9]], [M[2], M[6], M[10]]], t = [M[12], M[13], M[14]];
     const k = Math.abs(M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]));
     const V = q[0], m = [q[1], q[2], q[3]], S = [[q[4], q[7], q[9]], [q[7], q[5], q[8]], [q[9], q[8], q[6]]];
     const Am = A.map((r) => r[0] * m[0] + r[1] * m[1] + r[2] * m[2]), AS = A.map((r) => [0, 1, 2].map((j) => r[0] * S[0][j] + r[1] * S[1][j] + r[2] * S[2][j]));
@@ -1736,21 +1963,21 @@ export const VRM_BONES = [...VRM_REQUIRED, 'chest', 'upperChest', 'neck', 'leftE
   ...['left', 'right'].flatMap((s) => [`${s}ThumbMetacarpal`, `${s}ThumbProximal`, `${s}ThumbDistal`,
     ...['Index', 'Middle', 'Ring', 'Little'].flatMap((f) => [`${s}${f}Proximal`, `${s}${f}Intermediate`, `${s}${f}Distal`])])];
 const KHR_LIGHTS = 'KHR_lights_punctual';
-const JIG_PLACEMENT = 'JIG_placement', OMI_SEAT = 'OMI_seat';
+const JIG_PLACEMENT = 'JIG_placement', OMI_SEAT = 'OMI_seat', JIG_CLIP = 'JIG_clip'; // JIG_CLIP: a live clip (D-263)
 // Draft f37: physics written both as Khronos' drafts and as OMI's, from the same bodies.
 const KHR_RB = 'KHR_physics_rigid_bodies', KHR_IS = 'KHR_implicit_shapes', OMI_BODY = 'OMI_physics_body', OMI_SHAPE = 'OMI_physics_shape', OMI_JOINT = 'OMI_physics_joint';
 const PHYS_EXTS = [KHR_RB, KHR_IS, OMI_BODY, OMI_SHAPE, OMI_JOINT];
 // A rigid matrix's translation and unit quaternion, rounded so a rebake writes the same bytes.
 // Draft f42 (D-200, D-219): a node's translation, rotation and scale from its local matrix, as the bake writes them.
-// shortcut: a shear (under a parent scaled unevenly and turned) is dropped; upgrade when a floor node needs one.
+// A level node under a parent scaled unevenly and turned would need a shear: an error (D-279).
 // Draft f45 (D-233..D-241): each copy with `drop` moves along its direction (its parent's frame, D-234) until its shown
 // shapes touch the shown shapes of every copy of `of` and their subtrees (D-241), forward only (D-239); a miss or an
 // overlap leaves it where its own keys put it and is reported (D-235). `align` turns its +y onto the contact's normal
 // at its own place, then drops again (D-238). Drops go in order: after those that move their target or a parent (D-237).
-// shortcut: contact is found from vertices only (each shape's vertices cast at the other's triangles), so two edges
-// crossing (a rod lying across a rail) are missed; upgrade when a model drops one edge onto another.
-// shortcut: projections and lofts ending on a node are not touched (built after); upgrade when one is dropped onto.
-function dropAll(drops, tree, meshes, instances, path, keep) {
+// Contact is each shape's vertices cast at the other's triangles, and each pair of edges cast along the direction (D-267).
+// D-281: a projection or a loft ending on a node is built for the drop from the tree as it stands (`built`), after
+// the drops that move what it depends on (`dependsOn`).
+function dropAll(drops, tree, meshes, instances, path, keep, built = () => null, dependsOn = () => []) {
   const misses = [];
   if (!drops.length) return misses;
   const geo = new Map(), under = (r, set = new Set()) => { set.add(r); r.kids.forEach((k) => under(k, set)); return set; };
@@ -1765,29 +1992,33 @@ function dropAll(drops, tree, meshes, instances, path, keep) {
     if (state.get(d) === 2) return;
     need(state.get(d) !== 1, d.at, 'drops in a loop: each moves what another drops onto');
     state.set(d, 1);
-    for (const e of drops) if (e !== d && (d.target.has(e.rec) || d.up.includes(e.rec))) visit(e);
+    const deps = [...d.target].flatMap((r) => (r.mesh === undefined ? [] : dependsOn(r)));
+    for (const e of drops) if (e !== d && (d.target.has(e.rec) || d.up.includes(e.rec) || deps.some((x) => under(e.rec).has(x)))) visit(e);
     state.set(d, 2); order.push(d);
   };
   drops.forEach(visit);
-  const soup = (recs) => { // the shown shapes of recs as one triangle list in model space
-    const P = [], T = [];
+  const soup = (recs) => { // the shown shapes of recs as one triangle list in model space; open: per triangle, its shape is open (D-282)
+    const P = [], T = [], open = [];
     for (const r of recs) {
       const m = meshes[r.mesh];
-      if (!r.shown || !m || m.project || m.to !== undefined) continue;
-      if (!geo.has(r.mesh)) geo.set(r.mesh, geometry(m));
-      const { positions: q, indices: ix } = geo.get(r.mesh), M = r.world, b = P.length / 3;
+      if (!r.shown || !m) continue;
+      let g;
+      if (m.project || m.to !== undefined) { const b = built(r); if (!b) continue; g = geometry(b); }
+      else { if (!geo.has(r.mesh)) geo.set(r.mesh, geometry(m)); g = geo.get(r.mesh); }
+      const { positions: q, indices: ix } = g, M = r.world, b = P.length / 3, o = !isClosed(g);
       for (let k = 0; k < q.length; k += 3) for (let a = 0; a < 3; a++) P.push(M[a] * q[k] + M[4 + a] * q[k + 1] + M[8 + a] * q[k + 2] + M[12 + a]);
       for (const t of ix) T.push(b + t);
+      for (let k = 0; k < ix.length; k += 3) open.push(o);
     }
-    return { positions: P, indices: T };
+    return { positions: P, indices: T, open };
   };
   // the least distance along unit d at which own touches tgt, with the contact's normal facing back along d;
   // null when no ray meets, 'overlap' when an edge of either passes through a triangle of the other, or a vertex of
-  // either lies inside the other (the first triangle its ray meets faces away from it: shapes wind outward)
-  // shortcut: an open shape's inside counts as inside (a tube dropped onto from within overlaps); upgrade when one is
+  // either lies inside the other (the first triangle its ray meets faces away from it: shapes wind outward). An open
+  // shape has no inside: its back is a surface like its front (D-282).
   const contact = (own, tgt, d) => {
     if (!own.indices.length || !tgt.indices.length) return null;
-    const A = hitPrep(own), B = hitPrep(tgt);
+    const A = { ...hitPrep(own), open: own.open }, B = { ...hitPrep(tgt), open: tgt.open };
     for (const [{ positions: q, indices: ix }, g] of [[own, B], [tgt, A]]) {
       for (let k = 0; k < ix.length; k++) {
         const a = 3 * ix[k], b = 3 * ix[k % 3 === 2 ? k - 2 : k + 1], e = [q[b] - q[a], q[b + 1] - q[a + 1], q[b + 2] - q[a + 2]], l = Math.hypot(...e);
@@ -1801,13 +2032,55 @@ function dropAll(drops, tree, meshes, instances, path, keep) {
         const o = [pts[k], pts[k + 1], pts[k + 2]];
         const h = rayScan(g, o, dir);
         if (!h) continue;
-        if (dot(face(g, h.k), dir) > 1e-12) return 'overlap';
+        if (dot(face(g, h.k), dir) > 1e-12 && !g.open[h.k]) return 'overlap';
         if (!best || h.t < best.t) best = { t: h.t, g, k: h.k };
       }
     }
+    const edge = edgeHit(own, tgt, d);
+    if (edge && (!best || edge.t < best.t - 1e-12)) return edge;
     if (!best) return null;
     const nrm = norm(face(best.g, best.k));
     return { t: best.t, n: dot(nrm, d) > 0 ? scale(nrm, -1) : nrm };
+  };
+  // D-267: an edge p + s u of own moved t along d meets an edge q + r v of tgt (0 <= s, r <= 1, t >= 0), solved by
+  // Cramer's rule; the contact's normal is u x v. Only pairs whose extents across d overlap are tried, found through a
+  // grid of tgt's edges across d.
+  const edgeHit = (own, tgt, d) => {
+    const e1 = norm(cross(d, Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), e2 = cross(d, e1);
+    const edges = ({ positions: q, indices: ix }) => {
+      const seen = new Set(), out = [];
+      for (let k = 0; k < ix.length; k++) {
+        const i = ix[k], j = ix[k % 3 === 2 ? k - 2 : k + 1], key = i < j ? i * 4294967296 + j : j * 4294967296 + i;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const p = [q[3 * i], q[3 * i + 1], q[3 * i + 2]], w = [q[3 * j], q[3 * j + 1], q[3 * j + 2]];
+        const x = [dot(p, e1), dot(w, e1)], y = [dot(p, e2), dot(w, e2)];
+        out.push({ p, u: sub(w, p), x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) });
+      }
+      return out;
+    };
+    const B = edges(tgt);
+    if (!B.length) return null;
+    const gx0 = Math.min(...B.map((E) => E.x0)), gy0 = Math.min(...B.map((E) => E.y0));
+    const cell = Math.max(1e-9, B.reduce((a, E) => a + Math.max(E.x1 - E.x0, E.y1 - E.y0), 0) / B.length) * 2, grid = new Map();
+    const cells = (x0, x1, y0, y1, f) => { for (let i = Math.floor((x0 - gx0) / cell); i <= Math.floor((x1 - gx0) / cell); i++) for (let j = Math.floor((y0 - gy0) / cell); j <= Math.floor((y1 - gy0) / cell); j++) f(`${i},${j}`); };
+    B.forEach((E, k) => cells(E.x0 - 1e-9, E.x1 + 1e-9, E.y0 - 1e-9, E.y1 + 1e-9, (c) => { if (!grid.has(c)) grid.set(c, []); grid.get(c).push(k); }));
+    let best = null;
+    const tried = new Int32Array(B.length).fill(-1);
+    for (const [ai, A] of edges(own).entries()) {
+      const near = [];
+      cells(A.x0, A.x1, A.y0, A.y1, (c) => { for (const k of grid.get(c) ?? []) if (tried[k] !== ai) { tried[k] = ai; near.push(B[k]); } });
+      for (const E of near) {
+      if (A.x1 < E.x0 - 1e-9 || E.x1 < A.x0 - 1e-9 || A.y1 < E.y0 - 1e-9 || E.y1 < A.y0 - 1e-9) continue;
+      const nv = scale(E.u, -1), c = cross(nv, d), det = dot(A.u, c);
+      if (Math.abs(det) < 1e-12) continue; // parallel: the vertex casts find it
+      const w = sub(E.p, A.p), sA = dot(w, c) / det, r = dot(A.u, cross(w, d)) / det, t = dot(A.u, cross(nv, w)) / det;
+      if (sA < -1e-9 || sA > 1 + 1e-9 || r < -1e-9 || r > 1 + 1e-9 || t < -1e-9 || (best && t >= best.t)) continue;
+      const n = norm(cross(A.u, E.u));
+      best = { t: Math.max(0, t), n: dot(n, d) > 0 ? scale(n, -1) : n };
+      }
+    }
+    return best;
   };
   const face = ({ tri: t }, k) => cross([t[9 * k + 3], t[9 * k + 4], t[9 * k + 5]], [t[9 * k + 6], t[9 * k + 7], t[9 * k + 8]]);
   const lin = (M, v) => [0, 1, 2].map((a) => M[a] * v[0] + M[4 + a] * v[1] + M[8 + a] * v[2]);
@@ -1821,8 +2094,8 @@ function dropAll(drops, tree, meshes, instances, path, keep) {
     const tgt = soup([...d.target]), own = () => soup([...under(d.rec)]);
     let c = contact(own(), tgt, dw);
     if (isObj(c) && d.align) { // turn about its own origin, at its own place, then drop again
-      // shortcut: the normal is taken to the parent's frame by its inverse, right under an even scale only; upgrade for an uneven one
-      const y = norm(lin(compose([0, 0, 0], n.rotation, [1, 1, 1]), [0, 1, 0])), to = norm(lin(F, c.n));
+      // a normal goes to the parent's frame by the transpose of the parent's matrix (the inverse transpose of its inverse)
+      const y = norm(lin(compose([0, 0, 0], n.rotation, [1, 1, 1]), [0, 1, 0])), to = norm([0, 1, 2].map((a) => P[4 * a] * c.n[0] + P[4 * a + 1] * c.n[1] + P[4 * a + 2] * c.n[2]));
       const w = 1 + dot(y, to), ax = w < 1e-9 ? norm(Math.abs(y[0]) < 0.9 ? cross(y, [1, 0, 0]) : cross(y, [0, 1, 0])) : cross(y, to);
       n.rotation = qmul(norm([...ax, w < 1e-9 ? 0 : w]), n.rotation); n.matrix = compose(n.translation, n.rotation, n.scale);
       moveTo(d.rec, mul(P, n.matrix));
@@ -1838,8 +2111,10 @@ function dropAll(drops, tree, meshes, instances, path, keep) {
   return misses;
 }
 
-function settle(n, L) {
+function settle(n, L, at) {
   const s = [0, 4, 8].map((c) => Math.hypot(L[c], L[c + 1], L[c + 2]) || 1);
+  const col = (c, a) => [L[c], L[c + 1], L[c + 2]].map((v) => v / s[a]), sh = [[0, 4], [4, 8], [8, 0]].some(([p, q]) => Math.abs(dot(col(p, p / 4), col(q, q / 4))) > 1e-6);
+  need(!sh, at ?? '', 'would be sheared: its parent is scaled unevenly and turned, which a translation, rotation and scale cannot hold (D-279)');
   if (L[0] * (L[5] * L[10] - L[9] * L[6]) - L[4] * (L[1] * L[10] - L[9] * L[2]) + L[8] * (L[1] * L[6] - L[5] * L[2]) < 0) s[0] = -s[0];
   n.translation = [L[12], L[13], L[14]];
   n.rotation = frameQuat(...[0, 4, 8].map((c, a) => [L[c] / s[a], L[c + 1] / s[a], L[c + 2] / s[a]]));
@@ -1874,7 +2149,7 @@ function byName(doc) {
   if (!isObj(doc?.extensions?.[EXT]) || !refs(doc).length) return doc;
   const d = structuredClone(doc), r = d.extensions[EXT];
   const named = (l, f) => (Array.isArray(l) ? l : []).map((it, i) => [f(it), i]).filter(([n]) => typeof n === 'string' && n !== '' && !/[{}]/.test(n));
-  const lists = { mesh: named(r.meshes, (m) => m?.name), material: named(d.materials, (m) => m?.name), model: named(r.models, (m) => m?.name),
+  const lists = { mesh: named(r.meshes, (m) => m?.name), material: named(d.materials, (m) => (isBaked(m) ? undefined : m?.name)), model: named(r.models, (m) => m?.name),
     node: named(d.nodes, (n) => (isBaked(n) ? undefined : n?.extensions?.[EXT]?.name ?? n?.name)) };
   for (const [h, k, kind, at] of refs(d)) {
     const hits = lists[kind].filter(([n]) => n === h[k]);
@@ -1885,16 +2160,26 @@ function byName(doc) {
   return d;
 }
 const trs = (m) => [[m[12], m[13], m[14]].map((v) => +v.toFixed(9)), frameQuat([m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]).map((v) => +v.toFixed(9))];
-function writePhysics(d, phys, nodeAt, meshAt, add) {
+function writePhysics(d, phys, nodeAt, meshAt, add, view) {
+  const hullAt = new Map(), meshRef = (sh) => { // D-271: a joint's hull is a baked mesh of positions only
+    if (!sh.geo) return meshAt[sh.mesh];
+    if (hullAt.has(sh.geo)) return hullAt.get(sh.geo);
+    const g = sh.geo, count = g.positions.length / 3, [min, max] = boundsOf(g.positions), idx = count <= 65535 ? Uint16Array.from(g.indices) : g.indices;
+    const POSITION = add('accessors', { bufferView: view(g.positions, 34962), componentType: 5126, count, type: 'VEC3', min, max });
+    const indices = add('accessors', { bufferView: view(idx, 34963), componentType: count <= 65535 ? 5123 : 5125, count: idx.length, type: 'SCALAR' });
+    const m = add('meshes', { name: 'collider', primitives: [{ attributes: { POSITION }, indices }] });
+    hullAt.set(sh.geo, m);
+    return m;
+  };
   const khrShapes = [], omiShapes = [], mats = [], filters = [], joints = [];
   const index = (list, o) => { const k = JSON.stringify(o), i = list.findIndex((x) => JSON.stringify(x) === k); return i >= 0 ? i : list.push(o) - 1; };
   const ext = (i, e, v) => { const n = d.nodes[i]; n.extensions = { ...n.extensions, [e]: { ...n.extensions?.[e], ...v } }; };
   const filterAt = (f) => f && index(filters, { ...(f.systems && { collisionSystems: f.systems }), ...(f.collide_with && { collideWithSystems: f.collide_with }), ...(f.not_collide_with && { notCollideWithSystems: f.not_collide_with }) });
-  // a capsule's height between its caps' centres, as OMI's; shortcut: KHR_implicit_shapes does not say yet, check when it is ratified
+  // a capsule's height between its caps' centres, as KHR_implicit_shapes' schema and OMI say (D-273)
   const shapeOf = (sh, omi) => sh.type === 'box' ? { type: 'box', box: { size: sh.size } } : sh.type === 'sphere' ? { type: 'sphere', sphere: { radius: sh.radius } }
     : sh.type === 'capsule' ? { type: 'capsule', capsule: { height: sh.height - 2 * sh.radius, radiusTop: sh.radius, radiusBottom: sh.radius } }
     : sh.type === 'cylinder' ? { type: 'cylinder', cylinder: { height: sh.height, radiusTop: sh.radiusTop, radiusBottom: sh.radiusBottom } }
-    : omi ? { type: 'convex', convex: { mesh: meshAt[sh.mesh] } } : null;
+    : omi ? { type: 'convex', convex: { mesh: meshRef(sh) } } : null;
   const bodyNode = phys.bodies.map((b) => nodeAt(b.rec)), scene = d.scenes[d.scene];
   phys.bodies.forEach((b, k) => {
     if (bodyNode[k] === undefined && b.motion !== 'static') { // D-205: a moving scene with several roots, on a node holding them
@@ -1918,7 +2203,7 @@ function writePhysics(d, phys, nodeAt, meshAt, add) {
         frictionCombine: c.material.friction_combine, restitutionCombine: c.material.restitution_combine }) };
       const filter = c.filter ? { collisionFilter: filterAt(c.filter) } : {}, kind = c.trigger ? 'trigger' : 'collider';
       const khr = shapeOf(c.shape, false);
-      ext(cn, KHR_RB, { [kind]: { geometry: khr ? { shape: index(khrShapes, khr) } : { mesh: meshAt[c.shape.mesh], convexHull: true }, ...material, ...filter } });
+      ext(cn, KHR_RB, { [kind]: { geometry: khr ? { shape: index(khrShapes, khr) } : { mesh: meshRef(c.shape), convexHull: true }, ...material, ...filter } });
       ext(cn, OMI_BODY, { [kind]: { shape: index(omiShapes, shapeOf(c.shape, true)), ...material, ...filter } });
     }
     if (!b.joint) return;
@@ -1959,6 +2244,7 @@ const placeExt = (p) => {
   return o;
 };
 const KHR_NV = 'KHR_node_visibility';
+const GPU_INSTANCING = 'EXT_mesh_gpu_instancing'; // D-299: bake --instancing
 // The extension names used anywhere in a glTF value.
 const extsIn = (v, out = new Set()) => {
   if (Array.isArray(v)) v.forEach((x) => extsIn(x, out));
@@ -2009,6 +2295,7 @@ export function strip(doc) {
     if (x?.light !== undefined && isObj(n.extensions)) delete n.extensions[KHR_LIGHTS]; // its twin (D-113)
     if (x?.visible !== undefined && isObj(n.extensions)) delete n.extensions[KHR_NV]; // its twin (D-130)
     if (isObj(x) && PLACE_KEYS.some((k) => x[k] !== undefined) && isObj(n.extensions)) { delete n.extensions[JIG_PLACEMENT]; delete n.extensions[OMI_SEAT]; } // draft f36
+    if (x?.clip !== undefined && isObj(n.extensions)) delete n.extensions[JIG_CLIP]; // its twin (D-263)
   }
   if (d.extensions?.[EXT]?.placement !== undefined) delete d.extensions[JIG_PLACEMENT];
   if (d.extensions?.[EXT]?.physics !== undefined) { // draft f37: all physics comes from the recipe
@@ -2016,8 +2303,12 @@ export function strip(doc) {
     for (const e of PHYS_EXTS) delete d.extensions[e];
     if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => !PHYS_EXTS.includes(e));
   }
-  for (const e of [JIG_PLACEMENT, OMI_SEAT]) if (Array.isArray(d.extensionsUsed) && !JSON.stringify([d.nodes, d.extensions]).includes(`"${e}"`)) d.extensionsUsed = d.extensionsUsed.filter((u) => u !== e);
+  for (const e of [JIG_PLACEMENT, OMI_SEAT, JIG_CLIP]) if (Array.isArray(d.extensionsUsed) && !JSON.stringify([d.nodes, d.extensions]).includes(`"${e}"`)) d.extensionsUsed = d.extensionsUsed.filter((u) => u !== e);
   if (Array.isArray(d.extensionsUsed) && !(d.nodes ?? []).some((n) => n?.extensions?.[KHR_NV])) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_NV);
+  if (!(d.nodes ?? []).some((n) => n?.extensions?.[GPU_INSTANCING])) for (const k of ['extensionsUsed', 'extensionsRequired']) if (Array.isArray(d[k])) { // D-299: cache
+    d[k] = d[k].filter((e) => e !== GPU_INSTANCING);
+    if (k === 'extensionsRequired' && !d[k].length) delete d[k];
+  }
   const lx = d.extensions?.[KHR_LIGHTS];
   if (Array.isArray(lx?.lights)) { // the lights of placed documents (D-113)
     lx.lights = lx.lights.filter((l) => !isBaked(l));
@@ -2026,12 +2317,17 @@ export function strip(doc) {
       if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_LIGHTS);
     }
   }
+  // an extension only baked items used (a library material's, D-162) leaves with them, so a rebake lists it where a
+  // first bake does: after the document's own (§7)
+  if (Array.isArray(d.extensionsUsed)) {
+    const { extensionsUsed: _, extensionsRequired: __, ...rest } = d, body = JSON.stringify(rest);
+    d.extensionsUsed = d.extensionsUsed.filter((e) => e === EXT || body.includes(e));
+  }
   return d;
 }
 
-// Draft f23 (D-111): nodes and materials added after a baked file's cache move in front of it, their references
-// renumbered, so strip and bake take them. The reader still asks baked items to come last (D-17).
-// shortcut: nodes and materials only (the items added by hand); other arrays keep D-17's error.
+// Draft f23 (D-111, D-278): items added after a baked file's cache, in any glTF array, move in front of it, their
+// references renumbered, so strip and bake take them. The reader still asks baked items to come last (D-17).
 export function hoist(doc) {
   const d = structuredClone(doc), r = d.extensions?.[EXT];
   const order = (k) => {
@@ -2059,6 +2355,44 @@ export function hoist(doc) {
     for (const x of Array.isArray(r?.meshes) ? r.meshes : []) if (x?.material !== undefined) x.material = m(x.material);
     for (const x of Array.isArray(d.meshes) ? d.meshes : []) for (const p of x?.primitives ?? []) if (p.material !== undefined) p.material = m(p.material);
   }
+  // D-278: every other array, each with the places glTF refers to it from
+  const arr = (k) => (Array.isArray(d[k]) ? d[k].filter(isObj) : []), set = (o, k, f) => { if (isObj(o) && o[k] !== undefined) o[k] = f(o[k]); };
+  const textureRefs = (x, f) => { if (Array.isArray(x)) x.forEach((y) => textureRefs(y, f)); else if (isObj(x)) for (const [k, v] of Object.entries(x)) { if (/Texture$/.test(k) && isObj(v)) set(v, 'index', f); textureRefs(v, f); } };
+  const refs = {
+    meshes: (f) => arr('nodes').forEach((x) => set(x, 'mesh', f)),
+    skins: (f) => arr('nodes').forEach((x) => set(x, 'skin', f)),
+    cameras: (f) => arr('nodes').forEach((x) => set(x, 'camera', f)),
+    lights: null, // in KHR_lights_punctual, below
+    textures: (f) => textureRefs(d.materials, f),
+    samplers: (f) => arr('textures').forEach((x) => set(x, 'sampler', f)),
+    images: (f) => arr('textures').forEach((x) => { set(x, 'source', f); for (const e of Object.values(isObj(x.extensions) ? x.extensions : {})) set(e, 'source', f); }),
+    accessors: (f) => {
+      for (const x of arr('meshes')) for (const p of Array.isArray(x.primitives) ? x.primitives : []) {
+        for (const k of Object.keys(isObj(p?.attributes) ? p.attributes : {})) set(p.attributes, k, f);
+        set(p, 'indices', f);
+        for (const t of Array.isArray(p?.targets) ? p.targets : []) for (const k of Object.keys(isObj(t) ? t : {})) set(t, k, f);
+      }
+      arr('skins').forEach((x) => set(x, 'inverseBindMatrices', f));
+      for (const a of arr('animations')) for (const sm of Array.isArray(a.samplers) ? a.samplers : []) { set(sm, 'input', f); set(sm, 'output', f); }
+    },
+    bufferViews: (f) => {
+      for (const a of arr('accessors')) { set(a, 'bufferView', f); set(a.sparse?.indices, 'bufferView', f); set(a.sparse?.values, 'bufferView', f); }
+      arr('images').forEach((x) => set(x, 'bufferView', f));
+    },
+    buffers: (f) => arr('bufferViews').forEach((x) => set(x, 'buffer', f)),
+    animations: null,
+  };
+  for (const [k, fix] of Object.entries(refs)) { const f = order(k); if (f && fix) fix(f); }
+  const lx = d.extensions?.KHR_lights_punctual;
+  if (Array.isArray(lx?.lights)) {
+    const d2 = { lights: lx.lights }, keep = lx.lights.map((_, i) => i).filter((i) => !isBaked(lx.lights[i])), baked = lx.lights.map((_, i) => i).filter((i) => isBaked(lx.lights[i]));
+    const now = [...keep, ...baked];
+    if (!now.every((i, j) => i === j)) {
+      const map = new Map(now.map((i, j) => [i, j]));
+      lx.lights = now.map((i) => d2.lights[i]);
+      arr('nodes').forEach((x) => set(x.extensions?.KHR_lights_punctual, 'light', (i) => map.get(i) ?? i));
+    }
+  }
   return d;
 }
 
@@ -2068,7 +2402,8 @@ export function hoist(doc) {
 // `set` names a set to bake with (its values under `values`) and records it as baked_set; null drops baked_set;
 // left out, baked_set stays as it is.
 // morphs: false skips the morph target search (D-232), for a test that only asks whether a bake goes through
-export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true } = {}) {
+// instancing (draft f52, D-299): equal plain leaf copies under one parent as one node with EXT_mesh_gpu_instancing
+export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true, instancing = false } = {}) {
   const d = strip(hoist(doc));
   const ownExts = [...(Array.isArray(d.extensionsUsed) ? d.extensionsUsed : [])]; // what the bake adds comes after, sorted, so a rebake of the strip is the same
   const clean = quick ? d : structuredClone(d); // the recipe without its cache, for the clip keys' bakes below
@@ -2164,8 +2499,10 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   (function all(recs) { for (const rec of recs) if (rec.drawn) { drawn.push(rec); all(rec.kids); } })(out.tree);
   const used = new Set(drawn.filter((rec) => rec.mesh !== undefined && !rec.bound).map((rec) => rec.mesh)), meshAt = {};
   const targets = quick || !search ? new Map() : morphs(d, out, used, files); // draft f44 (D-232)
+  const matByMesh = {}; // recipe mesh -> its baked material: a clip key's quick bake is lined up with this one by it
   for (const [mi, m] of out.meshes.entries()) {
     if (!used.has(mi)) continue;
+    if (quick) { matByMesh[mi] = matIndex(m); continue; } // no shapes, but a stub's finished material, for clips
     const { positions, normals, uvs, indices: all } = shapeGeo(m);
     if (!positions.length) continue; // glTF needs count >= 1: an empty shape (a hidden projection, D-197) leaves its node meshless
     meshAt[mi] = base.meshes + Object.keys(meshAt).length;
@@ -2179,6 +2516,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     const tex = add('accessors', { bufferView: view(uvs, 34962), componentType: 5126, count: uvs.length / 2, type: 'VEC2' });
     const idx = add('accessors', { bufferView: view(indices, 34963), componentType: short ? 5123 : 5125, count: indices.length, type: 'SCALAR' });
     const mat = matIndex(m), maps = variantsOf(mi), ts = targets.get(mi);
+    matByMesh[mi] = mat;
     const morph = ts && ts.map(({ dp, dn }) => ({
       POSITION: add('accessors', { bufferView: view(dp, 34962), componentType: 5126, count: dp.length / 3, type: 'VEC3', ...rangeOf(dp) }),
       ...(dn && { NORMAL: add('accessors', { bufferView: view(dn, 34962), componentType: 5126, count: dn.length / 3, type: 'VEC3' }) }) }));
@@ -2188,19 +2526,46 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   }
   out.materials.forEach((m, i) => { if (m) slots(d.materials[i], m); }); // the material cache (D-57)
   out.cameras.forEach((c, i) => { if (c) slots(d.cameras[i], c); }); // D-243
-  for (const e of extsIn([d.materials, d.cameras])) if (e !== EXT && !d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
 
   // Nodes outside any repeat get their cache in place; each shown copy of a repeated node becomes a baked node,
   // with baked copies of its subtree, appended to the repeated node's children (D-45); so does each shown node of
   // a placed document (draft f10). A shape bound to a joint is drawn by its skin's mesh, not by its node.
   const nodeOf = new Map();
+  // D-299: copies that are plain leaves (a shape, no children drawn, light, visibility, placement, clip, physics or
+  // joint) drawing one baked mesh under one parent become one node whose EXT_mesh_gpu_instancing holds their
+  // transforms; not a copy with a body or collider (written on its node), nor in a document with clips, whose
+  // channels name nodes one by one.
+  const joints = new Set(out.skins.flat()), instanceable = instancing && !out.clips.length;
+  const physRecs = new Set((out.physics?.bodies ?? []).flatMap((b) => [b.rec, ...b.colliders.map((c) => c.rec)]));
+  const plain = (rec) => rec.mesh !== undefined && !rec.bound && meshAt[rec.mesh] !== undefined && !rec.kids.some((q) => q.drawn) && rec.light === undefined
+    && !rec.hidden && !rec.place && !rec.liveClip && !joints.has(rec) && !physRecs.has(rec);
+  let instanced = false;
+  const kidsOf = (recs) => {
+    if (!instanceable) return recs.map(copyOf);
+    const groups = new Map();
+    for (const rec of recs) if (plain(rec)) (groups.get(rec.mesh) ?? groups.set(rec.mesh, []).get(rec.mesh)).push(rec);
+    const out = [], done = new Set();
+    for (const rec of recs) {
+      const g = plain(rec) ? groups.get(rec.mesh) : null;
+      if (!g || g.length < 2) { out.push(copyOf(rec)); continue; }
+      if (done.has(g)) continue;
+      done.add(g);
+      const acc = (k, type) => add('accessors', { bufferView: view(new Float32Array(g.flatMap((q) => q.node[k]))), componentType: 5126, count: g.length, type });
+      const i = add('nodes', { mesh: meshAt[rec.mesh], extensions: { [GPU_INSTANCING]: { attributes: { TRANSLATION: acc('translation', 'VEC3'), ROTATION: acc('rotation', 'VEC4'), SCALE: acc('scale', 'VEC3') } } } });
+      g.forEach((q) => nodeOf.set(q, i));
+      out.push(i);
+      instanced = true;
+    }
+    return out;
+  };
   const copyOf = (rec) => {
-    const kids = rec.kids.filter((r) => r.drawn).map(copyOf), n = rec.node, b = {};
+    const kids = kidsOf(rec.kids.filter((r) => r.drawn)), n = rec.node, b = {};
     if (rec.name !== undefined) b.name = rec.name;
     if (rec.mesh !== undefined && !rec.bound && meshAt[rec.mesh] !== undefined) b.mesh = meshAt[rec.mesh];
     if (rec.light !== undefined) b.extensions = { [KHR_LIGHTS]: { light: rec.light } };
     if (rec.hidden) b.extensions = { ...b.extensions, [KHR_NV]: { visible: false } };
     if (rec.place) b.extensions = { ...b.extensions, ...placeExt(rec.place) };
+    if (rec.liveClip) b.extensions = { ...b.extensions, [JIG_CLIP]: rec.clipSpec }; // D-263
     for (const [k, id] of [['translation', '0,0,0'], ['rotation', '0,0,0,1'], ['scale', '1,1,1']]) if (String(n[k]) !== id) b[k] = n[k];
     if (kids.length) b.children = kids;
     const i = add('nodes', b);
@@ -2221,23 +2586,35 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     d.extensions[KHR_LIGHTS] = { ...d.extensions[KHR_LIGHTS], lights: [...own, ...out.lights.slice(own.length).map((l) => ({ ...l, extensions: { ...l.extensions, [EXT]: { baked: true } } }))] };
     if (!d.extensionsUsed.includes(KHR_LIGHTS)) d.extensionsUsed.push(KHR_LIGHTS);
   }
-  const place = (recs) => recs.forEach((rec) => {
-    if (!rec.rep && !rec.foreign) {
-      nodeOf.set(rec, rec.i);
-      if (rec.place && rec.drawn) Object.assign(d.nodes[rec.i].extensions, placeExt(rec.place)); // draft f36
-      return place(rec.kids);
-    }
-    if (rec.drawn) (d.nodes[nodeOf.get(rec.parent) ?? rec.i].children ??= []).push(copyOf(rec));
-  });
+  const place = (recs) => {
+    const copies = new Map(); // parent node -> its drawn copies, in order (D-299 groups them)
+    recs.forEach((rec) => {
+      if (!rec.rep && !rec.foreign) {
+        nodeOf.set(rec, rec.i);
+        if (rec.place && rec.drawn) Object.assign(d.nodes[rec.i].extensions, placeExt(rec.place)); // draft f36
+        if (rec.liveClip) d.nodes[rec.i].extensions[JIG_CLIP] = rec.clipSpec; // D-263
+        return place(rec.kids);
+      }
+      if (!rec.drawn) return;
+      const at = nodeOf.get(rec.parent) ?? rec.i;
+      if (!instanceable) (d.nodes[at].children ??= []).push(copyOf(rec)); // in tree order, as before D-299
+      else (copies.get(at) ?? copies.set(at, []).get(at)).push(rec);
+    });
+    for (const [at, list] of copies) (d.nodes[at].children ??= []).push(...kidsOf(list));
+  };
   const parents = (recs, parent) => recs.forEach((rec) => { if (rec.foreign && !parent?.foreign) rec.parent = parent; parents(rec.kids, rec); });
   parents(out.tree, null);
   place(out.tree);
   if (drawn.some((rec) => rec.hidden) && !d.extensionsUsed.includes(KHR_NV)) d.extensionsUsed.push(KHR_NV);
-  if (out.physics) writePhysics(d, out.physics, (rec) => (rec ? nodeOf.get(rec) : undefined), meshAt, add);
+  if (instanced) { // D-299: without it a viewer would draw one copy, so it is required
+    if (!d.extensionsUsed.includes(GPU_INSTANCING)) d.extensionsUsed.push(GPU_INSTANCING);
+    if (!(d.extensionsRequired ??= []).includes(GPU_INSTANCING)) d.extensionsRequired.push(GPU_INSTANCING);
+  }
+  if (out.physics) writePhysics(d, out.physics, (rec) => (rec ? nodeOf.get(rec) : undefined), meshAt, add, view);
   // Draft f36 (sketch): placement as evaluated values, so a host that runs no JIG reader has them.
   const { items: _, ...model } = out.placement;
   if (Object.keys(model).length) d.extensions[JIG_PLACEMENT] = model;
-  for (const e of [JIG_PLACEMENT, OMI_SEAT]) if (JSON.stringify([d.nodes, d.extensions]).includes(`"${e}"`) && !d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
+  for (const e of [JIG_PLACEMENT, OMI_SEAT, JIG_CLIP]) if (JSON.stringify([d.nodes, d.extensions]).includes(`"${e}"`) && !d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
 
   // Skins (draft f10, D-77): glTF skins with the joints' baked nodes and inverse bind matrices at this pose. The
   // shapes bound to a skin are one baked mesh, a primitive per shape, in model space at the bind pose, each vertex
@@ -2299,7 +2676,12 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   if (!quick) for (const clip of out.clips) {
     const cat = `/extensions/${EXT}/clips/${clip.name}`;
     // each key bakes the clean recipe: stripping the whole cached document again per key took most of a big bake
-    const states = clipStates(clip.keys, (k) => animatable(bake(clean, { ...r.baked_values, ...k }, { set: null, files, quick: true }).gltf, cat));
+    const states = clipStates(clip.keys, (k) => {
+      const q = bake(clean, { ...r.baked_values, ...k }, { set: null, files, quick: true }), g = q.gltf, mats = (g.materials ?? []).slice(0, base.materials);
+      // a stub's finished material at this bake's index for the same mesh (a quick bake writes no variants before it)
+      for (const [mi, qi] of Object.entries(q.matByMesh)) if (qi !== undefined && matByMesh[mi] !== undefined) mats[matByMesh[mi]] = g.materials[qi];
+      return animatable({ ...g, materials: mats }, cat);
+    });
     const s0 = states[0], samplers = [], channels = [];
     const input = add('accessors', { bufferView: view(new Float32Array(clip.times)), componentType: 5126, count: clip.times.length, type: 'SCALAR', min: [0], max: [clip.length] });
     for (const [key, v0] of s0) {
@@ -2330,6 +2712,8 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     if (pointers.some((q) => q.includes(KHR_NV)) && !d.extensionsUsed.includes(KHR_NV)) d.extensionsUsed.push(KHR_NV);
   }
 
+  // every extension a material or camera uses, the skinned shapes' materials and variant copies included (D-244)
+  for (const e of extsIn([d.materials, d.cameras])) if (e !== EXT && !d.extensionsUsed.includes(e)) d.extensionsUsed.push(e);
   const bin = new Uint8Array(offset);
   let at = 0;
   for (const c of chunks) { bin.set(c, at); at += c.byteLength; }
@@ -2338,7 +2722,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   // Draft f23 (D-110): the cache-only arrays go last in the file, so the recipe reads first.
   const last = ['meshes', 'accessors', 'bufferViews', 'buffers'];
   const gltf = Object.fromEntries([...Object.entries(d).filter(([k]) => !last.includes(k)), ...last.filter((k) => d[k]).map((k) => [k, d[k]])]);
-  return { gltf, bin };
+  return { gltf, bin, matByMesh };
 }
 
 // A VEC3 accessor's min and max.
@@ -2443,7 +2827,7 @@ export function geometry(m) {
   const key = SHAPE_KEY.get(m);
   g = (key !== undefined && BY_KEY.get(key)) || (m.clip ? clipGeometry(buildGeometry(m), m.clip) : buildGeometry(m)); // D-216
   GEOMETRY.set(m, g);
-  if (key !== undefined) { if (BY_KEY.size >= 20000) BY_KEY.clear(); BY_KEY.set(key, g); } // shortcut: dropped all at once when full, not LRU; upgrade if editing a big scene re-builds often
+  if (key !== undefined) { BY_KEY.delete(key); BY_KEY.set(key, g); if (BY_KEY.size > 20000) BY_KEY.delete(BY_KEY.keys().next().value); } // least recently used goes first (a Map keeps insertion order)
   return g;
 }
 function buildGeometry(m) {
@@ -2466,63 +2850,57 @@ function planarUv(pts, fit) {
   return pts.map(([u, v]) => (fit ? [(u - lo[0]) / (hi[0] - lo[0] || 1), (hi[1] - v) / (hi[1] - lo[1] || 1)] : [u, -v]));
 }
 
-// Draft f24 (D-120): lettering in a built-in single-stroke font. A glyph is its advance width and strokes, polylines on
-// a grid with cap height 6 and the baseline at 0. `ea(cx, cy, rx, ry, from, to)` is an elliptic arc, degrees, ≤ 10° steps.
-const ea = (cx, cy, rx, ry, a0, a1) => {
-  const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 10));
-  return Array.from({ length: n + 1 }, (_, k) => { const a = ((a0 + ((a1 - a0) * k) / n) * Math.PI) / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
-};
-const GLYPHS = {
-  A: [4, [[0, 0], [2, 6], [4, 0]], [[0.7, 2], [3.3, 2]]],
-  B: [4, [[0, 3], [0, 6], [2.5, 6], ...ea(2.5, 4.5, 1.5, 1.5, 90, -90), [0, 3], [2.5, 3], ...ea(2.5, 1.5, 1.5, 1.5, 90, -90), [0, 0], [0, 3]]],
-  C: [4, ea(2, 3, 2, 3, 45, 315)],
-  D: [4, [[1, 0], [0, 0], [0, 6], [1, 6], ...ea(1, 3, 3, 3, 90, -90)]],
-  E: [4, [[4, 6], [0, 6], [0, 0], [4, 0]], [[0, 3], [3, 3]]],
-  F: [4, [[4, 6], [0, 6], [0, 0]], [[0, 3], [3, 3]]],
-  G: [4, [...ea(2, 3, 2, 3, 45, 360), [2.2, 3]]],
-  H: [4, [[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
-  I: [0, [[0, 0], [0, 6]]],
-  J: [4, [[4, 6], [4, 2], ...ea(2, 2, 2, 2, 0, -180)]],
-  K: [4, [[0, 0], [0, 6]], [[4, 6], [0, 2]], [[1.4, 3.4], [4, 0]]],
-  L: [3.5, [[0, 6], [0, 0], [3.5, 0]]],
-  M: [5, [[0, 0], [0, 6], [2.5, 1.5], [5, 6], [5, 0]]],
-  N: [4, [[0, 0], [0, 6], [4, 0], [4, 6]]],
-  O: [4, ea(2, 3, 2, 3, 0, 360)],
-  P: [4, [[0, 0], [0, 6], [2.5, 6], ...ea(2.5, 4.5, 1.5, 1.5, 90, -90), [0, 3]]],
-  Q: [4, ea(2, 3, 2, 3, 0, 360), [[2.5, 1.5], [4.2, -0.3]]],
-  R: [4, [[0, 0], [0, 6], [2.5, 6], ...ea(2.5, 4.5, 1.5, 1.5, 90, -90), [0, 3]], [[2, 3], [4, 0]]],
-  S: [4, [...ea(2, 4.5, 2, 1.5, 20, 270), ...ea(2, 1.5, 2, 1.5, 90, -200)]],
-  T: [4, [[0, 6], [4, 6]], [[2, 6], [2, 0]]],
-  U: [4, [[0, 6], [0, 2], ...ea(2, 2, 2, 2, 180, 360), [4, 6]]],
-  V: [4, [[0, 6], [2, 0], [4, 6]]],
-  W: [5, [[0, 6], [1.25, 0], [2.5, 4], [3.75, 0], [5, 6]]],
-  X: [4, [[0, 0], [4, 6]], [[0, 6], [4, 0]]],
-  Y: [4, [[0, 6], [2, 3], [4, 6]], [[2, 3], [2, 0]]],
-  Z: [4, [[0, 6], [4, 6], [0, 0], [4, 0]]],
-  0: [4, ea(2, 3, 2, 3, 0, 360)],
-  1: [4, [[0.8, 4.8], [2, 6], [2, 0]], [[0.8, 0], [3.2, 0]]],
-  2: [4, [...ea(2, 4.5, 2, 1.5, 160, -40), [0, 0], [4, 0]]],
-  3: [4, [...ea(2, 4.5, 2, 1.5, 150, -90), ...ea(2, 1.5, 2, 1.5, 90, -150)]],
-  4: [4, [[3, 0], [3, 6], [0, 1.8], [4, 1.8]]],
-  5: [4, [[3.8, 6], [0.5, 6], [0.3, 3.4], ...ea(2, 1.9, 2, 1.9, 130, -150)]],
-  6: [4, [...ea(2, 3, 2, 3, 50, 180), [0, 1.8]], ea(2, 1.8, 2, 1.8, 0, 360)],
-  7: [4, [[0, 6], [4, 6], [1.5, 0]]],
-  8: [4, ea(2, 4.6, 1.7, 1.4, 0, 360), ea(2, 1.6, 2, 1.6, 0, 360)],
-  9: [4, ea(2, 4.2, 2, 1.8, 0, 360), [[4, 4.2], ...ea(2, 3, 2, 3, 0, -130)]],
-  '.': [0, [[0, 0], [0, 0.01]]],
-  ',': [0.3, [[0.3, 0.3], [0, -0.8]]],
-  ':': [0, [[0, 0], [0, 0.01]], [[0, 3.5], [0, 3.51]]],
-  '-': [2.5, [[0, 3], [2.5, 3]]],
-  "'": [0.2, [[0.2, 6], [0, 4.6]]],
-  '&': [4, [[4, 0], [1, 4.3], [0.8, 5.2], [1.4, 6], [2.3, 6], [2.8, 5.3], [2.6, 4.5], [0.6, 2.8], [0.1, 1.6], [0.5, 0.4], [1.6, 0], [2.8, 0.4], [3.9, 2.2]]],
-  ' ': [2],
-};
+// Draft f48 (D-270): lettering in the Hershey Roman simplex font, printable ASCII 32..126 (a glyph per character, in order).
+// Each glyph is a string of coordinate pairs, each letter minus 'R': first its left and right edge, then points, " R"
+// lifting the pen; y grows down, cap tops at -12 and the baseline at 9. Read onto a grid of cap height 6, baseline 0.
+// The Hershey Fonts were originally created by Dr. A. V. Hershey while working at the U. S. National Bureau of
+// Standards. The format of the Font data in this distribution was originally created by James Hurt, Cognition, Inc.,
+// 900 Technology Park Drive, Billerica, MA 01821. (Data from rowmans.jhf, kamalmostafa/hershey-fonts.)
+const HERSHEY = [
+  "JZ", "MWRFRT RRYQZR[SZRY", "JZNFNM RVFVM", "H]SBLb RYBRb RLOZO RKUYU",
+  "H\\PBP_ RTBT_ RYIWGTFPFMGKIKKLMMNOOUQWRXSYUYXWZT[P[MZKX",
+  "F^[FI[ RNFPHPJOLMMKMIKIIJGLFNFPGSHVHYG[F RWTUUTWTYV[X[ZZ[X[VYTWT",
+  "E_\\O\\N[MZMYNXPVUTXRZP[L[JZIYHWHUISJRQNRMSKSIRGPFNGMIMKNNPQUXWZY[[[\\Z\\Y", "MWRHQGRFSGSIRKQL",
+  "KYVBTDRGPKOPOTPYR]T`Vb", "KYNBPDRGTKUPUTTYR]P`Nb", "JZRFRR RMIWO RWIMO", "E_RIR[ RIR[R", "MWSZR[QZRYSZS\\R^Q_",
+  "E_IR[R", "MWRYQZR[SZRY", "G][BIb", "H\\QFNGLJKOKRLWNZQ[S[VZXWYRYOXJVGSFQF", "H\\NJPISFS[",
+  "H\\LKLJMHNGPFTFVGWHXJXLWNUQK[Y[", "H\\MFXFRNUNWOXPYSYUXXVZS[P[MZLYKW", "H\\UFKTZT RUFU[",
+  "H\\WFMFLOMNPMSMVNXPYSYUXXVZS[P[MZLYKW", "H\\XIWGTFRFOGMJLOLTMXOZR[S[VZXXYUYTXQVOSNRNOOMQLT", "H\\YFO[ RKFYF",
+  "H\\PFMGLILKMMONSOVPXRYTYWXYWZT[P[MZLYKWKTLRNPQOUNWMXKXIWGTFPF",
+  "H\\XMWPURRSQSNRLPKMKLLINGQFRFUGWIXMXRWWUZR[P[MZLX", "MWRMQNROSNRM RRYQZR[SZRY", "MWRMQNROSNRM RSZR[QZRYSZS\\R^Q_",
+  "F^ZIJRZ[", "E_IO[O RIU[U", "F^JIZRJ[", "I[LKLJMHNGPFTFVGWHXJXLWNVORQRT RRYQZR[SZRY",
+  "E`WNVLTKQKOLNMMPMSNUPVSVUUVS RQKOMNPNSOUPV RWKVSVUXVZV\\T]Q]O\\L[JYHWGTFQFNGLHJJILHOHRIUJWLYNZQ[T[WZYYZX RXKWSWUXV",
+  "I[RFJ[ RRFZ[ RMTWT", "G\\KFK[ RKFTFWGXHYJYLXNWOTP RKPTPWQXRYTYWXYWZT[K[", "H]ZKYIWGUFQFOGMILKKNKSLVMXOZQ[U[WZYXZV",
+  "G\\KFK[ RKFRFUGWIXKYNYSXVWXUZR[K[", "H[LFL[ RLFYF RLPTP RL[Y[", "HZLFL[ RLFYF RLPTP",
+  "H]ZKYIWGUFQFOGMILKKNKSLVMXOZQ[U[WZYXZVZS RUSZS", "G]KFK[ RYFY[ RKPYP", "NVRFR[", "JZVFVVUYTZR[P[NZMYLVLT",
+  "G\\KFK[ RYFKT RPOY[", "HYLFL[ RL[X[", "F^JFJ[ RJFR[ RZFR[ RZFZ[", "G]KFK[ RKFY[ RYFY[",
+  "G]PFNGLIKKJNJSKVLXNZP[T[VZXXYVZSZNYKXIVGTFPF", "G\\KFK[ RKFTFWGXHYJYMXOWPTQKQ",
+  "G]PFNGLIKKJNJSKVLXNZP[T[VZXXYVZSZNYKXIVGTFPF RSWY]", "G\\KFK[ RKFTFWGXHYJYLXNWOTPKP RRPY[",
+  "H\\YIWGTFPFMGKIKKLMMNOOUQWRXSYUYXWZT[P[MZKX", "JZRFR[ RKFYF", "G]KFKULXNZQ[S[VZXXYUYF", "I[JFR[ RZFR[",
+  "F^HFM[ RRFM[ RRFW[ R\\FW[", "H\\KFY[ RYFK[", "I[JFRPR[ RZFRP", "H\\YFK[ RKFYF RK[Y[", "KYOBOb RPBPb ROBVB RObVb",
+  "KYKFY^", "KYTBTb RUBUb RNBUB RNbUb", "JZPLRITL RMORJWO RRJR[", "JZJ]Z]", "MWSFRGQIQKRLSKRJ",
+  "I\\XMX[ RXPVNTMQMONMPLSLUMXOZQ[T[VZXX", "H[LFL[ RLPNNPMSMUNWPXSXUWXUZS[P[NZLX", "I[XPVNTMQMONMPLSLUMXOZQ[T[VZXX",
+  "I\\XFX[ RXPVNTMQMONMPLSLUMXOZQ[T[VZXX", "I[LSXSXQWOVNTMQMONMPLSLUMXOZQ[T[VZXX", "MYWFUFSGRJR[ ROMVM",
+  "I\\XMX]W`VaTbQbOa RXPVNTMQMONMPLSLUMXOZQ[T[VZXX", "I\\MFM[ RMQPNRMUMWNXQX[", "NVQFRGSFREQF RRMR[",
+  "MWRFSGTFSERF RSMS^RaPbNb", "IZMFM[ RWMMW RQSX[", "NVRFR[", "CaGMG[ RGQJNLMOMQNRQR[ RRQUNWMZM\\N]Q][",
+  "I\\MMM[ RMQPNRMUMWNXQX[", "I\\QMONMPLSLUMXOZQ[T[VZXXYUYSXPVNTMQM", "H[LMLb RLPNNPMSMUNWPXSXUWXUZS[P[NZLX",
+  "I\\XMXb RXPVNTMQMONMPLSLUMXOZQ[T[VZXX", "KXOMO[ ROSPPRNTMWM", "J[XPWNTMQMNNMPNRPSUTWUXWXXWZT[Q[NZMX",
+  "MYRFRWSZU[W[ ROMVM", "I\\MMMWNZP[S[UZXW RXMX[", "JZLMR[ RXMR[", "G]JMN[ RRMN[ RRMV[ RZMV[", "J[MMX[ RXMM[",
+  "JZLMR[ RXMR[P_NaLbKb", "J[XMM[ RMMXM RM[X[",
+  "KYTBRCQDPFPHQJRKSMSOQQ RRCQEQGRISJTLTNSPORSTTVTXSZR[Q]Q_Ra RQSSUSWRYQZP\\P^Q`RaTb", "NVRBRb",
+  "KYPBRCSDTFTHSJRKQMQOSQ RRCSESGRIQJPLPNQPURQTPVPXQZR[S]S_Ra RSSQUQWRYSZT\\T^S`RaPb",
+  "F^IUISJPLONOPPTSVTXTZS[Q RISJQLPNPPQTTVUXUZT[Q[O",
+];
+const GLYPHS = Object.fromEntries(HERSHEY.map((h, k) => {
+  const c = (i) => h.charCodeAt(i) - 82, l = c(0), u = 6 / 21, strokes = [[]];
+  for (let i = 2; i < h.length; i += 2) if (h[i] === ' ') strokes.push([]); else strokes.at(-1).push([(c(i) - l) * u, (9 - c(i + 1)) * u]);
+  return [String.fromCharCode(32 + k), [(c(1) - l) * u, ...strokes.filter((st) => st.length)]];
+}));
 function text(t, scope, at) {
   need(isObj(t), at, 'must be an object');
   only(t, ['text', 'size', 'depth', 'stroke'], at);
   need(typeof t.text === 'string', `${at}/text`, 'must be a string');
   // {expression} is replaced by its value, as in a node's name template (D-79): text as is (D-212), a number in its
-  // format (D-209); letters are drawn as capitals.
+  // format (D-209).
   const str = t.text.replace(/\{([^{}]*)\}/g, (_, b) => {
     const f = b.match(FORMAT), e = f ? b.slice(0, f.index) : b, v = value(e, scope, `${at}/text`);
     need(!Array.isArray(v), `${at}/text`, `"${e}" is a color (vec4); a number or text is needed here`);
@@ -2530,9 +2908,9 @@ function text(t, scope, at) {
     if (!f) return fmt(v);
     const [, zero, width, prec] = f, sign = v < 0 ? '-' : '', s = prec === undefined ? fmt(Math.abs(v)) : Math.abs(v).toFixed(+prec);
     return zero ? sign + s.padStart(+width - sign.length, '0') : (sign + s).padStart(+width);
-  }).toUpperCase();
+  });
   need(/\S/.test(str), `${at}/text`, 'must hold a character to draw');
-  for (const ch of str) need(Object.hasOwn(GLYPHS, ch), `${at}/text`, `"${ch}" is not in the font (A-Z, 0-9, space and . , : - ' &)`);
+  for (const ch of str) need(Object.hasOwn(GLYPHS, ch), `${at}/text`, `"${ch}" is not in the font (printable ASCII, space to ~)`);
   const size = num(t.size, scope, `${at}/size`), depth = num(t.depth, scope, `${at}/depth`);
   const stroke = t.stroke === undefined ? size / 8 : num(t.stroke, scope, `${at}/stroke`);
   need(size > 0, `${at}/size`, `must be > 0, is ${size}`);
@@ -2543,7 +2921,7 @@ function text(t, scope, at) {
 // Strokes laid out left to right and centred on the origin; each segment a bar and each point a disc, `stroke` wide and
 // `depth` deep along z, so strokes have round ends and joints.
 function textGeometry(m, fit = true) {
-  const u = m.size / 6, gap = 1.2 * u + m.stroke, strokes = [];
+  const u = m.size / 6, gap = m.stroke, strokes = []; // a Hershey advance holds its side bearings; the stroke's width on top
   let x = 0;
   for (const ch of m.text) {
     const [w, ...ss] = GLYPHS[ch];
@@ -2804,7 +3182,7 @@ function loft(l, scope, at, end) {
   // The caps are the first and last section's rings as loftGeometry builds them; triangulate them here to name the section.
   const sorted = [...sections].sort((a, b) => a.t - b.t), spans = edgeSpans(sorted, m.sides);
   for (const [s, end] of [[sorted[0], 'start'], [sorted[sorted.length - 1], 'end']]) {
-    // shortcut: a dome over a section that is not star-shaped about its centroid folds without an error; add the check when a model hits it.
+    if (capKind(caps, end) === 'dome') need(domeCentre(resample(s.points, spans)), `${at}/sections/${sections.indexOf(s)}/points`, 'a dome cannot close it: no point inside sees its whole outline (D-275)');
     if (capKind(caps, end) !== 'flat' || Math.min(...scaleAt(m, end === 'start' ? 0 : 1)) < 1e-9) continue; // a ring scaled to 0 is a point: no cap
     const ring = resample(s.points, spans);
     try { triangulate([area(ring) > 0 ? ring : ring.reverse()]); } catch { need(false, `${at}/sections/${sections.indexOf(s)}/points`, 'outline crosses itself'); }
@@ -3012,22 +3390,22 @@ function points(x, scope, at) {
 // Points, or (draft f21) an arc item that stands for its points. An arc's end that lands on the point next to it
 // (or, closed, on the first or last point round the seam) is one point: the in handle of the earlier, the out
 // handle of the later.
-// shortcut: errors found later (crossings) name points by their place after arcs are expanded; map back when it confuses.
+// D-277: the list carries `src` (not enumerable): each point's item as written, so later errors (crossings) name it.
 function pointList(x, scope, at, closed = false) {
-  const pts = [], arc = [];
+  const pts = [], arc = [], src = [];
   list(x, at).forEach((p, j) => {
-    if (isObj(p)) { const q = arcPoints(p, scope, `${at}/${j}`); pts.push(...q); arc.push(...q.map((_, k) => k === 0 || k === q.length - 1)); return; }
+    if (isObj(p)) { const q = arcPoints(p, scope, `${at}/${j}`); pts.push(...q); arc.push(...q.map((_, k) => k === 0 || k === q.length - 1)); src.push(...q.map(() => j)); return; }
     need(Array.isArray(p) && [2, 4, 6].includes(p.length), `${at}/${j}`, 'must be [u, v], [u, v, hu, hv] or [u, v, ou, ov, iu, iv], or an arc');
-    pts.push(p.map((e, k) => num(e, scope, `${at}/${j}/${k}`))); arc.push(false);
+    pts.push(p.map((e, k) => num(e, scope, `${at}/${j}/${k}`))); arc.push(false); src.push(j);
   });
   const join = (a, b) => { // a before b, at the same place
     const [ou, ov] = b.length >= 4 ? [b[2], b[3]] : [0, 0], [iu, iv] = inHandle(a);
     return !ou && !ov && !iu && !iv ? a.slice(0, 2) : ou === -iu && ov === -iv ? [a[0], a[1], ou, ov] : [a[0], a[1], ou, ov, iu, iv];
   };
   const same = (a, b) => Math.abs(a[0] - b[0]) <= 1e-9 && Math.abs(a[1] - b[1]) <= 1e-9;
-  for (let k = pts.length - 1; k > 0; k--) if ((arc[k] || arc[k - 1]) && same(pts[k - 1], pts[k])) { pts.splice(k - 1, 2, join(pts[k - 1], pts[k])); arc.splice(k, 1); }
-  if (closed && pts.length > 1 && (arc[0] || arc[pts.length - 1]) && same(pts[pts.length - 1], pts[0])) pts[0] = join(pts.pop(), pts[0]);
-  return pts;
+  for (let k = pts.length - 1; k > 0; k--) if ((arc[k] || arc[k - 1]) && same(pts[k - 1], pts[k])) { pts.splice(k - 1, 2, join(pts[k - 1], pts[k])); arc.splice(k, 1); src.splice(arc[k - 1] ? k - 1 : k, 1); }
+  if (closed && pts.length > 1 && (arc[0] || arc[pts.length - 1]) && same(pts[pts.length - 1], pts[0])) { pts[0] = join(pts.pop(), pts[0]); const last = src.pop(); if (arc[0]) src[0] = last; }
+  return Object.defineProperty(pts, 'src', { value: src });
 }
 
 // Draft f21: { "arc": { center, radius, from, to } } in an outline: the elliptical arc (u, v) = center +
@@ -3066,10 +3444,11 @@ function extrude(e, scope, at) {
   const out = points(e.outline, scope, `${at}/outline`);
   const holes = e.holes === undefined ? [] : list(e.holes, `${at}/holes`).map((h, i) => points(h, scope, `${at}/holes/${i}`));
   const poly = outline(out);
-  // shortcut: checks one point of each hole, not that holes stay clear of the outline and of each other; upgrade
-  // when a model needs that error.
   holes.forEach((h, i) => need(inside(h[0], poly), `${at}/holes/${i}`, 'must lie inside the outline'));
   crossings([out, ...holes], at);
+  // D-274: with no edges crossing, one point tells whether a hole lies inside another
+  const hp = holes.map(outline);
+  holes.forEach((h, i) => hp.forEach((p, j) => need(i === j || !inside(h[0], p), `${at}/holes/${i}`, `lies inside holes/${j}`)));
   const depth = num(e.depth, scope, `${at}/depth`);
   need(depth > 0, `${at}/depth`, `must be > 0, is ${depth}`);
   // Draft f12 (D-86): a round edge on both rims, its radius at most half the depth.
@@ -3080,8 +3459,10 @@ function extrude(e, scope, at) {
   return m;
 }
 // Draft f42 (D-199): `line: w`, a band w wide centred on the outline, closed or (`open: true`) not, cut into dashes
-// `dash: [on, off]` long from point 0 along it. Each band is an outline (a closed one's inner edge its hole) of corners.
-// shortcut: a band's edges are corners, so a curve's walls are faceted; smooth them if a thick stroke needs it.
+// `dash: [on, off]` long from point 0 along it. Each band is an outline (a closed one's inner edge its hole); its points
+// are smooth where the line is (curve samples, smooth points), so the walls shade round there, and corners elsewhere
+// (D-285). A corner's outer side is mitred up to 5× the half width, past that cut square across (a bevel join); its
+// inner side is the true miter, overlaps cut out (D-286).
 function stroked(e, scope, at) {
   need(e.line !== undefined, `${at}/${e.dash !== undefined ? 'dash' : 'open'}`, 'needs line');
   need(e.holes === undefined, `${at}/holes`, 'cannot stand next to line');
@@ -3092,8 +3473,11 @@ function stroked(e, scope, at) {
   dash?.forEach((v, k) => need(v > 0, `${at}/dash/${k}`, `must be > 0, is ${v}`));
   const pts = open && !isObj(e.outline) ? pointList(e.outline, scope, oat) : points(e.outline, scope, oat);
   need(pts.length >= 2, oat, 'needs at least 2 points');
-  const { poly, starts } = flatten(pts), path = [];
-  for (const q of open ? poly.slice(0, starts[starts.length - 1] + 1) : [...poly, poly[0]]) if (!path.length || dist(q, path[path.length - 1]) > 1e-9) path.push(q);
+  const { poly, starts } = flatten(pts), path = [], soft = [];
+  const smoothAt = (q) => { const j = starts.indexOf(q); return j < 0 || !corner(pts[j]); }; // a curve sample or a smooth point
+  const along = open ? poly.slice(0, starts[starts.length - 1] + 1).map((p, q) => [p, q]) : [...poly.map((p, q) => [p, q]), [poly[0], 0]];
+  for (const [p, q] of along) if (!path.length || dist(p, path[path.length - 1]) > 1e-9) { path.push(p); soft.push(smoothAt(q)); }
+  if (open) { soft[0] = false; soft[soft.length - 1] = false; }
   need(path.length >= 2, oat, 'must have some length');
   const cum = [0];
   for (let k = 1; k < path.length; k++) cum.push(cum[k - 1] + dist(path[k - 1], path[k]));
@@ -3104,29 +3488,35 @@ function stroked(e, scope, at) {
     const pos = (d) => { const k = Math.max(1, cum.findIndex((c) => c >= d)), t = (d - cum[k - 1]) / (cum[k] - cum[k - 1]); return [0, 1].map((a) => path[k - 1][a] + t * (path[k][a] - path[k - 1][a])); };
     for (let s0 = 0; s0 < L - 1e-9; s0 += dash[0] + dash[1]) {
       const s1 = Math.min(L, s0 + dash[0]), run = [pos(s0)];
-      for (let k = 0; k < path.length; k++) if (cum[k] > s0 + 1e-9 && cum[k] < s1 - 1e-9) run.push(path[k]);
-      run.push(pos(s1));
+      run.soft = [false];
+      for (let k = 0; k < path.length; k++) if (cum[k] > s0 + 1e-9 && cum[k] < s1 - 1e-9) { run.push(path[k]); run.soft.push(soft[k]); }
+      run.push(pos(s1)); run.soft.push(false);
       if (s1 - s0 > 1e-9) runs.push(run);
     }
   }
+  if (!dash) runs[0].soft = soft;
   const ring = !open && !dash, h = w / 2;
-  const side = (run, g) => { // the run moved g sideways (left of its direction), each point along its miter
-    const P = ring ? run.slice(0, -1) : run, M = P.length;
+  const side = (run, g) => { // the run moved g sideways (left of its direction); src: each point's place on the run
+    const P = ring ? run.slice(0, -1) : run, M = P.length, out = [], src = [];
     const nrm = (a, b) => norm([a[1] - b[1], b[0] - a[0]]);
-    return P.map((p, k) => {
+    const put = (p, k, smooth) => { out.push(smooth ? [p[0], p[1], 0, 0] : [p[0], p[1]]); src.push(k); };
+    P.forEach((p, k) => {
       const prev = ring ? P[(k + M - 1) % M] : P[k - 1], next = ring ? P[(k + 1) % M] : P[k + 1];
-      const n0 = prev ? nrm(prev, p) : nrm(p, next), n1 = next ? nrm(p, next) : n0, bis = norm([n0[0] + n1[0], n0[1] + n1[1]]);
-      const m = scale(bis, g / Math.max(0.2, dot(bis, n1))); // shortcut: miters capped at 5x, as an extrude's bevel
-      return [p[0] + m[0], p[1] + m[1]];
+      const n0 = prev ? nrm(prev, p) : nrm(p, next), n1 = next ? nrm(p, next) : n0, bis = norm([n0[0] + n1[0], n0[1] + n1[1]]), c = dot(bis, n1);
+      const outer = Math.sign(g) !== Math.sign(n0[0] * n1[1] - n0[1] * n1[0]); // the side the corner bulges to
+      if (outer && c < 0.2) { put([p[0] + g * n0[0], p[1] + g * n0[1]], k, false); put([p[0] + g * n1[0], p[1] + g * n1[1]], k, false); return; } // D-286: bevel join
+      const m = scale(bis, g / Math.max(1e-6, c));
+      put([p[0] + m[0], p[1] + m[1]], k, run.soft?.[k] && c >= 0.2);
     });
+    return Object.assign(out, { src });
   };
   const pieces = runs.map((run) => {
     const a = side(run, h), b = side(run, -h);
-    if (!ring) return { outline: [...a, ...b.reverse()], holes: [] };
+    if (!ring) return { outline: untangle([...a, ...[...b].reverse()]), holes: [] };
     const [o, i] = Math.abs(area(a)) > Math.abs(area(b)) ? [a, b] : [b, a];
-    const inner = untangle(i), M = inner.length; // an edge running backwards: the line is wider than the outline there
-    need(inner.every((q, k) => dot(sub(inner[(k + 1) % M], q), sub(run[k + 1], run[k])) > -1e-12), `${at}/line`, `is too wide for the outline (${w}): its inner edge turns inside out`);
-    return { outline: o, holes: [inner] };
+    const inner = untangle(i), M = inner.length, R = run.length - 1; // an edge running backwards: the line is wider than the outline there
+    need(inner.every((q, k) => dot(sub(inner[(k + 1) % M].slice(0, 2), q.slice(0, 2)), sub(run[(i.src[k] + 1) % R], run[i.src[k]])) > -1e-12), `${at}/line`, `is too wide for the outline (${w}): its inner edge turns inside out`);
+    return { outline: untangle(o), holes: [inner] };
   });
   const depth = num(e.depth, scope, `${at}/depth`);
   need(depth > 0, `${at}/depth`, `must be > 0, is ${depth}`);
@@ -3142,13 +3532,14 @@ function crossings(loops, at) {
   const name = (i) => (i === 0 ? 'outline' : `holes/${i - 1}`);
   const segs = loops.flatMap((pts, i) => {
     const { poly, starts } = flatten(pts);
-    return poly.map((a, q) => ({ a, b: poly[(q + 1) % poly.length], i, k: starts.findLastIndex((s) => s <= q), n: pts.length }));
+    return poly.map((a, q) => ({ a, b: poly[(q + 1) % poly.length], i, k: starts.findLastIndex((s) => s <= q), n: pts.length, src: pts.src }));
   });
   for (let x = 0; x < segs.length; x++) for (let y = x + 1; y < segs.length; y++) {
     const s = segs[x], t = segs[y];
     if (!crossAt(s.a, s.b, t.a, t.b)) continue;
-    const other = t.i === s.i ? `the edge from point ${t.k} to ${(t.k + 1) % t.n}` : `${name(t.i)} edge from point ${t.k} to ${(t.k + 1) % t.n}`;
-    need(false, `${at}/${name(s.i)}/${s.k}`, `its edge to point ${(s.k + 1) % s.n} crosses ${other}${s.k === t.k && t.i === s.i ? ' (a handle points backwards?)' : ''}`);
+    const w = (e, k) => e.src?.[k % e.n] ?? k % e.n, edge = (e) => (w(e, e.k) === w(e, e.k + 1) ? `an edge inside the arc at point ${w(e, e.k)}` : `the edge from point ${w(e, e.k)} to ${w(e, e.k + 1)}`); // D-277: points as written
+    const other = t.i === s.i ? edge(t) : `${name(t.i)} ${edge(t).replace(/^the |^an /, '')}`;
+    need(false, `${at}/${name(s.i)}/${w(s, s.k)}`, `${edge(s).replace(/^the edge from point \d+ to/, 'its edge to point')} crosses ${other}${s.k === t.k && t.i === s.i ? ' (a handle points backwards?)' : ''}`);
   }
 }
 // The point where segments ab and cd cross, not just touch at an end; else null.
@@ -3162,6 +3553,7 @@ function crossAt(a, b, c, d) {
 // radius there), the points between move to the crossing, so the ring keeps its point count for the walls.
 function untangle(ring) {
   const L = ring.length, p = ring.map((v) => [...v]);
+  if (L < 4) return p;
   for (let i = 0; i < L; i++) {
     for (let s = 2; s <= L / 2; s++) {
       const j = (i + s) % L, x = crossAt(p[i], p[(i + 1) % L], p[j], p[(j + 1) % L]);
@@ -3198,7 +3590,7 @@ function extrudeGeometry(m, fit = true) {
     l.edge = l.poly.map((a, k) => { const b = l.poly[(k + 1) % L]; return norm([b[1] - a[1], a[0] - b[0], 0]); });
     l.miter = l.poly.map((_, k) => {
       const e0 = l.edge[(k + L - 1) % L], e1 = l.edge[k], bis = norm(e0.map((c, q) => c + e1[q]));
-      return scale(bis, 1 / Math.max(0.2, dot(bis, e1))); // shortcut: miters capped at 5x; insets of sharp spikes overlap
+      return scale(bis, 1 / Math.max(1e-6, dot(bis, e1))); // D-286: the true miter; untangle cuts where a spike's inset overlaps
     });
     const insets = new Map(); // the bevel's rings come in pairs, top and bottom
     l.inset = (d) => (d === 0 ? l.poly : insets.get(d) ?? insets.set(d, untangle(l.poly.map((p, k) => [p[0] - d * l.miter[k][0], p[1] - d * l.miter[k][1]]))).get(d));
@@ -3846,15 +4238,24 @@ function scaleAt(m, t) {
   return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }
 const scaled = (ring, [su, sv]) => (su === 1 && sv === 1 ? ring : ring.map(([u, v]) => [u * su, v * sv]));
+// A loft's ring at t as its geometry builds it: resampled, scaled, turned, counter-clockwise (so the surface faces out).
+function loftRing(m, t) {
+  const sorted = [...m.sections].sort((a, b) => a.t - b.t), spans = edgeSpans(sorted, m.sides);
+  const { points, twist } = blendAt(sorted, m.blend, t, m.closed), ring = turn(scaled(resample(points, spans), scaleAt(m, t)), twist);
+  return area(outline(sorted[0].points)) > 0 ? ring : [ring[0], ...ring.slice(1).reverse()];
+}
+// D-100, D-275: the centre [u, v] a dome over this ring shrinks toward, and its vertices' mean distance R from it.
+export function domeBase(ring) {
+  const c = domeCentre(ring) ?? centroid(ring);
+  return { c, R: ring.reduce((a, q) => a + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) / ring.length };
+}
+// A loft's dome base at its start (t 0) or end (t 1), for the editor's depth grip.
+export const loftDomeBase = (m, t) => domeBase(loftRing(m, t));
 function loftGeometry(m, fit = true) {
   const curve = loftCurve(m), sorted = [...m.sections].sort((a, b) => a.t - b.t);
   const spans = edgeSpans(sorted, m.sides), n = spans.reduce((a, b) => a + b, 0), w = n + 1; // w: ring + seam vertex
-  const ccw = area(outline(sorted[0].points)) > 0;
   const ts = ringTs(m);
-  const shapeAt = (t) => {
-    const { points, twist } = blendAt(sorted, m.blend, t, m.closed), ring = turn(scaled(resample(points, spans), scaleAt(m, t)), twist);
-    return ccw ? ring : [ring[0], ...ring.slice(1).reverse()]; // counter-clockwise, so the surface faces out
-  };
+  const shapeAt = (t) => loftRing(m, t);
   const length = curveLength(curve);
   // Each ring is closed by a copy of its point 0 (the seam), so u can run from 0 round to its whole length (D-80).
   const positions = [], uvs = [], indices = [];
@@ -3864,7 +4265,7 @@ function loftGeometry(m, fit = true) {
   // pole, depth = capDepth × the ring's mean radius; v runs on by the arc length at the mean radius.
   const K = Math.max(1, Math.round(m.sides / 4));
   const dome = (r, s) => {
-    const ring = rings[r], c = centroid(ring), R = ring.reduce((a, q) => a + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) / ring.length;
+    const ring = rings[r], { c, R } = domeBase(ring);
     const d = m.capDepth * R, rows = [];
     let arc = 0;
     for (let k = 1; k <= K; k++) {
@@ -4039,6 +4440,32 @@ function catmullRom(p0, p1, p2, p3, u) {
 }
 
 // Signed area of a closed 2D polygon, > 0 when counter-clockwise.
+// Draft f49 (D-275): the point a dome shrinks its ring toward: the centroid when the ring is star-shaped about it,
+// else the point of its kernel (the points that see the whole outline) farthest from its edges' lines; null when the
+// kernel is empty. The kernel is the ring's inner half-planes clipped from a box; the farthest point by bisecting
+// how far each half-plane may be pushed in before nothing is left.
+function domeCentre(ring) {
+  const w = Math.sign(area(ring)), n = ring.length;
+  const lines = ring.map((a, i) => { const b = ring[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l < 1e-12 ? null : { a, d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; }).filter(Boolean);
+  const side = (L, p) => w * (L.d[0] * (p[1] - L.a[1]) - L.d[1] * (p[0] - L.a[0])); // distance inside the edge's line
+  const size = Math.max(...ring.map((p) => Math.hypot(...p))) + 1, eps = 1e-9 * size, c = centroid(ring);
+  if (lines.every((L) => side(L, c) > -eps)) return c;
+  const kernel = (r) => lines.reduce((poly, L) => {
+    const out = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], sp = side(L, p) - r, sq = side(L, q) - r;
+      if (sp >= 0) out.push(p);
+      if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
+    });
+    return out;
+  }, [[-size, -size], [size, -size], [size, size], [-size, size]]);
+  const k0 = kernel(eps);
+  if (k0.length < 3 || Math.abs(area(k0)) < eps * eps) return null;
+  let lo = 0, hi = size;
+  for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2, km = kernel(m); if (km.length >= 3 && Math.abs(area(km)) > 0) lo = m; else hi = m; }
+  const best = kernel(lo);
+  return best.length >= 3 ? best.reduce((a, p) => [a[0] + p[0] / best.length, a[1] + p[1] / best.length], [0, 0]) : centroid(k0);
+}
 const centroid = (pts) => {
   const A = area(pts);
   return [0, 1].map((q) => pts.reduce((a, p, j) => { const o = pts[(j + 1) % pts.length]; return a + (p[q] + o[q]) * (p[0] * o[1] - o[0] * p[1]); }, 0) / (6 * A));
@@ -4339,7 +4766,7 @@ function pcg3d(x, y, z) {
   x = (x + Math.imul(y, z)) >>> 0; y = (y + Math.imul(z, x)) >>> 0; z = (z + Math.imul(x, y)) >>> 0;
   x = (x ^ (x >>> 16)) >>> 0; y = (y ^ (y >>> 16)) >>> 0; z = (z ^ (z >>> 16)) >>> 0;
   x = (x + Math.imul(y, z)) >>> 0;
-  return x; // shortcut: only .x is used, so the last two lines of pcg3d (y, z updates after x) are left out
+  return x; // the hash is pcg3d's x; its last two lines (y, z after x) change nothing here, so they are left out
 }
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -4364,7 +4791,7 @@ const esc = (k) => k.replace(/~/g, '~0').replace(/\//g, '~1'); // a key inside a
 function twinsOf(x, core, s, at, keep = []) {
   const o = {};
   for (const [k, v] of Object.entries(x)) {
-    if (k.startsWith('//') || keep.includes(k)) continue;
+    if (k.startsWith('//') || keep.includes(k) || k === 'off') continue; // off: slots a bake left out (D-259)
     const kat = `${at}/${esc(k)}`, seg = k.split('/').slice(1);
     need(k.startsWith('/') && seg.length && seg.every((p) => p !== '' && !p.includes('~')), kat, `unknown key; a twin is a JSON pointer such as "/pbrMetallicRoughness/baseColorFactor"`);
     const name = seg[seg.length - 1];
@@ -4375,6 +4802,7 @@ function twinsOf(x, core, s, at, keep = []) {
       c = c?.[p];
     });
     need(typeof c?.[name] !== 'string', kat, `the core ${seg.join('.')} is text`);
+    if (slotTwin(core, x, k)) { o[k] = num(v, s, kat) ? 1 : 0; continue; } // D-259: a texture slot on (1) or left out (0)
     const [n, min = -Infinity, max = Infinity, open] = TWIN_RANGE[name] ?? [Array.isArray(v) ? v.length : 0];
     let val;
     if ((n === 3 || n === 4) && (max === 1 || !Array.isArray(v))) val = color(v, n, s, kat); // a vec4 expression is clamped to 0..1 (D-103)
@@ -4387,20 +4815,46 @@ function twinsOf(x, core, s, at, keep = []) {
   }
   return o;
 }
-// Write evaluated twins { pointer: value } into glTF object `core`, adding the objects on the way; returns it.
+// D-259: a twin whose pointer names a texture slot (a { index } in the core, or one a bake left out, kept in `off`).
+const slotTwin = (core, x, k) => {
+  if (!k.startsWith('/')) return false;
+  let c = core;
+  for (const p of k.split('/').slice(1)) c = isObj(c) ? c[p] : undefined;
+  return (isObj(c) && Number.isInteger(c.index)) || isObj(x?.off?.[k]);
+};
+// Write evaluated twins { pointer: value } into glTF object `core`, adding the objects on the way; returns it. A slot
+// twin at 0 leaves its texture slot out, kept in the recipe's `off` (cache) so strip puts it back; at 1 it is there.
 export function slots(core, tw) {
-  for (const [k, v] of Object.entries(tw)) {
-    const seg = k.split('/').slice(1);
+  const off = core.extensions?.[EXT]?.off, slot = (k) => { let c = core; for (const p of k.split('/').slice(1)) c = isObj(c) ? c[p] : undefined; return isObj(c) && Number.isInteger(c.index); };
+  // slot twins first, and nothing written under a slot left out (its texture transform would make a slot without index)
+  const order = Object.entries(tw).sort(([k], [j]) => (slot(j) || isObj(off?.[j])) - (slot(k) || isObj(off?.[k])));
+  const gone = [];
+  for (const [k, v] of order) {
+    if (gone.some((g) => k.startsWith(`${g}/`))) continue;
+    const seg = k.split('/').slice(1), last = seg[seg.length - 1];
     let c = core;
     for (const p of seg.slice(0, -1)) c = isObj(c[p]) ? c[p] : (c[p] = {});
-    c[seg[seg.length - 1]] = v;
+    if (isObj(c[last]) || isObj(off?.[k])) { // D-259
+      if (v === 0 && isObj(c[last])) { if (core.extensions?.[EXT]) (core.extensions[EXT].off ??= {})[k] = c[last]; delete c[last]; }
+      if (v === 0) gone.push(k);
+      else if (v === 1 && !isObj(c[last])) { c[last] = off[k]; delete off[k]; if (!Object.keys(off).length) delete core.extensions[EXT].off; }
+      continue;
+    }
+    c[last] = v;
   }
   return core;
 }
 // Remove the cache of glTF object `core`'s twins (its recipe `x`): each value a twin sets, and the objects left empty.
 function stripTwins(core, x) {
+  for (const [k, slot] of Object.entries(isObj(x.off) ? x.off : {})) { // D-259: slots a bake left out go back
+    const seg = k.split('/').slice(1);
+    let c = core;
+    for (const p of seg.slice(0, -1)) c = isObj(c[p]) ? c[p] : (c[p] = {});
+    c[seg[seg.length - 1]] = slot;
+  }
+  delete x.off;
   for (const k of Object.keys(x)) {
-    if (!k.startsWith('/')) continue;
+    if (!k.startsWith('/') || slotTwin(core, x, k)) continue;
     const seg = k.split('/').slice(1), up = [core];
     for (const p of seg.slice(0, -1)) { const c = up[up.length - 1]?.[p]; if (!isObj(c)) break; up.push(c); }
     if (up.length < seg.length) continue;
