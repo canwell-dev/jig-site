@@ -298,14 +298,15 @@ if (!HTMLScriptElement.supports?.('importmap')) addEventListener('DOMContentLoad
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=3693024';
+import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=b225634';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=3693024', loft: 'examples/loft.gltf?v=3693024', bench: 'examples/bench.gltf?v=3693024',
-  finger: 'examples/finger.gltf?v=3693024', hand: 'examples/hand.gltf?v=3693024', grandpa: 'examples/grandpa.gltf?v=3693024', head: 'examples/head.gltf?v=3693024', bakker: 'examples/bakker.gltf?v=3693024',
-  platform: 'examples/tour/platform.gltf?v=3693024', kiosk: 'examples/tour/kiosk.gltf?v=3693024', signal: 'examples/tour/signal.gltf?v=3693024', porter: 'examples/tour/figure.gltf?v=3693024', shapes: 'examples/tour/shapes.gltf?v=3693024', library: 'examples/tour/library.gltf?v=3693024' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.gltf?v=b225634', loft: 'examples/loft.gltf?v=b225634', bench: 'examples/bench.gltf?v=b225634',
+  finger: 'examples/finger.gltf?v=b225634', hand: 'examples/hand.gltf?v=b225634', passenger: 'examples/passenger.gltf?v=b225634', head: 'examples/head.gltf?v=b225634', bakker: 'examples/bakker.gltf?v=b225634',
+  platform: 'examples/tour/platform.gltf?v=b225634', kiosk: 'examples/tour/kiosk.gltf?v=b225634', signal: 'examples/tour/signal.gltf?v=b225634', porter: 'examples/tour/figure.gltf?v=b225634', shapes: 'examples/tour/shapes.gltf?v=b225634', library: 'examples/tour/library.gltf?v=b225634' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -505,6 +506,7 @@ let geos = [], mats = [], drawn = null, edit = null; // drawn: { out, matOf } of
 // in the plain picker, by name),
 // glTF's wrap modes, no flip, KHR_texture_transform as offset, rotation and repeat. Images are cached by URL.
 let docBase = null;
+const assetScenes = new Map(); // draft f56: a placed plain glTF's three.js scene, by model
 const images = new Map(), loader = new THREE.ImageLoader(), WRAP = { 33071: THREE.ClampToEdgeWrapping, 33648: THREE.MirroredRepeatWrapping };
 function textureOf(slot, placed, transform, srgb) {
   if (!Number.isInteger(slot?.index)) return null;
@@ -544,13 +546,13 @@ const v3 = (a) => new THREE.Vector3(...a);
 // Draft f36 (sketch): use points as a footprint and an arrow along the node's +z; clearances, openings and supports
 // as boxes and a plane in the node's frame, coloured by kind.
 const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, maintenance: 0x9c36b5, opening: 0x495057, support: 0xf59f00 };
-// Viewer only: the grandpa as the person at a use point, read with the parameter named after the pose at 1 (his
-// `sit` parameter drives his `sit` pose); plain colours, no textures. pose -> Promise<{ parts, hips }>.
+// Viewer only: the passenger as the person at a use point, read with its `pose` choice at the use point's pose when it
+// has that option (`sit`), else a number parameter named after the pose at 1; plain colours, no textures. pose -> Promise<{ parts, hips }>.
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/grandpa.gltf?v=3693024', location.href), gd = JSON.parse(await (await fetch(url)).text());
-    const o = read(gd, gd.extensions[EXT].params?.[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
+    const url = new URL('examples/passenger.gltf?v=b225634', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
+    const o = read(gd, ps.pose?.options?.includes(pose) ? { pose } : ps[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
     (function find(recs) { for (const r of recs) { if (r.i === hipsNode && !r.foreign) hips = [r.world[12], r.world[13], r.world[14]]; find(r.kids); } })(o.tree);
@@ -685,6 +687,24 @@ function draw() {
     m.matrixAutoUpdate = false; m.matrix.fromArray(inst.matrix); m.userData.node = inst.node; m.userData.mesh = inst.mesh;
     if (inst.rec?.liveClips) liveCut(m, inst.rec.liveClips);
     meshLayer.add(m);
+  }
+  // Draft f56 (D-317): a placed plain glTF, drawn by three.js's GLTFLoader from its folder; drawn again once loaded.
+  // shortcut: not from a picked folder (no URL to load its buffers from), and without D-325's material swaps; upgrade when needed
+  for (const { rec, model } of out.assets ?? []) {
+    const m = out.models[model];
+    if (docBase?.root) continue;
+    const key = `${model} ${m.label}`;
+    if (!assetScenes.has(key)) {
+      assetScenes.set(key, null);
+      new GLTFLoader().parse(JSON.stringify({ ...m.doc, scenes: [{ nodes: m.roots }], scene: 0 }), new URL(m.dir ?? '', docBase ?? location.href).href,
+        (g) => { assetScenes.set(key, g.scene); drawn = null; draw(); }, (e) => { note = `${m.label}: ${e.message ?? e}`; });
+    }
+    const sc = assetScenes.get(key);
+    if (!sc) continue;
+    const holder = sc.clone();
+    holder.matrixAutoUpdate = false; holder.matrix.fromArray(rec.world);
+    holder.traverse((o) => { o.userData.node = rec.i; });
+    meshLayer.add(holder);
   }
   // Draft f23 (D-113): the KHR_lights_punctual lights of shown nodes, as GLTFLoader makes them (shining along -z).
   const lit = (recs) => recs.forEach((rec) => {
@@ -1290,8 +1310,13 @@ function pick(e) {
   }
   const ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2((q[0] / rect.width) * 2 - 1, -(q[1] / rect.height) * 2 + 1), camera);
-  const hit = ray.intersectObjects(meshLayer.children, false)[0];
+  const hit = ray.intersectObjects(meshLayer.children, true)[0];
   if (mode === 'edit' && hit && hit.object.userData.node === sel?.node) return; // clicking the loft itself keeps editing
+  // Draft f57 (D-318, D-320): a click on a node with on_select, or under one (the event bubbles up), restarts its clip.
+  if (mode === 'object' && hit) for (let i = hit.object.userData.node; i >= 0; i = parentOf(i)) {
+    const play = doc.nodes[i]?.extensions?.[EXT]?.on_select?.play, clip = play !== undefined && out?.clips?.find((c) => c.name === play);
+    if (clip) { playClip(clip); break; }
+  }
   select(hit ? { node: hit.object.userData.node } : null);
 }
 function select(s) {
@@ -2574,7 +2599,7 @@ function clipEditor() {
 }
 function playClip(clip) {
   chosenClip = clip.name;
-  playing = { clip: structuredClone(clip), start: performance.now(), saved: structuredClone(values) };
+  playing = { clip: structuredClone(clip), start: performance.now(), saved: playing?.saved ?? structuredClone(values) }; // a restart (D-320) keeps the values from before the first
   params();
   const frame = (now) => {
     if (!playing) return;
@@ -2976,7 +3001,7 @@ if (panels) {
     await openExample(name, true); console.log(`panels ${name}`);
     const step = (what, f) => { try { f(); } catch (e) { console.error(`Error panels ${name} ${what}: ${e.stack}`); } };
     if (err) console.error(`Error panels ${name}: ${err}`);
-    for (let i = 0; i < (doc.nodes?.length ?? 0); i++) step(`node ${i}`, () => { mode = 'object'; sel = { node: i }; props(); if (editable(i)) { mode = 'edit'; props(); } }); // props alone: a redraw per node is too slow for the grandpa
+    for (let i = 0; i < (doc.nodes?.length ?? 0); i++) step(`node ${i}`, () => { mode = 'object'; sel = { node: i }; props(); if (editable(i)) { mode = 'edit'; props(); } }); // props alone: a redraw per node is too slow for a big example
     for (let i = 0; i < (doc.nodes?.length ?? 0); i++) if (hasHandles(i)) step(`handles ${i}`, () => { // each grip selected and dragged where it is
       mode = 'edit'; sel = { node: i }; update();
       for (const g of itemEdit?.grips ?? []) { sel = { node: i, grip: g.grip }; update(); proxy.position.copy(g.p); onGizmo(); }

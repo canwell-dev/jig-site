@@ -21,7 +21,7 @@
     "OMI_physics_joint",
     "OMI_physics_shape"
   ],
-  "images": [{ "uri": "../grandpa_tweed_n.png" }],
+  "images": [{ "uri": "../palm_n.png" }],
   "samplers": [{}],
   "textures": [{ "source": 0, "sampler": 0 }],
   "materials": [

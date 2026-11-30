@@ -7,8 +7,10 @@
     "JIG_placement",
     "KHR_animation_pointer",
     "KHR_implicit_shapes",
+    "KHR_interactivity",
     "KHR_materials_ior",
     "KHR_materials_transmission",
+    "KHR_node_selectability",
     "KHR_physics_rigid_bodies",
     "OMI_physics_body",
     "OMI_physics_joint",
@@ -435,7 +437,52 @@
         }
       ]
     },
-    "JIG_placement": { "mounts": ["floor"], "tags": ["signal", "railway"] }
+    "JIG_placement": { "mounts": ["floor"], "tags": ["signal", "railway"] },
+    "KHR_interactivity": {
+      "graphs": [
+        {
+          "types": [
+            { "signature": "float" },
+            { "signature": "ref" },
+            { "signature": "int" },
+            { "signature": "float3" }
+          ],
+          "declarations": [
+            {
+              "op": "event/onSelect",
+              "extension": "KHR_node_selectability",
+              "outputValueSockets": {
+                "selectedNode": { "type": 1 },
+                "controllerIndex": { "type": 2 },
+                "selectionPoint": { "type": 3 },
+                "selectionRayOrigin": { "type": 3 },
+                "event": { "type": 1 }
+              }
+            },
+            { "op": "animation/start" },
+            { "op": "math/Inf" }
+          ],
+          "nodes": [
+            { "declaration": 2 },
+            {
+              "declaration": 0,
+              "configuration": { "nodeIndex": { "value": [4] } },
+              "flows": { "out": { "node": 2, "socket": "in" } }
+            },
+            {
+              "declaration": 1,
+              "values": {
+                "animation": { "type": 1, "value": ["/animations/0"] },
+                "startTime": { "type": 0, "value": [0] },
+                "endTime": { "node": 0, "socket": "value" },
+                "speed": { "type": 0, "value": [1] }
+              }
+            }
+          ]
+        }
+      ],
+      "graph": 0
+    }
   },
   "scene": 0,
   "scenes": [{ "nodes": [0] }],
@@ -499,6 +546,7 @@
           "translation": [0.12, "height / 2 - 0.5", 0.08],
           "euler": [0, 0, "-arm"],
           "density": 7800,
+          "on_select": { "play": "clear" },
           "joint": {
             "hinge": { "axis": "z", "limits": [-45, 0] },
             "drive": { "turn_z": { "stiffness": 30, "damping": 3, "target": "-arm" } },

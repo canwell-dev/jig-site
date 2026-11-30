@@ -1,0 +1,113 @@
+{
+  "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
+  "extensionsUsed": ["JIG_recipe"],
+  "scene": 0,
+  "scenes": [{}],
+  "materials": [
+    {
+      "name": "brass",
+      "pbrMetallicRoughness": { "metallicFactor": 0.92, "roughnessFactor": 0.3 },
+      "extensions": {
+        "JIG_recipe": {
+          "physics": { "density": 8500 },
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.72, 0.52, 0.17, 1), paint, tint)"
+        }
+      }
+    },
+    {
+      "name": "gloss",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.4 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      }
+    },
+    {
+      "name": "satin",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.6 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "matte",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.9 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "glass",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/emissiveFactor": "light_color",
+          "/extensions/KHR_materials_emissive_strength/emissiveStrength": "glow",
+          "/extensions/KHR_materials_transmission/transmissionFactor": "clear",
+          "/extensions/KHR_materials_ior/ior": 1.5,
+          "physics": { "density": 2500 }
+        }
+      },
+      "doubleSided": true
+    }
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "paint": { "type": "color", "default": [0.5, 0.5, 0.5, 1] },
+        "glow": { "default": 0, "min": 0, "max": 20 },
+        "clear": { "default": 0, "min": 0, "max": 1 },
+        "light_color": { "type": "color", "default": [1, 0.75, 0.35, 1] },
+        "density": {
+          "default": 700,
+          "min": 1,
+          "max": 20000,
+          "doc": "kg/m³ of what a finish covers: a stub sets it (wood 700, brick 1900, fabric 300)"
+        },
+        "tile": {
+          "default": 1,
+          "min": 0,
+          "max": 10,
+          "unit": "m",
+          "doc": "Textured finishes: metres per repeat of the image (brick 0.9, setts 0.8, cobbles 0.8, slate 1, rust 0.5); 0 draws the finish plain, untextured"
+        },
+        "shift": {
+          "default": 0,
+          "min": -1,
+          "max": 1,
+          "doc": "Textured finishes: the image slid along u by this fraction of a tile (staggers slate courses)"
+        },
+        "turn": {
+          "default": 0,
+          "min": -180,
+          "max": 180,
+          "unit": "deg",
+          "doc": "Textured finishes: the image turned by this angle (setts across a road, along a footway)"
+        },
+        "tint": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "brass: how far its colour goes toward paint (0 brass, 1 the paint: lacquered or painted brass)"
+        }
+      },
+      "vars": {
+        "// on": "textured: 1 unless tile is 0 (scale 0 samples the images' white corner)",
+        "on": "step(0.001, tile)",
+        "rep": "on / max(tile, 0.001)"
+      }
+    }
+  }
+}

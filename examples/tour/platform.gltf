@@ -3457,7 +3457,7 @@
       "extensions": { "JIG_recipe": { "baked": true } }
     }
   ],
-  "images": [{ "uri": "../grandpa_tweed_n.png", "extensions": { "JIG_recipe": { "baked": true } } }],
+  "images": [{ "uri": "../palm_n.png", "extensions": { "JIG_recipe": { "baked": true } } }],
   "samplers": [{ "extensions": { "JIG_recipe": { "baked": true } } }],
   "textures": [{ "source": 0, "sampler": 0, "extensions": { "JIG_recipe": { "baked": true } } }],
   "skins": [
