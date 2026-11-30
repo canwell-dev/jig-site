@@ -178,6 +178,17 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(isObj(x), at, 'must be an object');
     return twinsOf(x, c, scope, at);
   });
+  // Draft f59 (D-338): an OMI_environment_sky sky's twins, at the parameters (the sky belongs to no copy).
+  const sx = doc.extensions?.[OMI_SKY], sat = `/extensions/${OMI_SKY}`;
+  need(sx === undefined || (isObj(sx) && Array.isArray(sx.skies)), sat, 'must be { "skies": [...] }');
+  const skies = (sx?.skies ?? []).map((k, i) => {
+    const x = k?.extensions?.[EXT], at = `${sat}/skies/${i}/extensions/${EXT}`;
+    need(isObj(k) && ['gradient', 'panorama', 'physical', 'plain'].includes(k.type), `${sat}/skies/${i}`, 'must be a sky with type "gradient", "panorama", "physical" or "plain"');
+    noCoreExpr(k, `${sat}/skies/${i}`);
+    if (x === undefined) return null;
+    need(isObj(x), at, 'must be an object');
+    return twinsOf(x, k, scope, at, [], SKY_RANGE);
+  });
   // Draft f15 (D-92): a recipe mesh is evaluated in the scope of each copy that draws it, so it sees that copy's
   // indices and rows. meshes[i] is recipe mesh i at the first copy that draws it (at the parameters when none does);
   // a copy whose evaluated shape differs gets an entry after them. Equal evaluated shapes share one entry.
@@ -890,7 +901,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // Draft f42 (D-204): a placed document's root motion and mass, the placing node's default body; none when it gives neither.
   const rb = stack.length && r.physics !== undefined ? bodySpec(r.physics, scope, `${rat}/physics`, ['motion', 'mass', 'filter']) : undefined;
   const body = rb && (rb.motion !== undefined || rb.mass !== undefined) ? { motion: rb.motion ?? 'static', mass: rb.mass } : undefined;
-  const out = { params, sets, vars, placement, misses, physics, materialPhys, placedPhys, body, credit, credits, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, cameras, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, expressions, assets, models, placed, placedTextures, lights, finished, ownLight: (k) => lights[lightOf(k, scope, `${lat}/lights/${k}`)] };
+  const out = { params, sets, vars, placement, misses, physics, materialPhys, placedPhys, body, credit, credits, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, cameras, skies, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, expressions, assets, models, placed, placedTextures, lights, finished, ownLight: (k) => lights[lightOf(k, scope, `${lat}/lights/${k}`)] };
   // Draft f28 (D-146): skinned shapes are built and weighted at the bind pose, every live parameter at its default,
   // and follow their joints from there. Done once, by the outermost document.
   if (!stack.length && !rest && skins.some((js) => js.length)) {
@@ -1983,6 +1994,7 @@ function animatable(g, at) {
   (g.materials ?? []).forEach((mt, i) => leaves(mt, `/materials/${i}`, `material ${i}`));
   lights.forEach((l, i) => leaves(l, `/extensions/KHR_lights_punctual/lights/${i}`, `light ${i}`));
   (g.cameras ?? []).forEach((c, i) => leaves(c, `/cameras/${i}`, `camera ${i}`));
+  (g.extensions?.[OMI_SKY]?.skies ?? []).forEach((k, i) => leaves(k, `/extensions/${OMI_SKY}/skies/${i}`, `sky ${i}`)); // draft f59
   return m;
 }
 
@@ -2050,7 +2062,7 @@ export const VRM_BONES = [...VRM_REQUIRED, 'chest', 'upperChest', 'neck', 'leftE
 // VRM 1.0 preset expressions (draft f55); any other expression name is a custom one.
 const VRM_PRESETS = ['happy', 'angry', 'sad', 'relaxed', 'surprised', 'aa', 'ih', 'ou', 'ee', 'oh', 'blink', 'blinkLeft', 'blinkRight',
   'lookUp', 'lookDown', 'lookLeft', 'lookRight', 'neutral'];
-const KHR_LIGHTS = 'KHR_lights_punctual', XMP = 'KHR_xmp_json_ld';
+const KHR_LIGHTS = 'KHR_lights_punctual', XMP = 'KHR_xmp_json_ld', OMI_SKY = 'OMI_environment_sky', ANISO = 'KHR_materials_anisotropy';
 const KHR_INTERACT = 'KHR_interactivity', KHR_SELECT = 'KHR_node_selectability'; // draft f57
 const JIG_PLACEMENT = 'JIG_placement', OMI_SEAT = 'OMI_seat', JIG_CLIP = 'JIG_clip'; // JIG_CLIP: a live clip (D-263)
 // Draft f37: physics written both as Khronos' drafts and as OMI's, from the same bodies.
@@ -2364,7 +2376,8 @@ export function strip(doc) {
     if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_VARIANTS);
   }
   const used = new Set(); // D-242: twins of materials and cameras; their extensions leave extensionsUsed when no longer there
-  for (const o of [...(Array.isArray(d.materials) ? d.materials : []), ...(Array.isArray(d.cameras) ? d.cameras : [])]) {
+  const skyList = Array.isArray(d.extensions?.[OMI_SKY]?.skies) ? d.extensions[OMI_SKY].skies : []; // draft f59
+  for (const o of [...(Array.isArray(d.materials) ? d.materials : []), ...(Array.isArray(d.cameras) ? d.cameras : []), ...skyList]) {
     const x = o?.extensions?.[EXT];
     if (!isObj(x)) continue;
     stripTwins(o, x);
@@ -2590,6 +2603,8 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     for (const [k, place] of Object.entries(TEXTURE_SLOTS)) { const slot = place === 'pbr' ? mat.pbrMetallicRoughness?.[k] : mat[k]; if (isObj(slot?.index)) slot.index = texOf(slot.index); }
     return add('materials', mat);
   };
+  // Draft f59 (D-341): a shape whose material has KHR_materials_anisotropy, in its core or by a twin, gets TANGENT.
+  const anisotropic = (m) => { const mat = m.placed !== undefined ? out.placed[m.placed] : d.materials?.[m.material]; return mat?.extensions?.[ANISO] !== undefined || (m.placed === undefined && Object.keys(out.materials[m.material] ?? {}).some((k) => k.includes(`/${ANISO}/`))); };
   const matIndex = (m) => (m.placed === undefined ? m.material : (placedAt[m.placed] ??= finishedMaterial(full(out, m.placed))));
   // A baked mesh's KHR_materials_variants mappings: its own material's (draft f8), or its stub's (D-167).
   const variantsOf = (mi) => {
@@ -2634,12 +2649,15 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     const morph = ts && ts.map(({ dp, dn }) => ({
       POSITION: add('accessors', { bufferView: view(dp, 34962), componentType: 5126, count: dp.length / 3, type: 'VEC3', ...rangeOf(dp) }),
       ...(dn && { NORMAL: add('accessors', { bufferView: view(dn, 34962), componentType: 5126, count: dn.length / 3, type: 'VEC3' }) }) }));
-    add('meshes', { primitives: [{ attributes: { POSITION: pos, NORMAL: nor, TEXCOORD_0: tex }, indices: idx, ...(mat !== undefined && { material: mat }),
+    const tan = anisotropic(m) && { TANGENT: add('accessors', { bufferView: view(tangents({ positions, normals, uvs, indices: all }), 34962), componentType: 5126, count: positions.length / 3, type: 'VEC4' }) };
+    add('meshes', { primitives: [{ attributes: { POSITION: pos, NORMAL: nor, TEXCOORD_0: tex, ...tan }, indices: idx, ...(mat !== undefined && { material: mat }),
       ...(maps && { extensions: { [KHR_VARIANTS]: { mappings: maps } } }), ...(morph && { targets: morph }) }],
       ...(ts && { weights: ts.map(() => 0), extras: { targetNames: ts.map((t) => t.name) } }) });
   }
   out.materials.forEach((m, i) => { if (m) slots(d.materials[i], m); }); // the material cache (D-57)
   out.cameras.forEach((c, i) => { if (c) slots(d.cameras[i], c); }); // D-243
+  out.skies.forEach((k, i) => { if (k) slots(d.extensions[OMI_SKY].skies[i], k); }); // draft f59 (D-338)
+  if (d.extensions?.[OMI_SKY] && !d.extensionsUsed.includes(OMI_SKY)) d.extensionsUsed.push(OMI_SKY);
 
   // Nodes outside any repeat get their cache in place; each shown copy of a repeated node becomes a baked node,
   // with baked copies of its subtree, appended to the repeated node's children (D-45); so does each shown node of
@@ -2762,6 +2780,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
       const acc = (array, componentType, type, extra = {}) => add('accessors', { bufferView: view(array, 34962), componentType, count: n, type, ...extra });
       const attributes = { POSITION: acc(positions, 5126, 'VEC3', { min, max }), NORMAL: acc(normals, 5126, 'VEC3'),
         TEXCOORD_0: acc(g.uvs, 5126, 'VEC2'),
+        ...(anisotropic(out.meshes[x.mesh]) && { TANGENT: acc(tangents({ positions, normals, uvs: g.uvs, indices: tri }), 5126, 'VEC4') }),
         JOINTS_0: acc(x.weights?.joints ?? new Uint16Array(4 * n).map((_, i) => (i % 4 ? 0 : joint)), 5123, 'VEC4'),
         WEIGHTS_0: acc(x.weights?.weights ?? new Float32Array(4 * n).map((_, i) => (i % 4 ? 0 : 1)), 5126, 'VEC4') };
       const idx = add('accessors', { bufferView: view(indices, 34963), componentType: short ? 5123 : 5125, count: indices.length, type: 'SCALAR' });
@@ -3083,6 +3102,32 @@ function morphs(d, out, used, files) {
 }
 
 // Triangles of a recipe mesh: { positions, normals, uvs, indices } (Float32Array x 3, Uint32Array). uvs are
+// Draft f59 (D-341): glTF TANGENT (vec4) from a shape's own uv directions: per triangle the direction of rising u and
+// of rising v, summed at each corner; xyz the u direction made square to the normal, w the sign glTF's bitangent
+// cross(normal, tangent) * w needs to point where v falls (up the image), as glTF's MikkTSpace convention. A vertex
+// whose triangles have no u direction takes any direction square to its normal.
+export function tangents({ positions, normals, uvs, indices }) {
+  const n = positions.length / 3, t = new Float64Array(3 * n), b = new Float64Array(3 * n), out = new Float32Array(4 * n);
+  for (let k = 0; k < indices.length; k += 3) {
+    const [i, j, l] = [indices[k], indices[k + 1], indices[k + 2]];
+    const e1 = [0, 1, 2].map((a) => positions[3 * j + a] - positions[3 * i + a]), e2 = [0, 1, 2].map((a) => positions[3 * l + a] - positions[3 * i + a]);
+    const du1 = uvs[2 * j] - uvs[2 * i], dv1 = uvs[2 * j + 1] - uvs[2 * i + 1], du2 = uvs[2 * l] - uvs[2 * i], dv2 = uvs[2 * l + 1] - uvs[2 * i + 1];
+    const r = du1 * dv2 - du2 * dv1;
+    if (!r) continue;
+    for (const v of [i, j, l]) for (let a = 0; a < 3; a++) { t[3 * v + a] += (e1[a] * dv2 - e2[a] * dv1) / r; b[3 * v + a] += (e2[a] * du1 - e1[a] * du2) / r; }
+  }
+  for (let v = 0; v < n; v++) {
+    const nn = [0, 1, 2].map((a) => normals[3 * v + a]), tv = [0, 1, 2].map((a) => t[3 * v + a]);
+    const dot = tv[0] * nn[0] + tv[1] * nn[1] + tv[2] * nn[2];
+    let x = tv.map((c, a) => c - nn[a] * dot), len = Math.hypot(...x);
+    if (len < 1e-12) { x = Math.abs(nn[0]) < 0.9 ? [0, -nn[2], nn[1]] : [nn[2], 0, -nn[0]]; len = Math.hypot(...x) || 1; } // square to the normal
+    x = x.map((c) => c / len);
+    const c = [nn[1] * x[2] - nn[2] * x[1], nn[2] * x[0] - nn[0] * x[2], nn[0] * x[1] - nn[1] * x[0]];
+    out.set([...x, c[0] * b[3 * v] + c[1] * b[3 * v + 1] + c[2] * b[3 * v + 2] < 0 ? 1 : -1], 4 * v);
+  }
+  return out;
+}
+
 // TEXCOORD_0 in glTF's convention (draft f11, D-80): `"uv": "fit"` (default) fractions 0..1 of the shape, "meters"
 // the same layout in meters.
 const NO_GEOMETRY = { positions: new Float32Array(0), normals: new Float32Array(0), uvs: new Float32Array(0), indices: new Uint32Array(0) };
@@ -5049,14 +5094,19 @@ const TWIN_RANGE = {
   specularFactor: [0, 0, 1], specularColorFactor: [3, 0, Infinity], thicknessFactor: [0, 0, Infinity], attenuationDistance: [0, 0, Infinity, true],
   attenuationColor: [3, 0, 1], iridescenceFactor: [0, 0, 1], iridescenceIor: [0, 1, Infinity], anisotropyStrength: [0, 0, 1], anisotropyRotation: [0], dispersion: [0, 0, Infinity],
   color: [3, 0, 1], intensity: [0, 0, Infinity], range: [0, 0, Infinity, true], innerConeAngle: [0, 0, Math.PI / 2], outerConeAngle: [0, 0, Math.PI / 2], // KHR_lights_punctual
+  bottomColor: [3, 0, Infinity], horizonColor: [3, 0, Infinity], topColor: [3, 0, Infinity], bottomCurve: [0, 0, Infinity, true], topCurve: [0, 0, Infinity, true], // OMI_environment_sky
+  sunCurve: [0, 0, Infinity, true], sunAngleMax: [0, 0, Math.PI], ambientLightColor: [3, 0, Infinity], ambientSkyContribution: [0, 0, 1], groundColor: [3, 0, Infinity],
+  mieAnisotropy: [0, -1, 1], mieCoefficient: [0, 0, Infinity], mieColor: [3, 0, Infinity], rayleighCoefficient: [0, 0, Infinity], rayleighColor: [3, 0, Infinity],
   yfov: [0, 0, Infinity, true], aspectRatio: [0, 0, Infinity, true], znear: [0, 0, Infinity], zfar: [0, 0, Infinity, true], xmag: [0], ymag: [0], // a camera
 };
+// A sky's own `rotation` (a quaternion) and plain `color` (HDR), where TWIN_RANGE has a texture transform's and a light's.
+const SKY_RANGE = { rotation: [4], color: [3, 0, Infinity] };
 // The objects a twin's pointer may add on the way to its property; any other step must already be in the core object.
 const TWIN_ADDS = (seg, prev) => seg === 'pbrMetallicRoughness' || seg === 'extensions' || prev === 'extensions' || seg === 'spot';
 const esc = (k) => k.replace(/~/g, '~0').replace(/\//g, '~1'); // a key inside a JSON path (RFC 6901)
 // The twins of glTF object `core` set in its JIG_recipe `x` (other keys listed in `keep`), evaluated in scope s:
 // { pointer: value }.
-function twinsOf(x, core, s, at, keep = []) {
+function twinsOf(x, core, s, at, keep = [], ranges = {}) {
   const o = {};
   for (const [k, v] of Object.entries(x)) {
     if (k.startsWith('//') || keep.includes(k) || k === 'off') continue; // off: slots a bake left out (D-259)
@@ -5071,7 +5121,7 @@ function twinsOf(x, core, s, at, keep = []) {
     });
     need(typeof c?.[name] !== 'string', kat, `the core ${seg.join('.')} is text`);
     if (slotTwin(core, x, k)) { o[k] = num(v, s, kat) ? 1 : 0; continue; } // D-259: a texture slot on (1) or left out (0)
-    const [n, min = -Infinity, max = Infinity, open] = TWIN_RANGE[name] ?? [Array.isArray(v) ? v.length : 0];
+    const [n, min = -Infinity, max = Infinity, open] = ranges[name] ?? TWIN_RANGE[name] ?? [Array.isArray(v) ? v.length : 0];
     let val;
     if ((n === 3 || n === 4) && (max === 1 || !Array.isArray(v))) val = color(v, n, s, kat); // a vec4 expression is clamped to 0..1 (D-103)
     else if (n === -1) val = Array.isArray(v) ? vec(v, 2, s, kat) : num(v, s, kat); // `scale`: a texture slot's number or a transform's vec2

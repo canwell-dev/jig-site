@@ -300,13 +300,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=1c4b229';
+import { read, bake, strip, slots, stringify, geometry, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=485e2c9';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=1c4b229', loft: 'examples/loft.gltf?v=1c4b229', bench: 'examples/bench.gltf?v=1c4b229',
-  finger: 'examples/finger.gltf?v=1c4b229', hand: 'examples/hand.gltf?v=1c4b229', passenger: 'examples/passenger.gltf?v=1c4b229', head: 'examples/head.gltf?v=1c4b229', bakker: 'examples/bakker.gltf?v=1c4b229',
-  platform: 'examples/tour/platform.gltf?v=1c4b229', kiosk: 'examples/tour/kiosk.gltf?v=1c4b229', signal: 'examples/tour/signal.gltf?v=1c4b229', porter: 'examples/tour/figure.gltf?v=1c4b229', shapes: 'examples/tour/shapes.gltf?v=1c4b229', library: 'examples/tour/library.gltf?v=1c4b229' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.gltf?v=485e2c9', loft: 'examples/loft.gltf?v=485e2c9', bench: 'examples/bench.gltf?v=485e2c9',
+  finger: 'examples/finger.gltf?v=485e2c9', hand: 'examples/hand.gltf?v=485e2c9', passenger: 'examples/passenger.gltf?v=485e2c9', head: 'examples/head.gltf?v=485e2c9', bakker: 'examples/bakker.gltf?v=485e2c9',
+  platform: 'examples/tour/platform.gltf?v=485e2c9', kiosk: 'examples/tour/kiosk.gltf?v=485e2c9', signal: 'examples/tour/signal.gltf?v=485e2c9', porter: 'examples/tour/figure.gltf?v=485e2c9', shapes: 'examples/tour/shapes.gltf?v=485e2c9', library: 'examples/tour/library.gltf?v=485e2c9' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -446,8 +446,31 @@ scene.add(model);
 const matBase = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 1 }); // glTF's default material (D-84)
 const matSel = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 1, roughness: 1, emissiveIntensity: 0.3 });
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// Draft f59 (D-338): the document's OMI_environment_sky, its twins written in, as the background: a plain sky's colour,
+// or a gradient sky by the extension's informative formula (top, horizon, bottom; linear, HDR) on an equirectangular map.
+// shortcut: no suns, no rotation, no ambient light; panorama and physical skies keep the theme colour. Upgrade when a model needs them.
+let skyMap = null;
+function sky() {
+  skyMap?.dispose(); skyMap = null;
+  const x = doc?.extensions?.OMI_environment_sky, k = x?.skies?.[x.sky ?? 0];
+  if (!isObj(k)) return null;
+  const i = x.skies.indexOf(k), f = out?.skies?.[i] ? slots(structuredClone(k), out.skies[i]) : k;
+  if (f.type === 'plain') return new THREE.Color().setRGB(...(f.plain?.color ?? [0, 0, 0]), THREE.LinearSRGBColorSpace);
+  const g = f.gradient;
+  if (f.type !== 'gradient' || !isObj(g)) return null;
+  const H = 256, px = new Float32Array(4 * H * 2), top = g.topColor ?? [0, 0, 0], hor = g.horizonColor ?? [0, 0, 0], bot = g.bottomColor ?? [0, 0, 0];
+  for (let r = 0; r < H; r++) {
+    const y = Math.sin(((r + 0.5) / H - 0.5) * Math.PI), up = y >= 0; // three's equirectangular map: row 0 looks down
+    const t = Math.min(1, Math.max(0, Math.pow(1 - Math.abs(y), 0.6 / ((up ? g.topCurve : g.bottomCurve) ?? (up ? 0.15 : 0.02)))));
+    const c = (up ? top : bot).map((a, j) => a + (hor[j] - a) * t);
+    for (const col of [0, 1]) px.set([...c, 1], 4 * (2 * r + col));
+  }
+  skyMap = new THREE.DataTexture(px, 2, H, THREE.RGBAFormat, THREE.FloatType);
+  skyMap.magFilter = skyMap.minFilter = THREE.LinearFilter; skyMap.mapping = THREE.EquirectangularReflectionMapping; skyMap.colorSpace = THREE.LinearSRGBColorSpace; skyMap.needsUpdate = true;
+  return skyMap;
+}
 function theme() {
-  scene.background = new THREE.Color(css('--vp'));
+  scene.background = sky() ?? new THREE.Color(css('--vp'));
   matSel.emissive = new THREE.Color(css('--accent'));
   if (grid) { scene.remove(grid); grid.dispose(); }
   const g = new THREE.Color(css('--line')), g2 = new THREE.Color(css('--mute'));
@@ -551,7 +574,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/passenger.gltf?v=1c4b229', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
+    const url = new URL('examples/passenger.gltf?v=485e2c9', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
     const o = read(gd, ps.pose?.options?.includes(pose) ? { pose } : ps[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
@@ -641,6 +664,7 @@ function draw() {
   }
   for (const g of [...geos, ...mats]) { g.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'emissiveMap']) g[k]?.dispose(); }
   meshLayer.clear(); drawn = null;
+  scene.background = sky() ?? new THREE.Color(css('--vp'));
   if (!out) return;
   geos = out.meshes.map((m) => bufferGeometry(geometry(m)));
   // A mesh's glTF material color (linear, as three.js works), from the recipe or the core material.
@@ -666,6 +690,9 @@ function draw() {
       t.sheen = sc.some((c) => c > 0) ? 1 : 0; t.sheenColor.setRGB(...sc); t.sheenRoughness = sh.sheenRoughnessFactor ?? 0;
       // KHR_materials_diffuse_transmission, which three.js lacks: light from behind lets through as the extension's thin
       // model has it, (1 − f) of the front's diffuse plus f × colour of the back's (factors only; its textures are not read).
+      const cc = ex.KHR_materials_clearcoat ?? {}, an = ex.KHR_materials_anisotropy ?? {}; // draft f59 (D-339), factors only
+      t.clearcoat = cc.clearcoatFactor ?? 0; t.clearcoatRoughness = cc.clearcoatRoughnessFactor ?? 0;
+      t.anisotropy = an.anisotropyStrength ?? 0; t.anisotropyRotation = an.anisotropyRotation ?? 0;
       const dt = ex.KHR_materials_diffuse_transmission;
       if (dt?.diffuseTransmissionFactor > 0) diffuseThrough(t, dt.diffuseTransmissionFactor, dt.diffuseTransmissionColorFactor ?? [1, 1, 1]);
       // Draft f11: texture slots, with the recipe's KHR_texture_transform over the core one.
@@ -684,6 +711,7 @@ function draw() {
     const g = inst.deformed ? bufferGeometry(inst.deformed) : geos[inst.mesh]; // draft f28: a blended shape's own vertices
     if (inst.deformed) geos.push(g);
     const m = new THREE.Mesh(g, matOf(out.meshes[inst.mesh], sel?.node === inst.node));
+    if (m.material.anisotropy > 0 && !g.attributes.tangent) g.setAttribute('tangent', new THREE.BufferAttribute(tangents(inst.deformed ?? geometry(out.meshes[inst.mesh])), 4)); // D-341, as the bake writes
     m.matrixAutoUpdate = false; m.matrix.fromArray(inst.matrix); m.userData.node = inst.node; m.userData.mesh = inst.mesh;
     if (inst.rec?.liveClips) liveCut(m, inst.rec.liveClips);
     meshLayer.add(m);

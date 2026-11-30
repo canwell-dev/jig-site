@@ -2,6 +2,7 @@
   "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
   "extensionsUsed": [
     "JIG_recipe",
+    "OMI_environment_sky",
     "JIG_clip",
     "JIG_placement",
     "KHR_implicit_shapes",
@@ -924,9 +925,22 @@
           "type": "bool",
           "default": false,
           "doc": "Cut the kiosk open along its middle."
+        },
+        "hour": {
+          "default": 17,
+          "min": 0,
+          "max": 24,
+          "step": 0.5,
+          "live": true,
+          "doc": "Time of day, in hours: the sky."
         }
       },
-      "vars": { "pave": 0.6, "tiles": "round(width / pave)" },
+      "vars": {
+        "day": "max(0, sin((hour - 6) / 12 * 3.14159265))",
+        "dusk": "max(0, 1 - abs(abs(hour - 12) - 6) / 1.5)",
+        "pave": 0.6,
+        "tiles": "round(width / pave)"
+      },
       "floor": 0,
       "models": [
         { "uri": "kiosk.gltf", "name": "kiosk" },
@@ -1003,7 +1017,29 @@
           "material": "ochre"
         }
       ],
-      "baked_values": { "width": 10, "seed": 1, "lod": 0, "plan": true, "cutaway": false }
+      "baked_values": { "width": 10, "seed": 1, "lod": 0, "plan": true, "cutaway": false, "hour": 17 }
+    },
+    "OMI_environment_sky": {
+      "skies": [
+        {
+          "type": "gradient",
+          "gradient": {
+            "bottomColor": [0.06, 0.05, 0.04],
+            "topColor": [0.04882285724215575, 0.10058666689836342, 0.2729371434529345],
+            "horizonColor": [0.4519580956352897, 0.28529142896862303, 0.23862476230195634]
+          },
+          "extensions": {
+            "JIG_recipe": {
+              "/gradient/topColor": ["0.01 + 0.15 * day", "0.01 + 0.35 * day", "0.04 + 0.9 * day"],
+              "/gradient/horizonColor": [
+                "0.03 + 0.6 * day + 0.8 * dusk",
+                "0.03 + 0.6 * day + 0.3 * dusk",
+                "0.05 + 0.6 * day + 0.1 * dusk"
+              ]
+            }
+          }
+        }
+      ]
     },
     "KHR_lights_punctual": {
       "lights": [
