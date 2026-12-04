@@ -1,0 +1,109 @@
+{
+  "format": "jig",
+  "version": "0.20",
+  "name": "Fluffy tree",
+  "description": "A stylised tree: a tapered, leaning trunk, a few branches, and crowns of scattered leaf cards that shade as one soft shape.",
+  "//": "Draft for 0.20: the shade_as statement. Everything else is JIG 0.19.",
+  "params": [
+    {"name": "trunk_height", "type": "float", "min": 0.6, "max": 3, "step": 0.05, "unit": "m", "default": 1.5,
+     "doc": "From the ground to the top of the trunk."},
+    {"name": "trunk_radius", "type": "float", "min": 0.04, "max": 0.3, "step": 0.01, "unit": "m", "default": 0.12},
+    {"name": "lean_deg", "type": "float", "min": -25, "max": 25, "step": 1, "unit": "°", "default": 8,
+     "doc": "How far the trunk leans over."},
+    {"name": "crown_radius", "type": "float", "min": 0.4, "max": 1.6, "step": 0.05, "unit": "m", "default": 0.95},
+    {"name": "crown_squash", "type": "float", "min": 0.5, "max": 1.4, "step": 0.05, "default": 0.85,
+     "doc": "Crown height as a fraction of its width."},
+    {"name": "side_crowns", "type": "int", "min": 0, "max": 6, "default": 3,
+     "doc": "Branches, each ending in a smaller crown."},
+    {"name": "leaf_size", "type": "float", "min": 0.08, "max": 0.5, "step": 0.01, "unit": "m", "default": 0.26},
+    {"name": "leaf_spacing", "type": "float", "min": 0.07, "max": 0.3, "step": 0.01, "unit": "m", "default": 0.12,
+     "doc": "About how far apart leaves sit on a crown, like a Poisson minimum distance."},
+    {"name": "fill_depth", "type": "float", "min": 0, "max": 0.6, "step": 0.01, "default": 0.25,
+     "doc": "How deep leaves may sink into a crown, as a fraction of its radius."},
+    {"name": "fluff", "type": "float", "min": 0, "max": 1, "step": 0.05, "default": 1,
+     "doc": "1: leaves shade as the crown's soft shape. 0: each leaf shades flat."},
+    {"name": "leaf_color", "type": "color", "default": "#5f9e3a"},
+    {"name": "bark_color", "type": "color", "default": "#6b4a32"}
+  ],
+  "constants": {"GOLDEN": 2.399963229728653, "MAX_LEAVES": 2000},
+  "functions": {
+    "qbez": {"args": ["a", "c", "b", "t"], "return": "a * pow(1 - t, 2) + c * (2 * (1 - t) * t) + b * (t * t)",
+             "doc": "A point on a quadratic bezier."},
+    "ellipsoid_area": {"args": ["r"],
+                       "return": "4 * PI * pow((pow(r.x * r.y, 1.6) + pow(r.x * r.z, 1.6) + pow(r.y * r.z, 1.6)) / 3, 1 / 1.6)",
+                       "doc": "Knud Thomsen's approximation."}
+  },
+  "components": {
+    "limb": {
+      "args": ["from", "control", "to", "r0", "r1", "flare"],
+      "do": [
+        {"let": {"n": "[10, 6, 3][lod]", "sides": "[14, 8, 5][lod]"}},
+        {"let": {"pts": "[qbez(from, control, to, k / n) for k in range(n + 1)]"}},
+        {"loft": {"rings": "[circle_ring(pts[k], mix(r0, r1, k / n) * (1 + flare * pow(1 - k / n, 6)), sides, pts[min(k + 1, n)] - pts[max(k - 1, 0)], [1, 0, 0]) for k in range(n + 1)]",
+                  "color": "bark_color", "smooth_deg": 60}}
+      ]
+    },
+    "leaf": {
+      "args": ["size", "color"],
+      "do": [
+        {"let": {"w": "size / 2", "h": "size / 2"}},
+        {"let": {"outline": "lod < 2 ? [vec3(0, -h, 0), vec3(w * 0.7, -h * 0.4, 0), vec3(w, h * 0.15, 0), vec3(w * 0.55, h * 0.7, 0), vec3(0, h, 0), vec3(-w * 0.55, h * 0.7, 0), vec3(-w, h * 0.15, 0), vec3(-w * 0.7, -h * 0.4, 0)] : [vec3(0, -h, 0), vec3(w * 0.9, h * 0.1, 0), vec3(0, h, 0), vec3(-w * 0.9, h * 0.1, 0)]",
+                 "//": "lod 2: a 4-point card, 2 triangles a side instead of 6"}},
+        {"polygon": {"points": "outline", "normal": [0, 0, 1], "color": "color"}},
+        {"polygon": {"points": "outline", "normal": [0, 0, -1], "color": "color"}}
+      ]
+    },
+    "crown": {
+      "args": ["center", "radii", "key"],
+      "do": [
+        {"surface": "leaves"},
+        {"shade_as": {"ellipsoid": {"center": "center", "radii": "radii"}, "amount": "fluff"}},
+        {"let": {"count": "min(MAX_LEAVES, round(ellipsoid_area(radii) / (leaf_spacing * leaf_spacing)))",
+                 "keep": "[1, 0.5, 0.25][lod]",
+                 "//": "Lower levels keep a random subset of the same leaves, grown to cover the same area. Each leaf's key ignores lod, so the kept leaves don't move, and every leaf at lod 2 is also at lod 1."}},
+        {"for": "i", "in": "range(count)", "do": [{"if": "random([key, 'keep', i]) < keep", "then": [
+          {"let": {"y": "1 - 2 * (i + 0.5) / count",
+                   "a": "i * GOLDEN + random_range(-0.5, 0.5, [key, 'a', i])"}},
+          {"let": {"dir": "vec3(cos(a) * sqrt(1 - y * y), y, sin(a) * sqrt(1 - y * y))",
+                   "sink": "1 - fill_depth * pow(random([key, 'd', i]), 1.5)"}},
+          {"transform": [
+            {"translate": "center + dir * (radii * sink - leaf_size * (1 / sqrt(keep) - 1) * 0.4)"},
+            {"rotate": {"axis": "vec3(random([key, 'x', i]), random([key, 'y', i]), random([key, 'z', i])) - 0.5",
+                        "angle": "random_range(-PI, PI, [key, 'r', i])"}},
+            {"scale": "vec3(random_range(0.7, 1.3, [key, 's', i]) / sqrt(keep))"}
+          ], "do": [
+            {"use": "leaf", "with": {"size": "leaf_size",
+                                     "color": "darken(vary(leaf_color, 0.7, [key, 'c', i]), (1 - sink) * 1.4)"}}
+          ]}
+        ]}]}
+      ]
+    }
+  },
+  "build": [
+    {"let": {"lean": "radians(lean_deg)"}},
+    {"let": {"top": "vec3(sin(lean) * trunk_height, cos(lean) * trunk_height, 0)",
+             "bend": "vec3(sin(lean) * trunk_height * 0.15, trunk_height * 0.55, 0)",
+             "crown": "vec3(crown_radius, crown_radius * crown_squash, crown_radius)"}},
+    {"surface": "wood"},
+    {"part": "trunk", "pivot": [0, 0, 0], "do": [
+      {"use": "limb", "with": {"from": "vec3(0)", "control": "bend", "to": "top + vec3(0, crown.y * 0.3, 0)",
+                               "r0": "trunk_radius", "r1": "trunk_radius * 0.45", "flare": 0.7}}
+    ]},
+    {"for": "j", "in": "range(side_crowns)", "do": [
+      {"let": {"t": "random_range(0.5, 0.8, ['branch', j])",
+               "az": "TAU * j / side_crowns + random_range(-0.5, 0.5, ['az', j])"}},
+      {"let": {"start": "qbez(vec3(0), bend, top, t)",
+               "out": "vec3(cos(az), 0, sin(az)) * crown_radius * random_range(0.75, 1.05, ['reach', j])"}},
+      {"let": {"end": "start + out + vec3(0, crown.y * random_range(0.35, 0.7, ['rise', j]), 0)"}},
+      {"part": "branch_{j + 1}", "pivot": "start", "do": [
+        {"use": "limb", "with": {"from": "start", "control": "start + out * 0.6", "to": "end",
+                                 "r0": "trunk_radius * 0.42", "r1": "trunk_radius * 0.18", "flare": 0}},
+        {"use": "crown", "with": {"center": "end", "radii": "crown * random_range(0.5, 0.68, ['size', j])",
+                                  "key": "['side', j]"}}
+      ]}
+    ]},
+    {"part": "crown", "pivot": "top", "do": [
+      {"use": "crown", "with": {"center": "top + vec3(0, crown.y * 0.55, 0)", "radii": "crown", "key": "'top'"}}
+    ]}
+  ]
+}

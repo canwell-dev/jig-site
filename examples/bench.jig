@@ -1,0 +1,286 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1.6, "min": 0.8, "max": 4 },
+        "seat_depth": { "default": 0.42, "min": 0.3, "max": 0.7 },
+        "seat_height": { "default": 0.45, "min": 0.35, "max": 0.6 },
+        "seed": { "default": 0, "min": 0, "max": 1000 },
+        "backrest": { "type": "bool", "default": true, "live": true },
+        "recline": { "default": 10, "min": 0, "max": 25 },
+        "arm_rests": { "type": "bool", "default": false, "live": true },
+        "wood": { "type": "color", "default": [0.35, 0.16, 0.05, 1] },
+        "metal": { "type": "color", "default": [0.033, 0.038, 0.043, 1] },
+        "wear": { "default": 0, "min": 0, "max": 1 },
+        "cast_frames": { "type": "bool", "default": true, "live": true }
+      },
+      "sets": {
+        "oak": { "wood": [0.5, 0.3, 0.12, 1], "metal": [0.033, 0.038, 0.043, 1], "recline": 10 },
+        "painted": {
+          "wood": [0.08, 0.25, 0.12, 1],
+          "metal": [0.02, 0.02, 0.02, 1],
+          "recline": 14,
+          "arm_rests": true
+        },
+        "picnic": { "backrest": false, "arm_rests": false, "wood": [0.3, 0.2, 0.1, 1], "wear": 0.8 }
+      },
+      "vars": {
+        "// color": "trim is darker wood; wear blends both toward grime (D-91)",
+        "trim": "wood * vec4(0.6, 0.6, 0.6, 1)",
+        "grime": "vec4(0.1, 0.06, 0.03, 1)",
+        "// legs": "a pair of legs at each end, and more pairs so they stand at most 1.2 m apart",
+        "leg": 0.05,
+        "seat": 0.04,
+        "inset": "leg / 2 + 0.03",
+        "span": "width - 2 * inset",
+        "legs": "ceil(span / 1.2) + 1",
+        "back_h": 0.42,
+        "arm_h": 0.22,
+        "// frame": "a cast frame per leg pair: two legs under an arch, a round window above it",
+        "fa": "(seat_depth - 2 * inset + leg) / 2",
+        "fh": "seat_height - seat",
+        "fr": "min(fh * 0.12, fa * 0.3)",
+        "fk": "0.5523 * fr",
+        "fy": "fh * 0.76",
+        "// places": "a seat per 0.55 m of width; a person sits with their feet in front of the seat",
+        "seats": "max(1, floor(width / 0.55))",
+        "feet": "seat_depth / 2 + 0.15"
+      },
+      "floor": 0,
+      "meshes": [
+        { "box": { "size": ["width", "seat", "seat_depth"] }, "material": 0 },
+        { "box": { "size": ["leg", "seat_height - seat", "leg"] }, "material": 1 },
+        {
+          "box": { "size": ["leg * 0.7", 0.04, "seat_depth - 2 * inset"] },
+          "material": 1
+        },
+        { "box": { "size": ["leg", "back_h", "leg"] }, "material": 1 },
+        { "box": { "size": ["span", "0.09 + s * 0.03", 0.025] }, "material": 2 },
+        { "box": { "size": ["leg", "arm_h", "leg"] }, "material": 1 },
+        {
+          "box": { "size": [0.07, 0.03, "seat_depth - 2 * inset + leg + 0.04"] },
+          "material": 2
+        },
+        {
+          "extrude": {
+            "outline": [
+              ["-fa", 0],
+              ["-fa + leg", 0],
+              [0, "fh * 0.5", "(fa - leg) * 0.6", 0],
+              ["fa - leg", 0],
+              ["fa", 0],
+              ["fa", "fh"],
+              ["-fa", "fh"]
+            ],
+            "holes": [
+              [
+                ["fr", "fy", 0, "fk"],
+                [0, "fy + fr", "-fk", 0],
+                ["-fr", "fy", 0, "-fk"],
+                [0, "fy - fr", "fk", 0]
+              ]
+            ],
+            "depth": "leg * 0.8",
+            "bevel": "leg * 0.15"
+          },
+          "material": 1
+        }
+      ],
+      "baked_values": {
+        "width": 1.6,
+        "seat_depth": 0.42,
+        "seat_height": 0.45,
+        "seed": 0,
+        "backrest": true,
+        "recline": 10,
+        "arm_rests": false,
+        "wood": [0.35, 0.16, 0.05, 1],
+        "metal": [0.033, 0.038, 0.043, 1],
+        "wear": 0,
+        "cast_frames": true
+      },
+      "placement": { "mounts": ["floor"], "tags": ["bench", "seating"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.8 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(wood, grime, wear * 0.3)",
+          "physics": {
+            "density": 700,
+            "static_friction": 0.5,
+            "dynamic_friction": 0.4,
+            "restitution": 0.3
+          }
+        }
+      }
+    },
+    {
+      "name": "metal",
+      "pbrMetallicRoughness": { "metallicFactor": 0.6, "roughnessFactor": 0.5 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "metal",
+          "physics": {
+            "density": 7200,
+            "static_friction": 0.7,
+            "dynamic_friction": 0.6,
+            "restitution": 0.2
+          }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.7 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(trim, grime, wear * 0.3)",
+          "physics": {
+            "density": 700,
+            "static_friction": 0.5,
+            "dynamic_friction": 0.4,
+            "restitution": 0.3
+          }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0, 1, 4, 7, 11, 12, 13] }],
+  "nodes": [
+    {
+      "name": "seat",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, "seat_height - seat / 2", 0] } }
+    },
+    {
+      "name": "leg pair",
+      "children": [2, 3, 10],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "legs", "index": "i" },
+          "translation": ["-span / 2 + span * i / (legs - 1)", 0, 0]
+        }
+      }
+    },
+    {
+      "name": "leg",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 2, "index": "side" },
+          "mesh": 1,
+          "translation": [0, "(seat_height - seat) / 2", "(2 * side - 1) * (seat_depth / 2 - inset)"],
+          "visible": "1 - cast_frames"
+        }
+      }
+    },
+    {
+      "name": "stretcher",
+      "extensions": {
+        "JIG_recipe": { "mesh": 2, "translation": [0, 0.12, 0], "visible": "1 - cast_frames" }
+      }
+    },
+    {
+      "name": "backrest",
+      "children": [5, 6],
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "seat_height", "inset - seat_depth / 2"],
+          "euler": ["-recline", 0, 0],
+          "visible": "backrest"
+        }
+      }
+    },
+    {
+      "name": "back post",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 2, "index": "p" },
+          "mesh": 3,
+          "translation": ["(2 * p - 1) * span / 2", "back_h / 2", 0]
+        }
+      }
+    },
+    {
+      "name": "back slat",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "0.13 + s * 0.17 + (hash(s, seed, 1) - 0.5) * 0.01", "leg / 2 + 0.0125"],
+          "euler": [0, 0, "hash(s, seed) - 0.5"],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "name": "arm rest",
+      "children": [8, 9],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 2, "index": "side" },
+          "scale": ["side * 2 - 1", 1, 1],
+          "translation": ["(2 * side - 1) * span / 2", "seat_height", 0],
+          "visible": "arm_rests"
+        }
+      }
+    },
+    {
+      "name": "arm post",
+      "extensions": {
+        "JIG_recipe": { "mesh": 5, "translation": [0, "arm_h / 2", "seat_depth / 2 - inset"] }
+      }
+    },
+    {
+      "name": "arm",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0.01, "arm_h + 0.015", 0.02] } }
+    },
+    {
+      "name": "cast frame",
+      "extensions": { "JIG_recipe": { "mesh": 7, "euler": [0, 90, 0], "visible": "cast_frames" } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "seat place {i}",
+          "repeat": { "count": "seats", "index": "i" },
+          "translation": ["(i - (seats - 1) / 2) * width / seats", 0, "feet"],
+          "use": {
+            "role": "sit",
+            "group": "bench",
+            "pose": "sit",
+            "seat": {
+              "back": [0, "seat_height", "inset - seat_depth / 2 - feet"],
+              "knee": [0, "seat_height", "seat_depth / 2 - feet"],
+              "foot": [0, 0, 0]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "sit space",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0.6, "feet - 0.1"],
+          "clearance": { "size": ["width", 1.2, 0.5], "purpose": "use" }
+        }
+      }
+    },
+    {
+      "name": "seat top",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "seat_height", 0],
+          "support": { "size": ["span", "seat_depth"] }
+        }
+      }
+    }
+  ]
+}

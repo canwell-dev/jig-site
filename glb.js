@@ -12,7 +12,8 @@
 // ignored: the bind pose.
 // Triangles, strips and fans (modes 4, 5, 6; points and lines have no triangles), sparse accessors, and morph targets at
 // the node's weights (else the mesh's), as glTF 2.0 §3.6.2.4, §3.7.2.1 and §3.7.2.2 (D-284).
-import { compose, mul } from './jig.js?v=485e2c9';
+import { compose, mul } from './jig.js?v=9b67e44';
+import * as JM from './jmath.js?v=9b67e44'; // D-357
 
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const GET = { 5120: ['getInt8', 1, 127], 5121: ['getUint8', 1, 255], 5122: ['getInt16', 2, 32767],
@@ -90,7 +91,7 @@ export function worldMatrices(gltf, pose = []) {
     // At the bind pose world × inverse bind = identity (glTF 2.0 §3.7.3), so the joint's bind frame is the inverse of
     // its inverse bind matrix: its axes, without their scale (the joint keeps the scene's).
     const k = skin.joints.indexOf(i), m = affineInverse(Array.from(accessor(gltf, skin.inverseBindMatrices).subarray(16 * k, 16 * k + 16)));
-    return [i, [0, 4, 8].map((c) => { const l = Math.hypot(m[c], m[c + 1], m[c + 2]); return [m[c] / l, m[c + 1] / l, m[c + 2] / l]; })];
+    return [i, [0, 4, 8].map((c) => { const l = JM.hypot(m[c], m[c + 1], m[c + 2]); return [m[c] / l, m[c + 1] / l, m[c + 2] / l]; })];
   }));
   const visit = (i, parent) => {
     world[i] = mul(parent, local(json.nodes[i]));
@@ -101,10 +102,10 @@ export function worldMatrices(gltf, pose = []) {
       const R = arc(sub3(end.slice(12, 15), world[i].slice(12, 15)), aim.d), o = world[i].slice(12, 15);
       world[i] = mul([...R.slice(0, 12), o[0], o[1], o[2], 1], mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -o[0], -o[1], -o[2], 1], world[i]));
     }
-    if (binds.has(i)) world[i] = [...binds.get(i).flatMap((axis, c) => [...axis.map((x) => x * Math.hypot(...world[i].slice(4 * c, 4 * c + 3))), 0]), ...world[i].slice(12)];
+    if (binds.has(i)) world[i] = [...binds.get(i).flatMap((axis, c) => [...axis.map((x) => x * JM.hypot(...world[i].slice(4 * c, 4 * c + 3))), 0]), ...world[i].slice(12)];
     if (turns.has(i)) {
-      const [x, y, z, deg] = turns.get(i), l = Math.hypot(x, y, z), h = (deg * Math.PI) / 360, s = Math.sin(h) / l, o = world[i].slice(12, 15);
-      const R = compose([0, 0, 0], [x * s, y * s, z * s, Math.cos(h)], [1, 1, 1]);
+      const [x, y, z, deg] = turns.get(i), l = JM.hypot(x, y, z), h = (deg * Math.PI) / 360, s = JM.sin(h) / l, o = world[i].slice(12, 15);
+      const R = compose([0, 0, 0], [x * s, y * s, z * s, JM.cos(h)], [1, 1, 1]);
       world[i] = mul([...R.slice(0, 12), o[0], o[1], o[2], 1], mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -o[0], -o[1], -o[2], 1], world[i]));
     }
     for (const c of json.nodes[i].children ?? []) visit(c, world[i]);
@@ -137,8 +138,8 @@ export function affineInverse(m) {
 }
 // The rotation (column-major 4x4) turning direction a onto b by the shortest arc (Rodrigues).
 function arc(a, b) {
-  const n = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); }, u = n(a), w = n(b);
-  const ax = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], s = Math.hypot(...ax), c = u.reduce((t, x, i) => t + x * w[i], 0);
+  const n = (v) => { const l = JM.hypot(...v); return v.map((c) => c / l); }, u = n(a), w = n(b);
+  const ax = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], s = JM.hypot(...ax), c = u.reduce((t, x, i) => t + x * w[i], 0);
   if (s < 1e-12) return c > 0 ? IDENTITY : (() => { const p = n(Math.abs(u[0]) < 0.9 ? [0, -u[2], u[1]] : [-u[2], 0, u[0]]); return [0, 1, 2].flatMap((col) => [...[0, 1, 2].map((r) => 2 * p[r] * p[col] - (r === col ? 1 : 0)), 0]).concat([0, 0, 0, 1]); })();
   const [x, y, z] = ax.map((v) => v / s), t = 1 - c;
   return [t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0, t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0, t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0, 0, 0, 0, 1];
@@ -165,6 +166,7 @@ function meshNode(gltf, world, ni) {
   const joints = skin?.joints.map((j, k) => mul(world[j], ibm ? Array.from(ibm.subarray(16 * k, 16 * k + 16)) : IDENTITY));
   const V = [], tris = [], weights = [];
   const mw = n.weights ?? json.meshes[n.mesh].weights ?? [];
+  const m = world[ni], flip = !skin && m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]) < 0; // glTF 2.0 §3.7.4: a mirroring transform turns the winding
   for (const p of json.meshes[n.mesh].primitives) {
     const mode = p.mode ?? 4;
     if (mode < 4) continue;
@@ -183,7 +185,8 @@ function meshNode(gltf, world, ni) {
       V.push(v); weights.push(vw);
     }
     const idx = p.indices !== undefined ? accessor(gltf, p.indices) : Array.from({ length: count }, (_, k) => k);
-    for (const i of triangles(mode, idx)) tris.push(base + i);
+    const list = triangles(mode, idx);
+    for (let k = 0; k + 2 < list.length; k += 3) tris.push(base + list[k], ...(flip ? [base + list[k + 2], base + list[k + 1]] : [base + list[k + 1], base + list[k + 2]]));
   }
   return { V, tris, skin, weights };
 }
@@ -205,7 +208,7 @@ export function namedParts(gltf, pose) {
     const toSegment = (p, { a, b }) => {
       const ab = sub(b, a), l2 = ab.reduce((s, c) => s + c * c, 0), ap = sub(p, a);
       const f = l2 ? Math.max(0, Math.min(1, ap.reduce((s, c, i) => s + c * ab[i], 0) / l2)) : 0;
-      return Math.hypot(...ap.map((c, i) => c - f * ab[i]));
+      return JM.hypot(...ap.map((c, i) => c - f * ab[i]));
     };
     for (let t = 0; t < tris.length; t += 3) {
       const m = [0, 1, 2].map((c) => (V[tris[t]][c] + V[tris[t + 1]][c] + V[tris[t + 2]][c]) / 3);
@@ -262,7 +265,7 @@ export function pickPart(parts, spec, origins = {}) {
   return { ...p, name: spec, guide, reach };
 }
 
-// ---------- The deforming skeleton, for tools/autoscan.mjs ----------
+// ---------- The deforming skeleton, for scanner/autoscan.mjs ----------
 
 // Joints that carry weight, each under the nearest such joint above it. The root is the one with the most below it;
 // another without one above (a hand under an IK target) hangs from the joint owning the node of the root's branch that
@@ -338,7 +341,7 @@ export function jointParts(gltf, pose, owner) {
 // the chest: a leg, an arm) aims at the axis nearest where it points now. The root keeps its turn, a joint without
 // kept children too (a foot stays forward, relative to its shin); a floating branch follows its attach node.
 export function straightPose(gltf, sk) {
-  const pose = [], into = new Map(), unit = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
+  const pose = [], into = new Map(), unit = (v) => { const l = JM.hypot(...v); return v.map((c) => c / l); };
   const node = (c) => sk.joints[c].attach ?? c, dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
   const visit = (n) => {
     const j = sk.joints[n], now = nodeOrigins(gltf, pose), way = into.get(n);
@@ -355,4 +358,4 @@ export function straightPose(gltf, sk) {
   visit(sk.root);
   return pose;
 }
-const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const dist3 = (a, b) => JM.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

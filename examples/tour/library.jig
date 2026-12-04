@@ -1,0 +1,188 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": [
+    "JIG_recipe",
+    "KHR_materials_ior",
+    "KHR_materials_sheen",
+    "KHR_materials_clearcoat",
+    "KHR_lights_punctual"
+  ],
+  "materials": [
+    {
+      "name": "oak",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.6 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(tint, vec4(0.3, 0.2, 0.1, 1), wear * 0.5)",
+          "physics": {
+            "density": 700,
+            "static_friction": 0.5,
+            "dynamic_friction": 0.4,
+            "restitution": 0.3
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "pbrMetallicRoughness": { "baseColorFactor": [0.8, 0.6, 0.25, 1], "metallicFactor": 1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/roughnessFactor": "0.25 + 0.5 * wear",
+          "physics": {
+            "density": 8500,
+            "static_friction": 0.7,
+            "dynamic_friction": 0.6,
+            "restitution": 0.2,
+            "friction_combine": "minimum",
+            "restitution_combine": "maximum"
+          }
+        }
+      }
+    },
+    {
+      "name": "enamel",
+      "pbrMetallicRoughness": { "metallicFactor": 0.1, "roughnessFactor": 0.3 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "tint",
+          "physics": { "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.92, 0.96, 1, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.05
+      },
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_ior": { "ior": 1.5 },
+        "JIG_recipe": {
+          "/extensions/KHR_materials_transmission/transmissionFactor": "1 - wear * 0.6",
+          "physics": { "density": 2500, "collider": false }
+        }
+      }
+    },
+    {
+      "name": "cloth",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.2, 0.22, 0.3, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9
+      },
+      "extensions": {
+        "KHR_materials_sheen": { "sheenRoughnessFactor": 0.6 },
+        "JIG_recipe": {
+          "/extensions/KHR_materials_sheen/sheenColorFactor": ["tint.r", "tint.g", "tint.b"]
+        }
+      }
+    },
+    {
+      "name": "lacquer",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.5 },
+      "extensions": {
+        "KHR_materials_clearcoat": { "clearcoatFactor": 1 },
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "tint",
+          "/extensions/KHR_materials_clearcoat/clearcoatRoughnessFactor": "0.03 + 0.4 * wear"
+        }
+      }
+    },
+    {
+      "name": "brushed",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.7, 0.72, 0.75, 1],
+        "metallicFactor": 1,
+        "roughnessFactor": 0.35
+      },
+      "extensions": {
+        "JIG_recipe": {
+          "/extensions/KHR_materials_anisotropy/anisotropyStrength": "0.9 - 0.6 * wear",
+          "physics": { "density": 7800 }
+        }
+      }
+    }
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "//": "Finishes and a lamp for the tour; a row of swatches shows each one.",
+      "params": {
+        "tint": {
+          "type": "color",
+          "default": [0.55, 0.3, 0.12, 1],
+          "label": "Tint",
+          "group": "Finish",
+          "doc": "Base colour of oak, enamel, lacquer and the cloth sheen."
+        },
+        "wear": {
+          "default": 0.2,
+          "min": 0,
+          "max": 1,
+          "unit": "%",
+          "label": "Wear",
+          "group": "Finish",
+          "doc": "Darker oak, rougher brass, cloudier glass, duller lacquer, fainter brushing."
+        },
+        "glow": { "default": 1, "min": 0, "max": 2, "live": true, "doc": "The lamp, 0 off." }
+      },
+      "meshes": [
+        { "name": "swatch", "sphere": { "radius": 0.09, "sides": 24 }, "material": "m" },
+        {
+          "name": "label",
+          "text": { "text": "{m}", "size": 0.03, "depth": 0.004 },
+          "material": "brass"
+        }
+      ]
+    },
+    "KHR_lights_punctual": {
+      "lights": [
+        {
+          "name": "lamp",
+          "type": "point",
+          "color": [1, 0.85, 0.6],
+          "intensity": 5,
+          "range": 8,
+          "extensions": { "JIG_recipe": { "/intensity": "5 * glow" } }
+        }
+      ]
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "name": "swatches", "children": [1, 3], "extensions": { "JIG_recipe": {} } },
+    {
+      "name": "swatch {i}",
+      "children": [2],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": {
+            "each": [
+              { "m": "oak" },
+              { "m": "brass" },
+              { "m": "enamel" },
+              { "m": "glass" },
+              { "m": "cloth" },
+              { "m": "lacquer" },
+              { "m": "brushed" }
+            ],
+            "index": "i"
+          },
+          "translation": ["(i - 3) * 0.25", 0.09, 0],
+          "mesh": "swatch"
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": "label", "translation": [0, -0.06, 0.1] } }
+    },
+    {
+      "name": "lamp",
+      "extensions": { "JIG_recipe": { "light": 0, "translation": [0, 0.6, 0.4] } }
+    }
+  ]
+}

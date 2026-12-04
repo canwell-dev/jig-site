@@ -1,0 +1,591 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "materials": [
+    {
+      "name": "clay",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.8 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "vec4(0.75, 0.45 + 0.3 * hash(seed), 0.35, 1)"
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.6, 0.62, 0.66, 1],
+        "metallicFactor": 1,
+        "roughnessFactor": 0.35
+      }
+    },
+    {
+      "name": "paint",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.5 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.8, 0.2, 0.1, 1), vec4(0.1, 0.3, 0.8, 1), wave(i / 12))"
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.45, 0.28, 0.14, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.7
+      }
+    }
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "//": "Every shape JIG makes, on one shelf.",
+      "params": {
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "doc": "Level of detail: fewer sides and steps, labels dropped."
+        },
+        "seed": {
+          "type": "int",
+          "default": 3,
+          "min": 0,
+          "max": 99,
+          "doc": "Picks the clay colour."
+        },
+        "plank": {
+          "default": 2.6,
+          "min": 2,
+          "max": 3.2,
+          "unit": "m",
+          "step": 0.1,
+          "morph": true,
+          "doc": "Shelf length: baked as a morph target."
+        },
+        "flute": {
+          "default": 0.01,
+          "min": 0,
+          "max": 0.02,
+          "unit": "m",
+          "doc": "Depth of the column grooves."
+        }
+      },
+      "vars": { "sides": "pick(lod, 32, 16, 8)", "steps": "pick(lod, 48, 24, 12)", "row": 0.32 },
+      "functions": {
+        "wave": {
+          "args": ["x"],
+          "return": "0.5 + 0.5 * sin(TAU * x)",
+          "doc": "A smooth 0..1 wave."
+        }
+      },
+      "meshes": [
+        { "name": "shelf", "box": { "size": ["plank", 0.04, 0.5] }, "material": "wood" },
+        {
+          "name": "cylinder",
+          "cylinder": { "radius": 0.08, "height": 0.2, "sides": "sides" },
+          "solid": true,
+          "faces": { "ends": ["start", "end"] },
+          "material": { "*": "clay", "ends": "steel" }
+        },
+        {
+          "name": "cone",
+          "cone": { "radius": [0.09, 0.02], "height": 0.2, "sides": "sides", "caps": "start" },
+          "material": "clay"
+        },
+        {
+          "name": "ball",
+          "sphere": { "radius": 0.09, "sides": "sides" },
+          "material": "clay"
+        },
+        {
+          "name": "pill",
+          "capsule": { "radius": 0.05, "height": 0.22, "sides": "sides" },
+          "material": "clay"
+        },
+        {
+          "name": "ring",
+          "torus": {
+            "radius": 0.08,
+            "tube": 0.025,
+            "sides": "max(8, sides / 2)",
+            "steps": "sides"
+          },
+          "material": "steel"
+        },
+        {
+          "name": "blob",
+          "superellipsoid": { "radius": [0.09, 0.07, 0.09], "exponents": [0.3, 0.6], "sides": "sides" },
+          "material": "clay"
+        },
+        {
+          "name": "vase",
+          "lathe": {
+            "profile": [[0, 0], [0.07, 0, 0.03, 0.02], [0.045, 0.13, -0.01, 0.03], [0.06, 0.2]],
+            "sides": "sides",
+            "caps": { "start": "flat", "end": "none" },
+            "thickness": 0.004
+          },
+          "material": "clay"
+        },
+        {
+          "name": "dish",
+          "lathe": {
+            "profile": [[0, 0], [0.1, 0], [0.12, 0.03]],
+            "sides": "sides * 2",
+            "caps": "none",
+            "thickness": 0.003,
+            "dents": [
+              {
+                "t": 1,
+                "u": "k / 24",
+                "radius": 0.008,
+                "depth": 0.003,
+                "repeat": { "count": 24, "index": "k" }
+              }
+            ]
+          },
+          "material": "clay",
+          "uv": "meters"
+        },
+        {
+          "name": "column",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.26, 0]],
+            "sides": "sides * 3",
+            "steps": "steps / 2",
+            "blend": "smooth",
+            "sections": [
+              {
+                "t": 0,
+                "points": { "flutes": { "count": 8, "r": 0.05, "depth": "flute" } }
+              },
+              {
+                "t": 1,
+                "points": { "flutes": { "count": 8, "r": 0.04, "depth": 0 } },
+                "twist": 30
+              }
+            ]
+          },
+          "material": "steel"
+        },
+        {
+          "name": "bottle",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.24, 0]],
+            "sides": "sides",
+            "steps": "steps",
+            "blend": "smooth",
+            "caps": { "start": "flat", "end": "dome" },
+            "cap_depth": 0.6,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.05 } },
+              { "d": 0.1, "points": { "squircle": [0.05, 0.04, 4] } },
+              { "d": -0.02, "points": { "ellipse": [0.022, 0.02], "center": [0.003, 0] } }
+            ]
+          },
+          "material": "clay"
+        },
+        {
+          "name": "rail",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0.3, 0, 0, { "radius": 0.05 }],
+              [0.3, 0.2, 0, { "radius": 0.05 }],
+              [0.55, 0.2, 0]
+            ],
+            "sides": 12,
+            "steps": "steps",
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": "steel"
+        },
+        {
+          "name": "horn",
+          "loft": {
+            "path": [
+              {
+                "spiral": {
+                  "center": [0, 0, 0],
+                  "radius": [0.1, 0.03],
+                  "from": 0,
+                  "to": 540,
+                  "plane": "zx",
+                  "rise": 0.16
+                }
+              }
+            ],
+            "sides": "sides",
+            "steps": "steps * 2",
+            "sections": [{ "t": 0, "points": { "circle": 0.028 } }],
+            "scale": "1 - 0.8 * t",
+            "caps": { "start": "dome", "end": "flat" }
+          },
+          "material": "steel"
+        },
+        {
+          "name": "hook",
+          "loft": {
+            "path": [
+              [0, 0.12, 0],
+              [0, 0.05, 0],
+              {
+                "arc": {
+                  "center": [0.04, 0.05, 0],
+                  "radius": 0.04,
+                  "from": 180,
+                  "length": 0.17,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "sides": 16,
+            "steps": "steps",
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [-0.008, -0.008],
+                  [0.004, -0.008],
+                  {
+                    "arc": { "center": [0.004, 0], "radius": 0.008, "from": -90, "to": 90 }
+                  },
+                  [-0.008, 0.008, 0, 0, 0, -0.004]
+                ],
+                "twist": 0
+              },
+              {
+                "t": 1,
+                "points": [
+                  [-0.006, -0.006],
+                  [0.003, -0.006],
+                  {
+                    "arc": { "center": [0.003, 0], "radius": 0.006, "from": -90, "to": 90 }
+                  },
+                  [-0.006, 0.006, 0, 0, 0, -0.003]
+                ],
+                "twist": 90
+              }
+            ]
+          },
+          "material": "steel"
+        },
+        {
+          "name": "loop",
+          "loft": {
+            "path": [[0.08, 0, 0], [0, 0, 0.08], [-0.08, 0, 0], [0, 0, -0.08]],
+            "closed": true,
+            "sides": 12,
+            "steps": "steps",
+            "sections": [{ "t": 0, "points": { "circle": 0.01 } }]
+          },
+          "material": "steel"
+        },
+        {
+          "name": "hoop",
+          "loft": {
+            "path": [[0.08, 0, 0], [0, 0, 0.08], [-0.08, 0, 0], [0, 0, -0.08]],
+            "closed": true,
+            "sides": 12,
+            "steps": "steps",
+            "sections": [{ "t": 0, "points": { "circle": 0.01 } }]
+          },
+          "material": "paint"
+        },
+        {
+          "name": "cup",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.1, 0]],
+            "sides": "sides",
+            "steps": "steps / 2",
+            "caps": { "start": "flat", "end": "none" },
+            "thickness": 0.004,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.04 } },
+              { "t": 1, "points": { "circle": 0.05 } }
+            ],
+            "dents": [
+              {
+                "t": 0.5,
+                "u": "k / 6",
+                "radius": [0.02, 0.012],
+                "depth": 0.003,
+                "falloff": "sphere",
+                "repeat": { "count": 6, "index": "k" }
+              },
+              { "d": 0.02, "u": 0, "radius": 0.01, "depth": -0.002, "falloff": "linear" }
+            ]
+          },
+          "material": "clay"
+        },
+        {
+          "name": "plate",
+          "extrude": {
+            "outline": { "squircle": [0.11, 0.07, 4] },
+            "holes": [
+              { "circle": 0.015, "center": [-0.05, 0] },
+              { "circle": 0.015, "center": [0.05, 0] }
+            ],
+            "depth": 0.012,
+            "bevel": 0.003
+          },
+          "material": "steel"
+        },
+        {
+          "name": "dashes",
+          "extrude": {
+            "outline": [[0, 0], [0.12, 0.05], [0.25, 0]],
+            "open": true,
+            "line": 0.008,
+            "dash": [0.025, 0.012],
+            "depth": 0.004
+          },
+          "material": "steel"
+        },
+        {
+          "name": "frame",
+          "extrude": { "outline": { "circle": 0.07 }, "line": 0.01, "depth": 0.01 },
+          "material": "wood"
+        },
+        {
+          "name": "stud",
+          "box": { "size": [0.03, 0.02, 0.03], "radius": 0.004 },
+          "material": "steel"
+        },
+        { "name": "bead", "sphere": { "radius": 0.018, "sides": 12 }, "material": "clay" },
+        {
+          "name": "die",
+          "combine": {
+            "op": "difference",
+            "of": [
+              {
+                "combine": {
+                  "op": "intersection",
+                  "of": [
+                    { "box": { "size": [0.08, 0.08, 0.08] }, "material": "wood" },
+                    { "sphere": { "radius": 0.054, "sides": "sides" } }
+                  ]
+                }
+              },
+              { "mesh": "bead", "translation": [0, 0.046, 0], "scale": [0.5, 0.5, 0.5] },
+              {
+                "mesh": "bead",
+                "translation": [0.046, 0.015, 0.015],
+                "scale": [0.5, 0.5, 0.5]
+              },
+              {
+                "mesh": "bead",
+                "translation": [0.046, -0.015, -0.015],
+                "scale": [0.5, 0.5, 0.5]
+              }
+            ]
+          }
+        },
+        { "name": "slab", "box": { "size": [0.14, 0.02, 0.08] }, "material": "wood" },
+        {
+          "name": "title",
+          "text": {
+            "text": "SHAPES - LOD {lod} - SEED {seed:03}",
+            "size": 0.05,
+            "depth": 0.006,
+            "stroke": 0.007
+          },
+          "material": "wood"
+        }
+      ]
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "shelf",
+      "children": [1, 11, 21, 28, 29, 30],
+      "extensions": { "JIG_recipe": { "mesh": "shelf", "translation": [0, 0.4, 0] } }
+    },
+    {
+      "name": "front row",
+      "children": [2, 3, 4, 6, 7, 8, 9, 10],
+      "extensions": { "JIG_recipe": { "translation": ["-plank / 2 + 0.2", 0.02, 0.1] } }
+    },
+    {
+      "name": "cylinder",
+      "extensions": { "JIG_recipe": { "mesh": "cylinder", "translation": [0, 0.1, 0] } }
+    },
+    {
+      "name": "cone",
+      "extensions": { "JIG_recipe": { "mesh": "cone", "translation": ["row", 0.1, 0] } }
+    },
+    {
+      "name": "ball",
+      "children": [5],
+      "extensions": { "JIG_recipe": { "mesh": "ball", "translation": ["2 * row", 0.09, 0] } }
+    },
+    {
+      "name": "pebble",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "bead",
+          "translation": [0, "1 - hit('ball', 0, 1, 0, 0, -1, 0) + 0.018", 0]
+        }
+      }
+    },
+    {
+      "name": "pill",
+      "extensions": {
+        "JIG_recipe": { "mesh": "pill", "translation": ["3 * row", 0.11, 0], "euler": [0, 0, 90] }
+      }
+    },
+    {
+      "name": "ring",
+      "extensions": {
+        "JIG_recipe": { "mesh": "ring", "translation": ["4 * row", 0.105, 0], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "blob",
+      "extensions": { "JIG_recipe": { "mesh": "blob", "translation": ["5 * row", 0.07, 0] } }
+    },
+    {
+      "name": "vase",
+      "extensions": { "JIG_recipe": { "mesh": "vase", "translation": ["6 * row", 0, 0] } }
+    },
+    {
+      "name": "dish",
+      "extensions": { "JIG_recipe": { "mesh": "dish", "translation": ["7 * row", 0, 0] } }
+    },
+    {
+      "name": "back row",
+      "children": [12, 13, 14, 17, 18, 19, 20],
+      "extensions": { "JIG_recipe": { "translation": ["-plank / 2 + 0.2", 0.02, -0.12] } }
+    },
+    {
+      "name": "column",
+      "extensions": { "JIG_recipe": { "mesh": "column", "translation": [0, 0, 0] } }
+    },
+    {
+      "name": "bottle",
+      "extensions": { "JIG_recipe": { "mesh": "bottle", "translation": ["row", 0, 0] } }
+    },
+    {
+      "name": "rail",
+      "children": [15],
+      "extensions": { "JIG_recipe": { "mesh": "rail", "translation": ["1.6 * row", 0.03, 0] } }
+    },
+    {
+      "name": "bead {j}",
+      "children": [16],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 5, "index": "j" },
+          "on": { "mesh": "rail", "t": "(j + 1) / 6" }
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "bead" } } },
+    {
+      "name": "horn",
+      "extensions": { "JIG_recipe": { "mesh": "horn", "translation": ["4 * row", 0.02, 0] } }
+    },
+    {
+      "name": "hook {side}",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 2, "index": "side" },
+          "mesh": "hook",
+          "translation": ["5 * row + side * 0.12", 0, 0],
+          "scale": ["side * 2 - 1", 1, 1]
+        }
+      }
+    },
+    {
+      "name": "loop",
+      "extensions": { "JIG_recipe": { "mesh": "loop", "translation": ["6 * row", 0.01, 0] } }
+    },
+    {
+      "name": "cup",
+      "extensions": { "JIG_recipe": { "mesh": "cup", "translation": ["7 * row", 0, 0] } }
+    },
+    {
+      "name": "flat things",
+      "children": [22, 23, 24, 25, 26, 27],
+      "extensions": { "JIG_recipe": { "translation": ["plank / 2 - 0.25", 0.02, 0.15] } }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": { "mesh": "plate", "translation": [0, 0.006, 0], "euler": [-90, 0, 0] }
+      }
+    },
+    {
+      "name": "dashes",
+      "extensions": {
+        "JIG_recipe": { "mesh": "dashes", "translation": [-0.12, 0.002, -0.15], "euler": [-90, 0, 0] }
+      }
+    },
+    {
+      "name": "frame",
+      "extensions": { "JIG_recipe": { "mesh": "frame", "translation": [0, 0.08, -0.25] } }
+    },
+    {
+      "name": "die",
+      "extensions": {
+        "JIG_recipe": { "mesh": "die", "translation": [0.19, 0.04, 0.02], "euler": [0, 20, 0] }
+      }
+    },
+    {
+      "name": "slab",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "slab",
+          "translation": [0.17, 0.01, -0.12],
+          "combine": { "op": "difference", "of": ["slot"] }
+        }
+      }
+    },
+    {
+      "name": "slot",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 3, "index": "k" },
+          "mesh": "stud",
+          "translation": ["0.17 + (k - 1) * 0.04", 0.02, -0.12]
+        }
+      }
+    },
+    {
+      "name": "stud {i}",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 12, "index": "i" },
+          "mesh": "stud",
+          "translation": ["-plank / 2 + 0.1 + i * (plank - 0.2) / 11", -0.03, 0.22]
+        }
+      }
+    },
+    {
+      "name": "hoop {i}",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 3, "index": "i", "vars": { "lift": "0.02 * i" } },
+          "mesh": "hoop",
+          "translation": ["plank / 2 - 0.6", "0.03 + lift", -0.15]
+        }
+      }
+    },
+    {
+      "name": "title",
+      "extensions": {
+        "JIG_recipe": {
+          "if": "lod < 2",
+          "mesh": "title",
+          "translation": [0, -0.01, 0.26],
+          "euler": [0, 0, 0]
+        }
+      }
+    }
+  ]
+}

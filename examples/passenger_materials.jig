@@ -1,21 +1,12 @@
 {
-  "asset": { "version": "2.0", "generator": "JIG 0.1 reference baker" },
-  "extensionsUsed": [
-    "JIG_recipe",
-    "KHR_materials_emissive_strength",
-    "KHR_materials_ior",
-    "KHR_materials_transmission"
-  ],
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
   "scene": 0,
   "scenes": [{}],
   "materials": [
     {
       "name": "brass",
-      "pbrMetallicRoughness": {
-        "metallicFactor": 0.92,
-        "roughnessFactor": 0.3,
-        "baseColorFactor": [0.72, 0.52, 0.17, 1]
-      },
+      "pbrMetallicRoughness": { "metallicFactor": 0.92, "roughnessFactor": 0.3 },
       "extensions": {
         "JIG_recipe": {
           "physics": { "density": 8500 },
@@ -25,11 +16,7 @@
     },
     {
       "name": "gloss",
-      "pbrMetallicRoughness": {
-        "metallicFactor": 0,
-        "roughnessFactor": 0.4,
-        "baseColorFactor": [0.5, 0.5, 0.5, 1]
-      },
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.4 },
       "extensions": {
         "JIG_recipe": {
           "/pbrMetallicRoughness/baseColorFactor": "paint",
@@ -39,11 +26,7 @@
     },
     {
       "name": "satin",
-      "pbrMetallicRoughness": {
-        "metallicFactor": 0,
-        "roughnessFactor": 0.6,
-        "baseColorFactor": [0.5, 0.5, 0.5, 1]
-      },
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.6 },
       "extensions": {
         "JIG_recipe": {
           "/pbrMetallicRoughness/baseColorFactor": "paint",
@@ -54,11 +37,7 @@
     },
     {
       "name": "matte",
-      "pbrMetallicRoughness": {
-        "metallicFactor": 0,
-        "roughnessFactor": 0.9,
-        "baseColorFactor": [0.5, 0.5, 0.5, 1]
-      },
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.9 },
       "extensions": {
         "JIG_recipe": {
           "/pbrMetallicRoughness/baseColorFactor": "paint",
@@ -69,11 +48,7 @@
     },
     {
       "name": "glass",
-      "pbrMetallicRoughness": {
-        "metallicFactor": 0,
-        "roughnessFactor": 0.1,
-        "baseColorFactor": [0.5, 0.5, 0.5, 1]
-      },
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.1 },
       "extensions": {
         "JIG_recipe": {
           "/pbrMetallicRoughness/baseColorFactor": "paint",
@@ -82,13 +57,9 @@
           "/extensions/KHR_materials_transmission/transmissionFactor": "clear",
           "/extensions/KHR_materials_ior/ior": 1.5,
           "physics": { "density": 2500 }
-        },
-        "KHR_materials_emissive_strength": { "emissiveStrength": 0 },
-        "KHR_materials_transmission": { "transmissionFactor": 0 },
-        "KHR_materials_ior": { "ior": 1.5 }
+        }
       },
-      "doubleSided": true,
-      "emissiveFactor": [1, 0.75, 0.35]
+      "doubleSided": true
     }
   ],
   "extensions": {

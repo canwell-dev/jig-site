@@ -1,6 +1,7 @@
 // JIG 0.1 reader and baker. Pure: a glTF document with the JIG_recipe extension + parameter values in, a plain
 // shape description (read) or the baked glTF (bake) out. No three.js here.
 
+import * as JM from './jmath.js?v=9b67e44'; // D-357: the same bits in every engine
 export const VERSION = '0.1';
 export const EXT = 'JIG_recipe';
 export const UNITS = ['m', 'deg', '%', 's']; // draft f25: a value is stored in its unit; % is a 0..1 fraction shown as 0..100
@@ -14,7 +15,7 @@ export const LIMITS = { copies: 100000 }; // draft f52 (D-297): copies one read 
 // `files` (draft f10): file name -> document, for a model's relative `uri`; names are relative to the outermost
 // document's folder, and `dir` is this document's folder in those terms ('' for the outermost, '../models/' for one
 // placed from there), so a placed document's own uris resolve next to it (loadFiles names them the same way).
-export function read(doc, values = {}, { files = {}, stack = [], rest = false, memo = new Map(), dir = '' } = {}) {
+export function read(doc, values = {}, { files = {}, stack = [], rest = false, memo = new Map(), dir = '', physics: withPhysics = true } = {}) {
   need(isObj(doc), '', 'document must be an object');
   need(isObj(doc.asset) && doc.asset.version === '2.0', '/asset/version', 'must be "2.0" (a glTF 2.0 document)');
   need(Array.isArray(doc.extensionsUsed) && doc.extensionsUsed.includes(EXT), '/extensionsUsed', `must list "${EXT}"`);
@@ -64,14 +65,17 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       continue;
     }
     if (p.type === 'bool') { // D-47: true/false, 1/0 in expressions
-      only(p, ['type', 'default', 'doc', 'label', 'group', 'live'], at);
+      only(p, ['type', 'default', 'doc', 'label', 'group', 'live', 'track'], at);
+      need(p.track === undefined || p.track === false, `${at}/track`, 'must be false, or left out (a bool track has one step)'); // D-356
       need(typeof p.default === 'boolean', `${at}/default`, 'must be true or false');
       if (baked) need(typeof baked[name] === 'boolean', `${rat}/baked_values/${name}`, 'must be true or false (baked_values holds every parameter)');
       params[name] = { ...p, value: !!(values[name] ?? baked?.[name] ?? p.default) };
       continue;
     }
-    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'label', 'group', 'live', ...(p.type === undefined ? ['morph'] : [])], at);
+    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'label', 'group', 'live', 'track', ...(p.type === undefined ? ['morph'] : [])], at);
     need(p.morph === undefined || p.morph === true, `${at}/morph`, 'must be true, or left out'); // D-252: checked by the bake
+    need(p.track === undefined || p.track === false || (p.type === undefined && Number.isInteger(p.track) && p.track >= 1 && p.track <= 1024), `${at}/track`,
+      p.type === 'int' ? 'must be false, or left out (an int track keys each whole value)' : 'must be a whole number of segments 1..1024, or false'); // D-356
     const int = p.type === 'int'; // draft f25: whole numbers, rounded half away from zero
     for (const k of ['default', 'min', 'max']) need(int ? Number.isInteger(p[k]) : typeof p[k] === 'number', `${at}/${k}`, int ? 'must be a whole number' : 'must be a number');
     need(p.min <= p.default && p.default <= p.max, at, 'needs min <= default <= max');
@@ -218,20 +222,55 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   };
   // Recipe mesh i in scope s, evaluated once per distinct value of the names it reads: copies that differ only in
   // names it ignores (an `on` loft read by each of 100 copies, a sphere in a repeat) share one evaluation.
-  const readsOf = [], evaluated = new Map();
+  // D-347, the fast live path: kept in `memo` under the document, so a host that passes the same `memo` to its next
+  // read of the unchanged document evaluates no mesh again; a live parameter never reaches a mesh (§3.4).
+  // Kept by the document's content, not its object: an editor changes its document in place, and a bake's clip and
+  // track keys each bake a fresh copy. baked_values and baked_set are left out: no mesh reads them, only the values.
+  const { baked_values: _bv, baked_set: _bs, ...recipeOnly } = self.extensions?.[EXT] ?? {};
+  const print = `doc ${JSON.stringify([recipeOnly, { ...self.extensions, [EXT]: undefined }, self.nodes, self.materials, self.scenes])}`;
+  const readsOf = [];
+  let docMemo = memo.get(print);
+  if (!docMemo) { // a document's versions: the newest 16 kept, so an editing host does not hold every one
+    memo.set(print, (docMemo = new Map()));
+    for (const k of [...memo.keys()].filter((k) => typeof k === 'string').slice(0, -16)) memo.delete(k);
+  }
+  const evaluated = docMemo.get('meshes') ?? docMemo.set('meshes', new Map()).get('meshes');
+  // The names a mesh's evaluation can depend on: those its text reads, those the bodies of the recipe functions it
+  // calls read (through further calls), and with hit every parameter and variable (hit reads the other meshes), as
+  // §3.4's split counts them. The key must hold them all: the memo outlives a read (D-347).
+  const fns = isObj(r.functions) ? r.functions : {};
+  const readsOfMesh = (i) => {
+    const texts = JSON.stringify(withRefs(recipeMeshes, i)).match(/"(?:[^"\\]|\\.)*"/g)?.map((q) => JSON.parse(q)) ?? [];
+    const names = new Set(texts.flatMap(namesIn)), called = new Set();
+    let hits = false;
+    const visit = (src) => (src.match(TOKENS) ?? []).forEach((w, k, t) => {
+      if (t[k + 1] !== '(') return;
+      if (w === 'hit') hits = true;
+      const f = Object.hasOwn(fns, w) && isObj(fns[w]) && typeof fns[w].return === 'string' ? fns[w] : null;
+      if (!f || called.has(w)) return;
+      called.add(w);
+      namesIn(f.return).filter((n) => !(f.args ?? []).includes(n)).forEach((n) => names.add(n));
+      visit(f.return);
+    });
+    texts.forEach(visit);
+    if (hits) [...Object.keys(params), ...Object.keys(isObj(r.vars) ? r.vars : {})].forEach((n) => names.add(n));
+    return [...names];
+  };
   const meshIn = (i, s) => {
-    readsOf[i] ??= [...new Set(JSON.stringify(recipeMeshes[i]).match(/"(?:[^"\\]|\\.)*"/g)?.flatMap((q) => namesIn(JSON.parse(q))) ?? [])];
+    readsOf[i] ??= readsOfMesh(i);
     const key = `${i} ${JSON.stringify(readsOf[i].map((n) => s[n]))}`;
-    if (!evaluated.has(key)) evaluated.set(key, mesh(recipeMeshes[i], s, `${rat}/meshes/${i}`, materialNames));
+    if (!evaluated.has(key)) evaluated.set(key, mesh(recipeMeshes[i], s, `${rat}/meshes/${i}`, materialNames, undefined, recipeMeshes));
     return evaluated.get(key);
   };
   // D-211: a material a mesh picks by expression may be used at other values, by a copy with names of its own (a
   // repeat's index): what this read uses no copy of is checked in the scope of the first such copy, not the document's.
   let pickScope;
   const meshAt = (i, s) => {
-    if (typeof recipeMeshes[i]?.material === 'string' && pickScope === undefined) pickScope = s;
+    const rm = recipeMeshes[i]?.material;
+    if ((typeof rm === 'string' || (isObj(rm) && Object.values(rm).some((v) => typeof v === 'string'))) && pickScope === undefined) pickScope = s;
     const m = { ...meshIn(i, s) }; // withMaterial sets this copy's material on it
     if (m.material !== undefined) withMaterial(m, m.material, s, `${rat}/meshes/${i}/material`);
+    if (m.parts) m.parts = m.parts.map((p) => withMaterial({ faces: p.faces }, p.material, s, `${rat}/meshes/${i}/material`)); // f62
     return intern(m, `${i} ${JSON.stringify(m)}`, i);
   };
   // Draft f42 (D-201): a node's `materials` maps material names, or "*", to a material of this document, for every
@@ -247,15 +286,22 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // record a map decided is marked `mapped`, so the maps above it, inside a placed document too, leave it.
   const remat = (mi, maps) => {
     const m = meshes[mi];
-    if (!maps.length || (m.material === undefined && m.placed === undefined)) return undefined;
-    const name = m.placed !== undefined ? placed[m.placed].name : materialNames[m.material];
-    for (const { map, s, at } of maps) {
-      const j = (name === undefined ? undefined : map.get(name)) ?? map.get('*');
-      if (j === undefined) continue;
-      const { material: _, placed: __, stub: ___, ...shape } = m, o = withMaterial(shape, j, s, at);
-      return intern(o, `mapped ${JSON.stringify(o)}`);
-    }
-    return undefined;
+    if (!maps.length) return undefined;
+    const swap = (x) => { // x's material as the nearest map gives it, or undefined (f62: the shape's and each part's)
+      if (x.material === undefined && x.placed === undefined) return undefined;
+      const name = x.placed !== undefined ? placed[x.placed].name : materialNames[x.material];
+      for (const { map, s, at } of maps) {
+        const j = (name === undefined ? undefined : map.get(name)) ?? map.get('*');
+        if (j === undefined) continue;
+        const { material: _, placed: __, stub: ___, ...shape } = x;
+        return withMaterial(shape, j, s, at);
+      }
+      return undefined;
+    };
+    const main = swap(m), parts = m.parts?.map((p) => swap(p) ?? p);
+    if (!main && !parts?.some((p, k) => p !== m.parts[k])) return undefined;
+    const o = { ...(main ?? m), ...(parts && { parts }) };
+    return intern(o, `mapped ${JSON.stringify(o)}`);
   };
 
   // Draft f10 (D-72..D-74): other JIG documents, placed by nodes with their own parameter values. Embedded as
@@ -537,13 +583,15 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const clip = [...(meshes[j].clip ?? []), ...cl.map((c) => localClip(c, W))];
     if (meshes[j].project) { projClip.set(j, clip); return j; }
     const m = { ...meshes[j], clip };
+    let F = faceNamesOf(meshes[j]).length;
+    for (const c of cl) if (c.cap) { if (isObj(c.cap)) m.parts = [...(m.parts ?? []), withMaterial({ faces: [F] }, c.cap.material, c.s, c.at)]; F++; } // f64: a cap face each (D-389)
     return intern(m, `clip ${JSON.stringify(m)}`);
   };
   const ends = new Map(); // D-220: a loft mesh with `to` -> the copy that draws it
   // Draft f42 (D-200): a floor node's frame: its parents' place and turn about y, at the floor's height, y straight up
   // and unscaled; the parents' x and z axes laid flat (y part dropped), their length kept.
   const floorFrame = (P) => {
-    const flat = (c) => { const l = Math.hypot(P[c], P[c + 1], P[c + 2]), h = Math.hypot(P[c], P[c + 2]); return h > 1e-12 ? [(P[c] * l) / h, 0, (P[c + 2] * l) / h] : null; };
+    const flat = (c) => { const l = JM.hypot(P[c], P[c + 1], P[c + 2]), h = JM.hypot(P[c], P[c + 2]); return h > 1e-12 ? [(P[c] * l) / h, 0, (P[c + 2] * l) / h] : null; };
     const x = flat(0), z = flat(8), X = x ?? (z ? [z[2], 0, -z[0]] : [1, 0, 0]), Z = z ?? (x ? [-x[2], 0, x[0]] : [0, 0, 1]); // an upright axis: square to the other
     return [X[0], 0, X[2], 0, 0, 1, 0, 0, Z[0], 0, Z[2], 0, P[12], floor ?? 0, P[14], 1];
   };
@@ -558,7 +606,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(seen.has(v.of), `${at}/of`, 'must be a node of the default scene (its index or name)');
     need(v.align === undefined || typeof v.align === 'boolean', `${at}/align`, 'must be true or false');
     const dir = vec(v.direction, 3, s, `${at}/direction`);
-    need(Math.hypot(...dir) > 0, `${at}/direction`, 'must not be 0');
+    need(JM.hypot(...dir) > 0, `${at}/direction`, 'must not be 0');
     return { of: v.of, dir, align: !!v.align, at };
   };
   let copies = 0; // D-297: records built, placed documents' included
@@ -581,15 +629,16 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       let world = mul(frame, n.matrix);
       const floorLocal = n.jig.floor ? n.matrix : undefined; // its transform in the level frame, kept for D-280
       if (n.jig.floor) { settle(n, mul(invert(parent), world), `${xat}/floor`); world = mul(parent, n.matrix); } // the bake writes it under its glTF parent
-      const co = n.jig.clip === undefined ? null : clipOf(n.jig.clip, sk, `${xat}/clip`), cl = co ? [...clips, { world, node: i, all: co.all, f: co.f }] : clips;
+      const co = n.jig.clip === undefined ? null : clipOf(n.jig.clip, sk, `${xat}/clip`, materialNames), cl = co ? [...clips, { world, node: i, all: co.all, f: co.f, ...(co.cap && { cap: co.cap, spec: co.spec, s: sk, at: `${xat}/clip/cap` }) }] : clips;
       nodes[i] ??= { ...n, repeated: repeated.has(i), scope: sk }; // scope: the first copy's, for editor drags
       // drawn: baked, shown or not; hidden: its own visible is 0 (D-130: baked with KHR_node_visibility false)
       need(++copies <= LIMITS.copies, rep ? `${xat}/repeat` : at, `builds more than ${LIMITS.copies} copies in one read (D-297)`);
-      const rec = { i, node: n, rep: !!rep, shown: vis, drawn: drawn && (!rep || k < rep.count), hidden: !n.visible, kids: [], world, name: n.name, mesh: n.mesh, light: n.light };
+      const rec = { i, node: n, rep: !!rep, shown: vis, drawn: drawn && (!rep || k < rep.count), hidden: !n.visible, kids: [], world, name: n.name, mesh: n.mesh, light: n.light, ...(rep && { k }) };
       if (mapped !== undefined) rec.mapped = true;
       if (floorLocal) rec.floorLocal = floorLocal;
       if (n.mesh !== undefined && cl.length) rec.cl = cl; // cut once it is known which clips are live (D-264)
       if (co) rec.clipSpec = co.spec;
+      if (n.jig.combine !== undefined) rec.combine = nodeCombineOf(n.jig.combine, i, n.mesh, src.length, `${xat}/combine`); // f63 (D-378)
       if (rep) rec.k = k; // its copy, to match records across reads (D-214)
       let b = bone;
       rec.owner = owner;
@@ -662,15 +711,16 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const mdir = m.dir ?? dir, sd = m.stripped;
     const own = ownTexture(sd, `${xat}/model`, `in ${m.label}: `); // a texture of the placed document itself
     // Its shapes join this document's, shared with equal shapes placed before (D-92).
-    const remap = sub.meshes.map(({ material, placed: pm, stub: _, ...mesh }) => {
+    const bring = ({ material, placed: pm, stub: _, ...mesh }) => { // a shape's material, or a part's (f62), finished here
       if (pm !== undefined) mesh.placed = addPlaced(lift(structuredClone(sub.placed[pm]), (i) => sub.placedTextures[i], '', `${xat}/model`), sub.placedPhys[pm]); // named from the outermost folder already
       else if (material !== undefined) {
         const { extensions: { [EXT]: _, ...ext } = {}, ...rest } = structuredClone(sd.materials[material]);
         const mat = slots({ ...rest, ...(Object.keys(ext).length && { extensions: ext }) }, sub.materials[material] ?? {});
         mesh.placed = addPlaced(lift(mat, own, mdir, `${xat}/model`), sub.materialPhys(material));
       }
-      return intern(mesh, `placed ${JSON.stringify(mesh)}`);
-    });
+      return mesh;
+    };
+    const remap = sub.meshes.map((x) => { const mesh = bring(x); if (mesh.parts) mesh.parts = mesh.parts.map(bring); return intern(mesh, `placed ${JSON.stringify(mesh)}`); });
     const skinAt = sub.skins.map((_, k) => (bone ? bone.skin : (skinBlend.push(sub.skinBlend[k]), skins.push([]) - 1)));
     const lightAt = sub.lights.map(addLight);
     // The read is shared (readOnce): this copy's records are shallow copies (D-221: structuredClone of every record per
@@ -733,7 +783,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   const floor = r.floor === undefined ? undefined : num(r.floor, scope, `${rat}/floor`);
   const tree = roots.flatMap((i) => walk(i, IDENTITY, scope, true, true, [], null));
   (doc.materials ?? []).forEach((m, i) => { const x = m?.extensions?.[EXT]; if (isObj(x)) for (const [k, v] of Object.entries(x)) if (slotTwin(m, x, k)) valueSinks.set(`/materials/${i}/extensions/${EXT}/${esc(k)}`, v); }); // D-259: on or off is baked
-  const slotsOf = bakeSlots(r, src, valueSinks, Object.keys(params), jointOf, skinnedPlaced);
+  const slotsKey = `slots ${JSON.stringify([[...valueSinks], [...jointOf], [...skinnedPlaced]])}`; // D-347: worked out from the document, so kept with it
+  const slotsOf = docMemo.get(slotsKey) ?? docMemo.set(slotsKey, bakeSlots(r, src, valueSinks, Object.keys(params), jointOf, skinnedPlaced)).get(slotsKey);
   for (const [k, at] of slotsOf) {
     params[k].live = false;
     need(!r.params[k].live, `${rat}/params/${k}/live`, `is live, but reaches ${at}, which changes the baked meshes`);
@@ -771,6 +822,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       cutAll(r.kids);
     }
   })(tree);
+  combineAll(tree, meshes, nodes, instances); // f63 (D-378, D-382): after the clips, before aims and drops, as a clip
   for (const x of instances) x.mesh = x.rec.mesh;
   // Draft f42 (D-219): each aiming copy turns its +z toward its target's origin, +y as near its frame's +y as it can,
   // then its own rotation; its subtree moves along. Again until nothing moves, as one aim may move another's target.
@@ -786,8 +838,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       if (!t) continue; // no copy of the target is built: the node keeps its own rotation
       const P = up.at(-1)?.world ?? IDENTITY, frame = n.jig.floor ? floorFrame(P) : P, F = invert(frame);
       const d = [0, 1, 2].map((k) => t.world[12 + k] - a.rec.world[12 + k]), z = [0, 1, 2].map((k) => F[k] * d[0] + F[4 + k] * d[1] + F[8 + k] * d[2]);
-      if (Math.hypot(...z) < 1e-12) continue;
-      const zn = norm(z), x = cross([0, 1, 0], zn), xn = Math.hypot(...x) < 1e-9 ? [1, 0, 0] : norm(x); // straight up or down: x stays
+      if (JM.hypot(...z) < 1e-12) continue;
+      const zn = norm(z), x = cross([0, 1, 0], zn), xn = JM.hypot(...x) < 1e-9 ? [1, 0, 0] : norm(x); // straight up or down: x stays
       const rotation = qmul(frameQuat(xn, cross(zn, xn), zn), a.r), M = compose(a.t, rotation, a.s);
       let world = mul(frame, M);
       if (n.jig.floor) { settle(n, mul(invert(P), world), a.at.replace(/aim$/, 'floor')); world = mul(P, n.matrix); } else Object.assign(n, { rotation, matrix: M });
@@ -834,8 +886,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   for (let i = 0; i < recipeMeshes.length; i++) if (meshes[i] === undefined) { // drawn by no copy
     if (!inScene.has(i)) meshAt(i, scope);
     else { // D-213: its node builds no copy, so it is not checked: an empty shape stands in
-      const j = recipeMeshes[i]?.material;
-      pending.delete(j); stubUsed.add(j);
+      const rm = recipeMeshes[i]?.material;
+      for (const j of isObj(rm) ? Object.values(rm) : [rm]) { pending.delete(j); stubUsed.add(j); }
       meshes[i] = { type: 'extrude', pieces: [], frame: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], depth: 1 };
     }
   }
@@ -899,7 +951,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   if (!stack.length && !rest && r.physics === undefined) (function none(recs) { for (const x of recs) { need(!x.phys || x.foreign, `/nodes/${x.i}/extensions/${EXT}`, `${Object.keys(x.phys ?? {})[0]} needs ${rat}/physics`); none(x.kids); } })(tree);
   const materialPhys = (i) => (isStub(doc.materials[i]) ? placedPhys[stubAt(i, scope)] : physMaterial(doc.materials[i], i, scope));
   // Draft f42 (D-204): a placed document's root motion and mass, the placing node's default body; none when it gives neither.
-  const rb = stack.length && r.physics !== undefined ? bodySpec(r.physics, scope, `${rat}/physics`, ['motion', 'mass', 'filter']) : undefined;
+  const rb = stack.length && r.physics !== undefined ? bodySpec(r.physics, scope, `${rat}/physics`, ['motion', 'mass', 'filter', 'lod']) : undefined;
   const body = rb && (rb.motion !== undefined || rb.mass !== undefined) ? { motion: rb.motion ?? 'static', mass: rb.mass } : undefined;
   const out = { params, sets, vars, placement, misses, physics, materialPhys, placedPhys, body, credit, credits, get floor() { return floor ?? (low ??= lowestOnAxis(meshes, instances)); }, materials, cameras, skies, meshes, nodes, instances, skinned, tree, skins, skinBlend, character, clips, expressions, assets, models, placed, placedTextures, lights, finished, ownLight: (k) => lights[lightOf(k, scope, `${lat}/lights/${k}`)] };
   // Draft f28 (D-146): skinned shapes are built and weighted at the bind pose, every live parameter at its default,
@@ -908,13 +960,33 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const live = Object.entries(params).filter(([, p]) => p.live && JSON.stringify(p.value) !== JSON.stringify(p.default));
     skinPose(out, live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir }) : out);
   }
-  if (!stack.length && !rest && r.physics !== undefined) {
+  if (!stack.length && !rest && withPhysics && r.physics !== undefined) { // physics: false, for a caller that keeps the baked physics (expression targets)
     const live = Object.entries(params).filter(([, p]) => p.live && JSON.stringify(p.value) !== JSON.stringify(p.default));
     const restTree = live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir }).tree : tree;
     const restWorld = new Map();
     (function pair(a, b) { a.forEach((x, k) => { restWorld.set(x, b[k]?.world ?? x.world); pair(x.kids, b[k]?.kids ?? []); }); })(tree, restTree);
-    out.physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, restWorld, placedPhys, out);
+    // Draft f61: colliders and mass from the model read at its physics lod, `physics.lod`, else its coarsest level;
+    // nodes are paired across the two reads by node and copy, as D-214's records
+    const lp = params.lod, lat2 = `${rat}/physics/lod`;
+    need(!isObj(r.physics) || r.physics.lod === undefined || lp, lat2, 'needs a lod parameter (§3.3): a model without one has a single level');
+    let coarse = null;
+    if (lp) {
+      const want = isObj(r.physics) && r.physics.lod !== undefined ? num(r.physics.lod, scope, lat2) : lp.max;
+      need(Number.isInteger(want) && want >= lp.min && want <= lp.max, lat2, `must be a whole level in ${lp.min}..${lp.max}, is ${want}`);
+      if (want !== lp.value) {
+        const c = read(doc, { ...values, lod: want }, { files, stack, rest: true, memo, dir }), by = new Map(), at = new Map();
+        const key = (x, up) => `${up}/${x.i}${x.k === undefined ? '' : `.${x.k}`}`;
+        (function index(recs, up) { for (const x of recs) { by.set(key(x, up), x); index(x.kids, key(x, up)); } })(c.tree, '');
+        (function pair(recs, up) { for (const x of recs) { at.set(x, by.get(key(x, up)) ?? null); pair(x.kids, key(x, up)); } })(tree, '');
+        coarse = { meshes: c.meshes, at };
+      }
+    }
+    out.physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, restWorld, placedPhys, out, coarse);
   }
+  // D-358: the meshes a live move can change, lofts ending on a node (`to`), for a host with a reader to rebuild when
+  // a live value changes; the bake writes them at the baked values. shortcut: every `to` loft of this document, moved
+  // or not, and none of a placed document's; narrow it when a host rebuilds too many.
+  out.follows = [...ends.keys()];
   return out;
 }
 
@@ -982,6 +1054,7 @@ function clipsOf(c, params, scope, rat) {
   return Object.entries(c).filter(([name]) => !name.startsWith('//')).map(([name, clip]) => {
     const at = `${rat}/clips/${name}`;
     need(name !== '' && !name.includes('/'), at, 'a clip name is non-empty text without /');
+    need(!name.startsWith('param '), at, 'a clip name may not start with "param ": the bake names parameter tracks so (D-356)');
     need(isObj(clip), at, 'must be an object');
     only(clip, ['length', 'loop', 'fps', 'values'], at);
     need(!('t' in scope) && !('u' in scope), at, 'a parameter or variable named t or u hides the clip time');
@@ -1039,7 +1112,7 @@ function skinPose(out, rest) {
     for (let v = 0; v < count; v++) {
       const [px, py, pz] = g.positions.subarray(3 * v, 3 * v + 3), [qx, qy, qz] = g.normals.subarray(3 * v, 3 * v + 3);
       const p = [0, 1, 2].map((a) => B[a] * px + B[4 + a] * py + B[8 + a] * pz + B[12 + a]);
-      const q = [0, 1, 2].map((a) => nm[0][a] * qx + nm[1][a] * qy + nm[2][a] * qz), ql = Math.hypot(...q) || 1;
+      const q = [0, 1, 2].map((a) => nm[0][a] * qx + nm[1][a] * qy + nm[2][a] * qz), ql = JM.hypot(...q) || 1;
       const top = blendWeights(p, ks.map((k) => bones[s][k]), w).map((e) => ({ k: ks[e.k], f: e.f }));
       const dv = [0, 0, 0], nv = [0, 0, 0];
       top.forEach((e, m) => {
@@ -1050,7 +1123,7 @@ function skinPose(out, rest) {
           nv[a] += (e.f * (M[a] * q[0] + M[4 + a] * q[1] + M[8 + a] * q[2])) / ql;
         }
       });
-      const nl = Math.hypot(...nv) || 1;
+      const nl = JM.hypot(...nv) || 1;
       for (let a = 0; a < 3; a++) { P[3 * v + a] = p[a]; N[3 * v + a] = q[a] / ql; dp[3 * v + a] = dv[a]; dn[3 * v + a] = nv[a] / nl; }
     }
     // D-97: a mirroring bind matrix turns faces inside out once baked into vertices; flip winding back
@@ -1068,12 +1141,12 @@ function skinPose(out, rest) {
 // index), divided by their sum. Returns [{ k, f }].
 export function blendWeights(p, bones, w) {
   const d = bones.map(({ o, ends }) => {
-    if (!ends.length) return Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]);
+    if (!ends.length) return JM.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]);
     let best = Infinity;
     for (const e of ends) {
       const a = [e[0] - o[0], e[1] - o[1], e[2] - o[2]], l2 = a[0] * a[0] + a[1] * a[1] + a[2] * a[2];
       const t = l2 ? Math.max(0, Math.min(1, ((p[0] - o[0]) * a[0] + (p[1] - o[1]) * a[1] + (p[2] - o[2]) * a[2]) / l2)) : 0;
-      best = Math.min(best, Math.hypot(p[0] - o[0] - t * a[0], p[1] - o[1] - t * a[1], p[2] - o[2] - t * a[2]));
+      best = Math.min(best, JM.hypot(p[0] - o[0] - t * a[0], p[1] - o[1] - t * a[1], p[2] - o[2] - t * a[2]));
     }
     return best;
   });
@@ -1374,7 +1447,7 @@ function node(n, meshCount, scope, at) {
   const xat = `${at}/extensions/${EXT}`;
   const x = n.extensions?.[EXT] ?? {};
   need(isObj(x), xat, 'must be an object');
-  only(x, ['name', 'mesh', 'translation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'project', 'blend', 'blend_joints', 'role', 'clip', 'if', 'floor', 'aim', 'drop', 'on_select', ...PLACE_KEYS, ...PHYS_KEYS], xat);
+  only(x, ['name', 'mesh', 'translation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'project', 'blend', 'blend_joints', 'role', 'clip', 'combine', 'if', 'floor', 'aim', 'drop', 'on_select', ...PLACE_KEYS, ...PHYS_KEYS], xat);
   need(x.floor === undefined || x.floor === true, `${xat}/floor`, 'must be true, or left out'); // draft f42 (D-200)
   need(x.values === undefined || x.model !== undefined, `${xat}/values`, 'needs model');
   need(x.project === undefined || typeof x.project === 'boolean', `${xat}/project`, 'must be true or false'); // D-254
@@ -1413,9 +1486,15 @@ function node(n, meshCount, scope, at) {
 
 // Draft f42 (D-216): a node's clip, in its frame, as half-spaces f = [a, b, c, d] (a·x + b·y + c·z + d): `all` keeps
 // where every f <= 0 (inside a box, a plane's inside), else where some f >= 0 (outside a box).
-function clipOf(x, s, at) {
-  need(isObj(x), at, 'must be { "box" } or { "plane" }, and "keep"');
-  only(x, ['box', 'plane', 'keep'], at);
+function clipOf(x, s, at, materialNames = []) {
+  need(isObj(x), at, 'must be { "box" } or { "plane" }, and "keep", "cap"');
+  only(x, ['box', 'plane', 'keep', 'cap'], at);
+  let cap; // draft f64 (D-387, D-389): true, or { material }
+  if (x.cap !== undefined && x.cap !== false) {
+    const cat = `${at}/cap`;
+    need(x.cap === true || isObj(x.cap), cat, 'must be true, false or { "material" }');
+    if (isObj(x.cap)) { only(x.cap, ['material'], cat); need(x.cap.material !== undefined, cat, 'needs material (true: the material of the shape)'); cap = { material: materialOf(x.cap.material, materialNames, s, `${cat}/material`) }; } else cap = true;
+  }
   need((x.box === undefined) !== (x.plane === undefined), at, 'needs box or plane, not both');
   need(x.keep === undefined || x.keep === 'inside' || x.keep === 'outside', `${at}/keep`, 'must be "inside" or "outside"');
   if (x.box !== undefined) {
@@ -1425,28 +1504,28 @@ function clipOf(x, s, at) {
     const size = vec(x.box.size, 3, s, `${bat}/size`), c = x.box.center === undefined ? [0, 0, 0] : vec(x.box.center, 3, s, `${bat}/center`);
     size.forEach((v, a) => need(v > 0, `${bat}/size/${a}`, `must be > 0, is ${v}`));
     const f = [0, 1, 2].flatMap((a) => [1, -1].map((g) => [...[0, 1, 2].map((b) => (b === a ? g : 0)), -g * c[a] - size[a] / 2]));
-    return { all: x.keep === 'inside', f, spec: { box: { size, center: c }, keep: x.keep ?? 'outside' } };
+    return { all: x.keep === 'inside', f, cap, spec: { box: { size, center: c }, keep: x.keep ?? 'outside', ...(cap && { cap }) } };
   }
   const pat = `${at}/plane`;
   need(isObj(x.plane), pat, 'must be { "normal", "offset" }');
   only(x.plane, ['normal', 'offset'], pat);
   const n = vec(x.plane.normal, 3, s, `${pat}/normal`), d = x.plane.offset === undefined ? 0 : num(x.plane.offset, s, `${pat}/offset`);
-  need(Math.hypot(...n) > 1e-12, `${pat}/normal`, 'must not be all zero');
+  need(JM.hypot(...n) > 1e-12, `${pat}/normal`, 'must not be all zero');
   const u = norm(n), g = x.keep === 'outside' ? -1 : 1; // inside: the side the normal points away from
-  return { all: true, f: [[...u.map((c) => g * c), -g * d]], spec: { plane: { normal: n, offset: d }, keep: x.keep ?? 'inside' } };
+  return { all: true, f: [[...u.map((c) => g * c), -g * d]], cap, spec: { plane: { normal: n, offset: d }, keep: x.keep ?? 'inside', ...(cap && { cap }) } };
 }
 // A clip { world, all, f } in the frame of a shape at world W: each f taken through W⁻¹·world. Exported for viewers
 // that cut a live clip at run time (D-263): W the identity gives the model frame.
-export function localClip({ world, all, f }, W) {
+export function localClip({ world, all, f, cap, spec }, W) {
   const L = mul(invert(world), W);
-  return { all, f: f.map((h) => [0, 1, 2, 3].map((col) => (col === 3 ? h[3] : 0) + h[0] * L[4 * col] + h[1] * L[4 * col + 1] + h[2] * L[4 * col + 2])) };
+  return { all, ...(cap && { cap: true, region: { M: mul(invert(W), world), spec } }), f: f.map((h) => [0, 1, 2, 3].map((col) => (col === 3 ? h[3] : 0) + h[0] * L[4 * col] + h[1] * L[4 * col + 1] + h[2] * L[4 * col + 2])) };
 }
 // The triangles of g cut by clips (in order); a cut point's normal and uv interpolated along its edge. Cut faces open.
 function clipGeometry(g, clips) {
   const P = [...g.positions], N = [...g.normals], T = [...g.uvs], E = 1e-9;
   const val = (h, i) => h[0] * P[3 * i] + h[1] * P[3 * i + 1] + h[2] * P[3 * i + 2] + h[3];
   let polys = [];
-  for (let t = 0; t < g.indices.length; t += 3) polys.push([g.indices[t], g.indices[t + 1], g.indices[t + 2]]);
+  for (let t = 0; t < g.indices.length; t += 3) polys.push(Object.assign([g.indices[t], g.indices[t + 1], g.indices[t + 2]], { face: g.faces[t / 3] }));
   const split = (poly, h, cache) => { // [part with f <= 0, part with f >= 0]; null when empty
     const v = poly.map((i) => val(h, i));
     if (Math.max(...v) <= E) return [poly, null];
@@ -1461,14 +1540,14 @@ function clipGeometry(g, clips) {
         if (!cache.has(key)) {
           const t = a / (a - b), m = P.length / 3, lerp = (A, n) => { for (let c = 0; c < n; c++) A.push(A[n * i + c] + t * (A[n * j + c] - A[n * i + c])); };
           lerp(P, 3); lerp(N, 3); lerp(T, 2);
-          const l = Math.hypot(N[3 * m], N[3 * m + 1], N[3 * m + 2]) || 1;
+          const l = JM.hypot(N[3 * m], N[3 * m + 1], N[3 * m + 2]) || 1;
           for (let c = 0; c < 3; c++) N[3 * m + c] /= l;
           cache.set(key, m);
         }
         le.push(cache.get(key)); ge.push(cache.get(key));
       }
     });
-    return [le.length >= 3 ? le : null, ge.length >= 3 ? ge : null];
+    return [le.length >= 3 ? Object.assign(le, { face: poly.face }) : null, ge.length >= 3 ? Object.assign(ge, { face: poly.face }) : null];
   };
   for (const { all, f } of clips) {
     if (all) for (const h of f) { const cache = new Map(); polys = polys.map((q) => split(q, h, cache)[0]).filter(Boolean); }
@@ -1482,10 +1561,10 @@ function clipGeometry(g, clips) {
       polys = kept;
     }
   }
-  const at = new Map(), pos = [], nor = [], uv = [], idx = []; // only the points still used
+  const at = new Map(), pos = [], nor = [], uv = [], idx = [], faces = []; // only the points still used
   const use = (i) => { if (!at.has(i)) { at.set(i, pos.length / 3); pos.push(P[3 * i], P[3 * i + 1], P[3 * i + 2]); nor.push(N[3 * i], N[3 * i + 1], N[3 * i + 2]); uv.push(T[2 * i], T[2 * i + 1]); } return at.get(i); };
-  for (const q of polys) for (let k = 1; k + 1 < q.length; k++) idx.push(use(q[0]), use(q[k]), use(q[k + 1])); // convex: a fan
-  return { positions: new Float32Array(pos), normals: new Float32Array(nor), uvs: new Float32Array(uv), indices: new Uint32Array(idx) };
+  for (const q of polys) for (let k = 1; k + 1 < q.length; k++) { idx.push(use(q[0]), use(q[k]), use(q[k + 1])); faces.push(q.face); } // convex: a fan
+  return { positions: new Float32Array(pos), normals: new Float32Array(nor), uvs: new Float32Array(uv), indices: new Uint32Array(idx), faces: Uint32Array.from(faces) };
 }
 
 // Draft f36 (sketch): placement and use points, keys on a node, in its frame.
@@ -1702,8 +1781,8 @@ function implicitOf(m) {
   if (m.kind === 'capsule') return { type: 'capsule', radius: r, height: h };
   return { type: 'cylinder', height: h, radiusBottom: m.profile[0][0], radiusTop: m.profile[1][0] };
 }
-function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys, out) {
-  const at = `${rat}/physics`, root = bodySpec(p, scope, at, ['motion', 'mass', 'filter']);
+function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys, out, coarse) {
+  const at = `${rat}/physics`, root = bodySpec(p, scope, at, ['motion', 'mass', 'filter', 'lod']);
   const mats = (doc.materials ?? []).map((m, i) => physMaterial(m, i, scope));
   root.motion ??= 'static';
   // Draft f42 (D-205): the scene is the root body, whatever its roots; a single root that starts no body carries it.
@@ -1722,7 +1801,10 @@ function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys, out)
         bodies.push(body);
       }
       const dens = ph.density ?? density, thick = ph.thickness ?? thickness, c = ph.collider ?? { from: 'auto' };
-      const ms = meshes[rec.mesh], own = ms?.material === undefined ? (ms?.placed === undefined ? null : placedPhys[ms.placed]) : mats[ms.material];
+      // f61: a piece the physics lod leaves out (missing, not built, or hidden there only) has no collider
+      const tw = coarse ? coarse.at.get(rec) : rec;
+      if (!tw || !tw.drawn || (rec.shown && !tw.shown) || (tw.mesh === undefined) !== (rec.mesh === undefined)) { bodyAt.set(rec, body); walk(rec.kids, body, dens, thick, rec); continue; }
+      const ms = (coarse ? coarse.meshes : meshes)[tw.mesh], own = ms?.material === undefined ? (ms?.placed === undefined ? null : placedPhys[ms.placed]) : mats[ms.material];
       bodyAt.set(rec, body);
       const infer = c.from !== 'none' && rec.mesh !== undefined && !(ph.collider === undefined && own?.collider === false);
       if (infer && rec.bound && c.from !== 'shape') { // D-271: a hull per joint, after the walk
@@ -1730,7 +1812,7 @@ function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys, out)
         skinnedAuto.push({ rec, own, dens, thick, filter: c.filter, trigger: c.trigger ?? false });
       }
       if (c.from === 'shape' || (infer && !rec.bound)) {
-        const m = c.shape ?? meshes[rec.mesh], g = geometry(m);
+        const m = c.shape ?? ms, g = geometry(m);
         if (c.from !== 'shape' && !g.indices.length) { walk(rec.kids, body, dens, thick, rec); continue; } // D-301: an empty shape (D-197) has no collider
         let shape = c.from === 'hull' ? null : implicitOf(m), local = IDENTITY, geo = g;
         if (c.from === 'box') {
@@ -1739,7 +1821,7 @@ function physicsOf(p, tree, meshes, doc, scope, rat, restWorld, placedPhys, out)
           local = compose(lo.map((v, a) => (v + hi[a]) / 2), [0, 0, 0, 1], [1, 1, 1]);
           geo = geometry({ type: 'box', size: shape.size });
         }
-        shape ??= { type: 'hull', mesh: rec.mesh };
+        shape ??= { type: 'hull', geo: hullOf(g) }; // f61: baked as a mesh of its own, the hull's points only
         const { collider: _, ...ownMat } = own ?? {}, mat = { ...PHYS_MATERIAL, ...ownMat, ...(dens !== undefined && { density: dens }), ...(thick !== undefined && { thickness: thick }) };
         const world = mul(rec.world, local);
         body.colliders.push({ node: rec.i, rec, shape, local, world, matrix: mul(invert(body.world), world), material: mat, trigger: c.trigger ?? false, filter: c.filter ?? body.filter, geo });
@@ -1780,32 +1862,59 @@ function skinColliders({ rec, own, dens, thick, filter, trigger }, out, bodyAt) 
 }
 
 // Draft f49 (D-271): the convex hull of points [[x, y, z], …] as a geometry wound outward, or null when they are flat.
-// Incremental: each point outside some faces replaces them with a fan from their horizon.
-export function convexHull(pts) {
+// Quickhull: every point waits on one face it is above; the farthest point of a face goes first, the faces it sees
+// (found by walking across edges from that face, so they are one patch) give way to a fan from their horizon.
+export function convexHull(all) {
+  const pts = [...new Map(all.map((p) => [p.join(), p])).values()]; // a seam's repeated vertices once
   if (pts.length < 4) return null;
-  const [lo, hi] = boundsOf(pts.flat()), eps = 1e-9 * Math.max(1e-6, ...hi.map((v, a) => v - lo[a]));
+  // float32 positions sit up to ~6e-8 of their size off their true place: a tighter tolerance sees that noise as faces
+  const [lo, hi] = boundsOf(pts.flat()), eps = 1e-6 * Math.max(1e-6, ...hi.map((v, a) => Math.max(v - lo[a], Math.abs(v), Math.abs(lo[a]))));
   const ax = [0, 1, 2].reduce((m, a) => (hi[a] - lo[a] > hi[m] - lo[m] ? a : m), 0);
   let a = 0, b = 0;
   pts.forEach((p, i) => { if (p[ax] < pts[a][ax]) a = i; if (p[ax] > pts[b][ax]) b = i; });
   const far = (f) => { let k = -1, best = eps; pts.forEach((p, i) => { const d = f(p); if (d > best) { best = d; k = i; } }); return k; };
-  const ab = sub(pts[b], pts[a]), c = far((p) => Math.hypot(...cross(sub(p, pts[a]), ab)) / Math.hypot(...ab));
+  const ab = sub(pts[b], pts[a]), c = far((p) => JM.hypot(...cross(sub(p, pts[a]), ab)) / JM.hypot(...ab));
   if (c < 0) return null;
   const nrm = norm(cross(ab, sub(pts[c], pts[a])));
   const d = far((p) => Math.abs(dot(sub(p, pts[a]), nrm)));
   if (d < 0) return null;
-  const face = (i, j, k) => { const m = norm(cross(sub(pts[j], pts[i]), sub(pts[k], pts[i]))); return { v: [i, j, k], n: m, o: dot(m, pts[i]) }; };
+  const faces = [], edge = new Map(); // edge "u,v" -> the live face that has it, wound u -> v
+  const height = (f, i) => dot(f.n, pts[i]) - f.o;
+  const add = (i, j, k) => {
+    const n = norm(cross(sub(pts[j], pts[i]), sub(pts[k], pts[i]))), f = { v: [i, j, k], n, o: dot(n, pts[i]), out: [], live: true };
+    f.v.forEach((u, e) => edge.set(`${u},${f.v[(e + 1) % 3]}`, f));
+    faces.push(f);
+    return f;
+  };
+  const place = (i, fs) => { for (const f of fs) if (height(f, i) > eps) { f.out.push(i); return; } }; // inside all: dropped
   const [p, q] = dot(sub(pts[d], pts[a]), nrm) > 0 ? [c, b] : [b, c]; // d behind the face a, p, q
-  let faces = [face(a, p, q), face(p, a, d), face(q, p, d), face(a, q, d)];
-  pts.forEach((pt, i) => {
-    if (i === a || i === b || i === c || i === d) return;
-    const seen = faces.filter((f) => dot(f.n, pt) - f.o > eps);
-    if (!seen.length) return;
-    const edges = new Set(seen.flatMap((f) => f.v.map((u, e) => `${u},${f.v[(e + 1) % 3]}`)));
-    faces = faces.filter((f) => !seen.includes(f));
-    for (const e of edges) { const [u, v] = e.split(',').map(Number); if (!edges.has(`${v},${u}`)) faces.push(face(u, v, i)); }
-  });
+  const first = [add(a, p, q), add(p, a, d), add(q, p, d), add(a, q, d)];
+  const mid = [a, b, c, d].reduce((m, k) => m.map((x, j) => x + pts[k][j] / 4), [0, 0, 0]); // inside every hull from here on
+  pts.forEach((_, i) => { if (i !== a && i !== b && i !== c && i !== d) place(i, first); });
+  for (let at = 0; at < faces.length; at++) {
+    const top = faces[at];
+    if (!top.live || !top.out.length) continue;
+    const i = top.out.reduce((m, k) => (height(top, k) > height(top, m) ? k : m));
+    // the patch it sees; a new face that would turn its front to the middle means a face beside it, all but flat
+    // with the point (a sliver's plane is noise), belongs in the patch too
+    const seen = new Set([top]), stack = [top];
+    let horizon;
+    for (;;) {
+      while (stack.length) {
+        const f = stack.pop();
+        f.v.forEach((u, e) => { const g = edge.get(`${f.v[(e + 1) % 3]},${u}`); if (!seen.has(g) && height(g, i) > eps) { seen.add(g); stack.push(g); } });
+      }
+      horizon = [...seen].flatMap((f) => f.v.map((u, e) => [u, f.v[(e + 1) % 3]])).filter(([u, v]) => !seen.has(edge.get(`${v},${u}`)));
+      const inward = horizon.filter(([u, v]) => dot(cross(sub(pts[v], pts[u]), sub(pts[i], pts[u])), sub(mid, pts[u])) >= 0);
+      if (!inward.length) break;
+      for (const [u, v] of inward) { const g = edge.get(`${v},${u}`); seen.add(g); stack.push(g); }
+    }
+    for (const f of seen) { f.live = false; f.v.forEach((u, e) => { const k = `${u},${f.v[(e + 1) % 3]}`; if (edge.get(k) === f) edge.delete(k); }); }
+    const fan = horizon.map(([u, v]) => add(u, v, i));
+    for (const f of seen) for (const k of f.out) if (k !== i) place(k, fan);
+  }
   const at = new Map(), positions = [], indices = [];
-  for (const f of faces) for (const i of f.v) { if (!at.has(i)) { at.set(i, at.size); positions.push(...pts[i]); } indices.push(at.get(i)); }
+  for (const f of faces) if (f.live) for (const i of f.v) { if (!at.has(i)) { at.set(i, at.size); positions.push(...pts[i]); } indices.push(at.get(i)); }
   return { positions: Float32Array.from(positions), normals: new Float32Array(3 * at.size), uvs: new Float32Array(2 * at.size), indices: Uint32Array.from(indices) };
 }
 const boundsOf = (P) => [[0, 1, 2].map((a) => Math.min(...P.filter((_, i) => i % 3 === a))), [0, 1, 2].map((a) => Math.max(...P.filter((_, i) => i % 3 === a)))];
@@ -1838,11 +1947,17 @@ function integralsOf(g) {
   INTEGRALS.set(g, q);
   return q;
 }
+// f61: a geometry's convex hull, once per geometry; a flat one stays itself
+const HULL = new WeakMap();
+function hullOf(g) {
+  if (!HULL.has(g)) HULL.set(g, convexHull(Array.from({ length: g.positions.length / 3 }, (_, i) => [0, 1, 2].map((a) => g.positions[3 * i + a]))) ?? g);
+  return HULL.get(g);
+}
 // Draft f50 (D-276): the solid a collider's mass is taken from: its geometry when closed (every edge, welded by
 // position, met once each way), else that geometry's convex hull.
 const SOLID = new WeakMap(), CLOSED = new WeakMap();
 function solidOf(g) {
-  if (!SOLID.has(g)) SOLID.set(g, isClosed(g) ? g : convexHull(Array.from({ length: g.positions.length / 3 }, (_, i) => [0, 1, 2].map((a) => g.positions[3 * i + a]))) ?? g);
+  if (!SOLID.has(g)) SOLID.set(g, isClosed(g) ? g : hullOf(g));
   return SOLID.get(g);
 }
 function isClosed(g) {
@@ -1889,7 +2004,7 @@ function areaOf({ positions: P, indices: T }, A) {
   let area = 0;
   for (let t = 0; t < T.length; t += 3) {
     const [a, b, c] = [T[t], T[t + 1], T[t + 2]].map(at), u = b.map((v, k) => v - a[k]), v = c.map((x, k) => x - a[k]);
-    area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+    area += JM.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
   }
   return area;
 }
@@ -1914,22 +2029,25 @@ function eigen3(A) {
 // Euler angles in degrees about glTF's (Y-up) axes: x, then y, then z, each about the fixed axes (matrix Rz·Ry·Rx), as a
 // glTF quaternion. Not Blender's frame, which is Z-up (D-69).
 export function eulerQuat(deg) {
-  const [cx, cy, cz] = deg.map((d) => Math.cos((d * Math.PI) / 360)), [sx, sy, sz] = deg.map((d) => Math.sin((d * Math.PI) / 360));
+  const [cx, cy, cz] = deg.map((d) => JM.cos((d * Math.PI) / 360)), [sx, sy, sz] = deg.map((d) => JM.sin((d * Math.PI) / 360));
   return [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz];
 }
 
-function mesh(m, scope, at, materialNames = [], end) { // end: a loft's `to`, worked out by read (D-220)
+function mesh(m, scope, at, materialNames = [], end, recipe = []) { // end: a loft's `to`, worked out by read (D-220); recipe: the recipe meshes, for a combine's references (f63)
   need(isObj(m), at, 'must be an object');
-  only(m, ['box', 'loft', 'extrude', 'lathe', 'text', ...ROUND, 'material', 'uv', 'name'], at);
+  only(m, ['box', 'loft', 'extrude', 'lathe', 'text', ...ROUND, 'combine', 'material', 'uv', 'name', 'faces', 'solid'], at);
   need(m.name === undefined || typeof m.name === 'string', `${at}/name`, 'must be a string'); // draft f42 (D-215): what other items call it
-  need(Object.keys(m).filter((k) => !k.startsWith('//') && k !== 'material' && k !== 'uv' && k !== 'name').length === 1, at, `must have one shape: box, loft, extrude, lathe, text, ${ROUND.join(', ')}`);
+  need(Object.keys(m).filter((k) => !k.startsWith('//') && !['material', 'uv', 'name', 'faces', 'solid'].includes(k)).length === 1, at, `must have one shape: box, loft, extrude, lathe, text, ${ROUND.join(', ')}, combine`);
+  if (m.faces !== undefined || m.solid !== undefined || isObj(m.material)) return faceMaterials(m, scope, at, materialNames, end, recipe);
   if (m.uv !== undefined) { // draft f11 (D-80): texture coordinates as fractions of the shape, or in meters
     need(UV.includes(m.uv), `${at}/uv`, `must be one of ${UV.map((u) => `"${u}"`).join(', ')}`);
-    return { ...mesh({ ...m, uv: undefined }, scope, at, materialNames, end), uv: m.uv };
+    return { ...mesh({ ...m, uv: undefined }, scope, at, materialNames, end, recipe), uv: m.uv };
   }
   if (m.material !== undefined) { // sketch (draft f6): glTF's primitive.material
-    return { ...mesh({ ...m, material: undefined }, scope, at, undefined, end), material: materialOf(m.material, materialNames, scope, `${at}/material`) };
+    const { parts: _, ...shape } = mesh({ ...m, material: undefined }, scope, at, materialNames, end, recipe); // a combine's operand materials give way (f63)
+    return { ...shape, material: materialOf(m.material, materialNames, scope, `${at}/material`) };
   }
+  if (m.combine !== undefined) { const c = combineShape(m.combine, scope, `${at}/combine`, materialNames, recipe); checkGeometry(c); return c; } // built at read, so an error shows there (as solid)
   if (m.loft !== undefined) return loft(m.loft, scope, `${at}/loft`, end);
   if (m.extrude !== undefined) return extrude(m.extrude, scope, `${at}/extrude`);
   if (m.lathe !== undefined) return lathe(m.lathe, scope, `${at}/lathe`);
@@ -1946,6 +2064,57 @@ function mesh(m, scope, at, materialNames = [], end) { // end: a loft's `to`, wo
   const radius = b.radius === undefined ? 0 : num(b.radius, scope, `${at}/radius`);
   need(radius >= 0, `${at}/radius`, `must be >= 0, is ${radius}`);
   return { type: 'box', size, ...(radius > 0 && { radius: Math.min(radius, ...size.map((s) => s / 2)) }) }; // centred on the origin
+}
+// Draft f62: a shape's named faces (D-369, D-373), materials per face (D-374, D-375) and `solid` (D-371). The record
+// keeps `material` for the faces no key reaches ("*") and gets `parts`: [{ faces, material }], ordered by their lowest
+// face; `solid` holds its key's path, for the error when the built shape is not closed. Keys are taken in code-unit
+// order (D-349: JavaScript lists integer-like keys first, other readers in document order).
+const keysOf = (o) => Object.keys(o).filter((k) => !k.startsWith('//')).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+function faceMaterials(m, scope, at, materialNames, end, recipe) {
+  const { faces, solid, material, ...rest } = m;
+  const shape = mesh({ ...rest, ...(material !== undefined && !isObj(material) && { material }) }, scope, at, materialNames, end, recipe);
+  need(solid === undefined || typeof solid === 'boolean', `${at}/solid`, 'must be true or false');
+  const names = faceNamesOf(shape), gen = new Set(names), count = names.length;
+  const list = `faces 0..${count - 1}, named ${[...gen].join(', ')}`;
+  const own = new Map(); // author name -> its faces
+  if (faces !== undefined) {
+    need(isObj(faces), `${at}/faces`, 'must be an object: name -> list of face names or indices');
+    for (const k of keysOf(faces)) {
+      const v = faces[k], kat = `${at}/faces/${k}`;
+      need(k !== '*' && !gen.has(k) && !/^\d+$/.test(k), kat, `must not be "*", a number or a face name of the shape (${[...gen].join(', ')})`);
+      need(Array.isArray(v) && v.length > 0, kat, 'must be a non-empty list of face names or indices');
+      const set = new Set();
+      v.forEach((x, i) => {
+        if (typeof x === 'string') { need(gen.has(x), `${kat}/${i}`, `must be a face of the shape: ${list}`); names.forEach((n, f) => { if (n === x) set.add(f); }); }
+        else { need(Number.isInteger(x) && x >= 0 && x < count, `${kat}/${i}`, `must be a face of the shape: ${list}`); set.add(x); }
+      });
+      own.set(k, set);
+    }
+  }
+  const out = { ...shape, ...(solid && { solid: `${at}/solid` }) };
+  if (solid) checkGeometry(out); // not closed: an error at read, not first at the bake
+  if (!isObj(material)) return out;
+  delete out.material; delete out.parts; // a combine's operand materials give way (f63)
+  const by = new Map(), parts = []; // face -> the key that reached it first (D-375)
+  for (const k of keysOf(material)) {
+    const kat = `${at}/material/${k}`, j = materialOf(material[k], materialNames, scope, kat);
+    if (k === '*') { out.material = j; continue; }
+    const set = own.get(k) ?? (gen.has(k) ? new Set(names.flatMap((n, f) => (n === k ? [f] : []))) : /^\d+$/.test(k) && +k < count ? new Set([+k]) : null);
+    need(set, kat, `must be "*", a name from the mesh's faces, or a face of the shape: ${list}`);
+    for (const f of set) { need(!by.has(f), kat, `reaches face ${f}, which "${by.get(f)}" reaches already`); by.set(f, k); }
+    parts.push({ faces: [...set].sort((a, b) => a - b), material: j });
+  }
+  return parts.length ? { ...out, parts: parts.sort((a, b) => a.faces[0] - b.faces[0]) } : out;
+}
+// The triangles of shape m (its geometry g, or one with g's indices) by material, the faces no part takes first:
+// [{ m: the record holding the material (m or a part), indices }], groups with no triangles left out (D-370).
+export function materialGroups(m, g) {
+  if (!m.parts) return [{ m, indices: g.indices }];
+  const faces = geometry(m).faces, part = new Map(), lists = [[], ...m.parts.map(() => [])];
+  m.parts.forEach((p, k) => { for (const f of p.faces) part.set(f, k + 1); });
+  const same = [m, ...m.parts].map((x) => JSON.stringify([x.material, x.placed, x.stub])), first = same.map((s) => same.indexOf(s)); // one group per material
+  for (let t = 0; t < g.indices.length; t += 3) lists[first[part.get(faces[t / 3]) ?? 0]].push(g.indices[t], g.indices[t + 1], g.indices[t + 2]);
+  return lists.map((ix, k) => ({ m: k ? m.parts[k - 1] : m, indices: Uint32Array.from(ix) })).filter((x) => x.indices.length);
 }
 // A material of this document by index or name (draft f42, D-201); a mesh's `material` may be an expression giving either (D-211).
 function materialOf(v, names, scope, at, expr = true) {
@@ -2006,6 +2175,22 @@ function animatable(g, at) {
 // shortcut: a bool or a count that changes and changes back between two probes of a passing span is missed; probe
 // more densely if a model ever blinks within 1/8 of a clip's range.
 const CHANGES = Symbol('changes');
+// D-356: why the state at both parameters moved (ab) is not the two moves added over the baked state (v0), else ''.
+// Moved by one alone, it must be that one's; moved by both, numbers add and a rotation composes (a · v0⁻¹ · b).
+function notAdditive(key, v0, a, b, ab) {
+  if (a === undefined || b === undefined || ab === undefined) return 'is not there in every state';
+  const close = (x, y) => (typeof x === 'number' ? Math.abs(x - y) <= 1e-4 * Math.max(1, Math.abs(x)) : JSON.stringify(x) === JSON.stringify(y) || (Array.isArray(x) && Array.isArray(y) && x.length === y.length && x.every((c, i) => close(c, y[i]))));
+  if (close(a, v0)) return close(ab, b) ? '' : 'is not what moving the other alone gives';
+  if (close(b, v0)) return close(ab, a) ? '' : 'is not what moving the one alone gives';
+  if (typeof v0 !== 'number' && !(Array.isArray(v0) && v0.every((c) => typeof c === 'number'))) return 'is changed by both';
+  if (key.startsWith('rotation ')) {
+    const q = (p, r) => [p[3] * r[0] + p[0] * r[3] + p[1] * r[2] - p[2] * r[1], p[3] * r[1] - p[0] * r[2] + p[1] * r[3] + p[2] * r[0], p[3] * r[2] + p[0] * r[1] - p[1] * r[0] + p[2] * r[3], p[3] * r[3] - p[0] * r[0] - p[1] * r[1] - p[2] * r[2]];
+    const want = q(q(a, [-v0[0], -v0[1], -v0[2], v0[3]]), b);
+    return close(ab, want) || close(ab, want.map((c) => -c)) ? '' : 'turns otherwise than the two turns composed';
+  }
+  const want = typeof v0 === 'number' ? a + b - v0 : v0.map((c, i) => a[i] + b[i] - c);
+  return close(ab, want) ? '' : 'is not the sum of the two moves';
+}
 function clipStates(keys, at) {
   const memo = new Map(), get = (k) => { const id = JSON.stringify(k); if (!memo.has(id)) memo.set(id, at(k)); return memo.get(id); };
   const names = Object.keys(keys[0]), p = names[0];
@@ -2022,7 +2207,7 @@ function clipStates(keys, at) {
     let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], s = 1;
     if (d < 0) { d = -d; s = -1; } // the short way, as glTF plays it
     if (d > 0.9999995) return a.map((c, k) => c + (s * b[k] - c) * f);
-    const w = Math.acos(Math.min(1, d)), s0 = Math.sin((1 - f) * w) / Math.sin(w), s1 = (s * Math.sin(f * w)) / Math.sin(w);
+    const w = JM.acos(Math.min(1, d)), s0 = JM.sin((1 - f) * w) / JM.sin(w), s1 = (s * JM.sin(f * w)) / JM.sin(w);
     return a.map((c, k) => c * s0 + b[k] * s1);
   };
   const same = (key, x, y) => {
@@ -2122,7 +2307,7 @@ function dropAll(drops, tree, meshes, instances, path, keep, built = () => null,
     const A = { ...hitPrep(own), open: own.open }, B = { ...hitPrep(tgt), open: tgt.open };
     for (const [{ positions: q, indices: ix }, g] of [[own, B], [tgt, A]]) {
       for (let k = 0; k < ix.length; k++) {
-        const a = 3 * ix[k], b = 3 * ix[k % 3 === 2 ? k - 2 : k + 1], e = [q[b] - q[a], q[b + 1] - q[a + 1], q[b + 2] - q[a + 2]], l = Math.hypot(...e);
+        const a = 3 * ix[k], b = 3 * ix[k % 3 === 2 ? k - 2 : k + 1], e = [q[b] - q[a], q[b + 1] - q[a + 1], q[b + 2] - q[a + 2]], l = JM.hypot(...e);
         const h = l > 1e-9 && rayScan(g, [q[a], q[a + 1], q[a + 2]], e);
         if (h && h.t < l - 1e-9) return 'overlap';
       }
@@ -2213,7 +2398,7 @@ function dropAll(drops, tree, meshes, instances, path, keep, built = () => null,
 }
 
 function settle(n, L, at) {
-  const s = [0, 4, 8].map((c) => Math.hypot(L[c], L[c + 1], L[c + 2]) || 1);
+  const s = [0, 4, 8].map((c) => JM.hypot(L[c], L[c + 1], L[c + 2]) || 1);
   const col = (c, a) => [L[c], L[c + 1], L[c + 2]].map((v) => v / s[a]), sh = [[0, 4], [4, 8], [8, 0]].some(([p, q]) => Math.abs(dot(col(p, p / 4), col(q, q / 4))) > 1e-6);
   need(!sh, at ?? '', 'would be sheared: its parent is scaled unevenly and turned, which a translation, rotation and scale cannot hold (D-279)');
   if (L[0] * (L[5] * L[10] - L[9] * L[6]) - L[4] * (L[1] * L[10] - L[9] * L[2]) + L[8] * (L[1] * L[6] - L[5] * L[2]) < 0) s[0] = -s[0];
@@ -2238,10 +2423,22 @@ function byName(doc) {
       for (const [k, kind] of [['mesh', 'mesh'], ['model', 'model'], ['aim', 'node']]) add(x, k, kind, `${xat}/${k}`);
       add(x?.on, 'mesh', 'mesh', `${xat}/on/mesh`);
       add(x?.drop, 'of', 'node', `${xat}/drop/of`);
+      add(x?.clip?.cap, 'material', 'material', `${xat}/clip/cap/material`); // f64
       each(x?.blend_joints, 'node', `${xat}/blend_joints`);
+      each(x?.combine?.of, 'node', `${xat}/combine/of`); // f63
     });
     (Array.isArray(r.meshes) ? r.meshes : []).forEach((m, i) => {
       add(m, 'material', 'material', `${rat}/meshes/${i}/material`);
+      if (isObj(m?.material)) for (const k of Object.keys(m.material)) if (!k.startsWith('//')) add(m.material, k, 'material', `${rat}/meshes/${i}/material/${k}`); // f62
+      (function ops(c, cat) { // f63: a combine's operands by mesh name, their materials, nested combines
+        (Array.isArray(c?.of) ? c.of : []).forEach((o, k) => {
+          const oat = `${cat}/of/${k}`;
+          add(o, 'mesh', 'mesh', `${oat}/mesh`);
+          add(o, 'material', 'material', `${oat}/material`);
+          if (isObj(o?.material)) for (const q of Object.keys(o.material)) if (!q.startsWith('//')) add(o.material, q, 'material', `${oat}/material/${q}`);
+          ops(o?.combine, `${oat}/combine`);
+        });
+      })(m?.combine, `${rat}/meshes/${i}/combine`);
       add(m?.extrude?.outline?.project, 'of', 'node', `${rat}/meshes/${i}/extrude/outline/project/of`);
     });
     (Array.isArray(r.skins) ? r.skins : []).forEach((sk, k) => each(sk?.joints, 'node', `${rat}/skins/${k}/joints`));
@@ -2294,15 +2491,14 @@ function writePhysics(d, phys, nodeAt, meshAt, add, view) {
       ext(bn, OMI_BODY, { motion: { type: b.motion, ...motion } });
     }
     for (const c of b.colliders) {
-      let cn = nodeAt(c.rec);
-      if (c.local !== IDENTITY) { // a box round a mesh's bounds sits off the node's origin: a node of its own
-        const child = add('nodes', { name: 'collider', translation: [c.local[12], c.local[13], c.local[14]] });
-        (d.nodes[cn].children ??= []).push(child);
-        cn = child;
-      }
+      // D-352: each collider or trigger on a baked child node of its own (a host may turn the node that holds it
+      // into a shape, losing the node's mesh: Godot 4.7); a box round a mesh's bounds sits off the node's origin.
+      const kind = c.trigger ? 'trigger' : 'collider';
+      const cn = add('nodes', { name: kind, ...(c.local !== IDENTITY && { translation: [c.local[12], c.local[13], c.local[14]] }) });
+      (d.nodes[nodeAt(c.rec)].children ??= []).push(cn);
       const material = c.trigger ? {} : { physicsMaterial: index(mats, { staticFriction: c.material.static_friction, dynamicFriction: c.material.dynamic_friction, restitution: c.material.restitution,
         frictionCombine: c.material.friction_combine, restitutionCombine: c.material.restitution_combine }) };
-      const filter = c.filter ? { collisionFilter: filterAt(c.filter) } : {}, kind = c.trigger ? 'trigger' : 'collider';
+      const filter = c.filter ? { collisionFilter: filterAt(c.filter) } : {};
       const khr = shapeOf(c.shape, false);
       ext(cn, KHR_RB, { [kind]: { geometry: khr ? { shape: index(khrShapes, khr) } : { mesh: meshRef(c.shape), convexHull: true }, ...material, ...filter } });
       ext(cn, OMI_BODY, { [kind]: { shape: index(omiShapes, shapeOf(c.shape, true)), ...material, ...filter } });
@@ -2375,6 +2571,7 @@ export function strip(doc) {
     delete d.extensions[KHR_VARIANTS];
     if (Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_VARIANTS);
   }
+  if (d.asset?.generator === `JIG ${VERSION} reference baker`) delete d.asset.generator; // D-342: the bake's mark, so a source strips to itself
   const used = new Set(); // D-242: twins of materials and cameras; their extensions leave extensionsUsed when no longer there
   const skyList = Array.isArray(d.extensions?.[OMI_SKY]?.skies) ? d.extensions[OMI_SKY].skies : []; // draft f59
   for (const o of [...(Array.isArray(d.materials) ? d.materials : []), ...(Array.isArray(d.cameras) ? d.cameras : []), ...skyList]) {
@@ -2524,7 +2721,7 @@ export function hoist(doc) {
 // left out, baked_set stays as it is.
 // morphs: false skips the morph target search (D-232), for a test that only asks whether a bake goes through
 // instancing (draft f52, D-299): equal plain leaf copies under one parent as one node with EXT_mesh_gpu_instancing
-export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true, instancing = false } = {}) {
+export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true, instancing = false, memo = new Map() } = {}) {
   const d = strip(hoist(doc));
   const ownExts = [...(Array.isArray(d.extensionsUsed) ? d.extensionsUsed : [])]; // what the bake adds comes after, sorted, so a rebake of the strip is the same
   const clean = quick ? d : structuredClone(d); // the recipe without its cache, for the clip keys' bakes below
@@ -2533,7 +2730,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     need(isObj(r?.sets?.[set]), `/extensions/${EXT}/sets`, `has no set named "${set}"`);
     values = { ...r.sets[set], ...values };
   }
-  const out = read(d, values, { files, rest: quick }); // quick (draft f31): a clip key, no shapes and no bind pose
+  const out = read(d, values, { files, rest: quick, memo }); // quick (draft f31): a clip key, no shapes and no bind pose; memo: D-347, shared by the keys
   const shapeGeo = quick ? () => NO_GEOMETRY : geometry;
   d.asset.generator = `JIG ${VERSION} reference baker`;
   r.baked_values = Object.fromEntries(Object.entries(out.params).map(([k, p]) => [k, p.value]));
@@ -2631,27 +2828,30 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   const matByMesh = {}; // recipe mesh -> its baked material: a clip key's quick bake is lined up with this one by it
   for (const [mi, m] of out.meshes.entries()) {
     if (!used.has(mi)) continue;
-    if (quick) { matByMesh[mi] = matIndex(m); continue; } // no shapes, but a stub's finished material, for clips
+    if (quick) { matByMesh[mi] = matIndex(m); m.parts?.forEach(matIndex); continue; } // no shapes, but a stub's finished material, for clips; parts' in the same order
     const { positions, normals, uvs, indices: all } = shapeGeo(m);
     if (!positions.length) continue; // glTF needs count >= 1: an empty shape (a hidden projection, D-197) leaves its node meshless
     meshAt[mi] = base.meshes + Object.keys(meshAt).length;
     const short = positions.length / 3 <= 65535; // glTF reserves 65535 in 16-bit indices
-    const indices = short ? Uint16Array.from(all) : all;
     const min = [0, 1, 2].map((a) => Math.min(...positions.filter((_, i) => i % 3 === a)));
     const max = [0, 1, 2].map((a) => Math.max(...positions.filter((_, i) => i % 3 === a)));
     const pos = add('accessors', { bufferView: view(positions, 34962), componentType: 5126, count: positions.length / 3,
       type: 'VEC3', min, max });
     const nor = add('accessors', { bufferView: view(normals, 34962), componentType: 5126, count: normals.length / 3, type: 'VEC3' });
     const tex = add('accessors', { bufferView: view(uvs, 34962), componentType: 5126, count: uvs.length / 2, type: 'VEC2' });
-    const idx = add('accessors', { bufferView: view(indices, 34963), componentType: short ? 5123 : 5125, count: indices.length, type: 'SCALAR' });
-    const mat = matIndex(m), maps = variantsOf(mi), ts = targets.get(mi);
+    const groups = materialGroups(m, { indices: all }); // f62 (D-370): a primitive per material, the shape's own first
+    const idxs = groups.map(({ indices: ix }) => add('accessors', { bufferView: view(short ? Uint16Array.from(ix) : ix, 34963), componentType: short ? 5123 : 5125, count: ix.length, type: 'SCALAR' }));
+    const mat = matIndex(m), ts = targets.get(mi);
     matByMesh[mi] = mat;
     const morph = ts && ts.map(({ dp, dn }) => ({
       POSITION: add('accessors', { bufferView: view(dp, 34962), componentType: 5126, count: dp.length / 3, type: 'VEC3', ...rangeOf(dp) }),
       ...(dn && { NORMAL: add('accessors', { bufferView: view(dn, 34962), componentType: 5126, count: dn.length / 3, type: 'VEC3' }) }) }));
-    const tan = anisotropic(m) && { TANGENT: add('accessors', { bufferView: view(tangents({ positions, normals, uvs, indices: all }), 34962), componentType: 5126, count: positions.length / 3, type: 'VEC4' }) };
-    add('meshes', { primitives: [{ attributes: { POSITION: pos, NORMAL: nor, TEXCOORD_0: tex, ...tan }, indices: idx, ...(mat !== undefined && { material: mat }),
-      ...(maps && { extensions: { [KHR_VARIANTS]: { mappings: maps } } }), ...(morph && { targets: morph }) }],
+    const tan = groups.some((x) => anisotropic(x.m)) && { TANGENT: add('accessors', { bufferView: view(tangents({ positions, normals, uvs, indices: all }), 34962), componentType: 5126, count: positions.length / 3, type: 'VEC4' }) };
+    add('meshes', { primitives: groups.map((x, k) => {
+      const pm = matIndex(x.m), maps = x.m === m ? variantsOf(mi) : x.m.stub === undefined ? mapping[x.m.material] : undefined; // shortcut: a part's stub material gets no variant mappings, upgrade when a model needs them
+      return { attributes: { POSITION: pos, NORMAL: nor, TEXCOORD_0: tex, ...tan }, indices: idxs[k], ...(pm !== undefined && { material: pm }),
+        ...(maps && { extensions: { [KHR_VARIANTS]: { mappings: maps } } }), ...(morph && { targets: morph }) };
+    }),
       ...(ts && { weights: ts.map(() => 0), extras: { targetNames: ts.map((t) => t.name) } }) });
   }
   out.materials.forEach((m, i) => { if (m) slots(d.materials[i], m); }); // the material cache (D-57)
@@ -2709,8 +2909,10 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     if (kids.length) b.children = kids;
     const i = add('nodes', b);
     nodeOf.set(rec, i);
+    if (rec.k !== undefined) copyIndex.set(i, rec.k);
     return i;
   };
+  const copyIndex = new Map(); // baked copy node -> its repeat index, for D-352's names
   const bound = new Set(drawn.filter((rec) => !rec.foreign && rec.mesh !== undefined && rec.bound).map((rec) => rec.i));
   for (const [i, n] of out.nodes.entries()) {
     if (!n || n.repeated) continue;
@@ -2745,6 +2947,13 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   const parents = (recs, parent) => recs.forEach((rec) => { if (rec.foreign && !parent?.foreign) rec.parent = parent; parents(rec.kids, rec); });
   parents(out.tree, null);
   place(out.tree);
+  // D-352: copies of one parent with equal names get their repeat index appended, so a host that keeps names unique
+  // among siblings (Godot, Blender) finds each by its own name, not by the order it renamed them in.
+  for (const n of d.nodes ?? []) {
+    const named = new Map();
+    for (const c of n?.children ?? []) if (copyIndex.has(c) && d.nodes[c].name !== undefined) (named.get(d.nodes[c].name) ?? named.set(d.nodes[c].name, []).get(d.nodes[c].name)).push(c);
+    for (const list of named.values()) if (list.length > 1) for (const c of list) d.nodes[c].name = `${d.nodes[c].name} ${copyIndex.get(c)}`;
+  }
   if (drawn.some((rec) => rec.hidden) && !d.extensionsUsed.includes(KHR_NV)) d.extensionsUsed.push(KHR_NV);
   if (instanced) { // D-299: without it a viewer would draw one copy, so it is required
     if (!d.extensionsUsed.includes(GPU_INSTANCING)) d.extensionsUsed.push(GPU_INSTANCING);
@@ -2774,32 +2983,35 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
       // D-97: a mirroring matrix (negative determinant) turns faces inside out once baked into vertices; flip winding back
       const det = m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2]);
       const tri = det < 0 ? Uint32Array.from(g.indices, (_, i) => g.indices[i - (i % 3) + [0, 2, 1][i % 3]]) : g.indices;
-      const short = n <= 65535, indices = short ? Uint16Array.from(tri) : tri;
+      const short = n <= 65535;
       const min = [0, 1, 2].map((a) => Math.min(...positions.filter((_, i) => i % 3 === a)));
       const max = [0, 1, 2].map((a) => Math.max(...positions.filter((_, i) => i % 3 === a)));
       const acc = (array, componentType, type, extra = {}) => add('accessors', { bufferView: view(array, 34962), componentType, count: n, type, ...extra });
       const attributes = { POSITION: acc(positions, 5126, 'VEC3', { min, max }), NORMAL: acc(normals, 5126, 'VEC3'),
         TEXCOORD_0: acc(g.uvs, 5126, 'VEC2'),
-        ...(anisotropic(out.meshes[x.mesh]) && { TANGENT: acc(tangents({ positions, normals, uvs: g.uvs, indices: tri }), 5126, 'VEC4') }),
+        ...(materialGroups(out.meshes[x.mesh], g).some((y) => anisotropic(y.m)) && { TANGENT: acc(tangents({ positions, normals, uvs: g.uvs, indices: tri }), 5126, 'VEC4') }),
         JOINTS_0: acc(x.weights?.joints ?? new Uint16Array(4 * n).map((_, i) => (i % 4 ? 0 : joint)), 5123, 'VEC4'),
         WEIGHTS_0: acc(x.weights?.weights ?? new Float32Array(4 * n).map((_, i) => (i % 4 ? 0 : 1)), 5126, 'VEC4') };
-      const idx = add('accessors', { bufferView: view(indices, 34963), componentType: short ? 5123 : 5125, count: indices.length, type: 'SCALAR' });
-      const mat = matIndex(out.meshes[x.mesh]), maps = variantsOf(x.mesh);
-      return { attributes, indices: idx, ...(mat !== undefined && { material: mat }),
-        ...(maps && { extensions: { [KHR_VARIANTS]: { mappings: maps } } }) };
+      const own = out.meshes[x.mesh]; // f62: a primitive per material, each with the shape's attributes
+      return materialGroups(own, { indices: tri }).map(({ m: y, indices: ix }) => {
+        const idx = add('accessors', { bufferView: view(short ? Uint16Array.from(ix) : ix, 34963), componentType: short ? 5123 : 5125, count: ix.length, type: 'SCALAR' });
+        const mat = matIndex(y), maps = y === own ? variantsOf(x.mesh) : y.stub === undefined ? mapping[y.material] : undefined;
+        return { attributes, indices: idx, ...(mat !== undefined && { material: mat }), ...(maps && { extensions: { [KHR_VARIANTS]: { mappings: maps } } }) };
+      });
     };
     // D-322: a skinned mesh's targets, every one on each of its primitives (zeros where a shape does not move)
     const skinMesh = (xs) => {
-      const primitives = xs.map(prim), names = out.expressions.map((e) => e.name).filter((nm) => xs.some((x) => skinTargets.get(x)?.some((t) => t.name === nm)));
+      const per = xs.map(prim), names = out.expressions.map((e) => e.name).filter((nm) => xs.some((x) => skinTargets.get(x)?.some((t) => t.name === nm)));
       if (names.length) xs.forEach((x, k) => {
-        const n = primitives[k].attributes, count = d.accessors[n.POSITION].count;
-        primitives[k].targets = names.map((nm) => {
+        const n = per[k][0].attributes, count = d.accessors[n.POSITION].count;
+        const targets = names.map((nm) => {
           const t = skinTargets.get(x)?.find((y) => y.name === nm), dp = t?.dp ?? new Float32Array(3 * count);
           return { POSITION: add('accessors', { bufferView: view(dp, 34962), componentType: 5126, count, type: 'VEC3', ...rangeOf(dp) }),
             ...(t?.dn && { NORMAL: add('accessors', { bufferView: view(t.dn, 34962), componentType: 5126, count, type: 'VEC3' }) }) };
         });
+        for (const p of per[k]) p.targets = targets; // a shape's primitives share its attributes and targets
       });
-      return add('meshes', { primitives, ...(names.length && { weights: names.map(() => 0), extras: { targetNames: names } }) });
+      return add('meshes', { primitives: per.flat(), ...(names.length && { weights: names.map(() => 0), extras: { targetNames: names } }) });
     };
     const fixed = shapes.filter((x) => !x.rec.toggle);
     if (fixed.length) d.scenes[d.scene].nodes.push(add('nodes', { name: `skin ${s}`, mesh: skinMesh(fixed), skin }));
@@ -2827,17 +3039,19 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   // Draft f31 (D-153, D-155): each clip as a glTF animation. The document is baked quickly at every key; a node
   // whose translation, rotation or scale changes gets a LINEAR channel, and a material colour or factor, a light's
   // colour or intensity, or a node's visibility that changes gets a KHR_animation_pointer channel.
-  if (!quick) for (const clip of out.clips) {
-    const cat = `/extensions/${EXT}/clips/${clip.name}`;
-    // each key bakes the clean recipe: stripping the whole cached document again per key took most of a big bake
-    const states = clipStates(clip.keys, (k) => {
-      const q = bake(clean, { ...r.baked_values, ...k }, { set: null, files, quick: true }), g = q.gltf, mats = (g.materials ?? []).slice(0, base.materials);
-      // a stub's finished material at this bake's index for the same mesh (a quick bake writes no variants before it)
-      for (const [mi, qi] of Object.entries(q.matByMesh)) if (qi !== undefined && matByMesh[mi] !== undefined) mats[matByMesh[mi]] = g.materials[qi];
-      return animatable({ ...g, materials: mats }, cat);
-    });
+  // each key bakes the clean recipe: stripping the whole cached document again per key took most of a big bake
+  const keyMemo = new Map(); // D-347: every key bake below reads the same recipe, so it keeps the meshes
+  const stateAt = (k, cat) => {
+    const q = bake(clean, { ...r.baked_values, ...k }, { set: null, files, quick: true, memo: keyMemo }), g = q.gltf, mats = (g.materials ?? []).slice(0, base.materials);
+    // a stub's finished material at this bake's index for the same mesh (a quick bake writes no variants before it)
+    for (const [mi, qi] of Object.entries(q.matByMesh)) if (qi !== undefined && matByMesh[mi] !== undefined) mats[matByMesh[mi]] = g.materials[qi];
+    return animatable({ ...g, materials: mats }, cat);
+  };
+  // One glTF animation from the document's states at `keys` (values over the baked ones) at `times`; `step`: STEP keys.
+  const animate = (name, cat, keys, times, length, extras, step = false) => {
+    const states = clipStates(keys, (k) => stateAt(k, cat));
     const s0 = states[0], samplers = [], channels = [];
-    const input = add('accessors', { bufferView: view(new Float32Array(clip.times)), componentType: 5126, count: clip.times.length, type: 'SCALAR', min: [0], max: [clip.length] });
+    const input = add('accessors', { bufferView: view(new Float32Array(times)), componentType: 5126, count: times.length, type: 'SCALAR', min: [0], max: [length] });
     for (const [key, v0] of s0) {
       const series = states.map((st) => st.get(key));
       if (series.every((v) => JSON.stringify(v) === JSON.stringify(v0))) continue;
@@ -2851,7 +3065,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
       const bool = typeof v0 === 'boolean', size = bool || typeof v0 === 'number' ? 1 : v0.length;
       const data = bool ? Uint8Array.from(series, (v) => (v ? 1 : 0)) : new Float32Array(series.flat());
       const output = add('accessors', { bufferView: view(data), componentType: bool ? 5121 : 5126, count: series.length, type: ['SCALAR', 'VEC2', 'VEC3', 'VEC4'][size - 1] });
-      samplers.push({ input, output, interpolation: bool ? 'STEP' : 'LINEAR' });
+      samplers.push({ input, output, interpolation: bool || step ? 'STEP' : 'LINEAR' });
       const sampler = samplers.length - 1;
       if (kind === 'pointer') {
         channels.push({ sampler, target: { path: 'pointer', extensions: { [KHR_AP]: { pointer: path } } } });
@@ -2859,11 +3073,35 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
         if (nv) { const n = d.nodes[+nv[1]]; n.extensions = { ...n.extensions, [KHR_NV]: { visible: n.extensions?.[KHR_NV]?.visible ?? true } }; }
       } else channels.push({ sampler, target: { node: +path, path: kind } });
     }
-    if (!channels.length) continue; // a clip that changes nothing writes no animation
-    add('animations', { name: clip.name, samplers, channels, extras: { loop: clip.loop } });
+    if (!channels.length) return; // one that changes nothing writes no animation
+    add('animations', { name, samplers, channels, extras });
     const pointers = channels.map((c) => c.target.extensions?.[KHR_AP]?.pointer).filter(Boolean);
     if (pointers.length && !d.extensionsUsed.includes(KHR_AP)) d.extensionsUsed.push(KHR_AP);
     if (pointers.some((q) => q.includes(KHR_NV)) && !d.extensionsUsed.includes(KHR_NV)) d.extensionsUsed.push(KHR_NV);
+  };
+  if (!quick) for (const clip of out.clips) animate(clip.name, `/extensions/${EXT}/clips/${clip.name}`, clip.keys, clip.times, clip.length, { loop: clip.loop });
+  // D-356: a track per live parameter a clip drives, time 0..1 over min..max, so a host without a reader sets the
+  // parameter by seeking it; tracks are additive over the baked values, which the bake checks pair by pair.
+  if (!quick) {
+    const driven = new Set(out.clips.flatMap((c) => Object.keys(c.keys[0] ?? {})));
+    const tracked = Object.entries(out.params).filter(([k, P]) => driven.has(k) && P.live !== false && P.track !== false && P.type !== 'color' && P.type !== 'choice' && (P.type === 'bool' || P.max > P.min));
+    const ends = (P) => (P.type === 'bool' ? [false, true] : [P.min, P.max]);
+    const base0 = tracked.length > 1 ? stateAt({}, `/extensions/${EXT}/params`) : null;
+    tracked.forEach(([a, A], i) => tracked.slice(i + 1).forEach(([b, B]) => {
+      for (const x of ends(A)) for (const y of ends(B)) {
+        const at = `/extensions/${EXT}/params/${a}`, sa = stateAt({ [a]: x }, at), sb = stateAt({ [b]: y }, at), sab = stateAt({ [a]: x, [b]: y }, at);
+        for (const [key, v0] of base0) {
+          const why = notAdditive(key, v0, sa.get(key), sb.get(key), sab.get(key));
+          need(!why, at, `its track and ${b}'s do not add up at ${a} = ${x}, ${b} = ${y}: ${key} ${why}; set "track": false on one of them (D-356)`);
+        }
+      }
+    }));
+    for (const [k, P] of tracked) {
+      const bool = P.type === 'bool', int = P.type === 'int', n = bool ? 1 : int ? P.max - P.min : P.track ?? 32;
+      const vals = Array.from({ length: n + 1 }, (_, i) => (bool ? i === 1 : int ? P.min + i : P.min + (i / n) * (P.max - P.min)));
+      try { animate(`param ${k}`, `/extensions/${EXT}/params/${k}`, vals.map((v) => ({ [k]: v })), vals.map((_, i) => i / n), 1, { param: k, min: bool ? 0 : P.min, max: bool ? 1 : P.max }, bool || int); }
+      catch (e) { need(false, `/extensions/${EXT}/params/${k}/track`, `the track runs ${k} over its whole range: ${e.message}; narrow its min..max or set "track": false (D-356)`); }
+    }
   }
 
   // Draft f56 (D-324, D-325): each placed plain glTF copied in, once per asset: buffers (after the bake's own, written
@@ -2982,6 +3220,7 @@ const sign = (o) => plain([o.skinned.map((x) => [x.mesh, x.matrix]), o.skins.map
 // Draft f55 (D-321): each expression one morph target per mesh it moves, the shapes read at its values minus the baked
 // shapes; the read must keep the meshes' list, triangles and uvs and what `sign` covers. mesh index -> [{ name, dp, dn }].
 function expressionTargets(d, out, used, files) {
+  const memo = new Map(); // D-347: meshes no expression changes are built once
   const res = new Map(), skinned = new Map(), values = Object.fromEntries(Object.entries(out.params).map(([k, p]) => [k, p.value]));
   const s0 = plain([out.skinned.map((y) => y.mesh), out.skins.map((js) => js.map((j) => j.world)), out.placement]);
   const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -2989,7 +3228,7 @@ function expressionTargets(d, out, used, files) {
     const at = `/extensions/${EXT}/expressions/${name}`, no = (why) => need(false, at, why);
     for (const k of Object.keys(vs)) need(!out.params[k].live, `${at}/${k}`, 'is a live parameter: an expression needs bake parameters (a live one changes no baked mesh)');
     let o;
-    try { o = read(d, { ...values, ...vs }, { files }); } catch (e) { no(`the document does not read at these values: ${e.message}`); }
+    try { o = read(d, { ...values, ...vs }, { files, memo, physics: false }); } catch (e) { no(`the document does not read at these values: ${e.message}`); }
     // D-328: shapes may move (a moved skinned shape is part of the target); joints, the shape list and placement may not; physics stays the baked one
     const frame = (x) => plain([x.skinned.map((y) => y.mesh), x.skins.map((js) => js.map((j) => j.world)), x.placement]);
     if (o.meshes.length !== out.meshes.length || frame(o) !== s0) no('it changes the list of meshes or skinned shapes, a joint or placement');
@@ -3030,7 +3269,7 @@ function bindGeo(x, geo) {
   for (let v = 0; v < n; v++) {
     const [px, py, pz] = g.positions.subarray(3 * v, 3 * v + 3), [qx, qy, qz] = g.normals.subarray(3 * v, 3 * v + 3);
     for (let a = 0; a < 3; a++) positions[3 * v + a] = m[a] * px + m[4 + a] * py + m[8 + a] * pz + m[12 + a];
-    const w = [0, 1, 2].map((a) => nm[0][a] * qx + nm[1][a] * qy + nm[2][a] * qz), l = Math.hypot(...w) || 1;
+    const w = [0, 1, 2].map((a) => nm[0][a] * qx + nm[1][a] * qy + nm[2][a] * qz), l = JM.hypot(...w) || 1;
     for (let a = 0; a < 3; a++) normals[3 * v + a] = w[a] / l;
   }
   return { g, m, positions, normals };
@@ -3119,8 +3358,8 @@ export function tangents({ positions, normals, uvs, indices }) {
   for (let v = 0; v < n; v++) {
     const nn = [0, 1, 2].map((a) => normals[3 * v + a]), tv = [0, 1, 2].map((a) => t[3 * v + a]);
     const dot = tv[0] * nn[0] + tv[1] * nn[1] + tv[2] * nn[2];
-    let x = tv.map((c, a) => c - nn[a] * dot), len = Math.hypot(...x);
-    if (len < 1e-12) { x = Math.abs(nn[0]) < 0.9 ? [0, -nn[2], nn[1]] : [nn[2], 0, -nn[0]]; len = Math.hypot(...x) || 1; } // square to the normal
+    let x = tv.map((c, a) => c - nn[a] * dot), len = JM.hypot(...x);
+    if (len < 1e-12) { x = Math.abs(nn[0]) < 0.9 ? [0, -nn[2], nn[1]] : [nn[2], 0, -nn[0]]; len = JM.hypot(...x) || 1; } // square to the normal
     x = x.map((c) => c / len);
     const c = [nn[1] * x[2] - nn[2] * x[1], nn[2] * x[0] - nn[0] * x[2], nn[0] * x[1] - nn[1] * x[0]];
     out.set([...x, c[0] * b[3 * v] + c[1] * b[3 * v + 1] + c[2] * b[3 * v + 2] < 0 ? 1 : -1], 4 * v);
@@ -3130,7 +3369,7 @@ export function tangents({ positions, normals, uvs, indices }) {
 
 // TEXCOORD_0 in glTF's convention (draft f11, D-80): `"uv": "fit"` (default) fractions 0..1 of the shape, "meters"
 // the same layout in meters.
-const NO_GEOMETRY = { positions: new Float32Array(0), normals: new Float32Array(0), uvs: new Float32Array(0), indices: new Uint32Array(0) };
+const NO_GEOMETRY = { positions: new Float32Array(0), normals: new Float32Array(0), uvs: new Float32Array(0), indices: new Uint32Array(0), faces: new Uint32Array(0) };
 // A shape's triangles, built once per shape object (callers only read the arrays), and once per evaluated shape across
 // reads: read makes fresh objects each time, so an interned shape also finds its triangles by its JSON (SHAPE_KEY).
 const GEOMETRY = new WeakMap(), SHAPE_KEY = new WeakMap(), BY_KEY = new Map();
@@ -3138,22 +3377,62 @@ export function geometry(m) {
   let g = GEOMETRY.get(m);
   if (g) return g;
   const key = SHAPE_KEY.get(m);
-  g = (key !== undefined && BY_KEY.get(key)) || (m.clip ? clipGeometry(buildGeometry(m), m.clip) : buildGeometry(m)); // D-216
+  g = (key !== undefined && BY_KEY.get(key)) || (m.clip ? cutGeometry(m) : buildGeometry(m)); // D-216
   GEOMETRY.set(m, g);
   if (key !== undefined) { BY_KEY.delete(key); BY_KEY.set(key, g); if (BY_KEY.size > 20000) BY_KEY.delete(BY_KEY.keys().next().value); } // least recently used goes first (a Map keeps insertion order)
   return g;
 }
+// A shape built only to check that it can be (D-66), keyed by its content so the next read finds it built (D-347:
+// a live change rebuilds no geometry).
+const checkGeometry = (m) => { SHAPE_KEY.set(m, `check ${JSON.stringify(m)}`); return geometry(m); };
 function buildGeometry(m) {
   const fit = (m.uv ?? 'fit') === 'fit';
+  let g;
   if (m.type === 'loft' || m.type === 'lathe') {
-    const { tu, length, ...g } = (m.type === 'loft' ? loftGeometry : latheGeometry)(m, fit);
-    return shell(m.dents ? dent(g, m.dents, tu, length) : g, m.thickness);
+    const { tu, length, ...h } = (m.type === 'loft' ? loftGeometry : latheGeometry)(m, fit);
+    g = shell(m.dents ? dent(h, m.dents, tu, length) : h, m.thickness, faceNamesOf({ ...m, clip: undefined }).length - 2); // f62: inside, rim
+  } else if (m.type === 'extrude') g = extrudeGeometry(m, fit);
+  else if (m.type === 'superellipsoid') g = superellipsoidGeometry(m, fit);
+  else if (m.type === 'text') g = textGeometry(m, fit);
+  else if (m.type === 'combine') g = combineGeometry(m);
+  else { const b = m.radius ? roundedBoxGeometry(m.size, m.radius, fit) : boxGeometry(m.size, fit); g = { ...b, indices: Uint32Array.from(b.indices) }; }
+  if (m.solid) solidCheck(g, m.solid); // m.solid: the key's JSON path
+  return g;
+}
+
+// Draft f62 (D-369, D-372): a shape's faces as its generator numbers them, each by its generator name: a box's six
+// sides; a loft's side strips, one per section edge, then its start and end (caps or domes); a lathe's side strips per
+// profile edge (one for a sphere or capsule, whose profile follows `sides`), then start and end; an extrude's front
+// (+z), back, a wall per outline edge, a hole wall per hole edge (front, back, wall for a band, dashes or a
+// projection); text front, back, wall; a superellipsoid's one side. A wall (`thickness`) adds inside and rim.
+// Every geometry carries `faces`, the face of each triangle.
+const BOX_FACES = ['+x', '-x', '+y', '-y', '+z', '-z'];
+export function faceNamesOf(m) {
+  if (m.clip?.some((c) => c.cap)) return [...faceNamesOf({ ...m, clip: undefined }), ...m.clip.filter((c) => c.cap).map(() => 'cap')]; // f64 (D-389)
+  const edgeCount = (pts) => flatten(pts).starts.length;
+  const names = m.type === 'box' ? BOX_FACES
+    : m.type === 'loft' ? [...Array(edgeCount(m.sections[0].points)).fill('side'), 'start', 'end']
+    : m.type === 'lathe' ? [...Array(m.kind === 'sphere' || m.kind === 'capsule' ? 1 : m.profile.length - 1).fill('side'), 'start', 'end']
+    : m.type === 'extrude' ? (m.pieces || m.project ? ['front', 'back', 'wall'] : ['front', 'back', ...Array(edgeCount(m.outline)).fill('wall'), ...m.holes.flatMap((h) => Array(edgeCount(h)).fill('hole'))])
+    : m.type === 'text' ? ['front', 'back', 'wall']
+    : m.type === 'combine' ? m.of.flatMap((o) => faceNamesOf(o.shape)) : ['side']; // f63 (D-380): each operand's, in order
+  return m.thickness ? [...names, 'inside', 'rim'] : names;
+}
+// D-371: a shape marked solid must be one closed surface: every edge between two places used by exactly two
+// triangles, turning opposite ways. Places are positions to 1 µm, as `dent` and `shell` match them.
+function solidCheck(g, at, what = 'the shape is not closed') {
+  const P = g.positions, I = g.indices, edges = new Map();
+  for (let t = 0; t < I.length; t += 3) {
+    const k = [0, 1, 2].map((e) => posKey(P, I[t + e]));
+    if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue; // a sliver with no area joins nothing
+    for (let e = 0; e < 3; e++) {
+      const a = k[e], b = k[(e + 1) % 3], id = a < b ? `${a}/${b}` : `${b}/${a}`, x = edges.get(id) ?? { n: 0, turn: 0 };
+      x.n++; x.turn += a < b ? 1 : -1; edges.set(id, x);
+    }
   }
-  if (m.type === 'extrude') return extrudeGeometry(m, fit);
-  if (m.type === 'superellipsoid') return superellipsoidGeometry(m, fit);
-  if (m.type === 'text') return textGeometry(m, fit);
-  const g = m.radius ? roundedBoxGeometry(m.size, m.radius, fit) : boxGeometry(m.size, fit);
-  return { ...g, indices: Uint32Array.from(g.indices) };
+  let open = 0, more = 0, same = 0;
+  for (const { n, turn } of edges.values()) { if (n === 1) open++; else if (n > 2) more++; else if (turn) same++; }
+  need(edges.size && !open && !more && !same, at, `${what}: ${[open && `${open} open edges`, more && `${more} edges shared by more than two triangles`, same && `${same} edges between triangles facing opposite ways`].filter(Boolean).join(', ') || 'no triangles'}`);
 }
 const UV = ['fit', 'meters'];
 
@@ -3242,20 +3521,20 @@ function textGeometry(m, fit = true) {
     x += w * u + gap;
   }
   const r = m.stroke / 2, cx = (x - gap) / 2, cy = 3 * u, z = m.depth / 2;
-  const positions = [], normals = [], indices = [];
-  const unit2 = (o) => { const d = Math.hypot(o[0], o[1]); return [o[0] / d, o[1] / d, 0]; };
+  const positions = [], normals = [], indices = [], faces = []; // f62: front, back, wall
+  const unit2 = (o) => { const d = JM.hypot(o[0], o[1]); return [o[0] / d, o[1] / d, 0]; };
   const prism = (pts, centre) => { // a convex polygon, counter-clockwise seen from +z, as a closed prism; round sides when centre is given
     const n = pts.length;
     for (const s of [1, -1]) {
       const b = positions.length / 3;
       for (const [a, c] of pts) { positions.push(a - cx, c - cy, s * z); normals.push(0, 0, s); }
-      for (let k = 1; k < n - 1; k++) indices.push(...(s > 0 ? [b, b + k, b + k + 1] : [b, b + k + 1, b + k]));
+      for (let k = 1; k < n - 1; k++) { indices.push(...(s > 0 ? [b, b + k, b + k + 1] : [b, b + k + 1, b + k])); faces.push(s > 0 ? 0 : 1); }
     }
     for (let k = 0; k < n; k++) {
       const p = pts[k], q = pts[(k + 1) % n], b = positions.length / 3, flat = unit2([q[1] - p[1], p[0] - q[0]]);
       const np = centre ? unit2([p[0] - centre[0], p[1] - centre[1]]) : flat, nq = centre ? unit2([q[0] - centre[0], q[1] - centre[1]]) : flat;
       for (const [[a, c], nn, s] of [[p, np, 1], [p, np, -1], [q, nq, -1], [q, nq, 1]]) { positions.push(a - cx, c - cy, s * z); normals.push(...nn); }
-      indices.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      indices.push(b, b + 1, b + 2, b, b + 2, b + 3); faces.push(2, 2);
     }
   };
   const seen = new Set();
@@ -3264,10 +3543,10 @@ function textGeometry(m, fit = true) {
       const key = `${a.toFixed(6)},${c.toFixed(6)}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      prism(Array.from({ length: 12 }, (_, k) => [a + r * Math.cos((k * Math.PI) / 6), c + r * Math.sin((k * Math.PI) / 6)]), [a, c]);
+      prism(Array.from({ length: 12 }, (_, k) => [a + r * JM.cos((k * Math.PI) / 6), c + r * JM.sin((k * Math.PI) / 6)]), [a, c]);
     }
     for (let k = 0; k + 1 < st.length; k++) {
-      const p = st[k], q = st[k + 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const p = st[k], q = st[k + 1], d = JM.hypot(q[0] - p[0], q[1] - p[1]);
       if (d < 1e-9) continue;
       const o = [((p[1] - q[1]) / d) * r, ((q[0] - p[0]) / d) * r]; // left of p→q
       prism([[p[0] - o[0], p[1] - o[1]], [q[0] - o[0], q[1] - o[1]], [q[0] + o[0], q[1] + o[1]], [p[0] + o[0], p[1] + o[1]]], null);
@@ -3276,12 +3555,12 @@ function textGeometry(m, fit = true) {
   // uv projected on the xy plane, over the text's bounds (fit) or in meters (D-80)
   const w = x - gap + m.stroke, h = 6 * u + m.stroke, uvs = [];
   for (let k = 0; k < positions.length; k += 3) uvs.push(fit ? (positions[k] + w / 2) / w : positions[k], fit ? (h / 2 - positions[k + 1]) / h : -positions[k + 1]);
-  return { positions: Float32Array.from(positions), normals: Float32Array.from(normals), uvs: Float32Array.from(uvs), indices: Uint32Array.from(indices) };
+  return { positions: Float32Array.from(positions), normals: Float32Array.from(normals), uvs: Float32Array.from(uvs), indices: Uint32Array.from(indices), faces: Uint32Array.from(faces) };
 }
 
 // Box centred on the origin: 6 faces x 4 corners, outward normals, counter-clockwise seen from outside.
 function boxGeometry(size, fit = true) {
-  const positions = [], normals = [], uvs = [], indices = [];
+  const positions = [], normals = [], uvs = [], indices = [], faces = [];
   for (let a = 0; a < 3; a++) for (const s of [1, -1]) {
     const u = (a + 1) % 3, v = (a + 2) % 3, first = positions.length / 3;
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; // counter-clockwise around +a, since u x v = a
@@ -3293,16 +3572,16 @@ function boxGeometry(size, fit = true) {
     }
     // seen from outside: u runs along +u on a + face, back along it on a − face
     uvs.push(...planarUv(corners.map(([cu, cv]) => [(s * cu * size[u]) / 2, (cv * size[v]) / 2]), fit).flat());
-    indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(2 * a + (s < 0), 2 * a + (s < 0)); // BOX_FACES
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint16Array(indices) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint16Array(indices), faces: Uint32Array.from(faces) };
 }
 
 // Rounded box (D-98): each face a 6 x 6 grid whose outer two rows on each side are half the rounding (0°, 22.5°,
 // 45° from the face), so faces meet at 45° with equal positions and normals. A point is the inner box's nearest
 // point plus r along the normal; edges are quarter circles of BEVEL_STEPS segments, corners sphere octants.
 function roundedBoxGeometry(size, r, fit = true) {
-  const positions = [], normals = [], uvs = [], indices = [], t = Math.tan(Math.PI / 8);
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], t = JM.tan(Math.PI / 8);
   // Along a face axis of half-size h: [inner coordinate, normal component before normalizing].
   const steps = (h) => [[-(h - r), -1], [-(h - r), -t], [-(h - r), 0], [h - r, 0], [h - r, t], [h - r, 1]];
   for (let a = 0; a < 3; a++) for (const s of [1, -1]) {
@@ -3320,9 +3599,10 @@ function roundedBoxGeometry(size, r, fit = true) {
       const q = first + j * 6 + i; // u x v = a: counter-clockwise on a + face, reversed on a − face
       if (s > 0) indices.push(q, q + 1, q + 7, q, q + 7, q + 6);
       else indices.push(q, q + 7, q + 1, q, q + 6, q + 7);
+      faces.push(2 * a + (s < 0), 2 * a + (s < 0));
     }
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
 }
 
 function base64(bytes) {
@@ -3624,7 +3904,7 @@ function curvePoints(g, scope, at) {
   const [i, j] = PLANES[plane], ax = [i, j, 3 - i - j], rad = Math.PI / 180; // ax[2]: the plane's normal
   if (arc && r0 === 0) { // a straight from the centre along the arc's tangent at `from`
     const q = [...c];
-    q[i] -= len * Math.sin(f * rad); q[j] += len * Math.cos(f * rad); q[ax[2]] += h;
+    q[i] -= len * JM.sin(f * rad); q[j] += len * JM.cos(f * rad); q[ax[2]] += h;
     return { pts: [[...c], q], pieces: [{ line: true }] };
   }
   const t = len === undefined ? num(a.to, scope, `${aat}/to`) : f + len / r0 / rad;
@@ -3637,7 +3917,7 @@ function curvePoints(g, scope, at) {
 function arcAt(s, g, p, q) {
   if (s.line) return p.map((x, k) => x + (q[k] - x) * g);
   const at = (v) => v[0] + (v[1] - v[0]) * g, a = at(s.a), r = at(s.r), out = [...s.c];
-  out[s.ax[0]] += r * Math.cos(a); out[s.ax[1]] += r * Math.sin(a); out[s.ax[2]] += at(s.h);
+  out[s.ax[0]] += r * JM.cos(a); out[s.ax[1]] += r * JM.sin(a); out[s.ax[2]] += at(s.h);
   return out;
 }
 
@@ -3656,7 +3936,7 @@ export function roundSection(x, scope = {}, at = '') {
     let n;
     [rx, ry, n] = vec(x.squircle, 3, scope, `${at}/squircle`);
     need(n >= 1, `${at}/squircle/2`, `must be >= 1, is ${n}`);
-    k = Math.min(1, (8 * 2 ** (-1 / n) - 4) / 3);
+    k = Math.min(1, (8 * JM.pow(2, -1 / n) - 4) / 3);
   } else [rx, ry] = x.circle !== undefined ? Array(2).fill(num(x.circle, scope, `${at}/circle`)) : vec(x.ellipse, 2, scope, `${at}/ellipse`);
   need(rx > 0 && ry > 0, `${at}/${keys[0]}`, `must be > 0, is ${x.circle !== undefined ? rx : [rx, ry]}`);
   const kx = k * rx, ky = k * ry, [cu, cv] = x.center === undefined ? [0, 0] : vec(x.center, 2, scope, `${at}/center`); // draft f21
@@ -3679,10 +3959,10 @@ function flutes(x, scope, at) {
   need(depth >= 0 && depth < r, `${at}/flutes/depth`, `must be in 0..r (${r}), less than r, is ${depth}`);
   // One groove with its bottom on +x: arris A = (a, -s), bottom B = (b, 0). The arc's end tangents make equal
   // angles with the chord A→B; handle length (2/3)·c / (1 + cos(half the turn)), cos = s / c.
-  const h = Math.PI / count, a = r * Math.cos(h), s = r * Math.sin(h), b = r - depth;
-  const c = Math.hypot(b - a, s), L = ((2 / 3) * c * c) / (c + s), ch = [(b - a) / c, s / c];
+  const h = Math.PI / count, a = r * JM.cos(h), s = r * JM.sin(h), b = r - depth;
+  const c = JM.hypot(b - a, s), L = ((2 / 3) * c * c) / (c + s), ch = [(b - a) / c, s / c];
   const tA = [2 * (s / c) * ch[0], 2 * (s / c) * ch[1] - 1]; // the tangent at B, (0, 1), mirrored in the chord
-  const rot = (th, [u, v]) => [u * Math.cos(th) - v * Math.sin(th), u * Math.sin(th) + v * Math.cos(th)];
+  const rot = (th, [u, v]) => [u * JM.cos(th) - v * JM.sin(th), u * JM.sin(th) + v * JM.cos(th)];
   return Array.from({ length: count }, (_, i) => {
     const g = (2 * i + 1) * h, A = rot(g, [a, -s]), out = rot(g, [L * tA[0], L * tA[1]]), inn = rot(g - 2 * h, [L * tA[0], -L * tA[1]]);
     return [[...A, ...out, ...inn], [...rot(g, [b, 0]), ...rot(g, [0, L])]];
@@ -3735,9 +4015,9 @@ function arcPoints(p, scope, at) {
   need(rx > 0 && ry > 0, `${aat}/radius`, `must be > 0, is ${Array.isArray(a.radius) ? [rx, ry] : rx}`);
   const f = num(a.from, scope, `${aat}/from`), t = num(a.to, scope, `${aat}/to`);
   need(f !== t && Math.abs(t - f) <= 360, `${aat}/to`, `must differ from from by at most 360, is ${t} (from ${f})`);
-  const n = Math.ceil(Math.abs(t - f) / 90 - 1e-9), step = ((t - f) / n) * (Math.PI / 180), k = (4 / 3) * Math.tan(step / 4);
+  const n = Math.ceil(Math.abs(t - f) / 90 - 1e-9), step = ((t - f) / n) * (Math.PI / 180), k = (4 / 3) * JM.tan(step / 4);
   return Array.from({ length: n + 1 }, (_, i) => {
-    const d = f + ((t - f) * i) / n, [c, s] = d % 90 === 0 ? [[1, 0], [0, 1], [-1, 0], [0, -1]][((d / 90) % 4 + 4) % 4] : [Math.cos(d * (Math.PI / 180)), Math.sin(d * (Math.PI / 180))]; // exact on the axes
+    const d = f + ((t - f) * i) / n, [c, s] = d % 90 === 0 ? [[1, 0], [0, 1], [-1, 0], [0, -1]][((d / 90) % 4 + 4) % 4] : [JM.cos(d * (Math.PI / 180)), JM.sin(d * (Math.PI / 180))]; // exact on the axes
     const P = [cu + rx * c, cv + ry * s], h = [-k * rx * s || 0, k * ry * c || 0]; // || 0: no -0
     return i === 0 ? [...P, ...h, 0, 0] : i === n ? [...P, 0, 0, -h[0] || 0, -h[1] || 0] : [...P, ...h];
   });
@@ -3768,7 +4048,7 @@ function extrude(e, scope, at) {
   const bevel = e.bevel === undefined ? 0 : num(e.bevel, scope, `${at}/bevel`);
   need(bevel >= 0 && bevel <= depth / 2, `${at}/bevel`, `must be in 0..depth / 2 (${depth / 2}), is ${bevel}`);
   const m = { type: 'extrude', outline: out, holes, depth, ...(bevel > 0 && { bevel }) };
-  try { geometry(m); } catch (err) { need(false, at, err.message.replace(/^\/: /, '')); } // caps that cannot be triangulated (D-66)
+  try { checkGeometry(m); } catch (err) { need(false, at, err.message.replace(/^\/: /, '')); } // caps that cannot be triangulated (D-66)
   return m;
 }
 // Draft f42 (D-199): `line: w`, a band w wide centred on the outline, closed or (`open: true`) not, cut into dashes
@@ -3836,7 +4116,7 @@ function stroked(e, scope, at) {
   const bevel = e.bevel === undefined ? 0 : num(e.bevel, scope, `${at}/bevel`);
   need(bevel >= 0 && bevel <= depth / 2, `${at}/bevel`, `must be in 0..depth / 2 (${depth / 2}), is ${bevel}`);
   const m = { type: 'extrude', pieces, frame: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], depth, ...(bevel > 0 && { bevel }) };
-  try { geometry(m); } catch (err) { need(false, `${at}/line`, `its band can't be built (${err.message.replace(/^\/: /, '')}); try a thinner line`); }
+  try { checkGeometry(m); } catch (err) { need(false, `${at}/line`, `its band can't be built (${err.message.replace(/^\/: /, '')}); try a thinner line`); }
   return m;
 }
 // Names the first two edges of the outline and holes that cross: `…/outline/3: its edge to point 4 crosses the edge
@@ -3888,15 +4168,21 @@ const inside = ([x, y], poly) => poly.reduce((c, p, i) => {
 // the walls by a quarter circle of BEVEL_STEPS rings.
 const BEVEL_STEPS = 4;
 function extrudeGeometry(m, fit = true) {
-  if (m.pieces) return framed(joinGeometry(m.pieces.map((p) => extrudeGeometry({ depth: m.depth, bevel: m.bevel, outline: p.outline, holes: p.holes }, fit))), m.frame);
+  if (m.pieces) { // f62: front, back and every wall as one
+    const g = framed(joinGeometry(m.pieces.map((p) => extrudeGeometry({ depth: m.depth, bevel: m.bevel, outline: p.outline, holes: p.holes }, fit))), m.frame);
+    return { ...g, faces: g.faces.map((x) => Math.min(x, 2)) };
+  }
+  let face0 = 2; // f62: front, back, then a wall per outline edge and per hole edge, in the recipe's order
   const loops = [m.outline, ...m.holes].map((pts, i) => {
     const { poly, starts } = flatten(pts);
     const hard = new Set(starts.filter((_, k) => corner(pts[k])));
     const keep = (area(poly) > 0) === (i === 0); // outline counter-clockwise, holes clockwise
     const order = keep ? poly.map((_, k) => k) : poly.map((_, k) => (poly.length - k) % poly.length);
-    return { poly: order.map((k) => poly[k]), hard: order.map((k) => hard.has(k)) };
+    const segment = (k) => (keep ? order[k] : order[(k + 1) % poly.length]), first = face0; // the recipe's piece from point segment(k) on
+    face0 += starts.length;
+    return { poly: order.map((k) => poly[k]), hard: order.map((k) => hard.has(k)), face: (k) => first + starts.findLastIndex((st) => st <= segment(k)) };
   });
-  const positions = [], normals = [], uvs = [], indices = [], h = m.depth / 2, r = m.bevel ?? 0;
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], h = m.depth / 2, r = m.bevel ?? 0;
   // Each loop's outward edge normals and, per point, the miter: the offset that moves both edges by 1.
   for (const l of loops) {
     const L = l.poly.length;
@@ -3916,14 +4202,14 @@ function extrudeGeometry(m, fit = true) {
     uvs.push(...planarUv(flat.map(([x, y]) => [s * x, y]), fit).flat()); // seen from outside
     for (let k = 0; k < tris.length; k += 3) {
       const t = s > 0 ? [tris[k], tris[k + 1], tris[k + 2]] : [tris[k], tris[k + 2], tris[k + 1]];
-      indices.push(...t.map((i) => first + i));
+      indices.push(...t.map((i) => first + i)); faces.push(s > 0 ? 0 : 1);
     }
   }
   // Rings up the side, bottom to top: { z, d: inset, s, c: the normal's share across and along z }.
   const rings = r === 0 ? [{ z: -h, d: 0, s: 1, c: 0 }, { z: h, d: 0, s: 1, c: 0 }] : [-1, 1].flatMap((side) =>
     Array.from({ length: BEVEL_STEPS + 1 }, (_, j) => {
       const th = ((side < 0 ? j : BEVEL_STEPS - j) / BEVEL_STEPS) * (Math.PI / 2); // 0 at the cap's edge
-      return { z: side * (h - r * (1 - Math.cos(th))), d: r * (1 - Math.sin(th)), s: Math.sin(th), c: side * Math.cos(th) };
+      return { z: side * (h - r * (1 - JM.cos(th))), d: r * (1 - JM.sin(th)), s: JM.sin(th), c: side * JM.cos(th) };
     }));
   for (const l of loops) {
     const { poly, hard, edge } = l, L = poly.length, along = [0], ring = rings.map((g) => l.inset(g.d));
@@ -3939,11 +4225,11 @@ function extrudeGeometry(m, fit = true) {
           const g = rings[r];
           positions.push(ring[r][i][0], ring[r][i][1], g.z); normals.push(...tilt(nn, g)); uvs.push(U(e), V(g.z));
         }
-        indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+        indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(l.face(k), l.face(k));
       }
     }
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
 }
 
 // --- Projection (§5.10, D-186..D-195) ---
@@ -3959,7 +4245,7 @@ function projected(e, scope, at) {
   need(Number.isInteger(p.of) && p.of >= 0, `${pat}/of`, 'must be a node index');
   need(Array.isArray(p.direction) && p.direction.length === 3, `${pat}/direction`, 'must be [x, y, z]');
   const direction = p.direction.map((c, a) => num(c, scope, `${pat}/direction/${a}`));
-  need(Math.hypot(...direction) > 1e-12, `${pat}/direction`, 'must not be all zero');
+  need(JM.hypot(...direction) > 1e-12, `${pat}/direction`, 'must not be all zero');
   need(p.fill === undefined || typeof p.fill === 'boolean', `${pat}/fill`, 'must be true or false');
   const opt = (k, ok, what) => {
     if (p[k] === undefined) return undefined;
@@ -3987,7 +4273,7 @@ function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
   need(p.of < nodeCount, `${p.at}/of`, `must be a node index 0..${nodeCount - 1}`);
   const inv = invert(rec ? rec.world : IDENTITY), d = norm(p.direction), w = scale(d, -1);
   let u = sub([1, 0, 0], scale(w, w[0]));
-  if (Math.hypot(...u) < 1e-6) u = sub([0, 0, -1], scale(w, -w[2])); // looking along x: u is −z
+  if (JM.hypot(...u) < 1e-6) u = sub([0, 0, -1], scale(w, -w[2])); // looking along x: u is −z
   u = norm(u);
   const v = cross(w, u), tris = [], geo = new Map();
   // forced: what the nearest `project` above says (D-254); without one, shown shapes count
@@ -4033,7 +4319,7 @@ function traceRegion(tris, { cut, fill, line, cell, gap, at }) {
     if (Math.abs(ar) < 1e-14) { // edge-on (a sheet seen along its plane): its edges mark a silhouette, never a cut
       if (cut !== undefined) continue;
       for (const [s, f] of [[a, b], [b, e], [e, a]]) {
-        const n = Math.ceil(Math.hypot(f[0] - s[0], f[1] - s[1]) / (c / 2)) + 1;
+        const n = Math.ceil(JM.hypot(f[0] - s[0], f[1] - s[1]) / (c / 2)) + 1;
         for (let k = 0; k <= n; k++) mask[(Math.floor((s[1] + (f[1] - s[1]) * k / n - lo[1]) / c) + pad) * W + Math.floor((s[0] + (f[0] - s[0]) * k / n - lo[0]) / c) + pad] = 1;
       }
       continue;
@@ -4145,13 +4431,13 @@ function cellLoops(m, W, H) {
 function simplifyLoop(p, tol) {
   const dp = (a) => {
     if (a.length < 3) return a;
-    const [x0, y0] = a[0], [x1, y1] = a[a.length - 1], L = Math.hypot(x1 - x0, y1 - y0) || 1e-12;
+    const [x0, y0] = a[0], [x1, y1] = a[a.length - 1], L = JM.hypot(x1 - x0, y1 - y0) || 1e-12;
     let best = 0, bi = 0;
     for (let i = 1; i < a.length - 1; i++) { const dd = Math.abs((x1 - x0) * (y0 - a[i][1]) - (x0 - a[i][0]) * (y1 - y0)) / L; if (dd > best) { best = dd; bi = i; } }
     return best <= tol ? [a[0], a[a.length - 1]] : [...dp(a.slice(0, bi + 1)).slice(0, -1), ...dp(a.slice(bi))];
   };
   let far = 0;
-  for (let i = 1; i < p.length; i++) if (Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]) > Math.hypot(p[far][0] - p[0][0], p[far][1] - p[0][1])) far = i;
+  for (let i = 1; i < p.length; i++) if (JM.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]) > JM.hypot(p[far][0] - p[0][0], p[far][1] - p[0][1])) far = i;
   const r = [...dp(p.slice(0, far + 1)).slice(0, -1), ...dp([...p.slice(far), p[0]]).slice(0, -1)];
   return r.map(([x, y]) => [+x.toFixed(6), +y.toFixed(6)]);
 }
@@ -4161,7 +4447,7 @@ function joinGeometry(gs) {
   const indices = new Uint32Array(gs.reduce((s, g) => s + g.indices.length, 0));
   let at = 0, base = 0;
   for (const g of gs) { for (let k = 0; k < g.indices.length; k++) indices[at + k] = g.indices[k] + base; at += g.indices.length; base += g.positions.length / 3; }
-  return { positions: cat('positions', Float32Array), normals: cat('normals', Float32Array), uvs: cat('uvs', Float32Array), indices };
+  return { positions: cat('positions', Float32Array), normals: cat('normals', Float32Array), uvs: cat('uvs', Float32Array), indices, faces: cat('faces', Uint32Array) };
 }
 function framed(g, [u, v, w]) {
   for (const k of ['positions', 'normals']) {
@@ -4233,7 +4519,7 @@ function round(kind, o, scope, at) {
   if (flat) { const caps = capsOf(o.caps, `${at}/caps`); return { type: 'lathe', kind, profile: [[r0, -h / 2], [r1, h / 2]], sides, ...(caps && { caps }) }; }
   // Arcs: a sphere sides/2 steps pole to pole, a capsule's ends sides/4 each, so both are as round as a ring.
   const q = Math.max(1, Math.round(sides / 4)), mid = h / 2 - r0;
-  const arc = (y0, from, to) => Array.from({ length: q + 1 }, (_, k) => { const a = from + ((to - from) * k) / q; return [r0 * Math.sin(a), y0 - r0 * Math.cos(a), 0, 0]; });
+  const arc = (y0, from, to) => Array.from({ length: q + 1 }, (_, k) => { const a = from + ((to - from) * k) / q; return [r0 * JM.sin(a), y0 - r0 * JM.cos(a), 0, 0]; });
   const profile = [...arc(-mid, 0, Math.PI / 2), ...arc(mid, Math.PI / 2, Math.PI).slice(mid > 1e-9 ? 0 : 1)];
   return { type: 'lathe', kind, profile: profile.map((p) => p.map((c) => (Math.abs(c) < 1e-12 ? 0 : c))), sides };
 }
@@ -4242,11 +4528,11 @@ function round(kind, o, scope, at) {
 // latitude φ, sides + 1 columns at θ = 2π j / sides (the last a seam copy); x = a C(φ)^e1 C(θ)^e2, y = b S(φ)^e1,
 // z = -c C(φ)^e1 S(θ)^e2, powers keeping the sign. Normals smooth, summed from the faces; the poles' along ∓y.
 function superellipsoidGeometry({ radius: [a, b, c], exponents: [e1, e2], sides: n }, fit = true) {
-  const rows = Math.max(1, Math.round(n / 2)), w = n + 1, sp = (x, e) => Math.sign(x) * Math.abs(x) ** e;
+  const rows = Math.max(1, Math.round(n / 2)), w = n + 1, sp = (x, e) => Math.sign(x) * JM.pow(Math.abs(x), e);
   const positions = [], uvs = [], indices = [];
   for (let k = 0; k <= rows; k++) {
-    const phi = -Math.PI / 2 + (Math.PI * k) / rows, cp = k === 0 || k === rows ? 0 : sp(Math.cos(phi), e1), y = k === 0 ? -b : k === rows ? b : b * sp(Math.sin(phi), e1);
-    for (let j = 0; j < w; j++) { const th = (2 * Math.PI * j) / n; positions.push(a * cp * sp(Math.cos(th), e2), y, -c * cp * sp(Math.sin(th), e2)); }
+    const phi = -Math.PI / 2 + (Math.PI * k) / rows, cp = k === 0 || k === rows ? 0 : sp(JM.cos(phi), e1), y = k === 0 ? -b : k === rows ? b : b * sp(JM.sin(phi), e1);
+    for (let j = 0; j < w; j++) { const th = (2 * Math.PI * j) / n; positions.push(a * cp * sp(JM.cos(th), e2), y, -c * cp * sp(JM.sin(th), e2)); }
   }
   const at = (i) => [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]];
   // uv: "fit" j / sides, k / rows; "meters" by length round the row from column 0, and up column 0 from the bottom pole
@@ -4267,7 +4553,7 @@ function superellipsoidGeometry({ radius: [a, b, c], exponents: [e1, e2], sides:
   }
   for (let i = 0; i < normals.length; i += 3) normals.splice(i, 3, ...norm(normals.slice(3 * home(i / 3), 3 * home(i / 3) + 3)));
   for (let j = 0; j < w; j++) { normals.splice(3 * j, 3, 0, -1, 0); normals.splice(3 * (rows * w + j), 3, 0, 1, 0); }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: new Uint32Array(indices.length / 3) };
 }
 
 // The open profile as a polyline (the closing edge left out), the polyline indices of its inner corners, and
@@ -4281,7 +4567,9 @@ const closeOnAxis = (poly) => [...poly, [0, poly[poly.length - 1][1]], [0, poly[
 // A strip of rings per run of the profile between corners (so normals split there), each ring closed by a seam
 // copy of its point 0; normals square to the profile. uv as a loft's (D-80): u round the ring, v along the profile.
 function latheGeometry(m, fit = true) {
-  const { poly, hard } = profileLine(m.profile), n = m.sides, w = n + 1;
+  const { poly, hard, starts } = profileLine(m.profile), n = m.sides, w = n + 1;
+  const one = m.kind === 'sphere' || m.kind === 'capsule', E = one ? 1 : m.profile.length - 1, faces = []; // f62: a strip per profile edge, then start and end
+  const edgeAt = (i) => (one ? 0 : starts.findLastIndex((st) => st <= i));
   const out = area(closeOnAxis(poly)) > 0; // counter-clockwise round the solid: quads as listed face out
   const along = [0];
   for (let i = 1; i < poly.length; i++) along.push(along[i - 1] + dist(poly[i], poly[i - 1]));
@@ -4293,7 +4581,7 @@ function latheGeometry(m, fit = true) {
     for (let i = s; i <= e; i++) {
       const [tr, ty] = sub(poly[Math.min(i + 1, e)], poly[Math.max(i - 1, s)]), [nr, ny] = norm(out ? [ty, -tr] : [-ty, tr]);
       for (let j = 0; j < w; j++) {
-        const [r, y] = poly[i], a = ang(j), cs = Math.cos(a), sn = Math.sin(a);
+        const [r, y] = poly[i], a = ang(j), cs = JM.cos(a), sn = JM.sin(a);
         positions.push(r * cs, y, -r * sn); normals.push(nr * cs, ny, -nr * sn);
         uvs.push(fit ? j / n : r * a, fit ? along[i] / L : along[i]);
         tu.push([along[i] / L, j / n, 2 * Math.PI * r]);
@@ -4301,35 +4589,35 @@ function latheGeometry(m, fit = true) {
     }
     for (let i = 0; i < e - s; i++) for (let j = 0; j < n; j++) {
       const a = first + i * w + j, a1 = a + 1, b = a + w, b1 = a1 + w;
-      indices.push(...(out ? [a, a1, b1, a, b1, b] : [a, b1, a1, a, b, b1]));
+      indices.push(...(out ? [a, a1, b1, a, b1, b] : [a, b1, a1, a, b, b1])); faces.push(edgeAt(s + i), edgeAt(s + i));
     }
   }
   // Flat caps at ends off the axis, facing away from the solid; coordinates as a loft cap's.
   for (const [i, end, s] of [[0, 'start', out ? -1 : 1], [poly.length - 1, 'end', out ? 1 : -1]]) {
     const [r, y] = poly[i];
     if (r < 1e-9 || capKind(m.caps, end) !== 'flat') continue;
-    const first = positions.length / 3, ring = Array.from({ length: n }, (_, j) => [r * Math.cos(ang(j)), r * Math.sin(ang(j))]);
+    const first = positions.length / 3, ring = Array.from({ length: n }, (_, j) => [r * JM.cos(ang(j)), r * JM.sin(ang(j))]);
     for (const [u, v] of ring) { positions.push(u, y, -v); normals.push(0, s, 0); tu.push(null); }
     uvs.push(...planarUv(ring.map(([u, v]) => [s * u, v]), fit).flat());
-    for (let j = 1; j + 1 < n; j++) indices.push(...(s > 0 ? [0, j, j + 1] : [0, j + 1, j]).map((k) => first + k)); // a fan faces +y
+    for (let j = 1; j + 1 < n; j++) { indices.push(...(s > 0 ? [0, j, j + 1] : [0, j + 1, j]).map((k) => first + k)); faces.push(end === 'start' ? E : E + 1); } // a fan faces +y
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), tu, length: L };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), tu, length: L };
 }
 
 // Draft f27 (D-140): each dent moves the side's vertices against their undented normal by depth·f(s), s the
 // distance from the dent's centre along the surface (t by `length`, u by ring length, wrapping round) over its radius.
 // A vertex elsewhere at the same place (a cap's rim, the seam copy) moves with it. Normals are then summed from the
 // faces again, kept apart where they were split (corners, cap edges).
-const FALL = { smooth: (s) => (1 - s * s) ** 2, sphere: (s) => Math.sqrt(1 - s * s), linear: (s) => 1 - s };
+const FALL = { smooth: (s) => JM.pow(1 - s * s, 2), sphere: (s) => Math.sqrt(1 - s * s), linear: (s) => 1 - s };
 const posKey = (p, i) => `${Math.round(p[3 * i] * 1e6)},${Math.round(p[3 * i + 1] * 1e6)},${Math.round(p[3 * i + 2] * 1e6)}`;
-function dent({ positions, normals, uvs, indices }, dents, tu, length) {
+function dent({ positions, normals, uvs, indices, faces }, dents, tu, length) {
   const N = positions.length / 3, move = new Map(), pos = Float32Array.from(positions);
   for (let i = 0; i < N; i++) {
     if (!tu[i]) continue;
     const [t, u, ring] = tu[i];
     let d = 0;
     for (const q of dents) {
-      const du = ((((u - q.u) % 1) + 1.5) % 1) - 0.5, s = Math.hypot(((t - q.t) * length) / q.radius[0], (du * ring) / q.radius[1]);
+      const du = ((((u - q.u) % 1) + 1.5) % 1) - 0.5, s = JM.hypot(((t - q.t) * length) / q.radius[0], (du * ring) / q.radius[1]);
       if (s < 1) d += q.depth * FALL[q.falloff](s);
     }
     const k = posKey(positions, i);
@@ -4345,15 +4633,16 @@ function dent({ positions, normals, uvs, indices }, dents, tu, length) {
   }
   const nrm = new Float32Array(3 * N);
   for (let i = 0; i < N; i++) nrm.set(norm(sums.get(group[i]) ?? [normals[3 * i], normals[3 * i + 1], normals[3 * i + 2]]), 3 * i);
-  return { positions: pos, normals: nrm, uvs, indices };
+  return { positions: pos, normals: nrm, uvs, indices, faces };
 }
 
 // Draft f27 (D-142): a wall w thick. The inner surface is every vertex moved inward: where faces meet at a crease (a
 // cap's rim) along the mean of their normals, far enough that each face's wall is w (at most 3w), so the inner floor
 // meets the inner side. A rim of flat quads joins the outer and inner surface along every open edge.
-function shell(g, w) {
+function shell(g, w, F) {
   if (!w) return g;
-  const { positions: P, normals: Nm, uvs, indices: I } = g, N = P.length / 3;
+  const { positions: P, normals: Nm, uvs, indices: I } = g, N = P.length / 3, tris = I.length / 3; // F: the inside's face (f62), the rim's F + 1
+  const faces = [...g.faces];
   const key = Array.from({ length: N }, (_, i) => posKey(P, i)), dirs = new Map();
   for (let i = 0; i < N; i++) {
     const n = [Nm[3 * i], Nm[3 * i + 1], Nm[3 * i + 2]], d = dirs.get(key[i]) ?? [];
@@ -4372,6 +4661,7 @@ function shell(g, w) {
     normals.push(-Nm[3 * i], -Nm[3 * i + 1], -Nm[3 * i + 2]); uv.push(uvs[2 * i], uvs[2 * i + 1]);
   }
   for (let k = 0; k < I.length; k += 3) indices.push(N + I[k], N + I[k + 2], N + I[k + 1]);
+  for (let k = 0; k < tris; k++) faces.push(F);
   // Open edges: an edge between two places used by one triangle only (seam and corner copies share their places).
   const edges = new Map();
   for (let k = 0; k < I.length; k += 3) for (let e = 0; e < 3; e++) {
@@ -4384,9 +4674,9 @@ function shell(g, w) {
     if (n !== 1 || key[a] === key[b]) continue;
     const f = norm(cross(sub(at(a), at(b)), sub(at(N + a), at(b)))), first = positions.length / 3;
     for (const i of [b, a, N + a, N + b]) { positions.push(...at(i)); normals.push(...f); uv.push(uvs[2 * (i % N)], uvs[2 * (i % N) + 1]); }
-    indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(F + 1, F + 1);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uv), indices: new Uint32Array(indices) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uv), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
 }
 
 // Triangles over loops[0] (counter-clockwise) minus the other loops (clockwise), as indices into all loops' points
@@ -4428,7 +4718,7 @@ export function triangulate(loops) {
   if (turn(...V.map((x) => pts[x])) > 0) tris.push(...V);
   return tris;
 }
-const dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+const dist2 = (a, b) => (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
 
 const BLEND = ['linear', 'smooth'];
 const SAMPLES = 32; // curve samples per path segment
@@ -4446,13 +4736,13 @@ export function loftCurve(m) {
       const r = m.radius[i], prev = P[(i + n - 1) % n], next = P[(i + 1) % n];
       if (!r) { pts.push(p); seg.push(Math.min(i, spans - 1)); tan.push(norm(sub(i === n - 1 && !closed ? p : next, i === n - 1 && !closed ? prev : p))); return; }
       const a = norm(sub(prev, p)), b = norm(sub(next, p)), c = dot(a, b), L = r * Math.sqrt((1 + c) / (1 - c));
-      const centre = [0, 1, 2].map((q) => p[q] + norm([a[0] + b[0], a[1] + b[1], a[2] + b[2]])[q] * Math.hypot(L, r));
-      const u = sub(sub(p, scale(a, -L)), centre), w = sub(sub(p, scale(b, -L)), centre), turn = Math.acos(Math.max(-1, Math.min(1, -c))); // u, w: centre to the arc's ends
+      const centre = [0, 1, 2].map((q) => p[q] + norm([a[0] + b[0], a[1] + b[1], a[2] + b[2]])[q] * JM.hypot(L, r));
+      const u = sub(sub(p, scale(a, -L)), centre), w = sub(sub(p, scale(b, -L)), centre), turn = JM.acos(Math.max(-1, Math.min(1, -c))); // u, w: centre to the arc's ends
       for (let k = 0; k <= SAMPLES; k++) {
-        const f = (k / SAMPLES) * turn, s0 = Math.sin(turn - f) / Math.sin(turn), s1 = Math.sin(f) / Math.sin(turn); // slerp
+        const f = (k / SAMPLES) * turn, s0 = JM.sin(turn - f) / JM.sin(turn), s1 = JM.sin(f) / JM.sin(turn); // slerp
         const d = [0, 1, 2].map((q) => s0 * u[q] + s1 * w[q]);
         pts.push(centre.map((q, k2) => q + d[k2])); seg.push(Math.min(i, spans - 1));
-        tan.push(norm([0, 1, 2].map((q) => (-Math.cos(turn - f) * u[q] + Math.cos(f) * w[q]) / Math.sin(turn))));
+        tan.push(norm([0, 1, 2].map((q) => (-JM.cos(turn - f) * u[q] + JM.cos(f) * w[q]) / JM.sin(turn))));
       }
     });
     if (closed) { pts.push(pts[0]); seg.push(n - 1); tan.push(tan[0]); }
@@ -4478,9 +4768,9 @@ export function loftCurve(m) {
   });
   // Closed: the angle from where y comes round to where it started, about the tangent, spread evenly along t.
   const z0 = out[0].z, y0 = out[0].y, yN = out[N - 1].y;
-  const phi = closed ? Math.atan2(dot(cross(yN, y0), z0), dot(yN, y0)) : 0;
+  const phi = closed ? JM.atan2(dot(cross(yN, y0), z0), dot(yN, y0)) : 0;
   for (const c of out) {
-    if (phi) { const g = phi * c.t, cs = Math.cos(g), sn = Math.sin(g), zy = cross(c.z, c.y); c.y = norm(c.y.map((q, k) => q * cs + zy[k] * sn)); }
+    if (phi) { const g = phi * c.t, cs = JM.cos(g), sn = JM.sin(g), zy = cross(c.z, c.y); c.y = norm(c.y.map((q, k) => q * cs + zy[k] * sn)); }
     c.x = cross(c.y, c.z);
   }
   return out;
@@ -4560,7 +4850,7 @@ function loftRing(m, t) {
 // D-100, D-275: the centre [u, v] a dome over this ring shrinks toward, and its vertices' mean distance R from it.
 export function domeBase(ring) {
   const c = domeCentre(ring) ?? centroid(ring);
-  return { c, R: ring.reduce((a, q) => a + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) / ring.length };
+  return { c, R: ring.reduce((a, q) => a + JM.hypot(q[0] - c[0], q[1] - c[1]), 0) / ring.length };
 }
 // A loft's dome base at its start (t 0) or end (t 1), for the editor's depth grip.
 export const loftDomeBase = (m, t) => domeBase(loftRing(m, t));
@@ -4583,8 +4873,8 @@ function loftGeometry(m, fit = true) {
     let arc = 0;
     for (let k = 1; k <= K; k++) {
       const f = (k * Math.PI) / 2 / K, g = ((k - 1) * Math.PI) / 2 / K;
-      arc += Math.hypot(R * (Math.cos(f) - Math.cos(g)), d * (Math.sin(f) - Math.sin(g)));
-      rows.push({ ring: ring.map(([u, v]) => [c[0] + (u - c[0]) * Math.cos(f), c[1] + (v - c[1]) * Math.cos(f)]), round: ring, frame: frames[r], along: s * d * Math.sin(f), arc });
+      arc += JM.hypot(R * (JM.cos(f) - JM.cos(g)), d * (JM.sin(f) - JM.sin(g)));
+      rows.push({ ring: ring.map(([u, v]) => [c[0] + (u - c[0]) * JM.cos(f), c[1] + (v - c[1]) * JM.cos(f)]), round: ring, frame: frames[r], along: s * d * JM.sin(f), arc });
     }
     return rows;
   };
@@ -4600,15 +4890,17 @@ function loftGeometry(m, fit = true) {
   rows.forEach(({ ring: rg, round: rd, frame: { p, x, y, z }, along, v: vv, t }) => {
     const ring = [...rg, rg[0]], ru = [...rd, rd[0]], round = [0]; // u as the end ring's, so u stays put up a dome
     for (let j = 1; j < w; j++) round.push(round[j - 1] + dist(ru[j], ru[j - 1]));
+    const share = (j) => (round[n] > 0 ? round[j] / round[n] : j / n); // D-363: a ring shrunk to a point spreads u evenly
     ring.forEach(([u, v], j) => {
-      tu.push(t === undefined ? null : [t, round[j] / round[n], round[n]]);
+      tu.push(t === undefined ? null : [t, share(j), round[n]]);
       positions.push(...[0, 1, 2].map((a) => p[a] + u * x[a] + v * y[a] + along * z[a]));
-      uvs.push(fit ? round[j] / round[n] : round[j], fit ? (m.capDepth ? vv / total : t) : vv);
+      uvs.push(fit ? share(j) : round[j], fit ? (m.capDepth ? vv / total : t) : vv);
     });
   });
+  const E = spans.length, edgeOf = spans.flatMap((c, e) => Array(c).fill(e)), faces = []; // f62: strip e per section edge, then start and end
   for (let r = 0; r < rows.length - 1; r++) for (let j = 0; j < n; j++) {
-    const a = r * w + j, a1 = a + 1, b = a + w, b1 = a1 + w;
-    indices.push(a, a1, b1, a, b1, b);
+    const a = r * w + j, a1 = a + 1, b = a + w, b1 = a1 + w, f = r < r0 ? E : r >= r1 ? E + 1 : edgeOf[j];
+    indices.push(a, a1, b1, a, b1, b); faces.push(f, f);
   }
   // Smooth normals on the side: area-weighted face normals summed per vertex, the seam's two copies together, and
   // a closed loft's last ring with its first (D-93).
@@ -4630,9 +4922,9 @@ function loftGeometry(m, fit = true) {
     const first = positions.length / 3, tris = triangulate([rings[r]]), row = r ? r1 : r0;
     for (let j = 0; j < n; j++) { positions.push(...at(row * w + j)); normals.push(...scale(frames[r].z, s)); }
     uvs.push(...planarUv(rings[r].map(([u, v]) => [s * u, v]), fit).flat());
-    for (let k = 0; k < tris.length; k += 3) indices.push(...(s < 0 ? [tris[k], tris[k + 2], tris[k + 1]] : tris.slice(k, k + 3)).map((i) => first + i));
+    for (let k = 0; k < tris.length; k += 3) { indices.push(...(s < 0 ? [tris[k], tris[k + 2], tris[k + 1]] : tris.slice(k, k + 3)).map((i) => first + i)); faces.push(s < 0 ? E : E + 1); }
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), tu, length };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), tu, length };
 }
 
 const CURVE_STEPS = 16; // polygon edges per bezier edge
@@ -4728,7 +5020,7 @@ function resample(pts, spans) {
 // 2D points turned by deg degrees, from +u toward +v.
 export function turn(pts, deg) {
   if (!deg) return pts;
-  const c = Math.cos((deg * Math.PI) / 180), s = Math.sin((deg * Math.PI) / 180);
+  const c = JM.cos((deg * Math.PI) / 180), s = JM.sin((deg * Math.PI) / 180);
   return pts.map(([u, v]) => [u * c - v * s, u * s + v * c]);
 }
 
@@ -4759,9 +5051,9 @@ function catmullRom(p0, p1, p2, p3, u) {
 // how far each half-plane may be pushed in before nothing is left.
 function domeCentre(ring) {
   const w = Math.sign(area(ring)), n = ring.length;
-  const lines = ring.map((a, i) => { const b = ring[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l < 1e-12 ? null : { a, d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; }).filter(Boolean);
+  const lines = ring.map((a, i) => { const b = ring[(i + 1) % n], l = JM.hypot(b[0] - a[0], b[1] - a[1]); return l < 1e-12 ? null : { a, d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; }).filter(Boolean);
   const side = (L, p) => w * (L.d[0] * (p[1] - L.a[1]) - L.d[1] * (p[0] - L.a[0])); // distance inside the edge's line
-  const size = Math.max(...ring.map((p) => Math.hypot(...p))) + 1, eps = 1e-9 * size, c = centroid(ring);
+  const size = Math.max(...ring.map((p) => JM.hypot(...p))) + 1, eps = 1e-9 * size, c = centroid(ring);
   if (lines.every((L) => side(L, c) > -eps)) return c;
   const kernel = (r) => lines.reduce((poly, L) => {
     const out = [];
@@ -4787,8 +5079,8 @@ const area = (pts) => pts.reduce((a, p, j) => { const q = pts[(j + 1) % pts.leng
 const sub = (a, b) => a.map((c, i) => c - b[i]);
 const scale = (a, s) => a.map((c) => c * s);
 const dot = (a, b) => a.reduce((s, c, i) => s + c * b[i], 0);
-const dist = (a, b) => Math.hypot(...sub(a, b));
-const norm = (a) => { const l = Math.hypot(...a); return l > 1e-12 ? scale(a, 1 / l) : a; };
+const dist = (a, b) => JM.hypot(...sub(a, b));
+const norm = (a) => { const l = JM.hypot(...a); return l > 1e-12 ? scale(a, 1 / l) : a; };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 // [x, y, z] or [x, y, z, w] of numbers or expressions.
@@ -4887,7 +5179,7 @@ export function evaluate(src, scope) {
     if (take() !== ')') throw new Error(`"${src}": missing ) after ${name}(`);
     if (name === 'pick') { // D-210: the argument at floor(i), clamped to the list; any value kind
       if (args.length < 2) throw new Error(`"${src}": pick takes an index and at least 1 value, got ${args.length} arguments`);
-      if (typeof args[0] !== 'number') throw new Error(`"${src}": pick's index must be a number`);
+      if (typeof args[0] !== 'number' || Number.isNaN(args[0])) throw new Error(`"${src}": pick's index must be a number`);
       return args[1 + Math.min(Math.max(Math.floor(args[0]), 0), args.length - 2)];
     }
     if (name === 'hit') { // draft f43 Q-1: distance along a ray to a recipe mesh, in its own frame, or -1
@@ -5017,21 +5309,22 @@ function hitPrep({ positions: P, indices: T }) {
 const rayHit = (g, o, d) => rayScan(g, o, d)?.t ?? -1;
 // Draft f45: the nearest crossing { t, k } (k its triangle) or null.
 function rayScan({ tri, box, n }, [ox, oy, oz], [dx, dy, dz]) {
-  const l = Math.hypot(dx, dy, dz);
+  const l = JM.hypot(dx, dy, dz);
   if (!(l > 0)) throw new Error('hit: the direction must not be 0');
   dx /= l; dy /= l; dz /= l;
   const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz, e = 1e-9;
   let best = Infinity, bk = -1;
   for (let b = 0; b * HIT_BLOCK < n; b++) { // slab test: the ray's span inside the block's box (grown a little)
     const B = 6 * b;
-    let t0 = 0, t1 = best;
-    for (const [o, inv, lo, hi] of [[ox, ix, box[B] - e, box[B + 3] + e], [oy, iy, box[B + 1] - e, box[B + 4] + e], [oz, iz, box[B + 2] - e, box[B + 5] + e]]) {
-      if (!Number.isFinite(inv)) { if (o < lo || o > hi) { t0 = Infinity; break; } continue; }
+    let t0 = 0, t1 = best, out = false; // plain numbers: this runs per block per ray
+    for (let q = 0; q < 3; q++) {
+      const o = q === 0 ? ox : q === 1 ? oy : oz, inv = q === 0 ? ix : q === 1 ? iy : iz, lo = box[B + q] - e, hi = box[B + 3 + q] + e;
+      if (!Number.isFinite(inv)) { if (o < lo || o > hi) { out = true; break; } continue; } // along the slab, outside it
       const a = (lo - o) * inv, c = (hi - o) * inv;
       t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c));
       if (t0 > t1) break;
     }
-    if (t0 > t1) continue;
+    if (out || t0 > t1) continue;
     for (let k = b * HIT_BLOCK, end = Math.min(n, k + HIT_BLOCK); k < end; k++) { // Möller–Trumbore
       const K = 9 * k, e1x = tri[K + 3], e1y = tri[K + 4], e1z = tri[K + 5], e2x = tri[K + 6], e2y = tri[K + 7], e2z = tri[K + 8];
       const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
@@ -5055,9 +5348,9 @@ const FUNCS = {
   clamp: (x, lo, hi) => Math.min(Math.max(x, lo), hi), mix: (a, b, t) => a * (1 - t) + b * t,
   step: (edge, x) => (x < edge ? 0 : 1),
   smoothstep: (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); },
-  sqrt: Math.sqrt, pow: Math.pow, exp: Math.exp, log: Math.log, exp2: (x) => 2 ** x, log2: Math.log2,
-  sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos,
-  atan: (y, x) => (x === undefined ? Math.atan(y) : Math.atan2(y, x)),
+  sqrt: Math.sqrt, pow: JM.pow, exp: JM.exp, log: JM.log, exp2: JM.exp2, log2: JM.log2,
+  sin: JM.sin, cos: JM.cos, tan: JM.tan, asin: JM.asin, acos: JM.acos,
+  atan: (y, x) => (x === undefined ? JM.atan(y) : JM.atan2(y, x)),
   radians: (d) => (d * Math.PI) / 180, degrees: (r) => (r * 180) / Math.PI,
   vec4: (r, g, b, a) => clamp01([r, g, b, a]), // D-91: a color, linear RGBA, clamped
   round: (x) => Math.sign(x) * Math.round(Math.abs(x)) + 0, // D-210: half away from zero; + 0 turns -0 into 0
@@ -5207,4 +5500,516 @@ const fmt = (v) => (Number.isInteger(v) ? String(v) : String(+v.toPrecision(6)))
 function need(ok, at, msg) { if (!ok) throw new Error(`${at || '/'}: ${msg}`); }
 function only(o, keys, at) {
   for (const k of Object.keys(o)) need(keys.includes(k) || k.startsWith('//'), `${at}/${k}`, 'unknown key');
+}
+
+// --- Booleans (draft f63, D-377..D-385) ---
+// Closed triangle meshes combined as an exact mesh arrangement. The operands' corners are snapped to a grid of
+// 2^-24 m, so they are whole numbers; every point the cut makes is an exact fraction of them (BigInt), kept once by
+// value. Each triangle pair (found over a box tree) adds the segment where they meet, or, for triangles in one plane,
+// the parts of each one's edges inside the other; each triangle is split along its segments; each piece is inside,
+// outside or on the other mesh by a ray to far away. Only the result's new corners are rounded, once, to the grid.
+// Touching (D-385): pieces on the other's surface keep or go by the table in `KEEP`.
+const GRID = 2 ** 24;
+
+// The sign of det[a − d, b − d, c − d] for whole-number points: > 0 when d lies on the side of plane abc that its
+// normal (counter-clockwise seen from outside) points away from, so inside a closed outward mesh. Doubles first, with
+// Shewchuk's error bound (errboundA); within it, exactly.
+const ULP = 2 ** -53, O3D = (7 + 56 * ULP) * ULP;
+function orient3d(a, b, c, d) {
+  const adx = a[0] - d[0], ady = a[1] - d[1], adz = a[2] - d[2], bdx = b[0] - d[0], bdy = b[1] - d[1], bdz = b[2] - d[2];
+  const cdx = c[0] - d[0], cdy = c[1] - d[1], cdz = c[2] - d[2];
+  const bc = bdy * cdz, cb = bdz * cdy, ca = cdy * adz, ac = cdz * ady, ab = ady * bdz, ba = adz * bdy;
+  const det = adx * (bc - cb) + bdx * (ca - ac) + cdx * (ab - ba);
+  const bound = O3D * ((Math.abs(bc) + Math.abs(cb)) * Math.abs(adx) + (Math.abs(ca) + Math.abs(ac)) * Math.abs(bdx) + (Math.abs(ab) + Math.abs(ba)) * Math.abs(cdx));
+  if (det > bound || -det > bound) return det > 0 ? 1 : -1;
+  return sgn(detB(a.map(BigInt), b.map(BigInt), c.map(BigInt), d.map(BigInt)));
+}
+function detB(a, b, c, d) { // det[a − d, b − d, c − d], BigInt
+  const r = [a, b, c].map((p) => [p[0] - d[0], p[1] - d[1], p[2] - d[2]]);
+  return r[0][0] * (r[1][1] * r[2][2] - r[1][2] * r[2][1]) - r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0]) + r[0][2] * (r[1][0] * r[2][1] - r[1][1] * r[2][0]);
+}
+const sgn = (v) => (v > 0n ? 1 : v < 0n ? -1 : 0);
+const gcdB = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+const crossB = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dotB = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const floorDiv = (a, b) => { const q = a / b; return a % b !== 0n && (a < 0n) !== (b < 0n) ? q - 1n : q; };
+
+// An operand as a closed mesh in the combine's frame: grid points P (whole numbers, welded as solidCheck welds),
+// triangles T { v: point ids, c: corners in metres, n: corner normals, uv: corner uvs, face }, faces from `base`.
+function operandMesh(g, M, base) {
+  const nm = inverse3([0, 1, 2].map((r) => [0, 1, 2].map((c) => M[c * 4 + r]))) ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const det = M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]);
+  const pos = (i) => { const [x, y, z] = [g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]]; return [0, 1, 2].map((a) => Math.floor((M[a] * x + M[4 + a] * y + M[8 + a] * z + M[12 + a]) * GRID + 0.5)); };
+  const nor = (i) => { const [x, y, z] = [g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]]; return norm([0, 1, 2].map((a) => nm[0][a] * x + nm[1][a] * y + nm[2][a] * z)); };
+  const id = new Map(), grid = new Map(), P = [], T = [];
+  const at = (i) => {
+    const k = posKey(g.positions, i);
+    if (!id.has(k)) { const p = pos(i), gk = p.join(); if (!grid.has(gk)) grid.set(gk, P.push(p) - 1); id.set(k, grid.get(gk)); }
+    return id.get(k);
+  };
+  for (let t = 0; t < g.indices.length; t += 3) {
+    const ix = det < 0 ? [g.indices[t], g.indices[t + 2], g.indices[t + 1]] : [g.indices[t], g.indices[t + 1], g.indices[t + 2]]; // D-97
+    const v = ix.map(at);
+    if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue;
+    T.push({ v, c: v.map((k) => P[k].map((x) => x / GRID)), n: ix.map(nor), uv: ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]), face: base + g.faces[t / 3] });
+  }
+  return { P, T };
+}
+
+// A box tree over triangles' bounds: query(lo, hi, f) calls f(i) for each triangle whose box meets [lo, hi].
+function boxTree(P, T) {
+  const box = T.map(({ v }) => [0, 1, 2].map((a) => Math.min(...v.map((i) => P[i][a]))).concat([0, 1, 2].map((a) => Math.max(...v.map((i) => P[i][a])))));
+  const build = (ids) => {
+    const b = [0, 1, 2].map((a) => Math.min(...ids.map((i) => box[i][a]))).concat([0, 1, 2].map((a) => Math.max(...ids.map((i) => box[i][a + 3]))));
+    if (ids.length <= 4) return { b, ids };
+    const ax = [0, 1, 2].reduce((m, a) => (b[a + 3] - b[a] > b[m + 3] - b[m] ? a : m), 0), mid = (i) => box[i][ax] + box[i][ax + 3];
+    const s = [...ids].sort((i, j) => mid(i) - mid(j) || i - j), h = s.length >> 1;
+    return { b, kids: [build(s.slice(0, h)), build(s.slice(h))] };
+  };
+  const root = T.length ? build(T.map((_, i) => i)) : null;
+  const meets = (b, lo, hi) => b[0] <= hi[0] && b[3] >= lo[0] && b[1] <= hi[1] && b[4] >= lo[1] && b[2] <= hi[2] && b[5] >= lo[2];
+  return (lo, hi, f) => {
+    const walk = (n) => { if (!meets(n.b, lo, hi)) return; if (n.ids) { for (const i of n.ids) if (meets(box[i], lo, hi)) f(i); } else n.kids.forEach(walk); };
+    if (root) walk(root);
+  };
+}
+
+// Exact 2D: points { x, y, w } (BigInt, w > 0).
+const orient2 = (a, b, c) => sgn(a.x * (b.y * c.w - c.y * b.w) - a.y * (b.x * c.w - c.x * b.w) + a.w * (b.x * c.y - c.x * b.y));
+const above = (a, b) => a.y * b.w > b.y * a.w; // a.y > b.y
+function twiceArea(l) { // as a fraction [n, d], d > 0
+  let n = 0n, d = 1n;
+  l.forEach((p, j) => { const q = l[(j + 1) % l.length], tn = p.x * q.y - q.x * p.y, td = p.w * q.w; n = n * td + tn * d; d *= td; });
+  return [n, d];
+}
+const lessArea = (a, b) => a[0] * b[1] < b[0] * a[1];
+function insideLoop(pt, l) { // crossing number along +x
+  let c = false;
+  l.forEach((p, j) => { const q = l[(j + 1) % l.length]; if (above(p, pt) !== above(q, pt) && (above(q, p) ? orient2(p, q, pt) > 0 : orient2(p, q, pt) < 0)) c = !c; });
+  return c;
+}
+// Triangles over loops[0] (counter-clockwise) minus the others (clockwise), as triangulate does, every test exact.
+function triangulateExact(loops) {
+  const crosses = (a, b, c, d) => ![c, d].some((p) => p === a || p === b) && orient2(a, b, c) * orient2(a, b, d) < 0 && orient2(c, d, a) * orient2(c, d, b) < 0;
+  const rightOf = (a, b) => a.x * b.w > b.x * a.w;
+  const right = (l) => l.reduce((m, p) => (rightOf(p, m) ? p : m), l[0]);
+  let ring = loops[0];
+  const holes = loops.slice(1).sort((a, b) => (rightOf(right(a), right(b)) ? -1 : rightOf(right(b), right(a)) ? 1 : 0));
+  const dd = (a, b) => (a.d[0] - b.d[0]) ** 2 + (a.d[1] - b.d[1]) ** 2; // an order to try, not a decision
+  holes.forEach((hole, hi) => {
+    const M = right(hole), edges = [ring, ...holes.slice(hi)].flatMap((l) => l.map((p, k) => [p, l[(k + 1) % l.length]]));
+    const near = ring.map((_, k) => k).sort((a, b) => dd(ring[a], M) - dd(ring[b], M) || a - b);
+    const k = near.find((k) => edges.every(([c, d]) => !crosses(M, ring[k], c, d)));
+    need(k !== undefined, '', 'a hole cannot be joined to the outline');
+    const j = hole.indexOf(M);
+    ring = [...ring.slice(0, k + 1), ...hole.slice(j), ...hole.slice(0, j), M, ring[k], ...ring.slice(k + 1)];
+  });
+  const inTri = (p, a, b, c) => orient2(a, b, p) >= 0 && orient2(b, c, p) >= 0 && orient2(c, a, p) >= 0;
+  const tri = (V, i) => [V[(i + V.length - 1) % V.length], V[i], V[(i + 1) % V.length]];
+  const out = [], V = [...ring];
+  while (V.length > 3) {
+    let cut = V.findIndex((_, i) => { const [a, b, c] = tri(V, i); return orient2(a, b, c) > 0 && !V.some((x) => x !== a && x !== b && x !== c && inTri(x, a, b, c)); });
+    if (cut < 0) cut = V.findIndex((_, i) => orient2(...tri(V, i)) === 0); // a flat corner
+    need(cut >= 0, '', 'cannot be triangulated (its edges cross)');
+    const t = tri(V, cut);
+    if (orient2(...t) > 0) out.push(t);
+    V.splice(cut, 1);
+  }
+  if (orient2(...V) > 0) out.push(V);
+  return out;
+}
+
+// What a piece of each operand does, by where it lies: inside, outside, or on the other's surface facing the same
+// way or the other way (D-385).
+const KEEP = {
+  union: { A: ['out', 'same'], B: ['out'] },
+  intersection: { A: ['in', 'same'], B: ['in'] },
+  difference: { A: ['out', 'opposite'], B: ['in'] },
+};
+const RAYS = [[1000n, 371n, 193n], [-229n, 1000n, 411n], [313n, -293n, 1000n], [-1000n, -431n, 271n], [97n, 1000n, -653n]];
+
+// A op B, both closed operand meshes: a mesh of the same form (faces kept). at: the combine's path.
+function combineTwo(A, B, op, at) {
+  // the points, exact and each kept once: { X: [x, y, z], w } = X / w, reduced, w > 0; d ≈ X / w for ordering only
+  const PT = [], byValue = new Map();
+  const pid = (X, w) => {
+    if (w < 0n) { w = -w; X = X.map((x) => -x); }
+    let g = w;
+    for (const x of X) g = gcdB(g, x < 0n ? -x : x);
+    if (g > 1n) { X = X.map((x) => x / g); w /= g; }
+    const k = `${X.join()}/${w}`;
+    if (!byValue.has(k)) byValue.set(k, PT.push({ X, w, d: X.map((x) => Number(x) / Number(w)) }) - 1);
+    return byValue.get(k);
+  };
+  const ofA = A.P.map((p) => pid(p.map(BigInt), 1n)), ofB = B.P.map((p) => pid(p.map(BigInt), 1n));
+  const T = [...A.T.map((t) => ({ ...t, v: t.v.map((i) => ofA[i]) })), ...B.T.map((t) => ({ ...t, v: t.v.map((i) => ofB[i]) }))], tA = A.T.length;
+  const G = (i) => PT[i].d; // a grid point's whole numbers
+  const rel = (p, q) => PT[p].X.map((x, k) => x * PT[q].w - PT[q].X[k] * PT[p].w); // (p − q) · p.w q.w
+  const nrm = T.map(({ v }) => crossB(rel(v[1], v[0]), rel(v[2], v[0])));
+  const flatOK = nrm.map((n) => n.some((x) => x !== 0n)); // a triangle with area (snapping can flatten one)
+  const orientP = (a, b, c, d) => {
+    if (PT[a].w === 1n && PT[b].w === 1n && PT[c].w === 1n && PT[d].w === 1n) return orient3d(G(a), G(b), G(c), G(d));
+    return sgn(detB(rel(a, d), rel(b, d), rel(c, d), [0n, 0n, 0n]));
+  };
+  // 2D in a triangle's plane: drop its normal's largest axis, keeping counter-clockwise
+  const axes = (t) => {
+    const n = nrm[t], m = n.map((x) => (x < 0n ? -x : x)), k = m[0] >= m[1] && m[0] >= m[2] ? 0 : m[1] >= m[2] ? 1 : 2;
+    return n[k] > 0n ? [(k + 1) % 3, (k + 2) % 3] : [(k + 2) % 3, (k + 1) % 3];
+  };
+  const flat = (i, [u, w]) => ({ x: PT[i].X[u], y: PT[i].X[w], w: PT[i].w, d: [PT[i].d[u], PT[i].d[w]], i });
+  const ekey = (p, q) => (p < q ? `${p},${q}` : `${q},${p}`);
+  // r on the open segment pq (exact, 3D)
+  const onOpen = (r, p, q) => {
+    if (r === p || r === q) return false;
+    const a = rel(r, p), b = rel(q, p);
+    if (crossB(a, b).some((x) => x !== 0n)) return false;
+    const ab = dotB(a, b);
+    return ab > 0n && ab * PT[q].w < dotB(b, b) * PT[r].w;
+  };
+
+  // 1. Segments where the triangles meet: { p, q, owners, splits }
+  const segs = new Map(), segsOf = T.map(() => new Set());
+  const addSeg = (p, q, i, j) => {
+    if (p === q) return;
+    const k = ekey(p, q);
+    if (!segs.has(k)) segs.set(k, { p, q, splits: new Set(), owners: new Set() });
+    segs.get(k).owners.add(i).add(j);
+    segsOf[i].add(k); segsOf[j].add(k);
+  };
+  const crossPoint = (p, q, t) => { // where grid edge pq passes through grid triangle t's plane
+    const [a, b, c] = T[t].v.map((k) => PT[k].X), vp = detB(a, b, c, PT[p].X), vq = detB(a, b, c, PT[q].X), w = vp - vq;
+    return pid(PT[p].X.map((x, k) => x * w + vp * (PT[q].X[k] - x)), w);
+  };
+  const onPlane = (t, s, other) => {
+    const v = T[t].v, out = v.filter((_, e) => s[e] === 0);
+    for (let e = 0; e < 3; e++) if (s[e] * s[(e + 1) % 3] < 0) out.push(crossPoint(v[e], v[(e + 1) % 3], other));
+    return out;
+  };
+  const coplanar = (i, j) => { // the parts of j's edges inside i
+    const ax = axes(i), [u0, u1, u2] = T[i].v.map((k) => flat(k, ax));
+    const area2 = (u, v, p) => (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x);
+    const lt = (a, b) => a[0] * b[1] < b[0] * a[1]; // fractions, positive denominators
+    T[j].v.forEach((a, e) => {
+      const b = T[j].v[(e + 1) % 3], fa0 = flat(a, ax), fb0 = flat(b, ax);
+      let t0 = [0n, 1n], t1 = [1n, 1n];
+      for (const [u, v] of [[u0, u1], [u1, u2], [u2, u0]]) {
+        const fa = area2(u, v, fa0), fb = area2(u, v, fb0);
+        if (fa < 0n && fb < 0n) return;
+        if (fa < 0n) { const t = [-fa, fb - fa]; if (lt(t0, t)) t0 = t; }
+        if (fb < 0n) { const t = [fa, fa - fb]; if (lt(t, t1)) t1 = t; }
+      }
+      if (!lt(t0, t1)) return;
+      const pointAt = ([n, d]) => (n === 0n ? a : n === d ? b : pid(PT[a].X.map((x, k) => x * d + n * (PT[b].X[k] - x)), d));
+      addSeg(pointAt(t0), pointAt(t1), i, j);
+    });
+  };
+  const query = boxTree(PT.map((p) => p.d), T.slice(tA));
+  for (let i = 0; i < tA; i++) {
+    if (!flatOK[i]) continue;
+    const v = T[i].v.map(G), lo = [0, 1, 2].map((a) => Math.min(...v.map((p) => p[a]))), hi = [0, 1, 2].map((a) => Math.max(...v.map((p) => p[a])));
+    query(lo, hi, (jb) => {
+      const j = tA + jb;
+      if (!flatOK[j]) return;
+      const sa = T[i].v.map((p) => orientP(...T[j].v, p)), sb = T[j].v.map((p) => orientP(...T[i].v, p));
+      if (Math.abs(sa[0] + sa[1] + sa[2]) === 3 || Math.abs(sb[0] + sb[1] + sb[2]) === 3) return; // one wholly on one side
+      if (sa.every((s) => s === 0)) { coplanar(i, j); coplanar(j, i); return; }
+      const Si = onPlane(i, sa, j), Sj = onPlane(j, sb, i);
+      if (!Si.length || !Sj.length) return;
+      const d = crossB(nrm[i], nrm[j]), along = (p) => [dotB(PT[p].X, d), PT[p].w];
+      const cmp = (p, q) => { const a = along(p), b = along(q); return sgn(a[0] * b[1] - b[0] * a[1]); };
+      const ends = (S) => { const s = [...S].sort(cmp); return [s[0], s[s.length - 1]]; };
+      const [a0, a1] = ends(Si), [b0, b1] = ends(Sj), p = cmp(a0, b0) >= 0 ? a0 : b0, q = cmp(a1, b1) <= 0 ? a1 : b1;
+      if (cmp(p, q) < 0) addSeg(p, q, i, j);
+    });
+  }
+
+  // 2. Points onto the edges and segments they lie on, in every triangle that has them, until nothing changes
+  const cuts = new Map(), extra = T.map(() => new Set());
+  const edgesOf = (t) => T[t].v.map((p, e) => [p, T[t].v[(e + 1) % 3]]);
+  const pointsOf = (t) => {
+    const S = new Set([...T[t].v, ...extra[t]]);
+    for (const [p, q] of edgesOf(t)) for (const r of cuts.get(ekey(p, q)) ?? []) S.add(r);
+    for (const k of segsOf[t]) { const s = segs.get(k); S.add(s.p); S.add(s.q); for (const r of s.splits) S.add(r); }
+    return S;
+  };
+  const busy = new Set(T.map((_, t) => t).filter((t) => segsOf[t].size));
+  for (let changed = true, guard = 0; changed; guard++) {
+    need(guard < 1000, at, 'could not cut the operands');
+    changed = false;
+    for (const t of [...busy]) {
+      const S = pointsOf(t);
+      for (const r of S) {
+        for (const [p, q] of edgesOf(t)) if (onOpen(r, p, q)) {
+          const k = ekey(p, q);
+          if (!cuts.has(k)) cuts.set(k, new Set());
+          if (!cuts.get(k).has(r)) { cuts.get(k).add(r); changed = true; }
+        }
+        for (const k of segsOf[t]) { const s = segs.get(k); if (!s.splits.has(r) && onOpen(r, s.p, s.q)) { s.splits.add(r); changed = true; } }
+      }
+    }
+    for (const s of segs.values()) for (const t of s.owners) for (const r of s.splits) if (!extra[t].has(r)) { extra[t].add(r); changed = true; }
+    for (const t of T.keys()) if (!busy.has(t) && edgesOf(t).some(([p, q]) => cuts.has(ekey(p, q)))) { busy.add(t); changed = true; }
+  }
+  // the constraint pieces: each segment split at its points
+  const chain = (p, q, S) => {
+    const dir = rel(q, p), on = [...S].filter((r) => onOpen(r, p, q)).sort((a, b) => sgn(dotB(rel(a, b), dir)) || a - b);
+    return [p, ...on, q].map((x, k, l) => (k ? [l[k - 1], x] : null)).slice(1);
+  };
+  const cutEdges = new Set();
+  for (const s of segs.values()) for (const [p, q] of chain(s.p, s.q, s.splits)) cutEdges.add(ekey(p, q));
+
+  // 3. Each busy triangle split along its edges and segments: the faces of that plane graph, islands as holes
+  const pieces = []; // { v: point ids, tri }
+  T.forEach((t, ti) => {
+    if (!busy.has(ti)) { pieces.push({ v: t.v, tri: ti }); return; }
+    const S = pointsOf(ti), ax = axes(ti), F = new Map(), f = (i) => (F.has(i) ? F.get(i) : F.set(i, flat(i, ax)).get(i));
+    const nbr = new Map(), link = (p, q) => { for (const [x, y] of [[p, q], [q, p]]) { if (!nbr.has(x)) nbr.set(x, new Set()); nbr.get(x).add(y); } };
+    for (const [p, q] of edgesOf(ti)) for (const [a, b] of chain(p, q, S)) link(a, b);
+    for (const k of segsOf[ti]) { const s = segs.get(k); for (const [a, b] of chain(s.p, s.q, S)) link(a, b); }
+    for (let gone = true; gone;) { // a segment that ends inside (a touching line) separates nothing
+      gone = false;
+      for (const [x, ys] of nbr) if (ys.size < 2) { for (const y of ys) nbr.get(y).delete(x); nbr.delete(x); gone = true; }
+    }
+    const half = (d) => (d[1] > 0n || (d[1] === 0n && d[0] > 0n) ? 0 : 1);
+    const order = new Map([...nbr].map(([x, ys]) => {
+      const o = f(x), dirOf = (y) => { const p = f(y); return [p.x * o.w - o.x * p.w, p.y * o.w - o.y * p.w]; };
+      return [x, [...ys].sort((y1, y2) => { const d1 = dirOf(y1), d2 = dirOf(y2); return half(d1) - half(d2) || -sgn(d1[0] * d2[1] - d1[1] * d2[0]) || y1 - y2; })];
+    }));
+    const used = new Set(), loops = [];
+    for (const [x, ys] of order) for (const y of ys) {
+      if (used.has(`${x}>${y}`)) continue;
+      const loop = [];
+      let p = x, q = y;
+      for (let guard = 0; !used.has(`${p}>${q}`); guard++) {
+        need(guard < 100000, at, 'could not split a triangle along its cuts');
+        used.add(`${p}>${q}`); loop.push(p);
+        const around = order.get(q), j = around.indexOf(p);
+        [p, q] = [q, around[(j - 1 + around.length) % around.length]];
+      }
+      loops.push(loop.map(f));
+    }
+    const areas = loops.map(twiceArea), faces = loops.filter((_, i) => areas[i][0] > 0n), fa = areas.filter((x) => x[0] > 0n);
+    const holes = faces.map(() => []);
+    loops.forEach((o, i) => {
+      if (areas[i][0] > 0n || t.v.every((x) => o.some((p) => p.i === x))) return; // a face, or the triangle's own outline
+      let best = -1; // an island: a hole in the smallest face around it
+      faces.forEach((fc, fi) => { if (!o.some((x) => fc.includes(x)) && insideLoop(o[0], fc) && (best < 0 || lessArea(fa[fi], fa[best]))) best = fi; });
+      need(best >= 0, at, 'could not place a cut inside a triangle');
+      holes[best].push(o);
+    });
+    faces.forEach((fc, fi) => { for (const tr of triangulateExact([fc, ...holes[fi]])) pieces.push({ v: tr.map((p) => p.i), tri: ti }); });
+  });
+
+  // 4. Where each piece lies: pieces joined across edges that are no cut make one region; a region's first piece
+  // asks, by its centre, whether it lies on the other mesh, else counts the other's triangles a ray crosses.
+  const side = (tri) => (tri < tA ? 'A' : 'B');
+  const up = pieces.map((_, i) => i), find = (x) => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; };
+  const open = new Map();
+  pieces.forEach((pc, i) => pc.v.forEach((p, e) => {
+    const k = ekey(p, pc.v[(e + 1) % 3]);
+    if (cutEdges.has(k)) return;
+    const key = `${k}|${side(pc.tri)}`;
+    if (open.has(key)) up[find(i)] = find(open.get(key)); else open.set(key, i);
+  }));
+  const span = BigInt(Math.max(...PT.filter((p) => p.w === 1n).flatMap((p) => p.d.map(Math.abs)), 1)) * 4n;
+  const where = (pc) => {
+    const [p, q, r] = pc.v.map((i) => PT[i]);
+    const X = p.X.map((x, k) => x * q.w * r.w + q.X[k] * p.w * r.w + r.X[k] * p.w * q.w), w = 3n * p.w * q.w * r.w;
+    const pt = PT.push({ X, w, d: X.map((x) => Number(x) / Number(w)) }) - 1; // the centre: not kept by value, used here only
+    const others = [...T.keys()].filter((t) => flatOK[t] && (t < tA) !== (pc.tri < tA));
+    for (const t of others) {
+      if (orientP(...T[t].v, pt) !== 0) continue;
+      const ax = axes(t), [a, b, c] = T[t].v.map((k) => flat(k, ax)), o = flat(pt, ax);
+      if (orient2(a, b, o) >= 0 && orient2(b, c, o) >= 0 && orient2(c, a, o) >= 0) {
+        const same = dotB(nrm[t], nrm[pc.tri]) > 0n;
+        PT.pop();
+        return same ? 'same' : 'opposite';
+      }
+    }
+    for (const dir of RAYS) {
+      const far = PT.push({ X: X.map((x, k) => x + span * dir[k] * w), w, d: [0, 0, 0] }) - 1;
+      let n = 0, ok = true;
+      for (const t of others) {
+        const s1 = orientP(...T[t].v, pt), s2 = orientP(...T[t].v, far);
+        if (s1 === 0) continue; // its plane, beside the triangle: the ray leaves it
+        if (s2 === 0) { ok = false; break; }
+        if (s1 === s2) continue;
+        const [a, b, c] = T[t].v, e = [orientP(pt, far, a, b), orientP(pt, far, b, c), orientP(pt, far, c, a)];
+        if (e.includes(0)) { ok = false; break; }
+        if (e[0] === e[1] && e[1] === e[2]) n++;
+      }
+      PT.pop();
+      if (ok) { PT.pop(); return n % 2 ? 'in' : 'out'; }
+    }
+    need(false, at, 'could not tell inside from outside');
+  };
+  const status = new Map(), statusOf = (i) => { const r = find(i); if (!status.has(r)) status.set(r, where(pieces[i])); return status.get(r); };
+
+  // 5. The kept pieces, the cutter's turned inside out in a difference; corners rounded to the grid
+  const id = new Map(), P2 = [], T2 = [];
+  const at2 = (i) => { if (!id.has(i)) { const p = PT[i]; id.set(i, P2.push(p.X.map((x) => Number(floorDiv(2n * x + p.w, 2n * p.w)))) - 1); } return id.get(i); };
+  pieces.forEach((pc, i) => {
+    if (!KEEP[op][side(pc.tri)].includes(statusOf(i))) return;
+    const flip = pc.tri >= tA && op === 'difference', t = T[pc.tri], v = (flip ? [pc.v[0], pc.v[2], pc.v[1]] : pc.v).map(at2);
+    if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2] || P2[v[0]].join() === P2[v[1]].join() || P2[v[1]].join() === P2[v[2]].join() || P2[v[0]].join() === P2[v[2]].join()) return; // rounded to nothing
+    // corners from their triangle: normals and uvs by barycentric weights
+    const c = v.map((k) => P2[k].map((x) => x / GRID)), wts = c.map((p) => barycentric(t.c, p));
+    const mix = (vals, b) => vals[0].map((_, k) => b[0] * vals[0][k] + b[1] * vals[1][k] + b[2] * vals[2][k]);
+    T2.push({ v, c, n: wts.map((b) => { const x = norm(mix(t.n, b)); return flip ? x.map((y) => -y) : x; }), uv: wts.map((b) => mix(t.uv, b)), face: t.face });
+  });
+  return { P: P2, T: T2 };
+}
+function barycentric([a, b, c], p) {
+  const v0 = sub(b, a), v1 = sub(c, a), v2 = sub(p, a), d00 = dot(v0, v0), d01 = dot(v0, v1), d11 = dot(v1, v1), d20 = dot(v2, v0), d21 = dot(v2, v1);
+  const den = d00 * d11 - d01 * d01 || 1, y = (d11 * d20 - d01 * d21) / den, z = (d00 * d21 - d01 * d20) / den;
+  return [1 - y - z, y, z];
+}
+
+// A combine's triangles (D-377): its operands built, placed, checked closed (D-383) and folded left by `op`; each
+// keeps its faces, numbered after the operands before it (D-380). Kept by content: a combine checked at read is not
+// built again.
+const COMBINED = new Map();
+function combineGeometry(m) {
+  const key = JSON.stringify(m);
+  if (COMBINED.has(key)) return COMBINED.get(key);
+  let base = 0, acc;
+  m.of.forEach((o, k) => {
+    const g = geometry(o.shape);
+    solidCheck(g, `${m.at}/of/${k}`, 'an operand must be closed (D-383)');
+    const mesh = operandMesh(g, o.matrix, base);
+    base += faceNamesOf(o.shape).length;
+    acc = k ? combineTwo(acc, mesh, m.op, m.at) : mesh;
+  });
+  const g = meshOf(acc);
+  COMBINED.set(key, g);
+  if (COMBINED.size > 200) COMBINED.delete(COMBINED.keys().next().value);
+  return g;
+}
+
+// Draft f63: a combine's record (D-378..D-384): { type: 'combine', op, of: [{ shape, matrix }], at }, with parts for
+// the operands' materials, their faces numbered after the operands before them (D-380).
+const OPS = ['union', 'difference', 'intersection'], COMBINING = [];
+function combineShape(c, scope, at, materialNames, recipe) {
+  need(isObj(c), at, 'must be an object');
+  only(c, ['op', 'of'], at);
+  need(OPS.includes(c.op), `${at}/op`, `must be one of ${OPS.map((o) => `"${o}"`).join(', ')}`);
+  need(Array.isArray(c.of) && c.of.length >= 2, `${at}/of`, 'must be a list of two or more operands');
+  need(!COMBINING.includes(c), at, 'uses itself');
+  COMBINING.push(c);
+  try {
+    let base = 0;
+    const parts = [], of = c.of.map((o, k) => {
+      const oat = `${at}/of/${k}`;
+      need(isObj(o), oat, 'must be an object');
+      const { translation, euler, scale, mesh: ref, ...own } = o;
+      let src = own;
+      if (ref !== undefined) {
+        need(Object.keys(own).every((q) => q.startsWith('//')), oat, 'with "mesh" takes only translation, euler, scale');
+        need(Number.isInteger(ref) && isObj(recipe[ref]), `${oat}/mesh`, 'must be a recipe mesh');
+        need(!COMBINING.includes(recipe[ref].combine), `${oat}/mesh`, 'uses the combine it is in');
+        src = recipe[ref];
+      }
+      const { material, parts: ps, ...shape } = mesh(src, scope, oat, materialNames, undefined, recipe);
+      base = partsAfter(parts, base, faceNamesOf(shape).length, material, ps);
+      const t = translation === undefined ? [0, 0, 0] : vec(translation, 3, scope, `${oat}/translation`);
+      const q = euler === undefined ? [0, 0, 0, 1] : eulerQuat(vec(euler, 3, scope, `${oat}/euler`));
+      const s = scale === undefined ? [1, 1, 1] : vec(scale, 3, scope, `${oat}/scale`);
+      s.forEach((x, a) => need(x !== 0, `${oat}/scale/${a}`, 'must not be 0'));
+      return { shape, matrix: compose(t, q, s) };
+    });
+    parts.sort((a, b) => a.faces[0] - b.faces[0]);
+    return { type: 'combine', op: c.op, of, at, ...(parts.length && { parts }) };
+  } finally { COMBINING.pop(); }
+}
+// A recipe mesh with the meshes its combines use, for the names its evaluation reads (D-347's memo key).
+function withRefs(ms, i, seen = new Set()) {
+  if (seen.has(i)) return null;
+  seen.add(i);
+  const refs = [];
+  (function walk(c) { for (const o of Array.isArray(c?.of) ? c.of : []) { if (Number.isInteger(o?.mesh)) refs.push(withRefs(ms, o.mesh, seen)); walk(o?.combine); } })(ms[i]?.combine);
+  return refs.length ? [ms[i], ...refs] : ms[i];
+}
+// An operand's materials as parts of the combine, its faces numbered from base; returns the next base (D-380).
+function partsAfter(parts, base, n, material, ps = []) {
+  const taken = new Set(ps.flatMap((p) => p.faces));
+  if (material !== undefined) {
+    const rest = [...Array(n).keys()].filter((f) => !taken.has(f)).map((f) => f + base);
+    if (rest.length) parts.push({ faces: rest, material });
+  }
+  for (const p of ps) parts.push({ faces: p.faces.map((f) => f + base), material: p.material });
+  return base + n;
+}
+// Draft f63, the node form (D-378): { op, of: [nodes] } on a node with a shape: its shape with every drawn copy of
+// those nodes' shapes, as placed in the scene; those copies draw nothing themselves (D-382).
+function nodeCombineOf(c, i, mesh, count, at) {
+  need(isObj(c), at, 'must be an object');
+  only(c, ['op', 'of'], at);
+  need(OPS.includes(c.op), `${at}/op`, `must be one of ${OPS.map((o) => `"${o}"`).join(', ')}`);
+  need(mesh !== undefined, at, 'needs mesh: the shape the others combine with');
+  need(Array.isArray(c.of) && c.of.length >= 1, `${at}/of`, 'must be a list of nodes');
+  c.of.forEach((o, k) => need(Number.isInteger(o) && o >= 0 && o < count && o !== i, `${at}/of/${k}`, 'must be another node'));
+  return { op: c.op, of: c.of, at };
+}
+function combineAll(tree, meshes, nodes, instances) {
+  const all = [], walk = (rs) => rs.forEach((r) => { if (!r.foreign) all.push(r); walk(r.kids); });
+  walk(tree);
+  const used = new Set();
+  for (const r of all) if (r.combine) {
+    const { op, of, at } = r.combine, inv = invert(r.world);
+    const ops = of.map((o, k) => { const cs = all.filter((x) => x.i === o && x.mesh !== undefined); need(cs.length, `${at}/of/${k}`, 'draws no shape here'); return cs; }).flat();
+    const parts = [];
+    let base = 0;
+    const list = [{ rec: r, matrix: IDENTITY }, ...ops.map((x) => ({ rec: x, matrix: mul(inv, x.world) }))].map(({ rec, matrix }) => {
+      const { material, parts: ps, ...shape } = meshes[rec.mesh];
+      base = partsAfter(parts, base, faceNamesOf(shape).length, material, ps);
+      return { shape, matrix };
+    });
+    parts.sort((a, b) => a.faces[0] - b.faces[0]);
+    const m = { type: 'combine', op, of: list, at, ...(parts.length && { parts }) };
+    checkGeometry(m);
+    r.mesh = meshes.push(m) - 1;
+    if (!r.rep && nodes[r.i]) nodes[r.i].mesh = r.mesh;
+    ops.forEach((x) => used.add(x));
+  }
+  for (const x of used) { x.mesh = undefined; if (!x.rep && nodes[x.i]) nodes[x.i].mesh = undefined; }
+  for (let k = instances.length - 1; k >= 0; k--) if (used.has(instances[k].rec)) instances.splice(k, 1);
+}
+// A combined mesh as a geometry: three corners per triangle.
+function meshOf(acc) {
+  const positions = [], normals = [], uvs = [], indices = [], faces = [];
+  acc.T.forEach((t) => { for (let q = 0; q < 3; q++) { positions.push(...t.c[q]); normals.push(...t.n[q]); uvs.push(...t.uv[q]); } indices.push(indices.length, indices.length + 1, indices.length + 2); faces.push(t.face); });
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
+}
+// Draft f64 (D-387, D-388): a shape cut by its clips in order; a capping clip on a closed shape intersects it with the
+// clip's region (or takes the region away, a box keeping its outside) by the boolean core, the region's faces as one
+// face `cap` after the shape's own; on an open shape it cuts as any clip.
+function cutGeometry(m) {
+  let g = buildGeometry(m), F = faceNamesOf({ ...m, clip: undefined }).length;
+  for (const c of m.clip) {
+    if (!c.cap) { g = clipGeometry(g, [c]); continue; }
+    const P = g.positions, val = (h, i) => h[0] * P[i] + h[1] * P[i + 1] + h[2] * P[i + 2] + h[3];
+    let kept = true; // wholly on the kept side: nothing to cut or cap
+    for (let i = 0; i < P.length && kept; i += 3) kept = c.all ? c.f.every((h) => val(h, i) < 0) : c.f.some((h) => val(h, i) > 0);
+    if (kept) { F++; continue; }
+    let closed = true;
+    try { solidCheck(g, ''); } catch { closed = false; }
+    g = closed ? capGeometry(g, c, F) : clipGeometry(g, [c]);
+    F++;
+  }
+  return g;
+}
+function capGeometry(g, { all, region: { M, spec } }, F) {
+  let size, at;
+  if (spec.box) { size = spec.box.size; at = mul(M, compose(spec.box.center, [0, 0, 0, 1], [1, 1, 1])); }
+  else { // the kept side u·x <= d as a box far larger than the shape
+    const s = spec.keep === 'outside' ? -1 : 1, u = norm(spec.plane.normal).map((c) => s * c), d = s * spec.plane.offset, L = invert(M);
+    let R = 0;
+    for (let i = 0; i < g.positions.length; i += 3) { const p = [0, 1, 2].map((a) => L[a] * g.positions[i] + L[4 + a] * g.positions[i + 1] + L[8 + a] * g.positions[i + 2] + L[12 + a]); R = Math.max(R, JM.hypot(...p)); }
+    const S = 4 * (R + Math.abs(d)) + 1, a = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], e1 = norm(cross(a, u)), e2 = cross(e1, u), c0 = u.map((x) => x * (d - S / 2));
+    size = [S, S, S];
+    at = mul(M, [...e1, 0, ...u, 0, ...e2, 0, ...c0, 1]);
+  }
+  const acc = combineTwo(operandMesh(g, IDENTITY, 0), operandMesh(geometry({ type: 'box', size }), at, F), all ? 'intersection' : 'difference', '');
+  for (const t of acc.T) if (t.face > F) t.face = F;
+  return meshOf(acc);
 }

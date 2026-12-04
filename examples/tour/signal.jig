@@ -1,0 +1,351 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe", "KHR_lights_punctual"],
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "library.jig", "material": "enamel" },
+          "values": { "tint": [0.85, 0.85, 0.82, 1] }
+        }
+      }
+    },
+    {
+      "name": "arm",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "library.jig", "material": "enamel" },
+          "values": { "tint": [0.75, 0.08, 0.06, 1] }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.12, 0.12, 0.13, 1],
+        "metallicFactor": 0.8,
+        "roughnessFactor": 0.6
+      },
+      "extensions": { "JIG_recipe": { "physics": { "density": 7200, "restitution": 0.1 } } }
+    },
+    {
+      "name": "lens",
+      "extensions": { "JIG_recipe": { "from": { "uri": "library.jig", "material": "glass" } } }
+    }
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "//": "A semaphore signal: the arm drops to clear, the lamp turns green.",
+      "params": {
+        "height": { "default": 4.5, "min": 3.5, "max": 6, "unit": "m", "doc": "Top of the post." },
+        "arm": {
+          "default": 0,
+          "min": 0,
+          "max": 45,
+          "unit": "deg",
+          "live": true,
+          "track": 9,
+          "doc": "Arm angle below level: 0 danger, 45 clear."
+        },
+        "counter": {
+          "default": 0,
+          "min": 0,
+          "max": 0.1,
+          "unit": "m",
+          "live": true,
+          "track": false,
+          "doc": "How far the balance weight has slid."
+        }
+      },
+      "floor": 0,
+      "clips": {
+        "clear": {
+          "length": 4,
+          "loop": true,
+          "fps": 24,
+          "values": {
+            "arm": "45 * smoothstep(0.05, 0.35, u) * (1 - smoothstep(0.65, 0.95, u))",
+            "counter": "0.1 * smoothstep(0.05, 0.35, u) * (1 - smoothstep(0.65, 0.95, u))"
+          }
+        }
+      },
+      "placement": { "mounts": ["floor"], "tags": ["signal", "railway"] },
+      "physics": {
+        "motion": "static",
+        "filter": { "systems": ["scenery"], "not_collide_with": ["scenery"] }
+      },
+      "meshes": [
+        {
+          "name": "post",
+          "cone": { "radius": [0.11, 0.07], "height": "height", "sides": 16 },
+          "material": "paint"
+        },
+        { "name": "plate", "box": { "size": [0.5, 0.03, 0.5] }, "material": "iron" },
+        {
+          "name": "rung",
+          "cylinder": { "radius": 0.012, "height": 0.36, "sides": 8 },
+          "material": "iron"
+        },
+        {
+          "name": "arm",
+          "extrude": {
+            "outline": [[0, -0.1], [1.1, -0.12], [1.1, 0.12], [0, 0.1]],
+            "depth": 0.02,
+            "bevel": 0.004
+          },
+          "material": "arm"
+        },
+        {
+          "name": "spectacle",
+          "extrude": { "outline": { "circle": 0.13 }, "holes": [{ "circle": 0.07 }], "depth": 0.02 },
+          "material": "iron"
+        },
+        {
+          "name": "glass",
+          "cylinder": { "radius": 0.075, "height": 0.01, "sides": 16 },
+          "material": "lens"
+        },
+        { "name": "weight", "box": { "size": [0.12, 0.2, 0.08] }, "material": "iron" },
+        {
+          "name": "lamp",
+          "box": { "size": [0.2, 0.3, 0.2], "radius": 0.02 },
+          "material": "iron"
+        },
+        {
+          "name": "hood",
+          "cone": { "radius": [0.09, 0.06], "height": 0.12, "sides": 12, "caps": "none" },
+          "material": "iron"
+        },
+        {
+          "name": "finial",
+          "sphere": { "radius": 0.06, "sides": 12 },
+          "material": "paint"
+        },
+        { "name": "blind", "box": { "size": [0.18, 0.14, 0.005] }, "material": "iron" }
+      ]
+    },
+    "KHR_lights_punctual": {
+      "lights": [
+        {
+          "name": "aspect",
+          "type": "spot",
+          "color": [1, 0.1, 0.05],
+          "intensity": 20,
+          "range": 30,
+          "spot": { "innerConeAngle": 0.1, "outerConeAngle": 0.3 },
+          "extensions": {
+            "JIG_recipe": { "/color": "mix(vec4(1, 0.1, 0.05, 1), vec4(0.1, 1, 0.3, 1), arm / 45)" }
+          }
+        }
+      ]
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "signal",
+      "children": [1, 16, 17, 18, 19],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "post",
+      "children": [2, 3, 4, 10, 14, 15],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "post",
+          "translation": [0, "height / 2", 0],
+          "collider": { "cylinder": { "radius": 0.11, "height": "height" } }
+        }
+      }
+    },
+    {
+      "name": "base plate",
+      "extensions": {
+        "JIG_recipe": {
+          "floor": true,
+          "mesh": "plate",
+          "translation": [0, 0.015, 0],
+          "collider": "box"
+        }
+      }
+    },
+    {
+      "name": "rung {r}",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "floor((height - 1) / 0.3)", "index": "r" },
+          "mesh": "rung",
+          "translation": [0, "-height / 2 + 0.5 + r * 0.3", 0.16],
+          "euler": [0, 0, "degrees(PI / 2)"],
+          "collider": "hull"
+        }
+      }
+    },
+    {
+      "name": "arm",
+      "children": [5, 6, 8],
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0.12, "height / 2 - 0.5", 0.08],
+          "euler": [0, 0, "-arm"],
+          "density": 7800,
+          "on_select": { "play": "clear" },
+          "joint": {
+            "hinge": { "axis": "z", "limits": [-45, 0] },
+            "drive": { "turn_z": { "stiffness": 30, "damping": 3, "target": "-arm" } },
+            "collide": false
+          },
+          "clearance": { "size": [1.3, 1.2, 0.2], "purpose": "movement" }
+        }
+      }
+    },
+    {
+      "name": "blade",
+      "extensions": { "JIG_recipe": { "mesh": "arm", "collider": "auto" } }
+    },
+    {
+      "name": "spectacle",
+      "children": [7],
+      "extensions": { "JIG_recipe": { "mesh": "spectacle", "translation": [-0.1, -0.2, 0.02] } }
+    },
+    {
+      "name": "green glass",
+      "extensions": { "JIG_recipe": { "mesh": "glass", "euler": [90, 0, 0], "collider": false } }
+    },
+    {
+      "name": "balance",
+      "children": [9],
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [-0.25, 0, 0],
+          "joint": {
+            "turn": [false, false, false],
+            "slide": [false, [0, 0.1], false],
+            "drive": {
+              "slide_y": {
+                "stiffness": 50,
+                "target": "counter",
+                "max_force": 200,
+                "mode": "acceleration"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "weight",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "weight",
+          "translation": [0, "counter", 0],
+          "collider": { "box": { "size": [0.12, 0.2, 0.08] } }
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "children": [11, 12],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "lamp",
+          "translation": [0.12, "height / 2 - 0.85", 0.2],
+          "thickness": 0.003,
+          "light": 0,
+          "joint": { "ball": { "limits": [-5, 5] } },
+          "body": { "motion": "dynamic", "mass": 6 }
+        }
+      }
+    },
+    {
+      "name": "hood",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "hood",
+          "translation": [0, 0, 0.14],
+          "aim": "driver",
+          "collider": { "capsule": { "radius": 0.06, "height": 0.2 } }
+        }
+      }
+    },
+    {
+      "name": "shutter",
+      "children": [13],
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0, 0.11],
+          "clip": { "box": { "size": [0.18, 0.14, 0.05] }, "keep": "inside", "cap": true }
+        }
+      }
+    },
+    {
+      "name": "blind",
+      "extensions": {
+        "JIG_recipe": { "mesh": "blind", "translation": [0, "0.14 * arm / 45", 0], "collider": false }
+      }
+    },
+    {
+      "name": "finial",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "finial",
+          "translation": [0, "height / 2 + 0.05", 0],
+          "joint": { "fixed": true },
+          "collider": { "sphere": { "radius": 0.06 } }
+        }
+      }
+    },
+    {
+      "name": "cap",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "height / 2", 0],
+          "collider": { "cone": { "radius": [0.08, 0], "height": 0.1 } }
+        }
+      }
+    },
+    {
+      "name": "track circuit",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0.5, 3],
+          "collider": {
+            "box": { "size": [2, 1, 4] },
+            "trigger": true,
+            "filter": { "systems": ["sensor"], "collide_with": ["train"] }
+          }
+        }
+      }
+    },
+    {
+      "name": "driver",
+      "extensions": { "JIG_recipe": { "translation": [-1.6, 2.4, 40] } }
+    },
+    {
+      "name": "lever",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0.6, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "pull", "group": "signalman", "pose": "pull_lever", "clip": "clear" }
+        }
+      }
+    },
+    {
+      "name": "maintenance",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "height / 2", 0],
+          "clearance": {
+            "cylinder": { "radius": 0.7, "height": "height" },
+            "purpose": "maintenance",
+            "level": "recommended"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,437 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe", "VRMC_vrm"],
+  "materials": [
+    {
+      "name": "coat",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "library.jig", "material": "cloth" },
+          "values": { "tint": [0.15, 0.2, 0.45, 1] }
+        }
+      }
+    },
+    {
+      "name": "skin",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.85, 0.62, 0.5, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.6
+      }
+    },
+    {
+      "name": "leather",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.18, 0.1, 0.06, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    },
+    {
+      "name": "buttons",
+      "extensions": { "JIG_recipe": { "from": { "uri": "library.jig", "material": "brass" } } }
+    }
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "//": "A porter: a skinned figure with VRM bone roles, poses and a walk.",
+      "params": {
+        "swing": {
+          "default": 0,
+          "min": -35,
+          "max": 35,
+          "unit": "deg",
+          "live": true,
+          "doc": "Legs and arms swing, as in a stride."
+        },
+        "wave": { "default": 0, "min": 0, "max": 1, "live": true, "doc": "Raises the right arm." },
+        "sit": { "default": 0, "min": 0, "max": 1, "live": true, "doc": "Bends hips and knees." },
+        "cheek": {
+          "default": 0,
+          "min": 0,
+          "max": 0.02,
+          "unit": "m",
+          "doc": "Fuller cheeks; the happy expression (f55) sets it."
+        },
+        "lod": { "type": "int", "default": 0, "min": 0, "max": 1 }
+      },
+      "vars": { "sides": "pick(lod, 16, 8)" },
+      "skins": [
+        {
+          "joints": [
+            "hips",
+            "spine",
+            "chest",
+            "neck",
+            "head",
+            "leftUpperLeg",
+            "leftLowerLeg",
+            "leftFoot",
+            "leftUpperArm",
+            "leftLowerArm",
+            "leftHand",
+            "rightUpperLeg",
+            "rightLowerLeg",
+            "rightFoot",
+            "rightUpperArm",
+            "rightLowerArm",
+            "rightHand"
+          ],
+          "blend": 0.05
+        }
+      ],
+      "clips": {
+        "walk": { "length": 1.1, "loop": true, "values": { "swing": "30 * sin(TAU * u)" } }
+      },
+      "expressions": { "happy": { "cheek": 0.015 } },
+      "poses": {
+        "wave": {
+          "weight": "wave",
+          "joints": { "rightUpperArm": [0, 0, -150], "rightLowerArm": [0, 0, -30] }
+        },
+        "sit": {
+          "weight": "sit",
+          "joints": {
+            "leftUpperLeg": [-90, 0, 0],
+            "rightUpperLeg": [-90, 0, 0],
+            "leftLowerLeg": [90, 0, 0],
+            "rightLowerLeg": [90, 0, 0]
+          }
+        }
+      },
+      "meshes": [
+        {
+          "name": "torso",
+          "loft": {
+            "path": [[0, -0.05, 0], [0, 0.55, 0]],
+            "sides": "sides * 2",
+            "steps": 16,
+            "blend": "smooth",
+            "caps": "both",
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.16, 0.11] } },
+              { "t": 0.45, "points": { "ellipse": [0.15, 0.12] } },
+              { "t": 1, "points": { "ellipse": [0.19, 0.1] } }
+            ]
+          },
+          "material": "coat"
+        },
+        {
+          "name": "neck",
+          "cylinder": { "radius": 0.045, "height": 0.12, "sides": "sides" },
+          "material": "skin"
+        },
+        {
+          "name": "head",
+          "superellipsoid": {
+            "radius": ["0.09 + cheek", 0.115, 0.1],
+            "exponents": [0.9, 1],
+            "sides": "sides * 2"
+          },
+          "material": "skin"
+        },
+        {
+          "name": "cap",
+          "lathe": {
+            "profile": [[0, 0.06], [0.09, 0.05, 0.02, -0.01], [0.1, 0]],
+            "sides": "sides * 2",
+            "caps": { "start": "none", "end": "flat" }
+          },
+          "material": "leather"
+        },
+        {
+          "name": "thigh",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.42, 0]],
+            "sides": "sides",
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.075 } },
+              { "t": 1, "points": { "circle": 0.055 } }
+            ]
+          },
+          "material": "coat"
+        },
+        {
+          "name": "shin",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.42, 0]],
+            "sides": "sides",
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.055 } },
+              { "t": 1, "points": { "circle": 0.04 } }
+            ]
+          },
+          "material": "coat"
+        },
+        {
+          "name": "boot",
+          "box": { "size": [0.1, 0.08, 0.24], "radius": 0.03 },
+          "material": "leather"
+        },
+        {
+          "name": "upper arm",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.3, 0]],
+            "sides": "sides",
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.05 } },
+              { "t": 1, "points": { "circle": 0.042 } }
+            ]
+          },
+          "material": "coat"
+        },
+        {
+          "name": "forearm",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.27, 0]],
+            "sides": "sides",
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.042 } },
+              { "t": 1, "points": { "circle": 0.035 } }
+            ]
+          },
+          "material": "coat"
+        },
+        {
+          "name": "hand",
+          "capsule": { "radius": 0.035, "height": 0.12, "sides": "sides" },
+          "material": "skin"
+        },
+        {
+          "name": "button",
+          "sphere": { "radius": 0.012, "sides": 8 },
+          "material": "buttons"
+        },
+        {
+          "name": "strap",
+          "loft": {
+            "path": [[0.12, 0.05, 0.03], [0.02, -0.2, 0.13], [-0.16, -0.5, 0.05]],
+            "to": 36,
+            "sides": 6,
+            "steps": 16,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-0.02, -0.003], [0.02, -0.003], [0.02, 0.003], [-0.02, 0.003]]
+              }
+            ]
+          },
+          "material": "leather"
+        },
+        {
+          "name": "bag",
+          "box": { "size": [0.08, 0.14, 0.2], "radius": 0.015 },
+          "material": "leather"
+        }
+      ]
+    },
+    "VRMC_vrm": {
+      "specVersion": "1.0",
+      "meta": {
+        "name": "Porter",
+        "version": "1",
+        "authors": ["JIG tour"],
+        "licenseUrl": "https://vrm.dev/licenses/1.0/",
+        "avatarPermission": "everyone",
+        "commercialUsage": "corporation"
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "hips",
+      "children": [1, 24, 30, 36],
+      "extensions": {
+        "JIG_recipe": { "role": "hips", "translation": [0, 0.95, 0], "euler": [0, 0, 0] }
+      }
+    },
+    {
+      "name": "spine",
+      "children": [2, 5],
+      "extensions": {
+        "JIG_recipe": { "role": "spine", "translation": [0, 0.08, 0], "euler": [0, 0, 0] }
+      }
+    },
+    {
+      "name": "coat",
+      "children": [3],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "torso",
+          "translation": [0, -0.08, 0],
+          "blend_joints": ["hips", "spine", "chest", "neck", "leftUpperLeg", "rightUpperLeg"]
+        }
+      }
+    },
+    {
+      "name": "button {b}",
+      "children": [4],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 4, "index": "b" },
+          "on": { "mesh": "torso", "t": "0.2 + b * 0.18", "u": 0.25 }
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "button", "blend": 0 } } },
+    {
+      "name": "chest",
+      "children": [6, 7, 12, 18],
+      "extensions": {
+        "JIG_recipe": { "role": "chest", "translation": [0, 0.22, 0], "euler": [0, 0, 0] }
+      }
+    },
+    { "name": "strap", "extensions": { "JIG_recipe": { "mesh": "strap", "blend": 0 } } },
+    {
+      "name": "neck",
+      "children": [8, 9],
+      "extensions": { "JIG_recipe": { "role": "neck", "translation": [0, 0.2, 0], "euler": [0, 0, 0] } }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "neck", "translation": [0, 0.04, 0] } } },
+    {
+      "name": "head",
+      "children": [10, 11],
+      "extensions": { "JIG_recipe": { "role": "head", "translation": [0, 0.1, 0], "euler": [0, 0, 0] } }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "head", "translation": [0, 0.08, 0.01] } } },
+    {
+      "name": "cap",
+      "extensions": { "JIG_recipe": { "mesh": "cap", "translation": [0, 0.15, 0], "blend": 0 } }
+    },
+    {
+      "name": "leftUpperArm",
+      "children": [13, 14],
+      "extensions": {
+        "JIG_recipe": {
+          "role": "leftUpperArm",
+          "translation": [0.2, 0.12, 0],
+          "euler": ["-swing * 0.8", 0, 4]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "upper arm" } } },
+    {
+      "name": "leftLowerArm",
+      "children": [15, 16],
+      "extensions": {
+        "JIG_recipe": { "role": "leftLowerArm", "translation": [0, -0.3, 0], "euler": [-10, 0, 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "forearm" } } },
+    {
+      "name": "leftHand",
+      "children": [17],
+      "extensions": {
+        "JIG_recipe": { "role": "leftHand", "translation": [0, -0.27, 0], "euler": [0, 0, 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "hand", "translation": [0, -0.05, 0] } } },
+    {
+      "name": "rightUpperArm",
+      "children": [19, 20],
+      "extensions": {
+        "JIG_recipe": {
+          "role": "rightUpperArm",
+          "translation": [-0.2, 0.12, 0],
+          "euler": ["swing * 0.8", 0, -4]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "upper arm" } } },
+    {
+      "name": "rightLowerArm",
+      "children": [21, 22],
+      "extensions": {
+        "JIG_recipe": { "role": "rightLowerArm", "translation": [0, -0.3, 0], "euler": [-10, 0, 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "forearm" } } },
+    {
+      "name": "rightHand",
+      "children": [23],
+      "extensions": {
+        "JIG_recipe": { "role": "rightHand", "translation": [0, -0.27, 0], "euler": [0, 0, 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "hand", "translation": [0, -0.05, 0] } } },
+    {
+      "name": "leftUpperLeg",
+      "children": [25, 26],
+      "extensions": {
+        "JIG_recipe": {
+          "role": "leftUpperLeg",
+          "translation": [0.09, -0.06, 0],
+          "euler": ["swing", 0, 0]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "thigh" } } },
+    {
+      "name": "leftLowerLeg",
+      "children": [27, 28],
+      "extensions": {
+        "JIG_recipe": {
+          "role": "leftLowerLeg",
+          "translation": [0, -0.42, 0],
+          "euler": ["max(0, swing) * 0.6", 0, 0]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "shin" } } },
+    {
+      "name": "leftFoot",
+      "children": [29],
+      "extensions": {
+        "JIG_recipe": { "role": "leftFoot", "translation": [0, -0.42, 0], "euler": [0, 0, 0] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": "boot", "translation": [0, -0.04, 0.05] } }
+    },
+    {
+      "name": "rightUpperLeg",
+      "children": [31, 32],
+      "extensions": {
+        "JIG_recipe": {
+          "role": "rightUpperLeg",
+          "translation": [-0.09, -0.06, 0],
+          "euler": ["-swing", 0, 0]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "thigh" } } },
+    {
+      "name": "rightLowerLeg",
+      "children": [33, 34],
+      "extensions": {
+        "JIG_recipe": {
+          "role": "rightLowerLeg",
+          "translation": [0, -0.42, 0],
+          "euler": ["max(0, -swing) * 0.6", 0, 0]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": "shin" } } },
+    {
+      "name": "rightFoot",
+      "children": [35],
+      "extensions": {
+        "JIG_recipe": { "role": "rightFoot", "translation": [0, -0.42, 0], "euler": [0, 0, 0] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": "boot", "translation": [0, -0.04, 0.05] } }
+    },
+    {
+      "name": "bag",
+      "extensions": { "JIG_recipe": { "mesh": "bag", "translation": [-0.2, -0.12, 0.06], "blend": 0 } }
+    }
+  ]
+}

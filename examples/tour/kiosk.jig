@@ -1,0 +1,478 @@
+{
+  "asset": { "version": "2.0", "extensions": { "KHR_xmp_json_ld": { "packet": 0 } } },
+  "extensionsUsed": ["JIG_recipe", "KHR_xmp_json_ld"],
+  "images": [{ "uri": "../palm_n.png" }],
+  "samplers": [{}],
+  "textures": [{ "source": 0, "sampler": 0 }],
+  "materials": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "library.jig", "material": "enamel" },
+          "values": { "tint": "paint", "wear": "wear" }
+        }
+      }
+    },
+    {
+      "name": "counter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "library.jig", "material": "oak" },
+          "values": { "wear": "wear" }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": { "JIG_recipe": { "from": { "uri": "library.jig", "material": "brass" } } }
+    },
+    {
+      "name": "window",
+      "extensions": { "JIG_recipe": { "from": { "uri": "library.jig", "material": "glass" } } }
+    },
+    {
+      "name": "stripe",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.8 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "mix(paint, vec4(0.92, 0.9, 0.82, 1), stripe(i))"
+        }
+      }
+    },
+    {
+      "name": "boards",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.5, 0.38, 0.26, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      },
+      "normalTexture": { "index": 0 },
+      "extensions": {
+        "JIG_recipe": {
+          "/normalTexture": "lod < 1",
+          "/normalTexture/extensions/KHR_texture_transform/scale": ["1 / 0.2", "1 / 0.2"]
+        }
+      }
+    },
+    {
+      "name": "sign glass",
+      "pbrMetallicRoughness": { "baseColorFactor": [1, 1, 1, 0.35], "metallicFactor": 0, "roughnessFactor": 0.1 },
+      "alphaMode": "BLEND",
+      "doubleSided": true
+    },
+    {
+      "name": "bulb",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [1, 0.95, 0.85, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.4
+      },
+      "extensions": {
+        "JIG_recipe": {
+          "/emissiveFactor": ["lit", "0.8 * lit", "0.5 * lit"],
+          "/extensions/KHR_materials_emissive_strength/emissiveStrength": "4 * lit"
+        }
+      }
+    },
+    {
+      "name": "paper",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.9 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "pick((kind == 'sport') + 2 * (kind == 'motor'), vec4(0.9, 0.88, 0.8, 1), vec4(0.85, 0.2, 0.2, 1), vec4(0.2, 0.4, 0.8, 1))"
+        }
+      }
+    }
+  ],
+  "cameras": [
+    {
+      "type": "perspective",
+      "perspective": { "znear": 0.05 },
+      "extensions": { "JIG_recipe": { "/perspective/yfov": "0.7 + 0.15 * (width - 0.9)" } }
+    }
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "//": "A newsstand: every parameter kind, sets, rows, text, finishes from the library.",
+      "params": {
+        "width": {
+          "default": 1.2,
+          "min": 0.9,
+          "max": 2,
+          "step": 0.05,
+          "unit": "m",
+          "doc": "Front, post to post."
+        },
+        "height": { "default": 2.3, "min": 2.1, "max": 2.6, "unit": "m" },
+        "depth": { "default": 0.9, "min": 0.7, "max": 1.2, "unit": "m" },
+        "seed": {
+          "type": "int",
+          "default": 7,
+          "min": 0,
+          "max": 999,
+          "doc": "Which papers lean which way."
+        },
+        "lod": { "type": "int", "default": 0, "min": 0, "max": 1 },
+        "shelves": {
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 5,
+          "doc": "Display shelves on the back wall."
+        },
+        "awning": { "type": "bool", "default": true, "doc": "A striped awning over the front." },
+        "finish": {
+          "type": "choice",
+          "options": ["oak", "enamel", "brass"],
+          "default": "oak",
+          "doc": "The counter top."
+        },
+        "paint": { "type": "color", "default": [0.08, 0.3, 0.16, 1] },
+        "price": {
+          "default": 2.5,
+          "min": 0.5,
+          "max": 9.95,
+          "step": 0.05,
+          "doc": "On the price board."
+        },
+        "year": {
+          "type": "int",
+          "default": 1897,
+          "min": 1850,
+          "max": 2026,
+          "doc": "Founded, in Roman numerals on the sign."
+        },
+        "lit": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "doc": "The lamp."
+        },
+        "closed": { "type": "bool", "default": false, "doc": "The front shutter down." },
+        "wall": {
+          "default": 0.2,
+          "min": 0.1,
+          "max": 0.5,
+          "unit": "m",
+          "doc": "The wall behind, when it stands against one: a trim lines it."
+        },
+        "window": {
+          "default": 0,
+          "min": 0,
+          "max": 0.4,
+          "unit": "m",
+          "live": true,
+          "doc": "How far the window is pushed up."
+        }
+      },
+      "sets": {
+        "green": { "paint": [0.08, 0.3, 0.16, 1], "finish": "oak" },
+        "claret": { "paint": [0.35, 0.04, 0.08, 1], "finish": "brass", "awning": false }
+      },
+      "vars": {
+        "post": 0.06,
+        "roof": "height - 0.12",
+        "wear": "0.15 + 0.3 * hash(seed)",
+        "top": [0.95, 0.9, 0.8, 1]
+      },
+      "functions": { "stripe": { "args": ["k"], "return": "mod(k, 2)" } },
+      "placement": {
+        "mounts": ["floor", "wall"],
+        "tags": ["kiosk", "name(finish) + '_kiosk'"],
+        "wall_gap": 0.05
+      },
+      "physics": {},
+      "meshes": [
+        {
+          "name": "post",
+          "box": { "size": ["post", "roof", "post"] },
+          "material": "frame"
+        },
+        {
+          "name": "roof",
+          "extrude": {
+            "outline": [
+              ["-width / 2 - 0.1", 0],
+              ["width / 2 + 0.1", 0],
+              ["width / 2 + 0.1", 0.06],
+              [0, 0.18, -0.3, 0],
+              ["-width / 2 - 0.1", 0.06]
+            ],
+            "depth": "depth + 0.2",
+            "bevel": 0.01
+          },
+          "material": "frame"
+        },
+        {
+          "name": "counter",
+          "box": { "size": ["width - post", 0.05, 0.45], "radius": 0.01 },
+          "material": "pick(finish, 'counter', 'frame', 'trim')"
+        },
+        {
+          "name": "base",
+          "box": { "size": ["width - post", 0.95, 0.4] },
+          "material": "frame"
+        },
+        {
+          "name": "wall",
+          "box": { "size": ["width - post", "roof", 0.03] },
+          "material": "boards",
+          "uv": "meters"
+        },
+        {
+          "name": "shelf",
+          "box": { "size": ["width - post - 0.04", 0.025, 0.22] },
+          "material": "counter"
+        },
+        { "name": "paper", "box": { "size": [0.21, "h", 0.01] }, "material": "paper" },
+        {
+          "name": "stripe",
+          "box": { "size": ["(width + 0.2) / 8", 0.012, 0.5] },
+          "material": "stripe"
+        },
+        {
+          "name": "sign",
+          "text": { "text": "NEWS - EST. {roman(year)}", "size": 0.07, "depth": 0.01 },
+          "material": "trim"
+        },
+        {
+          "name": "price",
+          "text": { "text": "DAILY {price:.2f}  {name(finish)}", "size": 0.04, "depth": 0.006 },
+          "material": "trim"
+        },
+        {
+          "name": "pane",
+          "box": { "size": ["width - post", 0.5, 0.006] },
+          "material": "window"
+        },
+        {
+          "name": "board",
+          "box": { "size": [0.5, 0.14, 0.01] },
+          "material": "sign glass"
+        },
+        { "name": "bulb", "sphere": { "radius": 0.04, "sides": 16 }, "material": "bulb" },
+        {
+          "name": "trim",
+          "box": { "size": ["width + 0.1", 0.06, "wall"] },
+          "material": "trim"
+        },
+        {
+          "name": "shutter",
+          "box": { "size": ["width - post", "roof - 1", 0.02] },
+          "material": "frame"
+        }
+      ]
+    },
+    "KHR_xmp_json_ld": {
+      "packets": [
+        {
+          "@context": {
+            "dc": "http://purl.org/dc/elements/1.1/",
+            "cc": "http://creativecommons.org/ns#"
+          },
+          "dc:title": "Kiosk (JIG feature tour)",
+          "dc:rights": "An example of the JIG feature tour"
+        }
+      ]
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "kiosk",
+      "children": [1, 2, 3, 5, 8, 10, 11, 13, 14, 15, 16, 17, 18],
+      "extensions": { "JIG_recipe": { "translation": [0, 0, 0] } }
+    },
+    {
+      "name": "post {i}",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 4, "index": "i" },
+          "mesh": "post",
+          "translation": [
+            "(mod(i, 2) - 0.5) * (width - post)",
+            "roof / 2",
+            "(floor(i / 2) - 0.5) * (depth - post)"
+          ],
+          "density": 7800
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": { "mesh": "roof", "translation": [0, "roof", 0], "collider": "box" }
+      }
+    },
+    {
+      "name": "base",
+      "children": [4],
+      "extensions": { "JIG_recipe": { "mesh": "base", "translation": [0, 0.475, "(depth - 0.4) / 2"] } }
+    },
+    {
+      "name": "counter",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "counter",
+          "translation": [0, 0.5, 0.02],
+          "support": { "size": ["width - post", 0.4], "clear_height": 0.6 }
+        }
+      }
+    },
+    {
+      "name": "back wall",
+      "children": [6],
+      "extensions": {
+        "JIG_recipe": { "mesh": "wall", "translation": [0, "roof / 2", "-depth / 2 + 0.03"] }
+      }
+    },
+    {
+      "name": "shelf {s}",
+      "children": [7],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "shelves", "index": "s" },
+          "mesh": "shelf",
+          "translation": [0, "-roof / 2 + 1.1 + s * 0.28", 0.12]
+        }
+      }
+    },
+    {
+      "name": "paper {s} {p}",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": {
+            "each": [
+              { "h": 0.28, "kind": "news" },
+              { "h": 0.3, "kind": "sport" },
+              { "h": 0.26, "kind": "news" },
+              { "h": 0.3, "kind": "motor" }
+            ],
+            "index": "p",
+            "vars": { "lean": "hash(p, s, seed) * 12 - 6" }
+          },
+          "mesh": "paper",
+          "translation": ["(p - 1.5) * 0.24", "h / 2 + 0.012", -0.02],
+          "euler": ["-8 + lean", 0, 0],
+          "collider": false,
+          "visible": "max(kind != 'motor', lod < 1)"
+        }
+      }
+    },
+    {
+      "name": "awning",
+      "children": [9],
+      "extensions": {
+        "JIG_recipe": {
+          "if": "awning",
+          "translation": [0, "roof - 0.25", "depth / 2 + 0.2"],
+          "euler": [20, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "stripe {i}",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": 8, "index": "i" },
+          "mesh": "stripe",
+          "translation": ["-(width + 0.2) / 2 + (i + 0.5) * (width + 0.2) / 8", 0, 0],
+          "collider": false
+        }
+      }
+    },
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "sign",
+          "translation": [0, "roof + 0.1", "depth / 2 + 0.11"],
+          "collider": false
+        }
+      }
+    },
+    {
+      "name": "price board",
+      "children": [12],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "board",
+          "translation": ["width / 2 - 0.3", 1.25, "depth / 2 + 0.01"],
+          "collider": false
+        }
+      }
+    },
+    {
+      "name": "price",
+      "extensions": {
+        "JIG_recipe": { "mesh": "price", "translation": [0, 0, 0.008], "collider": false }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "pane",
+          "translation": [0, "1.3 + window", "depth / 2 - 0.05"],
+          "visible": "lod < 1",
+          "joint": {
+            "slider": { "axis": "y", "limits": [0, 0.4] },
+            "drive": { "slide_y": { "damping": 2, "velocity": 0.1 } }
+          },
+          "body": { "mass": 4 }
+        }
+      }
+    },
+    {
+      "name": "shutter",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "shutter",
+          "translation": [0, "1 + (roof - 1) / 2", "depth / 2 + 0.02"],
+          "visible": "closed"
+        }
+      }
+    },
+    {
+      "name": "wall trim",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "trim",
+          "translation": [0, "roof - 0.3", "-depth / 2 - wall / 2"],
+          "collider": false
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "bulb",
+          "translation": [0, "roof - 0.12", 0.1],
+          "light": { "from": { "uri": "library.jig", "light": "lamp" }, "/intensity": "6 * lit" },
+          "collider": false
+        }
+      }
+    },
+    {
+      "name": "customer",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0, "depth / 2 + 0.5"],
+          "use": { "role": "buy", "group": "counter", "pose": "stand" },
+          "clearance": { "size": ["width", 2, 0.8], "purpose": "use", "level": "recommended" }
+        }
+      }
+    },
+    {
+      "name": "view",
+      "camera": 0,
+      "extensions": { "JIG_recipe": { "translation": [0, 1.6, "depth + 2.5"] } }
+    }
+  ]
+}

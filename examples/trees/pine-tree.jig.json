@@ -1,0 +1,112 @@
+{
+  "format": "jig",
+  "version": "0.20",
+  "name": "Pine tree",
+  "description": "A stylised pine: a straight, tapered trunk and stacked tiers of needle sprays, each tier shading as one soft cone.",
+  "//": "Draft for 0.20: the shade_as statement, here with a cone. Everything else is JIG 0.19.",
+  "params": [
+    {"name": "tree_height", "type": "float", "min": 2, "max": 9, "step": 0.1, "unit": "m", "default": 4.6},
+    {"name": "trunk_radius", "type": "float", "min": 0.05, "max": 0.3, "step": 0.01, "unit": "m", "default": 0.13},
+    {"name": "lean_deg", "type": "float", "min": -10, "max": 10, "step": 0.5, "unit": "°", "default": 1.5},
+    {"name": "bare_trunk", "type": "float", "min": 0.05, "max": 0.6, "step": 0.01, "default": 0.18,
+     "doc": "How much of the height is trunk below the lowest tier."},
+    {"name": "crown_width", "type": "float", "min": 0.6, "max": 2.6, "step": 0.05, "unit": "m", "default": 1.45,
+     "doc": "Radius of the lowest tier."},
+    {"name": "tiers", "type": "int", "min": 2, "max": 9, "default": 5},
+    {"name": "tier_overlap", "type": "float", "min": 0, "max": 1, "step": 0.05, "default": 0.5,
+     "doc": "How far each tier reaches up into the one above it."},
+    {"name": "taper", "type": "float", "min": 0.05, "max": 0.8, "step": 0.01, "default": 0.22,
+     "doc": "Top tier's radius as a fraction of the lowest."},
+    {"name": "needle_length", "type": "float", "min": 0.12, "max": 0.6, "step": 0.01, "unit": "m", "default": 0.3},
+    {"name": "clump_spacing", "type": "float", "min": 0.08, "max": 0.3, "step": 0.01, "unit": "m", "default": 0.15,
+     "doc": "About how far apart needle sprays sit on a tier."},
+    {"name": "fill_depth", "type": "float", "min": 0, "max": 0.6, "step": 0.01, "default": 0.3},
+    {"name": "fluff", "type": "float", "min": 0, "max": 1, "step": 0.05, "default": 1,
+     "doc": "1: each tier shades as one soft cone. 0: each spray shades flat."},
+    {"name": "needle_color", "type": "color", "default": "#2f6a46"},
+    {"name": "bark_color", "type": "color", "default": "#5c3a27"}
+  ],
+  "constants": {"GOLDEN": 2.399963229728653, "MAX_CLUMPS": 1500},
+  "functions": {
+    "qbez": {"args": ["a", "c", "b", "t"], "return": "a * pow(1 - t, 2) + c * (2 * (1 - t) * t) + b * (t * t)"},
+    "needle": {"args": ["ang", "len", "bw"],
+               "return": "[vec3(-cos(ang) * bw, sin(ang) * bw, 0), vec3(cos(ang) * bw, -sin(ang) * bw, 0), vec3(sin(ang) * len, cos(ang) * len, 0)]",
+               "doc": "One needle: a thin triangle from the spray's root, at angle ang from its axis."}
+  },
+  "components": {
+    "limb": {
+      "args": ["from", "control", "to", "r0", "r1", "flare"],
+      "do": [
+        {"let": {"n": "[10, 6, 3][lod]", "sides": "[12, 8, 5][lod]"}},
+        {"let": {"pts": "[qbez(from, control, to, k / n) for k in range(n + 1)]"}},
+        {"loft": {"rings": "[circle_ring(pts[k], mix(r0, r1, k / n) * (1 + flare * pow(1 - k / n, 6)), sides, pts[min(k + 1, n)] - pts[max(k - 1, 0)], [1, 0, 0]) for k in range(n + 1)]",
+                  "color": "bark_color", "smooth_deg": 60}}
+      ]
+    },
+    "spray": {
+      "args": ["needle_len", "color"],
+      "do": [
+        {"let": {"m": "[7, 5, 3][lod]", "spread": 0.75, "bw": "needle_len * 0.045"}},
+        {"let": {"pts": "flatten([needle(mix(-spread, spread, k / (m - 1)), needle_len * (1 - 0.35 * abs(mix(-1, 1, k / (m - 1)))), bw) for k in range(m)])"}},
+        {"mesh": {"points": "pts", "triangles": "[[3 * k, 3 * k + 1, 3 * k + 2] for k in range(m)]", "color": "color"}},
+        {"mesh": {"points": "pts", "triangles": "[[3 * k, 3 * k + 2, 3 * k + 1] for k in range(m)]", "color": "color"}}
+      ]
+    },
+    "tier": {
+      "args": ["base", "radius", "rise", "key"],
+      "do": [
+        {"if": "lod < 2", "then": [
+          {"for": "b", "in": "range(5)", "do": [
+            {"let": {"ba": "TAU * b / 5 + random_range(-0.4, 0.4, [key, 'stub', b])"}},
+            {"let": {"dir": "vec3(cos(ba), 0, sin(ba))"}},
+            {"use": "limb", "with": {"from": "base + vec3(0, rise * 0.2, 0) - dir * 0.02",
+                                     "control": "base + dir * radius * 0.4 + vec3(0, rise * 0.12, 0)",
+                                     "to": "base + dir * radius * 0.75 - vec3(0, rise * 0.02, 0)",
+                                     "r0": "trunk_radius * 0.35", "r1": "trunk_radius * 0.1", "flare": 0}}
+          ]}
+        ]},
+        {"surface": "leaves"},
+        {"shade_as": {"cone": {"base": "base", "radius": "radius", "height": "rise"}, "amount": "fluff"}},
+        {"let": {"count": "min(MAX_CLUMPS, round(PI * radius * sqrt(radius * radius + rise * rise) / (clump_spacing * clump_spacing)))",
+                 "keep": "[1, 0.55, 0.3][lod]",
+                 "tilt": "atan(radius, rise)",
+                 "//": "As in the fluffy tree: lower levels keep a stable random subset of the same sprays, grown to cover the same area."}},
+        {"for": "i", "in": "range(count)", "do": [{"if": "random([key, 'keep', i]) < keep", "then": [
+          {"let": {"s": "sqrt((i + 0.5) / count)",
+                   "a": "i * GOLDEN + random_range(-0.5, 0.5, [key, 'a', i])",
+                   "sink": "1 - fill_depth * pow(random([key, 'd', i]), 1.5)"}},
+          {"let": {"reach": "max(0, radius * s * sink - needle_length * (1 / sqrt(keep) - 1) * 0.8)"}},
+          {"transform": [
+            {"translate": "base + vec3(cos(a) * reach, rise * (1 - s) - (1 - sink) * rise * 0.15, sin(a) * reach)"},
+            {"rotate": {"axis": [0, 1, 0], "angle": "PI / 2 - a"}},
+            {"rotate": {"axis": [1, 0, 0], "angle": "-tilt + random_range(-0.35, 0.35, [key, 't', i])"}},
+            {"rotate": {"axis": [0, 0, 1], "angle": "PI + random_range(-0.7, 0.7, [key, 'r', i])"}},
+            {"scale": "vec3(random_range(0.75, 1.2, [key, 'l', i]) / sqrt(keep))"}
+          ], "do": [
+            {"use": "spray", "with": {"needle_len": "needle_length",
+                                      "color": "darken(vary(needle_color, 0.6, [key, 'c', i]), (1 - sink) * 1.6)"}}
+          ]}
+        ]}]}
+      ]
+    }
+  },
+  "build": [
+    {"let": {"lean": "radians(lean_deg)", "y0": "tree_height * bare_trunk"}},
+    {"let": {"top": "vec3(sin(lean) * tree_height, cos(lean) * tree_height, 0)",
+             "tier_step": "(tree_height - y0) / tiers"}},
+    {"surface": "wood"},
+    {"part": "trunk", "pivot": [0, 0, 0], "do": [
+      {"use": "limb", "with": {"from": "vec3(0)", "control": "top * 0.5", "to": "top * 0.97",
+                               "r0": "trunk_radius", "r1": "trunk_radius * 0.15", "flare": 0.6}}
+    ]},
+    {"for": "j", "in": "range(tiers)", "do": [
+      {"let": {"f": "tiers > 1 ? j / (tiers - 1) : 0"}},
+      {"let": {"base": "top * ((y0 + j * tier_step) / tree_height)",
+               "radius": "crown_width * mix(1, taper, f) * random_range(0.9, 1.1, ['tier_r', j])",
+               "h": "j == tiers - 1 ? tier_step * 1.25 : tier_step * (1 + tier_overlap)"}},
+      {"part": "tier_{j + 1}", "pivot": "base", "do": [
+        {"use": "tier", "with": {"base": "base", "radius": "radius", "rise": "h", "key": "['tier', j]"}}
+      ]}
+    ]}
+  ]
+}

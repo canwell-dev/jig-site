@@ -1,0 +1,32 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "bend": { "default": 0.3, "min": 0, "max": 0.8 },
+        "thickness": { "default": 0.12, "min": 0.04, "max": 0.3 }
+      },
+      "meshes": [
+        {
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.4, 0], ["bend", 0.75, 0], ["bend * 2", 0.9, 0]],
+            "sections": [
+              {
+                "t": 0,
+                "points": [["thickness", 0], [0, "thickness"], ["-thickness", 0], [0, "-thickness"]]
+              },
+              { "t": 0.5, "points": [[0.08, 0], [0, 0.06], [-0.08, 0], [0, -0.06]] },
+              { "t": 1, "points": [[0.02, 0], [0, 0.02], [-0.02, 0], [0, -0.02]] }
+            ]
+          }
+        }
+      ],
+      "baked_values": { "bend": 0.3, "thickness": 0.12 }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [{ "extensions": { "JIG_recipe": { "mesh": 0 } } }]
+}

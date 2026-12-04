@@ -202,14 +202,14 @@ if (!HTMLScriptElement.supports?.('importmap')) addEventListener('DOMContentLoad
     <button class="btn" id="fileBtn" type="button" aria-haspopup="menu" aria-expanded="false">File</button>
     <div id="fileMenu" class="menu" role="menu" hidden>
       <button type="button" role="menuitem" data-file="new">New<small>one box</small></button>
-      <button type="button" role="menuitem" data-file="open">Open .gltf…<small>Ctrl O</small></button>
+      <button type="button" role="menuitem" data-file="open">Open .jig…<small>Ctrl O</small></button>
       <div class="mh" id="exHead">Examples</div>
       <hr>
-      <button type="button" role="menuitem" data-file="save">Save .gltf<small>Ctrl S</small></button>
+      <button type="button" role="menuitem" data-file="save">Save .jig<small>Ctrl S</small></button>
       <button type="button" role="menuitem" data-file="bake">Bake &amp; download<small>with meshes</small></button>
       <button type="button" role="menuitem" data-file="copy">Copy glTF text</button>
     </div>
-    <input id="open" type="file" accept=".gltf,model/gltf+json,image/*,.bin" multiple hidden>
+    <input id="open" type="file" accept=".jig,.gltf,model/gltf+json,image/*,.bin" multiple hidden>
     <button class="btn" id="undo" type="button" title="Undo (Ctrl Z)">↶ Undo</button>
     <button class="btn" id="redo" type="button" title="Redo (Ctrl Shift Z)">↷ Redo</button>
     <span class="sep"></span>
@@ -300,18 +300,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=485e2c9';
+import { read, bake, strip, slots, stringify, geometry, materialGroups, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=9b67e44';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.gltf?v=485e2c9', loft: 'examples/loft.gltf?v=485e2c9', bench: 'examples/bench.gltf?v=485e2c9',
-  finger: 'examples/finger.gltf?v=485e2c9', hand: 'examples/hand.gltf?v=485e2c9', passenger: 'examples/passenger.gltf?v=485e2c9', head: 'examples/head.gltf?v=485e2c9', bakker: 'examples/bakker.gltf?v=485e2c9',
-  platform: 'examples/tour/platform.gltf?v=485e2c9', kiosk: 'examples/tour/kiosk.gltf?v=485e2c9', signal: 'examples/tour/signal.gltf?v=485e2c9', porter: 'examples/tour/figure.gltf?v=485e2c9', shapes: 'examples/tour/shapes.gltf?v=485e2c9', library: 'examples/tour/library.gltf?v=485e2c9' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.jig?v=9b67e44', loft: 'examples/loft.jig?v=9b67e44', bench: 'examples/bench.jig?v=9b67e44',
+  finger: 'examples/finger.jig?v=9b67e44', hand: 'examples/hand.jig?v=9b67e44', passenger: 'examples/passenger.jig?v=9b67e44', head: 'examples/head.jig?v=9b67e44', bakker: 'examples/bakker.jig?v=9b67e44',
+  platform: 'examples/tour/platform.jig?v=9b67e44', kiosk: 'examples/tour/kiosk.jig?v=9b67e44', signal: 'examples/tour/signal.jig?v=9b67e44', porter: 'examples/tour/figure.jig?v=9b67e44', shapes: 'examples/tour/shapes.jig?v=9b67e44', library: 'examples/tour/library.jig?v=9b67e44' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
 
-let doc = structuredClone(clean), out = null, err = '', note = '', fileName = 'model.gltf';
+let doc = structuredClone(clean), out = null, err = '', note = '', fileName = 'model.jig';
 let files = {}; // draft f10: documents the open one places by uri, by file name (an example's folder)
 const values = {};                       // slider values, by parameter name (not stored in the document)
 let past = [stringify(doc)], future = [];
@@ -396,9 +396,10 @@ function normalize() {
   const r = R();
   if (isObj(r.baked_values)) r.baked_values = Object.fromEntries(Object.keys(r.params ?? {}).map((k) => [k, r.baked_values[k] ?? r.params[k].default]));
 }
-// Placed documents read once per values across reads (files never change once loaded; new ones are new objects), and
-// no read at all when neither the document nor the values changed: a click only selects.
-const memo = new WeakMap();
+// Placed documents read once per values across reads (files never change once loaded; new ones are new objects), meshes
+// kept across live changes (D-347), and no read at all when neither the document nor the values changed: a click only
+// selects. A Map: read keys it by document content too.
+const memo = new Map();
 let evaluated = null;
 function evaluate() {
   const key = { text: `${stringify(doc)}\n${JSON.stringify(values)}`, files };
@@ -417,7 +418,7 @@ function redo() { if (future.length) { past.push(future.pop()); doc = JSON.parse
 
 // ---------- three.js ----------
 const vp = $('#vp');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); // stencil: live clip caps (D-390)
 renderer.localClippingEnabled = true; // live clips (D-263)
 // Sharper than 2 costs fill rate on phones; a software renderer (no GPU, headless checks) draws at 1.
 const gl = renderer.getContext(), gpu = gl.getExtension('WEBGL_debug_renderer_info');
@@ -565,6 +566,17 @@ function bufferGeometry({ positions, normals, uvs, indices }) {
   g.setIndex(new THREE.BufferAttribute(indices, 1));
   return g;
 }
+// Draft f62 (D-374): a shape with parts as one geometry with a group per material, as the bake writes a primitive
+// each: material 0 the shape's own, k its part k - 1 (matsOf).
+function shapeGeometry(m, g) {
+  const b = bufferGeometry(g);
+  if (!m.parts) return b;
+  const all = new Uint32Array(g.indices.length);
+  let at = 0;
+  for (const x of materialGroups(m, g)) { all.set(x.indices, at); b.addGroup(at, x.indices.length, x.m === m ? 0 : m.parts.indexOf(x.m) + 1); at += x.indices.length; }
+  b.setIndex(new THREE.BufferAttribute(all, 1));
+  return b;
+}
 const v3 = (a) => new THREE.Vector3(...a);
 // Draft f36 (sketch): use points as a footprint and an arrow along the node's +z; clearances, openings and supports
 // as boxes and a plane in the node's frame, coloured by kind.
@@ -574,7 +586,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/passenger.gltf?v=485e2c9', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
+    const url = new URL('examples/passenger.jig?v=9b67e44', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
     const o = read(gd, ps.pose?.options?.includes(pose) ? { pose } : ps[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
@@ -659,14 +671,14 @@ function draw() {
   for (const c of helperLayer.children) c.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
   helperLayer.clear(); edit = null;
   if (out && drawn?.out === out) { // the same shapes (a new selection or mode): keep the meshes, swap their materials
-    for (const m of meshLayer.children) if (m.isMesh) m.material = drawn.matOf(out.meshes[m.userData.mesh], sel?.node === m.userData.node);
+    for (const m of meshLayer.children) if (m.isMesh && m.userData.mesh !== undefined) m.material = drawn.matsOf(out.meshes[m.userData.mesh], sel?.node === m.userData.node);
     return drawHelpers();
   }
   for (const g of [...geos, ...mats]) { g.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'emissiveMap']) g[k]?.dispose(); }
-  meshLayer.clear(); drawn = null;
+  meshLayer.clear(); drawn = null; capOrder = 100;
   scene.background = sky() ?? new THREE.Color(css('--vp'));
   if (!out) return;
-  geos = out.meshes.map((m) => bufferGeometry(geometry(m)));
+  geos = out.meshes.map((m) => shapeGeometry(m, geometry(m)));
   // A mesh's glTF material color (linear, as three.js works), from the recipe or the core material.
   const tinted = new Map(); mats = [];
   const matOf = (mesh, on) => { // glTF's material, its recipe slots over its core ones, glTF defaults otherwise
@@ -707,13 +719,14 @@ function draw() {
     }
     return tinted.get(key);
   };
+  const matsOf = (mesh, on) => (mesh.parts ? [mesh, ...mesh.parts].map((x) => matOf(x, on)) : matOf(mesh, on)); // f62: shapeGeometry's groups
   for (const inst of out.instances) {
-    const g = inst.deformed ? bufferGeometry(inst.deformed) : geos[inst.mesh]; // draft f28: a blended shape's own vertices
+    const g = inst.deformed ? shapeGeometry(out.meshes[inst.mesh], inst.deformed) : geos[inst.mesh]; // draft f28: a blended shape's own vertices
     if (inst.deformed) geos.push(g);
-    const m = new THREE.Mesh(g, matOf(out.meshes[inst.mesh], sel?.node === inst.node));
-    if (m.material.anisotropy > 0 && !g.attributes.tangent) g.setAttribute('tangent', new THREE.BufferAttribute(tangents(inst.deformed ?? geometry(out.meshes[inst.mesh])), 4)); // D-341, as the bake writes
+    const m = new THREE.Mesh(g, matsOf(out.meshes[inst.mesh], sel?.node === inst.node));
+    if ([m.material].flat().some((x) => x.anisotropy > 0) && !g.attributes.tangent) g.setAttribute('tangent', new THREE.BufferAttribute(tangents(inst.deformed ?? geometry(out.meshes[inst.mesh])), 4)); // D-341, as the bake writes
     m.matrixAutoUpdate = false; m.matrix.fromArray(inst.matrix); m.userData.node = inst.node; m.userData.mesh = inst.mesh;
-    if (inst.rec?.liveClips) liveCut(m, inst.rec.liveClips);
+    if (inst.rec?.liveClips) { liveCut(m, inst.rec.liveClips); liveCaps(m, inst, matsOf); }
     meshLayer.add(m);
   }
   // Draft f56 (D-317): a placed plain glTF, drawn by three.js's GLTFLoader from its folder; drawn again once loaded.
@@ -748,7 +761,7 @@ function draw() {
     lit(rec.kids);
   });
   lit(out.tree);
-  drawn = { out, matOf };
+  drawn = { out, matsOf };
   drawHelpers();
 }
 // The shader patches a material gets (diffuseThrough, liveCut) chain: each runs the one before.
@@ -775,9 +788,12 @@ function liveCut(m, clips) {
   const local = hs.flatMap((h) => h.f), start = [0], kinds = hs.map((h) => (h.all ? 1 : 0));
   hs.forEach((h) => start.push(start.at(-1) + h.f.length));
   const u = { clipF: { value: local.map(() => new THREE.Vector4()) }, clipStart: { value: start }, clipAll: { value: kinds } }, inv = new THREE.Matrix4();
-  const was = m.material;
-  m.material = Object.assign(was.clone(), { onBeforeCompile: was.onBeforeCompile, customProgramCacheKey: was.customProgramCacheKey }); // clone() leaves the patches out
-  patchShader(m.material, `clip${local.length}:${hs.length}`, (sh) => {
+  const cut = (was) => { // clone() leaves the patches out
+    const c = Object.assign(was.clone(), { onBeforeCompile: was.onBeforeCompile, customProgramCacheKey: was.customProgramCacheKey });
+    patchShader(c, `clip${local.length}:${hs.length}`, patch);
+    return c;
+  };
+  const patch = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vClipWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvClipWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = `#define CLIPN ${local.length}\n#define CLIPG ${hs.length}\nuniform vec4 clipF[CLIPN]; uniform int clipStart[CLIPG + 1]; uniform int clipAll[CLIPG]; varying vec3 vClipWorld;\n` +
@@ -787,11 +803,47 @@ function liveCut(m, clips) {
         for (int k = clipStart[g]; k < clipStart[g + 1]; k++) if (dot(clipF[k].xyz, vClipWorld) + clipF[k].w > 0.0) past = true;
         if (clipAll[g] == 1 ? past : !past) discard;
       }`);
-  });
+  };
+  m.material = Array.isArray(m.material) ? m.material.map(cut) : cut(m.material); // f62: each material of a shape with parts
   m.onBeforeRender = () => { // f in the model frame, as f(M⁻¹ p) in the world
     const e = inv.copy(model.matrixWorld).invert().elements;
     local.forEach((h, k) => u.clipF.value[k].set(...[0, 1, 2, 3].map((j) => h[0] * e[4 * j] + h[1] * e[4 * j + 1] + h[2] * e[4 * j + 2] + h[3] * e[4 * j + 3])));
   };
+}
+// Draft f64 (D-390): caps for a live capping clip, drawn at run time with the stencil buffer (three.js's
+// webgl_clipping_stencil): per clip plane, the shape cut by that plane alone counts back faces up and front faces down
+// along each pixel's ray, nonzero where the ray passes through the cut; a quad on the plane, cut by the clip's other
+// planes, draws there and sets the count back to 0. Each plane's count starts from a cleared stencil.
+let capOrder = 100;
+function liveCaps(m, inst, matsOf) {
+  const g = m.geometry;
+  g.computeBoundingSphere();
+  for (const c of inst.rec.liveClips) {
+    if (!c.cap) continue;
+    const W = new THREE.Matrix4().fromArray(c.world), far = new THREE.Vector3().setFromMatrixPosition(W).distanceTo(g.boundingSphere.center.clone().applyMatrix4(m.matrix));
+    const capMat = [matsOf(c.cap.material !== undefined ? { material: c.cap.material } : out.meshes[inst.mesh], false)].flat()[0];
+    c.f.forEach((h, k) => {
+      const order = capOrder++, kept = c.all ? h : h.map((x) => -x); // the side of plane k the shape stays on
+      for (const [side, op] of [[THREE.BackSide, THREE.IncrementWrapStencilOp], [THREE.FrontSide, THREE.DecrementWrapStencilOp]]) {
+        const s = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, depthTest: false, stencilWrite: true,
+          stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op }));
+        s.matrixAutoUpdate = false; s.matrix.copy(m.matrix); s.renderOrder = order + (side === THREE.BackSide ? 0 : 0.1);
+        liveCut(s, [{ world: c.world, all: true, f: [kept] }]);
+        if (side === THREE.BackSide) { const before = s.onBeforeRender; s.onBeforeRender = (...a) => { renderer.clearStencil(); before(...a); }; }
+        s.raycast = () => {}; meshLayer.add(s);
+      }
+      const S = 4 * (g.boundingSphere.radius + far + Math.abs(h[3])) + 1, n = new THREE.Vector3(h[0], h[1], h[2]);
+      const mat = Object.assign(capMat.clone(), { side: THREE.DoubleSide, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc,
+        stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp });
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(S, S), mat);
+      q.matrixAutoUpdate = false;
+      q.matrix.copy(W).multiply(new THREE.Matrix4().compose(n.clone().multiplyScalar(-h[3]), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), new THREE.Vector3(1, 1, 1)));
+      q.renderOrder = order + 0.2;
+      const rest = c.f.filter((_, j) => j !== k);
+      if (rest.length) liveCut(q, [{ world: c.world, all: true, f: rest }]);
+      q.raycast = () => {}; meshLayer.add(q);
+    });
+  }
 }
 // Overlays and the edit handles of the selection, on top of the drawn shapes.
 function drawHelpers() {
@@ -1522,7 +1574,7 @@ function posePanel() {
   }
   const c = sec(h3('Character'));
   if (!ch) c.append(el('p', {}, 'No character: the joints have no roles, so a host cannot retarget humanoid animation onto them.'),
-    btn('Make a VRM 1.0 humanoid', () => { (doc.extensions ??= {}).VRMC_vrm = { specVersion: '1.0', meta: { name: fileName.replace(/\.gltf$/, ''), authors: ['unknown'], licenseUrl: 'https://vrm.dev/licenses/1.0/' } }; if (!(doc.extensionsUsed ??= []).includes('VRMC_vrm')) doc.extensionsUsed.push('VRMC_vrm'); note = 'Give the 15 required roles (marked *); until then the document reads as an error.'; commit(); }));
+    btn('Make a VRM 1.0 humanoid', () => { (doc.extensions ??= {}).VRMC_vrm = { specVersion: '1.0', meta: { name: fileName.replace(/\.(jig|gltf)$/i, ''), authors: ['unknown'], licenseUrl: 'https://vrm.dev/licenses/1.0/' } }; if (!(doc.extensionsUsed ??= []).includes('VRMC_vrm')) doc.extensionsUsed.push('VRMC_vrm'); note = 'Give the 15 required roles (marked *); until then the document reads as an error.'; commit(); }));
   else {
     const missing = VRM_REQUIRED.filter((b) => !doc.nodes.some((n) => n.extensions?.[EXT]?.role === b));
     const meta = ch.meta ?? {}, metaIn = (key, label, list) => el('input', { id: `meta-${key}`, className: 'f', value: list ? (meta[key] ?? []).join(', ') : meta[key] ?? '', autocomplete: 'off', spellcheck: false, ariaLabel: label,
@@ -1845,8 +1897,8 @@ function modelsSec() {
         if (doc.nodes.some((n) => n.extensions?.[EXT]?.model === j)) { note = `Model ${j} is placed by a node: take it off there first.`; return status(); }
         ms.splice(j, 1); doc.nodes.forEach((n) => { const x = n.extensions?.[EXT]; if (x?.model > j) x.model--; }); if (!ms.length) delete r.models; commit(); } }))),
     el('div', { className: 'acts' },
-      btn('+ Model by name', async () => { const u = `part${ms.length}.gltf`; (r.models ??= []).push({ uri: u }); note = `Type the file name of model ${ms.length}: it is looked up beside this document.`; commit(); }, 'A JIG document beside this one, by file name'),
-      btn('From file…', () => pickFile('.gltf,model/gltf+json', async (f) => { files[f.name] = JSON.parse(await f.text()); await loadFiles(files[f.name], async (u) => { throw new Error(`${u} is not loaded`); }, files).catch((e) => { note = e.message; }); (r.models ??= []).push({ uri: f.name }); commit(); }), 'A JIG document on your computer; saved by its file name')),
+      btn('+ Model by name', async () => { const u = `part${ms.length}.jig`; (r.models ??= []).push({ uri: u }); note = `Type the file name of model ${ms.length}: it is looked up beside this document.`; commit(); }, 'A JIG document beside this one, by file name'),
+      btn('From file…', () => pickFile('.jig,.gltf,model/gltf+json', async (f) => { files[f.name] = JSON.parse(await f.text()); await loadFiles(files[f.name], async (u) => { throw new Error(`${u} is not loaded`); }, files).catch((e) => { note = e.message; }); (r.models ??= []).push({ uri: f.name }); commit(); }), 'A JIG document on your computer; saved by its file name')),
     el('p', {}, 'Other JIG documents a node places with its own parameter values. Select a node to place one.'));
 }
 function placeSec(i) {
@@ -2065,11 +2117,13 @@ function extrudeProps(e, om) {
 // or an expression. A slot shows the recipe's value, else the core one, else glTF's default; edits go to the recipe
 // (the bake rewrites the core slots from it).
 function materialSec(m) {
+  // shortcut: materials per face (f62) are edited in the JSON; upgrade with a face picker when the editor needs one
+  if (isObj(m.material)) return sec(h3('Material'), el('p', {}, 'Materials per face: edit them in the JSON.'));
   const mats = doc.materials ?? [], k = m.material, users = R().meshes.filter((x) => x.material === k).length;
   const pick = el('select', { id: 'matPick', className: 'f', onchange: (e) => {
     const v = e.target.value;
     if (v === 'new') { (doc.materials ??= []).push({ name: `material ${mats.length}`, pbrMetallicRoughness: { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 0.5 } }); m.material = doc.materials.length - 1; }
-    else if (v === 'lib') { (doc.materials ??= []).push({ name: `material ${mats.length}`, extensions: { [EXT]: { from: { uri: 'materials.gltf', material: 'name' } } } }); m.material = doc.materials.length - 1; note = 'Type the library file and the name of its material.'; }
+    else if (v === 'lib') { (doc.materials ??= []).push({ name: `material ${mats.length}`, extensions: { [EXT]: { from: { uri: 'materials.jig', material: 'name' } } } }); m.material = doc.materials.length - 1; note = 'Type the library file and the name of its material.'; }
     else if (v === '') delete m.material; else m.material = +v;
     commit();
   } }, el('option', { value: '', textContent: 'none (glTF default)', selected: k === undefined }),
@@ -2868,10 +2922,10 @@ function load(text, name, fresh = false, placed = {}, base = null) {
 }
 function openExample(name, fresh) { return busy(openExampleNow(name, fresh)); }
 async function openExampleNow(name, fresh = false) {
-  if (name === 'new') { load(stringify(clean), 'model.gltf', fresh); history.replaceState(null, '', location.pathname); return; }
+  if (name === 'new') { load(stringify(clean), 'model.jig', fresh); history.replaceState(null, '', location.pathname); return; }
   try {
     const url = new URL(examples[name], location.href), text = await (await fetch(url)).text();
-    load(text, `${name}.gltf`, fresh, await loadFiles(JSON.parse(text), async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }), url.href);
+    load(text, `${name}.jig`, fresh, await loadFiles(JSON.parse(text), async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }), url.href);
   }
   catch (e) { note = `Open example ${name}: ${e.message}`; return status(); }
   history.replaceState(null, '', `?example=${name}`); // a reload keeps the example
@@ -2884,7 +2938,7 @@ let folder = null;
 async function openFromFolder() {
   try {
     folder ??= await showDirectoryPicker({ id: 'jig', mode: 'readwrite' });
-    const [handle] = await showOpenFilePicker({ startIn: folder, types: [{ description: 'glTF', accept: { 'model/gltf+json': ['.gltf'] } }] });
+    const [handle] = await showOpenFilePicker({ startIn: folder, types: [{ description: 'JIG source or glTF bake', accept: { 'model/gltf+json': ['.jig', '.gltf'] } }] });
     const path = await folder.resolve(handle);
     if (!path) { folder = null; note = `${handle.name} is not inside the opened folder; Open again and pick a folder that holds it.`; return status(); }
     const base = { root: folder, dir: path.slice(0, -1), handle }, text = await busy(handle.getFile().then((f) => f.text()));
@@ -2914,25 +2968,32 @@ async function folderFile({ root, dir }, uri) {
   return (await h.getFileHandle(parts.at(-1))).getFile();
 }
 const openDoc = () => (window.showOpenFilePicker ? openFromFolder() : $('#open').click());
-// Write the document's file back when it was opened from a folder, else download it. Returns the verb for the note.
-async function writeOut(text) {
-  if (!docBase?.handle) { download(fileName, text); return 'downloaded'; }
-  const w = await docBase.handle.createWritable();
+// Write a file named `name` next to the document when it was opened from a folder, else download it. Returns the
+// verb for the note. D-342: the source is name.jig, its bake name.gltf beside it.
+const jigName = (n) => n.replace(/\.(jig|gltf)$/i, '') + '.jig', bakeName = (n) => n.replace(/\.(jig|gltf)$/i, '') + '.gltf';
+async function writeOut(text, name) {
+  let handle = docBase?.handle;
+  if (handle && handle.name !== name) { let h = docBase.root; for (const s of docBase.dir) h = await h.getDirectoryHandle(s); handle = await h.getFileHandle(name, { create: true }); }
+  if (!handle) { download(name, text); return 'downloaded'; }
+  const w = await handle.createWritable();
   await w.write(text + '\n'); await w.close();
+  if (name === jigName(name)) docBase.handle = handle; // a bake opened as .gltf is saved as its .jig from then on
   return 'wrote';
 }
 const save = async () => {
-  try { note = `${await writeOut(stringify(doc)) === 'wrote' ? 'Wrote' : 'Saved'} ${fileName} (recipe, no baked meshes).`; }
-  catch (e) { note = `Save ${fileName}: ${e.message}`; }
+  const name = jigName(fileName);
+  try { note = `${await writeOut(stringify(doc), name) === 'wrote' ? 'Wrote' : 'Saved'} ${name} (recipe, no baked meshes).`; fileName = name; $('#fileName').textContent = name; }
+  catch (e) { note = `Save ${name}: ${e.message}`; }
   status();
 };
 async function bakeDownload() {
   let gltf, verb;
-  try { gltf = bake(doc, values, { set: chosenSet || null, files }).gltf; verb = await writeOut(stringify(gltf)); } catch (e) { note = `Bake: ${e.message}`; return status(); }
+  const name = bakeName(fileName);
+  try { gltf = bake(doc, values, { set: chosenSet || null, files }).gltf; verb = await writeOut(stringify(gltf), name); } catch (e) { note = `Bake: ${e.message}`; return status(); }
   // The bake records the slider values as baked_values; keep them in the document.
   const r = strip(gltf).extensions[EXT];
   if (r.baked_values) R().baked_values = r.baked_values;
-  note = `Baked and ${verb} ${fileName} at the current parameter values.`;
+  note = `Baked and ${verb} ${name} at the current parameter values.`;
   commit();
 }
 function copyText() {
@@ -2950,7 +3011,7 @@ for (const b of $('#fileMenu').querySelectorAll('[data-file]')) b.onclick = () =
 // path next to it when the browser gives one (webkitRelativePath), else by file name; two picked files with one name and
 // no paths are an error when the document asks for that name.
 $('#open').onchange = async (e) => {
-  const all = [...e.target.files], f = all.find((x) => /\.gltf$/i.test(x.name)) ?? all[0]; e.target.value = '';
+  const all = [...e.target.files], f = all.find((x) => /.(jig|gltf)$/i.test(x.name)) ?? all[0]; e.target.value = '';
   if (!f) return;
   const rel = (x) => x.webkitRelativePath || x.name, dir = rel(f).slice(0, rel(f).lastIndexOf('/') + 1), byName = new Map();
   for (const x of all) byName.set(x.name, [...(byName.get(x.name) ?? []), x]);
