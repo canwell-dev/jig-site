@@ -300,13 +300,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, materialGroups, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=9b67e44';
+import { read, bake, strip, slots, stringify, geometry, materialGroups, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=e1e3225';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.jig?v=9b67e44', loft: 'examples/loft.jig?v=9b67e44', bench: 'examples/bench.jig?v=9b67e44',
-  finger: 'examples/finger.jig?v=9b67e44', hand: 'examples/hand.jig?v=9b67e44', passenger: 'examples/passenger.jig?v=9b67e44', head: 'examples/head.jig?v=9b67e44', bakker: 'examples/bakker.jig?v=9b67e44',
-  platform: 'examples/tour/platform.jig?v=9b67e44', kiosk: 'examples/tour/kiosk.jig?v=9b67e44', signal: 'examples/tour/signal.jig?v=9b67e44', porter: 'examples/tour/figure.jig?v=9b67e44', shapes: 'examples/tour/shapes.jig?v=9b67e44', library: 'examples/tour/library.jig?v=9b67e44' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.jig?v=e1e3225', loft: 'examples/loft.jig?v=e1e3225', bench: 'examples/bench.jig?v=e1e3225',
+  finger: 'examples/finger.jig?v=e1e3225', hand: 'examples/hand.jig?v=e1e3225', passenger: 'examples/passenger.jig?v=e1e3225', head: 'examples/head.jig?v=e1e3225', bakker: 'examples/bakker.jig?v=e1e3225',
+  platform: 'examples/tour/platform.jig?v=e1e3225', kiosk: 'examples/tour/kiosk.jig?v=e1e3225', signal: 'examples/tour/signal.jig?v=e1e3225', porter: 'examples/tour/figure.jig?v=e1e3225', shapes: 'examples/tour/shapes.jig?v=e1e3225', library: 'examples/tour/library.jig?v=e1e3225' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -586,7 +586,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/passenger.jig?v=9b67e44', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
+    const url = new URL('examples/passenger.jig?v=e1e3225', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
     const o = read(gd, ps.pose?.options?.includes(pose) ? { pose } : ps[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];

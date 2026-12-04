@@ -1,7 +1,7 @@
 // JIG 0.1 reader and baker. Pure: a glTF document with the JIG_recipe extension + parameter values in, a plain
 // shape description (read) or the baked glTF (bake) out. No three.js here.
 
-import * as JM from './jmath.js?v=9b67e44'; // D-357: the same bits in every engine
+import * as JM from './jmath.js?v=e1e3225'; // D-357: the same bits in every engine
 export const VERSION = '0.1';
 export const EXT = 'JIG_recipe';
 export const UNITS = ['m', 'deg', '%', 's']; // draft f25: a value is stored in its unit; % is a 0..1 fraction shown as 0..100
@@ -2035,10 +2035,10 @@ export function eulerQuat(deg) {
 
 function mesh(m, scope, at, materialNames = [], end, recipe = []) { // end: a loft's `to`, worked out by read (D-220); recipe: the recipe meshes, for a combine's references (f63)
   need(isObj(m), at, 'must be an object');
-  only(m, ['box', 'loft', 'extrude', 'lathe', 'text', ...ROUND, 'combine', 'material', 'uv', 'name', 'faces', 'solid'], at);
+  only(m, ['box', 'loft', 'extrude', 'lathe', 'text', ...ROUND, 'combine', 'material', 'uv', 'name', 'faces', 'solid', 'bevel'], at);
   need(m.name === undefined || typeof m.name === 'string', `${at}/name`, 'must be a string'); // draft f42 (D-215): what other items call it
-  need(Object.keys(m).filter((k) => !k.startsWith('//') && !['material', 'uv', 'name', 'faces', 'solid'].includes(k)).length === 1, at, `must have one shape: box, loft, extrude, lathe, text, ${ROUND.join(', ')}, combine`);
-  if (m.faces !== undefined || m.solid !== undefined || isObj(m.material)) return faceMaterials(m, scope, at, materialNames, end, recipe);
+  need(Object.keys(m).filter((k) => !k.startsWith('//') && !['material', 'uv', 'name', 'faces', 'solid', 'bevel'].includes(k)).length === 1, at, `must have one shape: box, loft, extrude, lathe, text, ${ROUND.join(', ')}, combine`);
+  if (m.faces !== undefined || m.solid !== undefined || m.bevel !== undefined || isObj(m.material)) return faceMaterials(m, scope, at, materialNames, end, recipe);
   if (m.uv !== undefined) { // draft f11 (D-80): texture coordinates as fractions of the shape, or in meters
     need(UV.includes(m.uv), `${at}/uv`, `must be one of ${UV.map((u) => `"${u}"`).join(', ')}`);
     return { ...mesh({ ...m, uv: undefined }, scope, at, materialNames, end, recipe), uv: m.uv };
@@ -2071,10 +2071,10 @@ function mesh(m, scope, at, materialNames = [], end, recipe = []) { // end: a lo
 // order (D-349: JavaScript lists integer-like keys first, other readers in document order).
 const keysOf = (o) => Object.keys(o).filter((k) => !k.startsWith('//')).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 function faceMaterials(m, scope, at, materialNames, end, recipe) {
-  const { faces, solid, material, ...rest } = m;
+  const { faces, solid, material, bevel, ...rest } = m;
   const shape = mesh({ ...rest, ...(material !== undefined && !isObj(material) && { material }) }, scope, at, materialNames, end, recipe);
   need(solid === undefined || typeof solid === 'boolean', `${at}/solid`, 'must be true or false');
-  const names = faceNamesOf(shape), gen = new Set(names), count = names.length;
+  const names = faceNamesOf(bevel === undefined ? shape : { ...shape, edgeBevel: true }), gen = new Set(names), count = names.length;
   const list = `faces 0..${count - 1}, named ${[...gen].join(', ')}`;
   const own = new Map(); // author name -> its faces
   if (faces !== undefined) {
@@ -2091,8 +2091,8 @@ function faceMaterials(m, scope, at, materialNames, end, recipe) {
       own.set(k, set);
     }
   }
-  const out = { ...shape, ...(solid && { solid: `${at}/solid` }) };
-  if (solid) checkGeometry(out); // not closed: an error at read, not first at the bake
+  const out = { ...shape, ...(solid && { solid: `${at}/solid` }), ...(bevel !== undefined && { edgeBevel: bevelOf(bevel, scope, `${at}/bevel`, names, own, list) }) };
+  if (solid || bevel !== undefined) checkGeometry(out); // not closed, too wide: an error at read, not first at the bake
   if (!isObj(material)) return out;
   delete out.material; delete out.parts; // a combine's operand materials give way (f63)
   const by = new Map(), parts = []; // face -> the key that reached it first (D-375)
@@ -2105,6 +2105,32 @@ function faceMaterials(m, scope, at, materialNames, end, recipe) {
     parts.push({ faces: [...set].sort((a, b) => a - b), material: j });
   }
   return parts.length ? { ...out, parts: parts.sort((a, b) => a.faces[0] - b.faces[0]) } : out;
+}
+// Draft f65 (D-392..D-394): "bevel": { "edges": ["a/b", …], "width", "segments", "profile" }; an edge "a/b" is every
+// edge between a face reached by a and one reached by b (a face name, a name from `faces`, an index or "*"; "a" alone
+// is "a/*"). Faces as numbers: [[A faces], [B faces]] per entry.
+function bevelOf(b, scope, at, names, own, faceList) {
+  need(isObj(b), at, 'must be an object: { "edges", "width", "segments", "profile" }');
+  only(b, ['edges', 'width', 'segments', 'profile'], at);
+  need(Array.isArray(b.edges) && b.edges.length > 0, `${at}/edges`, 'must be a non-empty list of edges: "face/face"');
+  const side = (s, eat) => {
+    if (s === '*') return names.map((_, f) => f);
+    if (own.has(s)) return [...own.get(s)];
+    if (names.includes(s)) return names.flatMap((n, f) => (n === s ? [f] : []));
+    need(/^\d+$/.test(s) && +s < names.length, eat, `"${s}" must be "*", a name from the mesh's faces, or a face of the shape: ${faceList}`);
+    return [+s];
+  };
+  const edges = b.edges.map((e, k) => {
+    const eat = `${at}/edges/${k}`, s = typeof e === 'string' ? e.split('/') : [];
+    need(s.length === 1 || s.length === 2, eat, 'must be "face/face" or "face"');
+    return [side(s[0], eat), side(s[1] ?? '*', eat)];
+  });
+  const width = num(b.width, scope, `${at}/width`), segments = b.segments === undefined ? 1 : num(b.segments, scope, `${at}/segments`);
+  const profile = b.profile === undefined ? 0.5 : num(b.profile, scope, `${at}/profile`);
+  need(width > 0, `${at}/width`, 'must be more than 0');
+  need(Number.isInteger(segments) && segments >= 1 && segments <= 64, `${at}/segments`, 'must be a whole number from 1 to 64');
+  need(profile > 0 && profile <= 1, `${at}/profile`, 'must be more than 0 and at most 1 (0.5 round, 0.25 straight, 1 square)');
+  return { edges, width, segments, profile, at };
 }
 // The triangles of shape m (its geometry g, or one with g's indices) by material, the faces no part takes first:
 // [{ m: the record holding the material (m or a part), indices }], groups with no triangles left out (D-370).
@@ -3390,12 +3416,13 @@ function buildGeometry(m) {
   let g;
   if (m.type === 'loft' || m.type === 'lathe') {
     const { tu, length, ...h } = (m.type === 'loft' ? loftGeometry : latheGeometry)(m, fit);
-    g = shell(m.dents ? dent(h, m.dents, tu, length) : h, m.thickness, faceNamesOf({ ...m, clip: undefined }).length - 2); // f62: inside, rim
+    g = shell(m.dents ? dent(h, m.dents, tu, length) : h, m.thickness, faceNamesOf({ ...m, clip: undefined, edgeBevel: undefined }).length - 2); // f62: inside, rim
   } else if (m.type === 'extrude') g = extrudeGeometry(m, fit);
   else if (m.type === 'superellipsoid') g = superellipsoidGeometry(m, fit);
   else if (m.type === 'text') g = textGeometry(m, fit);
   else if (m.type === 'combine') g = combineGeometry(m);
   else { const b = m.radius ? roundedBoxGeometry(m.size, m.radius, fit) : boxGeometry(m.size, fit); g = { ...b, indices: Uint32Array.from(b.indices) }; }
+  if (m.edgeBevel) g = bevelGeometry(g, m.edgeBevel, faceNamesOf({ ...m, clip: undefined, edgeBevel: undefined }).length); // f65; m.bevel is an extrude's own
   if (m.solid) solidCheck(g, m.solid); // m.solid: the key's JSON path
   return g;
 }
@@ -3416,7 +3443,8 @@ export function faceNamesOf(m) {
     : m.type === 'extrude' ? (m.pieces || m.project ? ['front', 'back', 'wall'] : ['front', 'back', ...Array(edgeCount(m.outline)).fill('wall'), ...m.holes.flatMap((h) => Array(edgeCount(h)).fill('hole'))])
     : m.type === 'text' ? ['front', 'back', 'wall']
     : m.type === 'combine' ? m.of.flatMap((o) => faceNamesOf(o.shape)) : ['side']; // f63 (D-380): each operand's, in order
-  return m.thickness ? [...names, 'inside', 'rim'] : names;
+  const all = m.thickness ? [...names, 'inside', 'rim'] : names;
+  return m.edgeBevel ? [...all, 'bevel'] : all; // f65 (D-395)
 }
 // D-371: a shape marked solid must be one closed surface: every edge between two places used by exactly two
 // triangles, turning opposite ways. Places are positions to 1 µm, as `dent` and `shell` match them.
@@ -5077,6 +5105,7 @@ const centroid = (pts) => {
 };
 const area = (pts) => pts.reduce((a, p, j) => { const q = pts[(j + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
 const sub = (a, b) => a.map((c, i) => c - b[i]);
+const add3 = (a, b) => a.map((c, i) => c + b[i]);
 const scale = (a, s) => a.map((c) => c * s);
 const dot = (a, b) => a.reduce((s, c, i) => s + c * b[i], 0);
 const dist = (a, b) => JM.hypot(...sub(a, b));
@@ -5997,6 +6026,173 @@ function cutGeometry(m) {
     F++;
   }
   return g;
+}
+// Draft f65 (D-391..D-394): the chosen edges bevelled. Around each end of a chosen edge, the triangles between two
+// chosen edges (a sector) take one new corner: where the two edges' lines, moved `width` into their triangles, meet;
+// on the face edge between, if there is one; on the first and the last, if there are more, the triangles past the
+// last taking the second (and a triangle closing the gap). Each chosen edge becomes a strip of `segments` whose
+// cross-section at each end is a superellipse (Blender's profile) from one side's corner to the other's, bulging
+// toward the edge; where three or more chosen edges meet, the corners and profiles around the vertex are filled. The
+// strips and fills are the face `bevel` (F), shaded smooth; where a bevel ends at a vertex of other faces, the fill
+// is that face's. Too wide for the faces somewhere (a face would fold over itself): the whole shape takes the widest
+// width that fits, found by halving (D-397).
+const TOO_WIDE = {};
+function bevelGeometry(g, bev, F) {
+  const tryAt = (w) => { try { return bevelAt(g, bev, F, w); } catch (e) { if (e === TOO_WIDE) return null; throw e; } };
+  const full = tryAt(bev.width);
+  if (full) return full;
+  let lo = 0, hi = bev.width, best = g;
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2, r = tryAt(mid); if (r) { lo = mid; best = r; } else hi = mid; }
+  return best;
+}
+function bevelAt(g, { edges, segments: n, profile, at }, F, w) {
+  const P = [], ids = new Map(), T = [];
+  const id = (i) => { const k = posKey(g.positions, i); if (!ids.has(k)) ids.set(k, P.push([g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]]) - 1); return ids.get(k); };
+  for (let t = 0; t < g.indices.length; t += 3) {
+    const ix = [g.indices[t], g.indices[t + 1], g.indices[t + 2]], v = ix.map(id);
+    if (v[0] !== v[1] && v[1] !== v[2] && v[0] !== v[2]) T.push({ v, ix, face: g.faces[t / 3] });
+  }
+  const dir = new Map(), around = new Map(); // "a/b" -> the triangle with edge a->b; vertex -> its triangles
+  T.forEach((t, k) => t.v.forEach((a, e) => { dir.set(`${a}/${t.v[(e + 1) % 3]}`, dir.has(`${a}/${t.v[(e + 1) % 3]}`) ? -1 : k); around.set(a, [...(around.get(a) ?? []), k]); }));
+  const used = edges.map(() => false), chosen = new Set();
+  for (const [d, k] of dir) {
+    const [a, b] = d.split('/').map(Number), o = dir.get(`${b}/${a}`);
+    if (k < 0 || o === undefined || o < 0 || T[k].face === T[o].face) continue;
+    const f = T[k].face, h = T[o].face;
+    edges.forEach(([A, B], j) => { if ((A.includes(f) && B.includes(h)) || (A.includes(h) && B.includes(f))) { used[j] = true; chosen.add(a < b ? d : `${b}/${a}`); } });
+  }
+  used.forEach((u, j) => need(u, `${at}/edges/${j}`, 'meets no edge of the shape: those faces do not touch'));
+  const isChosen = (a, b) => chosen.has(a < b ? `${a}/${b}` : `${b}/${a}`);
+  const where = (v) => `[${P[v].map((c) => +c.toFixed(4)).join(', ')}]`;
+  const unit = (a, b) => norm(sub(P[b], P[a]));
+  const corner = new Map(), prof = new Map(), extra = []; // "triangle/corner" -> new point; "v/q" -> profile points; [points, face]
+  const add = (p) => P.push(p) - 1;
+  const e = -JM.log2(profile); // superellipse x^(2/e) + y^(2/e) = 1: 0.5 a circle, 0.25 a line, 1 a square
+  const verts = new Set([...chosen].flatMap((d) => d.split('/').map(Number)));
+  for (const v of verts) {
+    const V = P[v], mine = around.get(v), fan = [];
+    let k = mine[0];
+    do {
+      const t = T[k], c = t.v.indexOf(v), p = t.v[(c + 1) % 3], q = t.v[(c + 2) % 3];
+      fan.push({ k, c, p, q });
+      k = dir.get(`${v}/${q}`);
+      need(k !== undefined && k >= 0 && fan.length <= mine.length, `${at}/edges`, `bevels an edge at ${where(v)}, where the shape is open or not one surface`);
+    } while (k !== mine[0]);
+    need(fan.length === mine.length, `${at}/edges`, `bevels an edge at ${where(v)}, where the shape is not one surface`);
+    const s0 = fan.findIndex((x, i) => isChosen(v, fan[(i + fan.length - 1) % fan.length].q)); // a sector starts here
+    const F2 = [...fan.slice(s0), ...fan.slice(0, s0)], sectors = [];
+    for (let i = 0, a = 0; i < F2.length; i++) if (isChosen(v, F2[i].q)) { sectors.push(F2.slice(a, i + 1)); a = i + 1; }
+    const kc = sectors.length;
+    // the line of edge v->x moved w into triangle t (its third corner y)
+    const moved = (t, x, y) => { const tv = T[t].v.map((i) => P[i]), nt = norm(cross(sub(tv[1], tv[0]), sub(tv[2], tv[0]))), d = unit(v, x); let s = norm(cross(nt, d)); if (dot(s, sub(P[y], V)) < 0) s = scale(s, -1); return { a: add3(V, scale(s, w)), d }; };
+    const along = (u, d) => { const f = unit(v, u), sn = JM.hypot(...cross(f, d)); need(sn > 1e-9, `${at}/edges`, `bevels an edge at ${where(v)} along another face's edge`); return { f, s: w / sn, len: dist(P[u], V) }; };
+    const pts = sectors.map((sec) => {
+      const first = sec[0], last = sec[sec.length - 1];
+      const inner = sec.slice(0, -1).flatMap((x, i) => (T[x.k].face !== T[sec[i + 1].k].face ? [i] : []));
+      const set = (from, to, p) => { for (let i = from; i <= to; i++) corner.set(`${sec[i].k}/${sec[i].c}`, p); };
+      if (!inner.length) {
+        const L1 = moved(first.k, first.p, first.q), L2 = moved(last.k, last.q, last.p);
+        const b = dot(L1.d, L2.d), w0 = sub(L1.a, L2.a), dd = dot(L1.d, w0), ee = dot(L2.d, w0), den = 1 - b * b;
+        const p = den < 1e-12 ? scale(add3(L1.a, L2.a), 0.5) : scale(add3(add3(L1.a, scale(L1.d, (b * ee - dd) / den)), add3(L2.a, scale(L2.d, (ee - b * dd) / den))), 0.5);
+        const j = add(p); set(0, sec.length - 1, j); return [j];
+      }
+      const iF = inner[0], iL = inner[inner.length - 1], uF = sec[iF].q, uL = sec[iL].q;
+      const A = along(uF, unit(v, first.p)), B = along(uL, unit(v, last.q));
+      if (iF === iL) {
+        const s = (A.s + B.s) / 2;
+        if (!(s < A.len)) throw TOO_WIDE;
+        const j = add(add3(V, scale(A.f, s))); set(0, sec.length - 1, j); return [j];
+      }
+      if (!(A.s < A.len && B.s < B.len)) throw TOO_WIDE;
+      const j1 = add(add3(V, scale(A.f, A.s))), j2 = add(add3(V, scale(B.f, B.s)));
+      set(0, iL, j1); set(iL + 1, sec.length - 1, j2);
+      extra.push([[j1, uL, j2], T[sec[iL].k].face]); // the gap past the last face edge
+      return [j1, j2];
+    });
+    const ends = sectors.map((sec) => sec[sec.length - 1].q), K = (pt, pl, d) => { const m = scale(add3(P[pt], P[pl]), 0.5); return add3(V, scale(d, dot(sub(m, V), d))); };
+    const chain = kc === 2 ? norm(sub(unit(v, ends[0]), unit(v, ends[1]))) : null;
+    const memo = new Map();
+    const rings = sectors.map((_, s) => {
+      const pt = pts[s][pts[s].length - 1], pl = pts[(s + 1) % kc][0], q = ends[s];
+      if (memo.has(`${pl}/${pt}`)) return memo.get(`${pl}/${pt}`).slice().reverse();
+      const k0 = K(pt, pl, chain ?? unit(v, q)), O = sub(add3(P[pt], P[pl]), k0), a = sub(P[pt], O), b = sub(P[pl], O), ring = [pt];
+      for (let i = 1; i < n; i++) { const th = (Math.PI / 2) * i / n; ring.push(add(add3(O, add3(scale(a, JM.pow(JM.cos(th), e)), scale(b, JM.pow(JM.sin(th), e)))))); }
+      ring.push(pl); memo.set(`${pt}/${pl}`, ring); return ring;
+    });
+    sectors.forEach((_, s) => prof.set(`${v}/${ends[s]}`, rings[s]));
+    if (kc === 2 && pts.every((x) => x.length === 1)) continue; // the two profiles are one: nothing to fill
+    const poly = sectors.flatMap((_, s) => [...pts[s], ...rings[s].slice(1, -1)]);
+    if (kc === 1) { const sec = sectors[0], i = sec.slice(0, -1).map((x, j) => (T[x.k].face !== T[sec[j + 1].k].face ? j : -1)).filter((j) => j >= 0).pop(); extra.push([poly, T[sec[i].k].face]); }
+    else extra.push([poly, F]);
+  }
+  const out = [], tri = (c, face, nn, uv) => out.push({ i: c, c: c.map((j) => P[j]), face, n: nn, uv });
+  const flat = (c) => { const nt = norm(cross(sub(P[c[1]], P[c[0]]), sub(P[c[2]], P[c[0]]))); return [nt, nt, nt]; };
+  // The faces' triangles with their new corners, and the fills that belong to a face. A flat face that changed is
+  // triangulated again from its outline (a long thin triangle may turn over when one corner moves); a curved one keeps
+  // its triangles, which must not turn over.
+  const mine = new Map(), changed = new Set();
+  T.forEach((t, k) => {
+    const c = t.v.map((j, q) => corner.get(`${k}/${q}`) ?? j);
+    if (c.some((j, q) => j !== t.v[q])) changed.add(t.face);
+    if (!mine.has(t.face)) mine.set(t.face, []);
+    mine.get(t.face).push({ t, c });
+  });
+  for (const [poly, face] of extra) if (face !== F) { changed.add(face); for (let i = 1; i + 1 < poly.length; i++) mine.get(face).push({ c: [poly[0], poly[i], poly[i + 1]] }); }
+  for (const [face, list] of mine) {
+    const own = list.filter((x) => x.t), keep = () => list.forEach(({ t, c }) => {
+      if (!t) return tri(c, face, flat(c), [[0, 0], [0, 0], [0, 0]]);
+      if (c.some((j, q) => j !== t.v[q])) {
+        const before = cross(sub(P[t.v[1]], P[t.v[0]]), sub(P[t.v[2]], P[t.v[0]])), after = cross(sub(P[c[1]], P[c[0]]), sub(P[c[2]], P[c[0]]));
+        const ok = dot(before, after) > 0 && [0, 1, 2].every((q) => dot(sub(P[t.v[(q + 1) % 3]], P[t.v[q]]), sub(P[c[(q + 1) % 3]], P[c[q]])) > 0); // not turned over, no side reversed
+        if (!(ok)) throw TOO_WIDE;
+      }
+      tri(c, face, t.ix.map((i) => [g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]]), t.ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]));
+    });
+    if (!changed.has(face)) { keep(); continue; }
+    const areas = own.map(({ t }) => cross(sub(P[t.v[1]], P[t.v[0]]), sub(P[t.v[2]], P[t.v[0]])));
+    const N = norm(areas.reduce(add3, [0, 0, 0])), big = areas.reduce((b, a, i) => (dot(a, a) > dot(areas[b], areas[b]) ? i : b), 0);
+    if (own.some(({ t }, i) => dot(norm(areas[i]), N) < 1 - 1e-9 || t.v.some((j) => Math.abs(dot(sub(P[j], P[own[0].t.v[0]]), N)) > 1e-7))) { keep(); continue; } // curved
+    for (const { t, c } of own) for (let q = 0; q < 3; q++) { // a side reversed: the face folded over itself
+      if (!(dot(sub(P[t.v[(q + 1) % 3]], P[t.v[q]]), sub(P[c[(q + 1) % 3]], P[c[q]])) > 0)) throw TOO_WIDE;
+    }
+    const next = new Map(), count = new Map(); // the outline: edges not matched by an edge the other way
+    for (const { c } of list) for (let q = 0; q < 3; q++) { const a = `${c[q]}/${c[(q + 1) % 3]}`, b = `${c[(q + 1) % 3]}/${c[q]}`; if (count.get(b)) count.set(b, count.get(b) - 1); else count.set(a, (count.get(a) ?? 0) + 1); }
+    let simple = true;
+    for (const [d, m] of count) if (m) { const [a, b] = d.split('/').map(Number); if (m > 1 || next.has(a)) simple = false; next.set(a, b); }
+    if (!simple) { keep(); continue; }
+    const ax = Math.abs(N[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], e1 = norm(cross(ax, N)), e2 = cross(N, e1), flat2 = (j) => [dot(P[j], e1), dot(P[j], e2)];
+    const loops = [], seen = new Set();
+    for (const a of next.keys()) if (!seen.has(a)) { const l = []; for (let j = a; !seen.has(j); j = next.get(j)) { seen.add(j); l.push(j); } loops.push(l); }
+    const area2 = (l) => l.reduce((s, j, i) => { const p = flat2(j), q = flat2(l[(i + 1) % l.length]); return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+    const outers = loops.filter((l) => area2(l) > 0), holes = loops.filter((l) => area2(l) <= 0);
+    const inside = (p, l) => { let r = false; for (let i = 0, k = l.length - 1; i < l.length; k = i++) { const a = flat2(l[i]), b = flat2(l[k]); if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
+    // texture coordinates: the face's own mapping, from its largest triangle (an affine map of the plane)
+    const tb = own[big].t, U = tb.ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]), X = tb.v.map(flat2);
+    const d1 = sub(X[1], X[0]), d2 = sub(X[2], X[0]), det = d1[0] * d2[1] - d1[1] * d2[0];
+    const uvAt = (j) => { const p = sub(flat2(j), X[0]), s = (p[0] * d2[1] - p[1] * d2[0]) / det, r = (d1[0] * p[1] - d1[1] * p[0]) / det; return [0, 1].map((a) => U[0][a] + s * (U[1][a] - U[0][a]) + r * (U[2][a] - U[0][a])); };
+    let total = 0;
+    for (const o of outers) {
+      const group = [o, ...holes.filter((h) => inside(flat2(h[0]), o) && !outers.some((o2) => o2 !== o && inside(flat2(h[0]), o2) && inside(flat2(o2[0]), o)))];
+      const ids = group.flat(), tris = triangulate(group.map((l) => l.map(flat2)));
+      for (let i = 0; i < tris.length; i += 3) { const c = [ids[tris[i]], ids[tris[i + 1]], ids[tris[i + 2]]]; total += area2(c); tri(c, face, [N, N, N], c.map(uvAt)); }
+    }
+    const want = loops.reduce((s, l) => s + area2(l), 0);
+    if (!(Math.abs(total - want) <= 1e-9 * Math.max(1, Math.abs(want)) && want > 0)) throw TOO_WIDE;
+  }
+  const smooth = [];
+  for (const d of chosen) {
+    const [a, b] = d.split('/').map(Number), [x, y] = dir.get(`${a}/${b}`) !== undefined ? [prof.get(`${a}/${b}`).slice().reverse(), prof.get(`${b}/${a}`)] : [];
+    for (let i = 0; i < n; i++) smooth.push([y[i], x[i], x[i + 1]], [y[i], x[i + 1], y[i + 1]]);
+  }
+  for (const [poly, face] of extra) {
+    if (face !== F) continue; // a face's own fill: with its face above
+    const m = poly.length > 3 ? add(scale(poly.reduce((s, j) => add3(s, P[j]), [0, 0, 0]), 1 / poly.length)) : null;
+    for (let i = 0; i < poly.length; i++) if (m !== null) smooth.push([m, poly[i], poly[(i + 1) % poly.length]]); else if (i > 0 && i + 1 < poly.length) smooth.push([poly[0], poly[i], poly[i + 1]]);
+  }
+  const acc = new Map(); // smooth normals over the bevel's own triangles
+  for (const c of smooth) { const nt = cross(sub(P[c[1]], P[c[0]]), sub(P[c[2]], P[c[0]])); for (const j of c) acc.set(j, add3(acc.get(j) ?? [0, 0, 0], nt)); }
+  for (const c of smooth) tri(c, F, c.map((j) => norm(acc.get(j))), [[0, 0], [0, 0], [0, 0]]);
+  return meshOf({ T: out });
 }
 function capGeometry(g, { all, region: { M, spec } }, F) {
   let size, at;

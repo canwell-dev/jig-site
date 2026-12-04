@@ -384,7 +384,12 @@
             ]
           }
         },
-        { "name": "slab", "box": { "size": [0.14, 0.02, 0.08] }, "material": "wood" },
+        {
+          "name": "slab",
+          "box": { "size": [0.14, 0.02, 0.08] },
+          "bevel": { "edges": ["+y"], "width": 0.004, "segments": 3 },
+          "material": "wood"
+        },
         {
           "name": "title",
           "text": {
