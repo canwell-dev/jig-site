@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a24">
+<title>Station models</title>
+<style>
+  :root { --bg: #f4f2ee; --ink: #1f2a24; --muted: #6b6f69; --card: #fff; --line: #e2ded6; --accent: #2f5d46; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
+  h1 { font-size: 17px; margin: 0 0 8px; font-weight: 600; }
+  h1 small { font-weight: 400; opacity: .7; }
+  input[type=search] { width: 100%; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 0; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
+  .chips button { flex: none; font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid #ffffff55; background: transparent; color: #fff; }
+  .chips button[aria-pressed=true] { background: #fff; color: var(--ink); }
+  main { padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: inherit; text-decoration: none; }
+  .card img, .card .noimg { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; }
+  .card div { padding: 6px 8px 8px; }
+  .card b { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+  .card span { font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  #view { position: fixed; inset: 0; z-index: 5; background: #e9e7e2; display: none; flex-direction: column; }
+  #view.open { display: flex; }
+  #view .bar { display: flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; padding: calc(6px + env(safe-area-inset-top)) 6px 6px; }
+  #view .bar b { flex: 1; text-align: center; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #view .bar button { font: inherit; font-size: 20px; min-width: 44px; height: 44px; border: 0; border-radius: 10px; background: #ffffff1a; color: #fff; }
+  #stage { position: relative; flex: 1; min-height: 0; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000a; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 14px; pointer-events: none; }
+  #status:empty { display: none; }
+  details { background: #fff; border-top: 1px solid var(--line); max-height: 40vh; overflow: auto; padding: 0 12px calc(8px + env(safe-area-inset-bottom)); }
+  summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+  details p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px; }
+  dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Station models <small id="count"></small></h1>
+  <input type="search" id="q" placeholder="Search models or parameters" autocomplete="off" aria-label="Search">
+  <div class="chips" id="chips" role="toolbar" aria-label="Filter by kind"></div>
+</header>
+<main><div class="grid" id="grid"></div><p class="empty" id="empty" hidden>No models match.</p></main>
+
+<section id="view" aria-modal="true" role="dialog" aria-labelledby="title">
+  <div class="bar">
+    <button id="back" aria-label="Back to the list">←</button>
+    <button id="prev" aria-label="Previous model">‹</button>
+    <b id="title"></b>
+    <button id="next" aria-label="Next model">›</button>
+  </div>
+  <div id="stage"><div id="status"></div></div>
+  <details id="info"><summary>Details</summary><p id="facts"></p><dl id="params"></dl></details>
+</section>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const $ = (id) => document.getElementById(id);
+const models = await (await fetch('index.json')).json();
+const GROUPS = ['All', 'Parts', 'Kits', 'Props', 'Vehicles', 'Buildings', 'Scenes'];
+models.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.name.localeCompare(b.name)); // small to large, as the chips
+let group = 'All', shown = [];
+const nice = (n) => n.replace(/^[a-z]+_/, '').replace(/_/g, ' ');
+const mb = (b) => (b / 1e6).toFixed(b < 1e6 ? 2 : 1) + ' MB';
+const k = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : n) + ' triangles';
+
+for (const g of GROUPS) {
+  const b = document.createElement('button');
+  b.textContent = g; b.setAttribute('aria-pressed', g === group);
+  b.onclick = () => { group = g; for (const c of $('chips').children) c.setAttribute('aria-pressed', c === b); list(); };
+  $('chips').append(b);
+}
+$('q').oninput = list;
+
+function list() {
+  const q = $('q').value.trim().toLowerCase();
+  shown = models.filter((m) => (group === 'All' || m.group === group)
+    && (!q || m.name.includes(q.replace(/ /g, '_')) || m.params.some((p) => p.k.includes(q) || p.doc?.toLowerCase().includes(q))));
+  $('grid').replaceChildren(...shown.map((m) => {
+    const a = document.createElement('a');
+    a.className = 'card'; a.href = '#' + m.name;
+    a.innerHTML = (m.thumb ? `<img loading="lazy" alt="" src="thumbs/${m.name}.webp">` : '<span class="noimg"></span>')
+      + `<div><b>${nice(m.name)}</b><span>${m.group.replace(/s$/, '').toLowerCase()} · ${mb(m.bytes)}</span></div>`;
+    return a;
+  }));
+  $('empty').hidden = shown.length > 0;
+  $('count').textContent = `${shown.length} of ${models.length}`;
+}
+list();
+
+// the 3D view: one renderer for the whole visit, the model swapped and disposed
+let renderer, scene, camera, controls, current, loading = 0;
+function setup() {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  $('stage').prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe9e7e2);
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(3, 5, 4); scene.add(sun);
+  camera = new THREE.PerspectiveCamera(40, 1, 0.01, 5000);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  new ResizeObserver(resize).observe($('stage'));
+  renderer.setAnimationLoop(() => { if ($('view').classList.contains('open')) { controls.update(); renderer.render(scene, camera); } });
+}
+function resize() {
+  const { clientWidth: w, clientHeight: h } = $('stage');
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+function dispose(o) {
+  o.traverse((x) => {
+    x.geometry?.dispose();
+    for (const m of [x.material ?? []].flat()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
+  });
+}
+
+async function open(name) {
+  const m = models.find((x) => x.name === name);
+  if (!m) return close();
+  if (!renderer) setup();
+  $('view').classList.add('open'); document.body.style.overflow = 'hidden';
+  $('title').textContent = nice(m.name);
+  $('facts').textContent = `${m.name} · ${m.group.replace(/s$/, '').toLowerCase()} · ${k(m.tris)} · ${mb(m.bytes)}`;
+  $('params').replaceChildren(...m.params.flatMap((p) => {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = p.label ?? p.k.replace(/_/g, ' ');
+    const v = Array.isArray(p.default) ? (p.type === 'color' ? 'colour' : p.default.join(', ')) : String(p.default);
+    dd.textContent = (p.options ? `${p.options.join(' / ')} (${v})` : v + (p.unit && p.unit !== '%' ? ' ' + p.unit : '')) + (p.doc ? ' — ' + p.doc : '');
+    return [dt, dd];
+  }));
+  resize();
+  const ticket = ++loading;
+  $('status').textContent = `Loading ${mb(m.bytes)}…`;
+  if (current) { scene.remove(current); dispose(current); current = null; }
+  try {
+    const gltf = await loader.loadAsync(`models/${m.name}.glb`, (e) => {
+      if (ticket === loading && e.total) $('status').textContent = `Loading ${Math.round((100 * e.loaded) / e.total)}%`;
+    });
+    if (ticket !== loading) return dispose(gltf.scene);
+    current = gltf.scene; scene.add(current);
+    const box = new THREE.Box3().setFromObject(current), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+    const r = Math.max(size.length() / 2, 0.01), d = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.4 : 1);
+    controls.target.copy(mid);
+    camera.position.copy(mid).add(new THREE.Vector3(0.9, 0.55, 1).normalize().multiplyScalar(d));
+    camera.near = d / 200; camera.far = d * 20; camera.updateProjectionMatrix();
+    controls.maxDistance = d * 4; controls.update();
+    $('status').textContent = '';
+  } catch (e) {
+    if (ticket === loading) $('status').textContent = 'Could not load this model.';
+  }
+}
+function close() { $('view').classList.remove('open'); document.body.style.overflow = ''; }
+const step = (d) => {
+  const list = shown.length ? shown : models, i = list.findIndex((x) => x.name === location.hash.slice(1));
+  location.replace('#' + list[(i + d + list.length) % list.length].name);
+};
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+let fromList = false; // opened from a card in this visit: back returns there; a shared link has no list to go back to
+$('back').onclick = () => (fromList ? history.back() : location.replace('#'));
+addEventListener('keydown', (e) => {
+  if (!$('view').classList.contains('open')) return;
+  if (e.key === 'Escape') $('back').click(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+});
+const route = () => (location.hash.length > 1 ? open(decodeURIComponent(location.hash.slice(1))) : close());
+addEventListener('hashchange', (e) => { if (!new URL(e.oldURL).hash.slice(1)) fromList = true; route(); });
+route();
+</script>
+</body>
+</html>
