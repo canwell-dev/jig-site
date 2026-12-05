@@ -1,7 +1,7 @@
 // JIG 0.1 reader and baker. Pure: a glTF document with the JIG_recipe extension + parameter values in, a plain
 // shape description (read) or the baked glTF (bake) out. No three.js here.
 
-import * as JM from './jmath.js?v=7b6f553'; // D-357: the same bits in every engine
+import * as JM from './jmath.js?v=533cf3f'; // D-357: the same bits in every engine
 export const VERSION = '0.1';
 export const EXT = 'JIG_recipe';
 export const UNITS = ['m', 'deg', '%', 's']; // draft f25: a value is stored in its unit; % is a 0..1 fraction shown as 0..100
