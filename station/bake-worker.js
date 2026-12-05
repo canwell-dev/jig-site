@@ -1,17 +1,23 @@
-// Bakes a station model at given values in the browser (jig2's reader, copied to jig/ by tools/site.mjs), off the
-// page's thread. In: { id, name, values, warm }. Out: { id, gltf, ms } (glTF JSON text, buffers as data: URIs),
-// { id, warm: true } after a warm-up (shapes built and kept, nothing sent), or { id, error }.
-import { bake, loadFiles } from './jig/jig.js';
+// Builds a station model at given values in the browser, off the page's thread, with jig2's reader (copied to jig/ by
+// tools/site.mjs). Two ways:
+// - read (as jig2's viewer draws): the read's visible instances, each a shape and its finished materials; a shape's
+//   vertices are sent once (the page keeps them by key), so a change sends only the shapes it changed. Out:
+//   { id, kind: 'read', shapes: [{ key, positions, normals, uvs, indices, groups }], instances: [{ key, mats, matrix }], materials, ms }
+// - bake, for what the read path doesn't draw (textures, placed plain glTF): the glTF text. Out: { id, kind: 'gltf', gltf, ms }
+// In: { id, name, values, warm, fresh } (warm: the first build at the defaults, its shapes sent ahead; fresh: the page
+// holds no shapes, send them all). Or out { id, error }.
+import { bake, read, loadFiles, geometry, materialGroups, shapeKey } from './jig/jig.js';
 
-// For a look only: no tracks for live parameters, no lower levels of detail, no clips (three.js is shown one state);
-// about half the bake. Placed models' copies too. The page's copies of the sources are not changed.
+// For a look only: no tracks for live parameters, no lower levels of detail, no clips (one state is shown).
+// Placed models' copies too. The page's copies of the sources are not changed.
 const lean = (doc) => {
   const r = doc?.extensions?.JIG_recipe;
   if (r) { for (const p of Object.values(r.params ?? {})) { delete p.live; delete p.levels; } delete r.clips; }
   return doc;
 };
-let loaded = null, memo = new Map(); // memo: the shapes of the model on show, kept between bakes; a new model starts afresh
-onmessage = async ({ data: { id, name, values, warm } }) => {
+const TEXTURE = /"(baseColorTexture|normalTexture|metallicRoughnessTexture|occlusionTexture|emissiveTexture)"/;
+let loaded = null, memo = new Map(), sent = new Set(); // per model on show: kept shapes, and the keys the page has
+onmessage = async ({ data: { id, name, values, warm, fresh } }) => {
   try {
     if (loaded?.name !== name) {
       const url = new URL(`src/${name}.jig`, location.href), doc = lean(await (await fetch(url)).json());
@@ -21,10 +27,41 @@ onmessage = async ({ data: { id, name, values, warm } }) => {
         return bin ? r.arrayBuffer() : r.text();
       });
       for (const f of Object.values(files)) lean(f);
-      loaded = { name, doc, files }; memo = new Map();
+      loaded = { name, doc, files }; memo = new Map(); sent = new Set();
     }
-    const t0 = performance.now(), { gltf } = bake(loaded.doc, values, { files: loaded.files, memo, morphs: false });
-    postMessage(warm ? { id, warm: true } : { id, gltf: JSON.stringify(gltf), ms: performance.now() - t0 });
+    if (fresh) sent = new Set();
+    const t0 = performance.now(), { doc, files } = loaded, out = read(doc, values, { files, memo });
+    if (out.assets?.length || TEXTURE.test(JSON.stringify(out.placed ?? [])) || TEXTURE.test(JSON.stringify(doc.materials ?? []))) {
+      const { gltf } = bake(doc, values, { files, memo, morphs: false });
+      return postMessage(warm ? { id, warm: true } : { id, kind: 'gltf', gltf: JSON.stringify(gltf), ms: performance.now() - t0 });
+    }
+    const shapes = [], transfer = [], materials = [], matIndex = new Map(), keyOf = new Map();
+    const mat = (x) => { // a finished glTF material (a stub's, from out.placed; an own one from the document), by index into materials
+      const m = x.placed !== undefined ? out.placed[x.placed] : x.material !== undefined ? doc.materials?.[x.material] : null, s = JSON.stringify(m ?? null);
+      if (!matIndex.has(s)) matIndex.set(s, materials.push(m ?? null) - 1);
+      return matIndex.get(s);
+    };
+    const shape = (m, g, key) => { // vertices, and with parts a group per material (as jig2's viewer, shapeGeometry)
+      let indices = g.indices, groups = null;
+      if (m.parts) {
+        indices = new Uint32Array(g.indices.length); groups = []; let at = 0;
+        for (const x of materialGroups(m, g)) { indices.set(x.indices, at); groups.push([at, x.indices.length, x.m === m ? 0 : m.parts.indexOf(x.m) + 1]); at += x.indices.length; }
+      } else indices = Uint32Array.from(indices);
+      const s = { key, positions: Float32Array.from(g.positions), normals: Float32Array.from(g.normals), uvs: Float32Array.from(g.uvs), indices, groups };
+      shapes.push(s); transfer.push(s.positions.buffer, s.normals.buffer, s.uvs.buffer, s.indices.buffer);
+    };
+    const instances = out.instances.map((inst, n) => {
+      const m = out.meshes[inst.mesh], mats = (m.parts ? [m, ...m.parts] : [m]).map(mat);
+      let key;
+      if (inst.deformed) { key = `deformed ${n}`; shape(m, inst.deformed, key); } // a blended shape's own vertices, not kept
+      else {
+        if (!keyOf.has(inst.mesh)) keyOf.set(inst.mesh, shapeKey(m) + (m.parts ? JSON.stringify(m.parts.map((p) => [p.material, p.placed])) : ''));
+        key = keyOf.get(inst.mesh);
+        if (!sent.has(key)) { sent.add(key); shape(m, geometry(m), key); }
+      }
+      return { key, mats, matrix: inst.matrix };
+    });
+    postMessage({ id, kind: 'read', warm, shapes, instances, materials, ms: performance.now() - t0 }, transfer);
   } catch (e) {
     postMessage({ id, error: e.message });
   }

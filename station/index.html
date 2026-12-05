@@ -181,6 +181,8 @@ function resize() {
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 function dispose(o) {
   o.traverse((x) => {
+    if (x.isInstancedMesh) x.dispose();
+    if (x.userData.kept) return; // a shape and materials kept for the next rebuild (made)
     x.geometry?.dispose();
     for (const m of [x.material ?? []].flat()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
   });
@@ -219,14 +221,84 @@ function rebuild(warm = false) { // warm: a first bake at the defaults while the
   baking = true; pending = false; sent = structuredClone(values);
   if (!warm) status(took[model.name] > 1500 ? `Building… ~${Math.round(took[model.name] / 1000)} s` : 'Building…');
   if (!worker) startWorker();
-  worker.postMessage({ id: job, name: model.name, values: sent, warm });
+  if (kept.of !== model.name) forget(model.name);
+  worker.postMessage({ id: job, name: model.name, values: sent, warm, fresh: kept.shapes.size === 0 });
+}
+
+// ---- drawing a read (bake-worker.js's read way, as jig2's viewer draws): shapes kept by key while a model is on show,
+// a glTF material made a three.js one as GLTFLoader would, the copies of a shape and materials one InstancedMesh
+const kept = { of: '', shapes: new Map(), materials: new Map() };
+function forget(name) {
+  for (const g of kept.shapes.values()) g.dispose();
+  for (const m of kept.materials.values()) m.dispose();
+  kept.of = name; kept.shapes.clear(); kept.materials.clear();
+}
+function material(j) {
+  const s = JSON.stringify(j);
+  if (kept.materials.has(s)) return kept.materials.get(s);
+  const pbr = j?.pbrMetallicRoughness ?? {}, ex = j?.extensions ?? {}, f = pbr.baseColorFactor ?? [1, 1, 1, 1];
+  const physical = ex.KHR_materials_transmission || ex.KHR_materials_ior || ex.KHR_materials_sheen || ex.KHR_materials_clearcoat;
+  const m = new (physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)();
+  m.color.setRGB(f[0], f[1], f[2]); // linear, as glTF and three.js's working space
+  if (j?.alphaMode === 'BLEND') { m.transparent = true; m.opacity = f[3]; m.depthWrite = false; }
+  if (j?.alphaMode === 'MASK') m.alphaTest = j.alphaCutoff ?? 0.5;
+  if (j?.doubleSided) m.side = THREE.DoubleSide;
+  m.metalness = pbr.metallicFactor ?? 1; m.roughness = pbr.roughnessFactor ?? 1;
+  if (j?.emissiveFactor) { m.emissive.setRGB(...j.emissiveFactor); m.emissiveIntensity = ex.KHR_materials_emissive_strength?.emissiveStrength ?? 1; }
+  if (physical) {
+    m.transmission = ex.KHR_materials_transmission?.transmissionFactor ?? 0; m.ior = ex.KHR_materials_ior?.ior ?? 1.5;
+    const sc = ex.KHR_materials_sheen?.sheenColorFactor ?? [0, 0, 0];
+    m.sheen = sc.some((c) => c > 0) ? 1 : 0; m.sheenColor.setRGB(...sc); m.sheenRoughness = ex.KHR_materials_sheen?.sheenRoughnessFactor ?? 0;
+    m.clearcoat = ex.KHR_materials_clearcoat?.clearcoatFactor ?? 0; m.clearcoatRoughness = ex.KHR_materials_clearcoat?.clearcoatRoughnessFactor ?? 0;
+  }
+  kept.materials.set(s, m);
+  return m;
+}
+function keep(shapes) {
+  for (const s of shapes) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(s.positions, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(s.normals, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(s.uvs, 2));
+    g.setIndex(new THREE.BufferAttribute(s.indices, 1));
+    for (const [start, count, k] of s.groups ?? []) g.addGroup(start, count, k);
+    if (s.key.startsWith('deformed')) g.userData.once = true; // a blended copy's own vertices: not kept past this build
+    kept.shapes.set(s.key, g);
+  }
+}
+function drawRead({ instances, materials }) {
+  const root = new THREE.Group(), byLook = new Map(), m4 = new THREE.Matrix4();
+  for (const inst of instances) { const k = inst.key + ' ' + inst.mats.join(','); byLook.set(k, [...(byLook.get(k) ?? []), inst]); }
+  for (const list of byLook.values()) {
+    const g = kept.shapes.get(list[0].key), mats = list[0].mats.map((i) => material(materials[i]));
+    const mat = g.groups.length ? mats : mats[0];
+    let mesh;
+    if (list.length === 1) { mesh = new THREE.Mesh(g, mat); mesh.matrixAutoUpdate = false; mesh.matrix.fromArray(list[0].matrix); }
+    else {
+      mesh = new THREE.InstancedMesh(g, mat, list.length);
+      list.forEach((inst, i) => mesh.setMatrixAt(i, m4.fromArray(inst.matrix)));
+      mesh.computeBoundingBox(); mesh.computeBoundingSphere();
+    }
+    mesh.userData.kept = !g.userData.once;
+    root.add(mesh);
+  }
+  for (const [k, g] of kept.shapes) if (g.userData.once) kept.shapes.delete(k); // the mesh holds it until it's disposed
+  return root;
 }
 function done({ data }) {
   baking = false;
   if (data.id !== job || !model) return;
+  if (data.error) { status(data.error, true); if (pending) rebuild(); return; }
+  if (data.kind === 'read') keep(data.shapes); // a warm-up's too: they're the defaults' shapes, most of what a change needs
   if (data.warm) { if (pending) rebuild(); return; }
   took[model.name] = data.ms;
-  if (data.error) { status(data.error, true); if (pending) rebuild(); return; }
+  if (data.kind === 'read') {
+    built = sent; show(drawRead(data), model.name);
+    if (pending) return rebuild();
+    status(data.ms > 300 ? `Built in ${(data.ms / 1000).toFixed(1)} s` : '');
+    const id = data.id; setTimeout(() => { if (id === job && !baking) status(''); }, 1500);
+    return;
+  }
   const g = JSON.parse(data.gltf), hidden = new Set(); // three.js reads no KHR_node_visibility: hidden nodes (the plan look's) left out
   g.nodes?.forEach((n, i) => { if (n.extensions?.KHR_node_visibility?.visible === false) hidden.add(i); });
   for (const n of g.nodes ?? []) if (n.children) n.children = n.children.filter((c) => !hidden.has(c));
@@ -273,7 +345,7 @@ function control(k, p) {
     input.oninput = () => set(fromHex(input.value, values[k]));
   } else if (typeof p.min === 'number' && typeof p.max === 'number' && typeof values[k] === 'number') {
     const out = el('output', { textContent: fmt(p, values[k]) });
-    const step = p.type === 'int' ? 1 : +((p.max - p.min) / 200).toPrecision(2);
+    const step = p.type === 'int' ? 1 : 10 ** Math.floor(Math.log10((p.max - p.min) / 100)); // a round step, so the default and the ends are on it
     input = el('input', { type: 'range', min: p.min, max: p.max, step, value: values[k] });
     input.oninput = () => { out.textContent = fmt(p, +input.value); set(+input.value); };
     row.append(out);
