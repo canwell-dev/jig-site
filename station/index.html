@@ -123,8 +123,8 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const models = await (await fetch('index.json')).json();
 const GROUPS = ['All', 'Parts', 'Kits', 'Props', 'Vehicles', 'Buildings', 'Scenes'];
 const LIVE_S = 1.5; // models that bake faster than this (on a computer) rebuild as a control moves; slower ones once it rests
-const live = (m) => !(m.s > LIVE_S);
-const phoneS = (m) => Math.ceil(m.s * 3); // shortcut: a guess at a phone's speed, not measured
+const took = {}; // ms of the last rebuild of each model on this device: a rebuild under 0.4 s follows the slider too
+const live = (m) => (took[m.name] !== undefined ? took[m.name] < 400 : !(m.s > LIVE_S));
 models.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.name.localeCompare(b.name)); // small to large, as the chips
 let group = 'All', shown = [];
 const nice = (n) => n.replace(/^[a-z]+_/, '').replace(/_/g, ' ');
@@ -214,16 +214,18 @@ function preview() { // the shown model, built at `built`, stretched to the valu
   for (const { k, axis } of model.params) if (axis && typeof values[k] === 'number' && built[k] > 0) current.scale[axis] = values[k] / built[k]; // axis: tools/site.mjs
   frame(current, true);
 }
-function rebuild() {
-  if (baking) { pending = true; return; }
+function rebuild(warm = false) { // warm: a first bake at the defaults while the user looks, so the first change rebuilds faster
+  if (baking) { if (!warm) pending = true; return; }
   baking = true; pending = false; sent = structuredClone(values);
-  status(live(model) ? 'Building…' : `Building… ~${phoneS(model)} s`);
+  if (!warm) status(took[model.name] > 1500 ? `Building… ~${Math.round(took[model.name] / 1000)} s` : 'Building…');
   if (!worker) startWorker();
-  worker.postMessage({ id: job, name: model.name, values: sent });
+  worker.postMessage({ id: job, name: model.name, values: sent, warm });
 }
 function done({ data }) {
   baking = false;
   if (data.id !== job || !model) return;
+  if (data.warm) { if (pending) rebuild(); return; }
+  took[model.name] = data.ms;
   if (data.error) { status(data.error, true); if (pending) rebuild(); return; }
   const g = JSON.parse(data.gltf), hidden = new Set(); // three.js reads no KHR_node_visibility: hidden nodes (the plan look's) left out
   g.nodes?.forEach((n, i) => { if (n.extensions?.KHR_node_visibility?.visible === false) hidden.add(i); });
@@ -320,6 +322,7 @@ async function open(name, keepCamera = false) {
     const gltf = await loader.loadAsync(`models/${m.name}.glb`, (e) => { if (ticket === job && e.total) status(`Loading ${Math.round((100 * e.loaded) / e.total)} %`); });
     if (ticket !== job) return dispose(gltf.scene);
     show(gltf.scene, m.name); status('');
+    rebuild(true);
   } catch { if (ticket === job) status('Could not load this model.', true); }
 }
 function close() { $('view').classList.remove('open'); document.body.style.overflow = ''; model = null; job++; }
