@@ -1,0 +1,425 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["roller", "hand_dryer"],
+          "default": "roller",
+          "doc": "roller: a loop of towelling on a wooden roller (Victorian); hand_dryer: an enamelled electric dryer (1950).",
+          "group": "Make"
+        },
+        "drop": {
+          "default": 0.55,
+          "min": 0.35,
+          "max": 0.8,
+          "unit": "m",
+          "doc": "How far the towel loop hangs below the roller.",
+          "group": "Size"
+        },
+        "wood": { "type": "color", "default": [0.3, 0.15, 0.06, 1], "group": "Make" },
+        "fabric": {
+          "type": "color",
+          "default": [0.9, 0.88, 0.8, 1],
+          "doc": "The towel.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.85, 0.82, 0.72, 1],
+          "doc": "The hand dryer enamel.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0.3,
+          "min": 0,
+          "max": 1,
+          "doc": "Greys the towel.",
+          "unit": "%",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "hand_dryer_green": { "paint": [0.3, 0.45, 0.35, 1] } },
+      "vars": {
+        "// layout": "hung on a wall, back at z = 0, origin at the roller height (the middle of the backboard); the towel 0.45 m wide",
+        "tw": 0.45
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 backboard": "",
+          "extrude": {
+            "depth": 0.022,
+            "bevel": 0.006,
+            "outline": [
+              [-0.3, -0.09],
+              [0.3, -0.09],
+              [0.3, 0.07],
+              [0.27, 0.1, 0, 0.02],
+              [-0.27, 0.1, -0.03, 0],
+              [-0.3, 0.07, 0, -0.02]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 bracket": "u is z",
+          "extrude": {
+            "depth": 0.022,
+            "bevel": 0.005,
+            "outline": [
+              [0, -0.07],
+              [0.05, -0.07, 0.03, 0.01],
+              [0.11, -0.01, 0, 0.03],
+              [0.1, 0.05, -0.03, 0.02],
+              [0, 0.07]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 roller": "",
+          "cylinder": { "radius": 0.033, "height": "tw + 0.04", "sides": 20 },
+          "material": 0
+        },
+        {
+          "// 3 roller_end": "",
+          "sphere": { "radius": 0.02, "sides": 12 },
+          "material": 0
+        },
+        {
+          "// 4 towel": "a loop of towelling round the roller",
+          "extrude": {
+            "depth": "tw",
+            "outline": [
+              { "arc": { "center": [0.07, 0], "radius": 0.04, "from": 0, "to": 180 } },
+              {
+                "arc": { "center": [0.07, "-drop"], "radius": 0.04, "from": 180, "to": 360 }
+              }
+            ],
+            "holes": [
+              [
+                { "arc": { "center": [0.07, 0], "radius": 0.0365, "from": 0, "to": 180 } },
+                {
+                  "arc": { "center": [0.07, "-drop"], "radius": 0.0365, "from": 180, "to": 360 }
+                }
+              ]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 5 stripe": "",
+          "box": { "size": ["tw + 0.002", 0.025, 0.002] },
+          "material": 2
+        },
+        {
+          "// 6 pin": "",
+          "cylinder": { "radius": 0.005, "height": 0.03, "sides": 8 },
+          "material": 3
+        },
+        {
+          "// 7 dryer": "",
+          "box": { "size": [0.28, 0.3, 0.17], "radius": 0.05 },
+          "material": 4
+        },
+        {
+          "// 8 nozzle": "",
+          "cone": { "radius": [0.03, 0.045], "height": 0.07, "sides": 20 },
+          "material": 5
+        },
+        {
+          "// 9 button": "",
+          "cylinder": { "radius": 0.028, "height": 0.02, "sides": 20 },
+          "material": 6
+        },
+        {
+          "// 10 badge": "",
+          "box": { "size": [0.12, 0.04, 0.004], "radius": 0.006 },
+          "material": 5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use towel_use": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["towel", "lavatory"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "roller",
+        "drop": 0.55,
+        "wood": [0.3, 0.15, 0.06, 1],
+        "fabric": [0.9, 0.88, 0.8, 1],
+        "paint": [0.85, 0.82, 0.72, 1],
+        "wear": 0.3,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "wood", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "fabric",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(fabric, vec4(0.55, 0.5, 0.42, 1), wear * 0.5)", "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "stripe",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.5, 0.06, 0.05, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": [0.03, 0.03, 0.03, 1] }
+        }
+      }
+    },
+    {
+      "name": "enamel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "paint", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "chrome",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.02, 0.02, 0.02, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "towel_roller" } },
+      "children": [1, 9, 13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roller_set",
+          "repeat": { "count": "kind == 'roller'", "index": "rs" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 6, 8]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "backboard", "translation": [0, 0, 0.011], "mesh": 0 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "translation": ["(2 * b - 1) * (tw / 2 + 0.04)", 0, 0.02],
+          "euler": [0, -90, 0],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "roller", "translation": [0, 0, 0.09], "euler": [0, 0, 90], "mesh": 2 }
+      },
+      "children": [5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roller_end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, "(2 * e - 1) * (tw / 2 + 0.03)", 0],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "towel", "translation": [0, 0, 0.02], "euler": [0, -90, 0], "mesh": 4 }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stripe_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0.111, "-drop + 0.08 + s * 0.04", 0],
+          "euler": [0, 90, 0],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pin_{p}",
+          "repeat": { "count": 4, "index": "p" },
+          "translation": ["(2 * mod(p, 2) - 1) * 0.27", "(2 * floor(p / 2) - 1) * 0.06", 0.022],
+          "euler": [90, 0, 0],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hand_dryer",
+          "repeat": { "count": "kind == 'hand_dryer'", "index": "hd" },
+          "translation": [0, 0, 0.085],
+          "mesh": 7,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10, 11, 12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "nozzle",
+          "translation": [0, -0.17, 0.02],
+          "euler": [180, 0, 0],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "button",
+          "translation": [0, 0.03, 0.09],
+          "euler": [90, 0, 0],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "badge", "translation": [0, 0.1, 0.087], "mesh": 10 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "towel_use",
+          "translation": [0, -1.35, 0.5],
+          "euler": [0, 180, 0],
+          "use": { "role": "wash", "pose": "stand", "group": "towel" }
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_towel_use",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

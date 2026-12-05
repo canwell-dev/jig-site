@@ -1,0 +1,979 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "floors": {
+          "type": "int",
+          "default": 3,
+          "min": 2,
+          "max": 6,
+          "doc": "Landings served, one per storey, the lowest at the origin.",
+          "group": "Size"
+        },
+        "floor_height": {
+          "default": 3.6,
+          "min": 3,
+          "max": 5,
+          "unit": "m",
+          "doc": "Storey height, landing to landing: kit_stair `rise`, where kit_floor upper slabs sit.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 1.9,
+          "min": 1.6,
+          "max": 2.6,
+          "unit": "m",
+          "doc": "The shaft enclosure along x (a kit_floor `opening` lift of this size lets it through).",
+          "group": "Size"
+        },
+        "depth": { "default": 1.9, "min": 1.6, "max": 2.6, "unit": "m", "group": "Size" },
+        "iron": { "type": "color", "default": [0.03, 0.05, 0.04, 1], "group": "Make" },
+        "wood": {
+          "type": "color",
+          "default": [0.18, 0.06, 0.03, 1],
+          "doc": "Mahogany of the car.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.62, 0.55, 0.4, 1],
+          "doc": "Boarded machine room on top.",
+          "group": "Make"
+        },
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "The car lamp.",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [1, 0.8, 0.5, 1], "group": "Make" },
+        "car": {
+          "default": 0,
+          "min": 0,
+          "max": 5,
+          "live": true,
+          "doc": "Where the car is, in storeys from the lowest landing (clamped to the top one).",
+          "group": "State"
+        },
+        "gate_open": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The landing gate at the car folded back.",
+          "track": false,
+          "unit": "%",
+          "group": "State"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "an Edwardian passenger lift (1900): an ornamental iron grille shaft from the lowest landing (origin, floor centre) up through floors - 1 storeys, a collapsible gate at the front (+z) of every landing, a panelled mahogany car hung on ropes over a sheave in a boarded machine room on top, its counterweight at the back",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "top": "(floors - 1) * floor_height",
+        "sh": "top + 2.9",
+        "iw": "width - 0.24",
+        "id": "depth - 0.42",
+        "cz": 0.09,
+        "cy": "min(car, floors - 1) * floor_height",
+        "wy": "sh - 0.9 - cy",
+        "dw": "min(iw - 0.1, 1.1)",
+        "dh": 2.2,
+        "nbx": "floor(width / 0.1)",
+        "nbz": "floor(depth / 0.1)",
+        "nbar": "floor(dw / 0.1)",
+        "sp": "mix(dw / nbar, 0.03, gate_open)"
+      },
+      "meshes": [
+        {
+          "// post": "corner angle of the shaft",
+          "box": { "size": [0.08, "sh", 0.08], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// bar_full": "grille bar, full height",
+          "box": { "size": [0.014, "sh - 0.1", 0.014] },
+          "material": 0
+        },
+        {
+          "// ring_x": "",
+          "box": { "size": ["width", 0.06, 0.05], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// ring_z": "",
+          "box": { "size": [0.05, 0.06, "depth"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// scroll": "iron ring of the grille frieze",
+          "extrude": {
+            "depth": 0.012,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.07, "from": 0, "to": 360 } }],
+            "holes": [[{ "arc": { "center": [0, 0], "radius": 0.052, "from": 0, "to": 360 } }]]
+          },
+          "material": 0
+        },
+        {
+          "// front_bar": "grille bar over a landing gate",
+          "box": { "size": [0.014, "floor_height - dh - 0.1", 0.014] },
+          "material": 0
+        },
+        {
+          "// jamb": "",
+          "box": { "size": [0.06, "dh", 0.06], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// gate_track": "",
+          "box": { "size": ["dw", 0.05, 0.05], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// gate_bar": "",
+          "box": { "size": [0.018, "dh - 0.12", 0.018], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// gate_knob": "brass handle on the gate end",
+          "sphere": { "radius": 0.025, "sides": 10 },
+          "material": 1
+        },
+        {
+          "// car_floor": "",
+          "box": { "size": ["iw", 0.1, "id"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// car_panel_z": "panelled lower side",
+          "box": { "size": [0.035, 1, "id"], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// car_panel_x": "",
+          "box": { "size": ["iw", 1, 0.035], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// car_glass_z": "",
+          "box": { "size": [0.01, 1.05, "id - 0.1"] },
+          "material": 3
+        },
+        {
+          "// car_glass_x": "",
+          "box": { "size": ["iw - 0.1", 1.05, 0.01] },
+          "material": 3
+        },
+        {
+          "// car_pillar": "",
+          "box": { "size": [0.06, 2.25, 0.06], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// car_rail_z": "brass rail round the car",
+          "box": { "size": [0.05, 0.05, "id"], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// car_rail_x": "",
+          "box": { "size": ["iw", 0.05, 0.05], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// car_roof": "car roof with a moulded edge",
+          "box": { "size": ["iw + 0.08", 0.1, "id + 0.08"], "radius": 0.03 },
+          "material": 2
+        },
+        { "// lamp": "", "sphere": { "radius": 0.07, "sides": 12 }, "material": 6 },
+        {
+          "// rope": "hoist rope, scaled to its length",
+          "box": { "size": [0.02, 1, 0.02] },
+          "material": 7
+        },
+        {
+          "// weight": "counterweight",
+          "box": { "size": [0.5, 0.9, 0.1], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// machine_room": "boarded machine room",
+          "box": { "size": ["width + 0.1", 1.3, "depth + 0.1"], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// mr_roof": "lead-covered roof",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.45, 0]],
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["-hw - 0.15", "-hd - 0.15"],
+                  ["hw + 0.15", "-hd - 0.15"],
+                  ["hw + 0.15", "hd + 0.15"],
+                  ["-hw - 0.15", "hd + 0.15"]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05]]
+              }
+            ],
+            "steps": 1
+          },
+          "material": 5
+        },
+        {
+          "// sheave": "rope sheave",
+          "cylinder": { "radius": 0.3, "height": 0.08, "sides": 24 },
+          "material": 0
+        },
+        {
+          "// finial": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.06, 0],
+              [0.06, 0.04],
+              [0.045, 0.12, 0, 0.03],
+              [0.02, 0.2],
+              [0.01, 0.4],
+              [0, 0.42]
+            ],
+            "sides": 12
+          },
+          "material": 5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan shaft_cross": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-hw + 0.08 + 0.035", "-hd + 0.08"],
+              ["hw - 0.08", "hd - 0.08 - 0.035"],
+              ["hw - 0.08 - 0.035", "hd - 0.08"],
+              ["-hw + 0.08", "-hd + 0.08 + 0.035"]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan use lift_wait_f": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan access lift_landing_f": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (dw + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (dw + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (dw + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (dw + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan use car_ride_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// car_gate_lattice": "diagonal strap between two bars",
+          "box": { "size": [0.012, "(dh - 0.3) * 0.35", 0.006] },
+          "material": 0
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["lift", "circulation", "building"] },
+      "physics": {},
+      "clips": {
+        "run": { "length": 8, "values": { "car": "(floors - 1) * smoothstep(0, 1, u)" } },
+        "open": { "length": 1.5, "values": { "gate_open": "1 * smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "floors": 3,
+        "floor_height": 3.6,
+        "width": 1.9,
+        "depth": 1.9,
+        "iron": [0.03, 0.05, 0.04, 1],
+        "wood": [0.18, 0.06, 0.03, 1],
+        "paint": [0.62, 0.55, 0.4, 1],
+        "lit": true,
+        "light_color": [1, 0.8, 0.5, 1],
+        "car": 0,
+        "gate_open": 0,
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "lift" } },
+      "children": [1, 17, 31, 34, 39, 40, 42, 43]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "shaft", "visible": "plan == 0", "project": true } },
+      "children": [2, 3, 4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "translation": [
+            "(2 * mod(c, 2) - 1) * (hw - 0.04)",
+            "sh / 2",
+            "(2 * floor(c / 2) - 1) * (hd - 0.04)"
+          ],
+          "mesh": 0
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_bar_{s}.{b}",
+          "repeat": {
+            "count": "2 * (nbz - 1)",
+            "index": "sb",
+            "vars": { "s": "floor(sb / (nbz - 1))", "b": "mod(sb, nbz - 1)" }
+          },
+          "translation": ["(2 * s - 1) * (hw - 0.03)", "sh / 2", "-hd + (b + 1) * depth / nbz"],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_bar_{b}",
+          "repeat": { "count": "nbx - 1", "index": "b" },
+          "translation": ["-hw + (b + 1) * width / nbx", "sh / 2", "-hd + 0.03"],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "storey_{f}",
+          "repeat": { "count": "floors", "index": "f" },
+          "translation": [0, "f * floor_height", 0]
+        }
+      },
+      "children": [6, 7, 8, 9, 10, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ring_x_{f}.{s}",
+          "repeat": { "count": 4, "index": "s" },
+          "translation": [0, "mix(0.03, dh + 0.03, floor(s / 2))", "(2 * mod(s, 2) - 1) * (hd - 0.03)"],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ring_z_{f}.{s}",
+          "repeat": { "count": 4, "index": "s" },
+          "translation": ["(2 * mod(s, 2) - 1) * (hw - 0.03)", "mix(0.03, dh + 0.03, floor(s / 2))", 0],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "frieze_{f}.{k}",
+          "repeat": { "count": "floor(width / 0.16)", "index": "k" },
+          "translation": ["-hw + (k + 0.5) * width / floor(width / 0.16)", "dh + 0.14", "hd - 0.02"],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "over_bar_{f}.{b}",
+          "repeat": { "count": "(nbx - 1) * (f < floors - 1)", "index": "b" },
+          "translation": [
+            "-hw + (b + 1) * width / nbx",
+            "dh + 0.05 + (floor_height - dh - 0.1) / 2",
+            "hd - 0.03"
+          ],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_panel_{f}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (dw / 2 + (hw - dw / 2) / 2)", 0, "hd - 0.03"]
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_bar_{f}.{s}.{b}",
+          "repeat": { "count": "max(0, floor((hw - dw / 2) / 0.1))", "index": "b" },
+          "translation": ["-(hw - dw / 2) / 2 + (b + 0.5) * 0.1", "dh / 2", 0],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "jamb_{f}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * dw / 2", "dh / 2", "hd"],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "gate_{f}", "translation": [0, 0, "hd + 0.05"] } },
+      "children": [14, 15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "gate_track_{f}", "translation": [0, "dh - 0.04", 0], "mesh": 7 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_bar_{f}.{b}",
+          "repeat": { "count": "nbar + 1", "index": "b" },
+          "translation": [
+            "-dw / 2 + 0.01 + b * mix(dw / nbar, 0.03, gate_open * (abs(cy - f * floor_height) < 0.05))",
+            "dh / 2",
+            0
+          ],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_knob_{f}",
+          "translation": [
+            "-dw / 2 + 0.01 + nbar * mix(dw / nbar, 0.03, gate_open * (abs(cy - f * floor_height) < 0.05))",
+            1.05,
+            0.03
+          ],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "car", "translation": [0, "cy", "cz"] } },
+      "children": [18, 19, 23, 27, 28, 29, 30, 41, 50]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_floor",
+          "translation": [0, 0.05, 0],
+          "mesh": 10,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (iw / 2 - 0.02)", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [20, 21, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "car_panel_{s}", "translation": [0, 0.6, 0], "mesh": 11 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "car_glass_{s}", "translation": [0, 1.63, 0], "mesh": 13 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "car_rail_{s}", "translation": [0.03, 0.95, 0], "mesh": 16 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_back",
+          "translation": [0, 0, "-id / 2 + 0.02"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [24, 25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "car_back_panel", "translation": [0, 0.6, 0], "mesh": 12 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "car_back_glass", "translation": [0, 1.63, 0], "mesh": 14 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "car_back_rail", "translation": [0, 0.95, 0.03], "mesh": 17 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_pillar_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "translation": [
+            "(2 * mod(c, 2) - 1) * (iw / 2 - 0.03)",
+            1.225,
+            "(2 * floor(c / 2) - 1) * (id / 2 - 0.03)"
+          ],
+          "mesh": 15,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_roof",
+          "translation": [0, 2.4, 0],
+          "mesh": 18,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_lamp",
+          "translation": [0, 2.25, 0],
+          "mesh": 19,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "electric" },
+            "/color": "light_color",
+            "/intensity": "3 * lit",
+            "/range": 4
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_rope",
+          "translation": [0, "2.45 + (sh + 0.65 - cy - 2.45) / 2", 0],
+          "scale": [1, "sh + 0.65 - cy - 2.45", 1],
+          "mesh": 20,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counterweight",
+          "translation": [0, "wy", "-hd + 0.14"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [32, 33]
+    },
+    { "extensions": { "JIG_recipe": { "name": "weight", "mesh": 21 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "weight_rope",
+          "translation": [0, "0.45 + (sh + 0.65 - wy - 0.45) / 2", 0],
+          "scale": [1, "sh + 0.65 - wy - 0.45", 1],
+          "mesh": 20
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "machine",
+          "translation": [0, "sh", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [35, 36, 37, 38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "machine_room", "translation": [0, 0.65, 0], "mesh": 22 }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "mr_roof", "translation": [0, 1.3, 0], "mesh": 23 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "mr_finial", "translation": [0, 1.7, 0], "mesh": 25 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sheave",
+          "translation": [0, 0.65, "(cz - hd + 0.14) / 2"],
+          "euler": [0, 0, 90],
+          "mesh": 24
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lift_wait_{f}",
+          "repeat": { "count": "floors", "index": "f" },
+          "translation": [0, "f * floor_height", "hd + 0.8"],
+          "euler": [0, 180, 0],
+          "use": { "role": "wait", "pose": "stand", "group": "landing_{f}" }
+        }
+      },
+      "children": [44]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lift_landing_{f}",
+          "repeat": { "count": "floors", "index": "f" },
+          "translation": [0, "f * floor_height + 1", "hd + 0.8"],
+          "clearance": { "size": ["dw + 0.4", 2, 1.4], "purpose": "access" }
+        }
+      },
+      "children": [45]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_ride_{p}",
+          "repeat": { "count": "max(2, floor(iw / 0.5) * floor(id / 0.6))", "index": "p" },
+          "translation": [
+            "-iw / 2 + 0.3 + mod(p, max(1, floor(iw / 0.5))) * (iw - 0.6) / max(1, floor(iw / 0.5) - 1)",
+            0.1,
+            "-id / 2 + 0.35 + floor(p / max(1, floor(iw / 0.5))) * 0.6"
+          ],
+          "use": { "role": "ride", "pose": "stand", "group": "car" }
+        }
+      },
+      "children": [46]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shaft_cross_{sy_shaft}",
+          "mesh": 27,
+          "repeat": { "count": 2, "index": "sy_shaft" },
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "scale": ["2 * sy_shaft - 1", 1, 1],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lift_wait_f",
+          "mesh": 28,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lift_landing_f",
+          "mesh": 29,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_car_ride_p",
+          "mesh": 30,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "car_gate_track", "translation": [0, "dh - 0.04", 0], "mesh": 7 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_gate_bar_{b}",
+          "repeat": { "count": "nbar + 1", "index": "b" },
+          "translation": ["-dw / 2 + 0.01 + b * mix(dw / nbar, 0.03, gate_open)", "dh / 2", 0],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_gate_cross_{b}.{c}",
+          "repeat": {
+            "count": "nbar * 2",
+            "index": "bc",
+            "vars": { "b": "floor(bc / 2)", "c": "mod(bc, 2)" }
+          },
+          "translation": [
+            "-dw / 2 + 0.01 + (b + 0.5) * mix(dw / nbar, 0.03, gate_open)",
+            "dh * (0.3 + 0.4 * c)",
+            0.012
+          ],
+          "euler": [
+            0,
+            0,
+            "(2 * c - 1) * degrees(atan(mix(dw / nbar, 0.03, gate_open), (dh - 0.3) * 0.33))"
+          ],
+          "mesh": 31
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car_gate",
+          "translation": [0, 0, "id / 2 - 0.02"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [47, 48, 49]
+    }
+  ],
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "mix(wood, wood * vec4(0.75, 0.75, 0.75, 1), wear)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.75, 0.8, 0.78, 1)", "clear": 0.85 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "paint", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "lead",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "vec4(0.2, 0.21, 0.22, 1)", "density": 11340 }
+        }
+      }
+    },
+    {
+      "name": "globe",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.95, 0.9, 0.8, 1)",
+            "glow": "lit * 4",
+            "light_color": "light_color",
+            "clear": 0.2
+          }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

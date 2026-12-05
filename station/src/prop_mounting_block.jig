@@ -1,0 +1,356 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "steps": {
+          "type": "int",
+          "default": 3,
+          "min": 2,
+          "max": 4,
+          "doc": "Stone steps, 0.18 m rise each; the top step is the platform.",
+          "group": "Size"
+        },
+        "width": { "default": 0.9, "min": 0.6, "max": 1.4, "unit": "m", "group": "Size" },
+        "post": {
+          "type": "bool",
+          "default": true,
+          "doc": "An iron hitching post with a ring beside the block.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": {
+          "default": 0.3,
+          "min": 0,
+          "max": 1,
+          "unit": "%",
+          "doc": "Treads worn hollow and darkened.",
+          "group": "Make"
+        },
+        "stone": { "type": "color", "default": [0.42, 0.38, 0.31, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.06, 0.035, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a stone mounting block on the floor, steps rising toward -z from the front (+z), centred in x; the top step is deeper, a rider stands on it to reach the stirrup on its -z side",
+        "rs": 0.18,
+        "tr": 0.3,
+        "top": 0.5,
+        "dp": "(steps - 1) * tr + top",
+        "z0": "-dp / 2"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 step": "one stone step from the floor up, each further back is higher; the top one deeper",
+          "box": {
+            "size": [
+              "width - 0.02 * hash(k, seed)",
+              "(k + 1) * rs",
+              "tr + (k == steps - 1) * (top - tr) + 0.02"
+            ],
+            "radius": 0.025
+          },
+          "material": 0
+        },
+        {
+          "// 1 tread wear": "a worn hollow, darker than the stone",
+          "extrude": { "outline": { "ellipse": ["width * 0.22", "tr * 0.3"] }, "depth": 0.004 },
+          "material": 1
+        },
+        {
+          "// 2 post": "turned iron hitching post",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.07, 0],
+              [0.075, 0.05, 0, 0.02],
+              [0.05, 0.1],
+              [0.045, 0.75],
+              [0.06, 0.8, 0, 0.02],
+              [0.05, 0.86],
+              [0.035, 0.9, 0.02, 0.02],
+              [0, 0.95]
+            ],
+            "sides": 20
+          },
+          "material": 2
+        },
+        {
+          "// 3 ring": "",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.05,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.009 } }],
+            "sides": 8,
+            "steps": 24
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan use block_mount": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// plan access block_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["mounting_block", "horse"] },
+      "physics": {},
+      "baked_values": {
+        "steps": 3,
+        "width": 0.9,
+        "post": true,
+        "seed": 0,
+        "wear": 0.3,
+        "stone": [0.42, 0.38, 0.31, 1],
+        "iron": [0.03, 0.06, 0.035, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone * 1.1, stone * 0.85, (floor(hash(k, seed + 1) * 3) / 2))",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "worn stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(stone, stone * 0.55, wear)", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "mounting_block",
+      "children": [1, 2, 6, 7, 8],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "step_{k}",
+          "repeat": { "count": "steps", "index": "k" },
+          "mesh": 0,
+          "translation": [
+            0,
+            "(k + 1) * rs / 2",
+            "-z0 - k * tr - (tr + (k == steps - 1) * (top - tr)) / 2"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3]
+    },
+    {
+      "name": "hitching_post",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "post", "index": "p" },
+          "translation": ["width / 2 + 0.35", 0, "z0 + 0.2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tread_wear_{k}",
+          "visible": "wear > 0.05",
+          "mesh": 1,
+          "translation": [0, "(k + 1) * rs / 2 + 0.002", 0],
+          "euler": [-90, 0, 0],
+          "scale": ["0.5 + wear * 0.6", "0.5 + wear * 0.6", 1]
+        }
+      }
+    },
+    { "name": "post", "extensions": { "JIG_recipe": { "mesh": 2 } } },
+    {
+      "name": "ring",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0.78, 0.095] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "block_mount",
+          "translation": [0, 0, "-z0 + 0.4"],
+          "euler": [0, 180, 0],
+          "use": { "role": "mount", "pose": "stand" }
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "block_front",
+          "translation": [0, 1, "-z0 + 0.4"],
+          "clearance": { "size": ["width", 2, 0.6], "purpose": "access" }
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 4,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_block_mount",
+          "mesh": 5,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_block_front",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

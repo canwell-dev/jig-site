@@ -1,0 +1,678 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 0.7, "min": 0.45, "max": 1.1, "unit": "m", "group": "Size" },
+        "height": { "default": 1, "min": 0.6, "max": 1.7, "unit": "m", "group": "Size" },
+        "depth": { "default": 0.6, "min": 0.45, "max": 0.8, "unit": "m", "group": "Size" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 110,
+          "unit": "deg",
+          "live": true,
+          "group": "State"
+        },
+        "paint": { "type": "color", "default": [0.03, 0.08, 0.05, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "open": { "door_open": 95 },
+        "maroon": { "paint": [0.2, 0.025, 0.02, 1] },
+        "black": { "paint": [0.015, 0.015, 0.015, 1] }
+      },
+      "vars": {
+        "// layout": "iron box with 0.07 m walls on a plinth with castors; one door over the whole front, hinged on the left",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "wt": 0.07,
+        "pl": 0.11,
+        "bh": "height - pl",
+        "dw": "width - 0.02",
+        "dh": "bh - 0.02",
+        "ns": "max(1, floor((bh - 0.2) / 0.3))",
+        "lh": "min(0.25, (bh - 2 * wt) / (ns + 1) - 0.04)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": ["width + 0.03", 0.075, "depth + 0.03"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 1 castor": "",
+          "cylinder": { "radius": 0.035, "height": 0.025, "sides": 16 },
+          "material": 6
+        },
+        {
+          "// 2 fork": "",
+          "box": { "size": [0.04, 0.03, 0.06], "radius": 0.006 },
+          "material": 6
+        },
+        {
+          "// 3 side": "",
+          "box": { "size": ["wt", "bh", "depth"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 4 lid": "top, slightly proud",
+          "box": { "size": ["width + 0.02", "wt", "depth + 0.02"], "radius": 0.018 },
+          "material": 0
+        },
+        {
+          "// 5 bottom": "",
+          "box": { "size": ["width - 0.1", "wt", "depth"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 6 back": "",
+          "box": { "size": ["width - 0.1", "bh - 0.1", "wt"] },
+          "material": 0
+        },
+        {
+          "// 7 lining": "wood lining on the back wall",
+          "box": { "size": ["width - 2 * wt", "bh - 2 * wt", 0.01] },
+          "material": 1
+        },
+        {
+          "// 8 shelf": "",
+          "box": { "size": ["width - 2 * wt - 0.01", 0.015, "depth - wt - 0.06"] },
+          "material": 1
+        },
+        {
+          "// 9 cash_box": "",
+          "box": { "size": [0.25, 0.09, 0.18], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 10 ledger": "",
+          "box": { "size": [0.05, "lh", 0.2], "radius": 0.006 },
+          "material": 5
+        },
+        {
+          "// 11 door": "",
+          "box": { "size": ["dw", "dh", 0.07], "radius": 0.014 },
+          "material": 0
+        },
+        {
+          "// 12 panel_line": "gold lining round the door panel",
+          "extrude": {
+            "depth": 0.003,
+            "outline": [[0, 0], ["dw - 0.12", 0], ["dw - 0.12", "dh - 0.12"], [0, "dh - 0.12"]],
+            "holes": [
+              [
+                [0.008, 0.008],
+                ["dw - 0.128", 0.008],
+                ["dw - 0.128", "dh - 0.128"],
+                [0.008, "dh - 0.128"]
+              ]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 13 knuckle": "",
+          "cylinder": { "radius": 0.022, "height": 0.12, "sides": 16 },
+          "material": 0
+        },
+        {
+          "// 14 boss": "",
+          "cylinder": { "radius": 0.035, "height": 0.02, "sides": 24 },
+          "material": 2
+        },
+        {
+          "// 15 handle": "",
+          "capsule": { "radius": 0.011, "height": 0.16, "sides": 12 },
+          "material": 2
+        },
+        {
+          "// 16 spindle": "",
+          "cylinder": { "radius": 0.01, "height": 0.05, "sides": 12 },
+          "material": 2
+        },
+        {
+          "// 17 escutcheon": "shield-shaped keyhole plate",
+          "extrude": {
+            "depth": 0.008,
+            "bevel": 0.002,
+            "outline": [
+              { "arc": { "center": [0, 0.02], "radius": 0.035, "from": -30, "to": 210 } },
+              [-0.022, -0.035, 0, 0],
+              [0.022, -0.035]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 18 keyhole": "",
+          "extrude": {
+            "depth": 0.004,
+            "outline": [
+              { "arc": { "center": [0, 0.01], "radius": 0.007, "from": -60, "to": 240 } },
+              [-0.004, -0.015],
+              [0.004, -0.015]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 19 plate": "",
+          "box": { "size": [0.26, 0.06, 0.006], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// 20 name": "",
+          "text": { "text": "CANWELL", "size": 0.03, "depth": 0.003, "stroke": 0.004 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use safe_use": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan access safe_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan support safe_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["safe", "office"] },
+      "physics": {},
+      "clips": { "open": { "length": 2, "values": { "door_open": "95 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "width": 0.7,
+        "height": 1,
+        "depth": 0.6,
+        "door_open": 0,
+        "paint": [0.03, 0.08, 0.05, 1],
+        "wear": 0.3,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(paint, vec4(0.12, 0.1, 0.08, 1), wear * 0.25)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "inside",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.25, 0.2, 0.12, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.01, 0.01, 0.01, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "book",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.28, 0.05, 0.04, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": [0.05, 0.05, 0.05, 1] }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "safe" } },
+      "children": [1, 2, 5, 6, 7, 8, 9, 10, 12, 13, 14, 24, 25, 26, 27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "translation": [0, "pl - 0.0375", 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "castor_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "translation": [
+            "(2 * mod(c, 2) - 1) * (hw - 0.05)",
+            0.035,
+            "(2 * floor(c / 2) - 1) * (hd - 0.05)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3, 4]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "wheel", "euler": [0, 0, 90], "mesh": 1 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "fork", "translation": [0, 0.03, 0], "mesh": 2 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hw - wt / 2)", "pl + bh / 2", 0],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "top",
+          "translation": [0, "height - wt / 2", 0],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bottom",
+          "translation": [0, "pl + wt / 2", 0],
+          "mesh": 5,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back",
+          "translation": [0, "pl + bh / 2", "-hd + wt / 2"],
+          "mesh": 6,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lining",
+          "translation": [0, "pl + bh / 2", "-hd + wt + 0.005"],
+          "mesh": 7,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_{sh}",
+          "repeat": { "count": "ns", "index": "sh" },
+          "translation": [0, "pl + wt + (sh + 1) * (bh - 2 * wt) / (ns + 1)", 0.03],
+          "mesh": 8,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ledger_{lb}",
+          "repeat": { "count": 3, "index": "lb" },
+          "translation": ["-hw + wt + 0.06 + lb * 0.055", "lh / 2 + 0.008", 0],
+          "euler": [0, 0, "-4 * (lb == 2)"],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cash_box",
+          "translation": [0.05, "pl + wt + 0.045", 0.03],
+          "mesh": 9,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hinge_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["-hw - 0.012", "pl + 0.15 + h * (bh - 0.3)", "hd + 0.035"],
+          "mesh": 13,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_pivot",
+          "translation": ["-hw + 0.01", "pl + bh / 2", "hd + 0.035"],
+          "euler": [0, "-door_open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-110, 0] } },
+          "body": { "mass": 60 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "door", "translation": ["dw / 2", 0, 0], "mesh": 11 } },
+      "children": [16, 17, 19, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_line",
+          "translation": ["-dw / 2 + 0.06", "-dh / 2 + 0.06", 0.036],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "escutcheon",
+          "translation": ["dw / 2 - 0.12", "min(0.08, dh * 0.1)", 0.039],
+          "mesh": 17
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "keyhole", "translation": [0, 0, 0.004], "mesh": 18 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handle_boss",
+          "translation": ["dw / 2 - 0.12", -0.08, 0.045],
+          "euler": [90, 0, 0],
+          "mesh": 14
+        }
+      },
+      "children": [20, 21]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "spindle", "translation": [0, 0.03, 0], "mesh": 16 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handle",
+          "translation": [0, 0.055, 0],
+          "euler": [0, 0, 90],
+          "mesh": 15
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "nameplate",
+          "translation": [-0.03, "dh / 2 - min(0.12, dh * 0.15)", 0.038],
+          "mesh": 19
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "name", "translation": [0, 0, 0.004], "mesh": 20 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "safe_use",
+          "translation": [0, 0, "depth / 2 + 0.75"],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "safe_front",
+          "translation": [0, 0.9, "depth / 2 + 0.45"],
+          "clearance": { "size": ["width + 0.4", 1.8, 0.8], "purpose": "access" }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "safe_top",
+          "translation": [0, "height", 0],
+          "support": { "size": ["width", "depth"] }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_safe_use",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_safe_front",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_safe_top",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

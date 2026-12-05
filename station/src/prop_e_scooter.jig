@@ -1,0 +1,428 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "unit": "deg",
+          "live": true,
+          "doc": "Wheel turn.",
+          "group": "State"
+        },
+        "lean": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "On its kickstand: 1 parked, leaning 8 degrees to -x; 0 upright, ridden.",
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "Headlamp on the stem.",
+          "group": "State"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.1, 0.65, 0.35, 1],
+          "doc": "Operator colour: stem and deck trim.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a hire e-scooter (2018) on y = 0, front toward +z, wheels at z = +-0.42 (radius 0.12), handlebars about 1.15 m up; parked it leans on its kickstand toward -x"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 deck": "",
+          "box": { "size": [0.17, 0.07, 0.62], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 1 deck_trim": "",
+          "box": { "size": [0.175, 0.025, 0.64], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 2 stem": "",
+          "loft": {
+            "path": [[0, 0.1, 0.4], [0, 1.05, 0.5]],
+            "sections": [{ "t": 0, "points": { "circle": 0.025 } }],
+            "sides": 12,
+            "steps": 2
+          },
+          "material": 0
+        },
+        {
+          "// 3 bar": "",
+          "loft": {
+            "path": [[-0.24, 0, 0], [0.24, 0, 0]],
+            "sections": [{ "t": 0, "points": { "circle": 0.013 } }],
+            "sides": 8,
+            "steps": 2
+          },
+          "material": 2
+        },
+        {
+          "// 4 grip": "",
+          "cylinder": { "radius": 0.018, "height": 0.1, "sides": 10 },
+          "material": 3
+        },
+        {
+          "// 5 tyre": "",
+          "lathe": {
+            "profile": [
+              ["0.125 * 0.62", "-0.05 / 2"],
+              ["0.125 - 0.05 * 0.3", "-0.05 / 2"],
+              [0.125, 0, 0, "0.05 * 0.32"],
+              ["0.125 - 0.05 * 0.3", "0.05 / 2"],
+              ["0.125 * 0.62", "0.05 / 2"]
+            ],
+            "sides": 28
+          },
+          "material": 3
+        },
+        {
+          "// 6 hub": "",
+          "cylinder": { "radius": 0.07, "height": 0.055, "sides": 16 },
+          "material": 2
+        },
+        {
+          "// 7 fork": "",
+          "box": { "size": [0.06, 0.18, 0.04], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 8 mudguard": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.15,
+                  "from": -80,
+                  "to": 60,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-0.035, 0], [0.035, 0], [0.035, 0.01], [-0.035, 0.01]]
+              }
+            ],
+            "sides": 6
+          },
+          "material": 1
+        },
+        {
+          "// 9 lamp": "",
+          "cylinder": { "radius": 0.03, "height": 0.03, "sides": 12 },
+          "material": 4
+        },
+        {
+          "// 10 qr": "",
+          "box": { "size": [0.07, 0.07, 0.005], "radius": 0.005 },
+          "material": 5
+        },
+        {
+          "// 11 stand": "",
+          "box": { "size": [0.015, 0.015, 0.15], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use scooter_ride": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["e_scooter", "road_vehicle"] },
+      "physics": { "motion": "dynamic", "mass": 20 },
+      "clips": {
+        "run": { "length": 1, "loop": true, "values": { "roll": "360 * u" } },
+        "stand_up": { "length": 0.6, "values": { "lean": "1 - smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "roll": 0,
+        "lean": 1,
+        "lit": false,
+        "seed": 0,
+        "paint": [0.1, 0.65, 0.35, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "scheme",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "deck",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.05, 0.05, 0.055, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2700
+          }
+        }
+      }
+    },
+    {
+      "name": "alu",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.6, 0.62, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.8, 0.8, 0.8, 1],
+            "light_color": "vec4(1, 1, 1, 1)",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "qr",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.95, 0.95, 0.95, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "extensions": { "JIG_recipe": { "name": "e_scooter" } }, "children": [1, 15, 16] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "frame",
+          "euler": [0, 0, "8 * lean"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 4, 5, 7, 8, 9, 10, 11, 12]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "deck", "translation": [0, 0.12, -0.04], "mesh": 0 } },
+      "children": [3]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "deck_trim", "translation": [0, -0.02, 0], "mesh": 1 } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "stem", "mesh": 2 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "handlebar", "translation": [0, 1.05, 0.5], "mesh": 3 } },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grip_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.2", 0, 0],
+          "euler": [0, 0, 90],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "front_fork", "translation": [0, 0.2, 0.44], "mesh": 7 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "headlamp",
+          "translation": [0, 0.75, 0.48],
+          "euler": [80, 0, 0],
+          "mesh": 9,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "electric" },
+            "/color": "vec4(1, 1, 1, 1)",
+            "/intensity": "2 * lit",
+            "/range": 6
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "qr_code",
+          "translation": [0, 0.95, 0.475],
+          "euler": [6, 180, 0],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rear_guard", "translation": [0, 0.125, -0.42], "mesh": 8 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kickstand",
+          "translation": [-0.1, 0.06, -0.1],
+          "euler": ["50 * lean", 0, 0],
+          "mesh": 11
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "translation": [0, 0.125, "(2 * w - 1) * 0.42"],
+          "euler": ["roll", 0, 0],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [13, 14]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tyre_{w}", "euler": [0, 0, -90], "mesh": 5 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "hub_{w}", "euler": [0, 0, -90], "mesh": 6 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scooter_ride",
+          "translation": [0, 0.16, -0.05],
+          "use": { "role": "drive", "pose": "stand" }
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_scooter_ride",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,413 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "paint": {
+          "type": "color",
+          "default": [0.2, 0.35, 0.25, 1],
+          "doc": "Cabinet.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.85, 0.7, 0.1, 1],
+          "doc": "Warning stripes and the hose coupling.",
+          "group": "Make"
+        },
+        "flowing": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The suction hose coupled to the train (wand lifted out) and the run lamp lit.",
+          "unit": "%",
+          "group": "State"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "controlled emission toilet emptying point beside a road: a steel cabinet on a plinth facing the track (+z), a hose on a hook, a drain grating; the coach outlet is 1.2-1.5 m out at +z"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// plinth": "",
+          "box": { "size": [1.2, 0.15, 0.8], "radius": 0.03 },
+          "material": 2
+        },
+        {
+          "// cabinet": "",
+          "box": { "size": [0.9, 1.2, 0.5], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// lid": "",
+          "box": { "size": [0.96, 0.05, 0.56], "radius": 0.02 },
+          "material": 0
+        },
+        { "// stripe": "", "box": { "size": [0.9, 0.06, 0.004] }, "material": 1 },
+        { "// lamp": "", "sphere": { "radius": 0.04, "sides": 12 }, "material": 6 },
+        {
+          "// button": "",
+          "cylinder": { "radius": 0.03, "height": 0.02, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// label": "",
+          "text": { "text": "CET", "size": 0.1, "depth": 0.004, "stroke": 0.016 },
+          "material": 7
+        },
+        {
+          "// hook": "",
+          "box": { "size": [0.04, 0.04, 0.18], "radius": 0.015 },
+          "material": 4
+        },
+        {
+          "// coil": "hose coiled on its hook",
+          "lathe": {
+            "profile": [[0.12, -0.05], [0.2, -0.05], [0.2, 0.05], [0.12, 0.05]],
+            "sides": 20
+          },
+          "material": 3
+        },
+        {
+          "// hose out": "hose run out to the coach outlet",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0, -0.6, 0.4, { "radius": 0.2 }],
+              [0, -0.6, 1, { "radius": 0.2 }],
+              [0, 0.2, 1.3]
+            ],
+            "sides": 10,
+            "steps": 16,
+            "sections": [{ "t": 0, "points": { "circle": 0.035 } }]
+          },
+          "material": 3
+        },
+        {
+          "// coupling": "",
+          "cylinder": { "radius": 0.05, "height": 0.12, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// pipe": "",
+          "cylinder": { "radius": 0.06, "height": 0.4, "sides": 12 },
+          "material": 4
+        },
+        { "// grate": "", "box": { "size": [0.6, 0.03, 0.4] }, "material": 5 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use cet_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["cet_point", "depot"] },
+      "physics": {},
+      "clips": { "empty": { "length": 3, "values": { "flowing": "1 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "paint": [0.2, 0.35, 0.25, 1],
+        "trim": [0.85, 0.7, 0.1, 1],
+        "flowing": 0,
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "cet_point",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 9, 10, 12, 13, 14, 15]
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.075, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cabinet",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.75, -0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3, 4, 5, 6, 7, 8]
+    },
+    {
+      "name": "lid",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.62, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stripe_{k}",
+          "mesh": 3,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": [0, "-0.4 + k * 0.12", 0.252]
+        }
+      }
+    },
+    {
+      "name": "run_lamp",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0.3, 0.45, 0.25] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "button_{k}",
+          "mesh": 5,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["0.1 + k * 0.08", 0.45, 0.255],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "label",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [-0.25, 0.4, 0.252] } }
+    },
+    {
+      "name": "hook",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [-0.2, 0.15, 0.32] } }
+    },
+    {
+      "name": "hose_coiled",
+      "extensions": {
+        "JIG_recipe": {
+          "visible": "(flowing < 0.5) * (plan == 0)",
+          "mesh": 8,
+          "translation": [-0.2, 0.75, 0.35],
+          "euler": [90, 0, 0],
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "hose_out",
+      "extensions": {
+        "JIG_recipe": {
+          "visible": "(flowing >= 0.5) * (plan == 0)",
+          "mesh": 9,
+          "translation": [0.3, 0.6, 0.22],
+          "project": true
+        }
+      },
+      "children": [11]
+    },
+    {
+      "name": "coupling",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 0.25, 1.3] } }
+    },
+    {
+      "name": "pipe",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": [0.3, 0.35, 0.25],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "grate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, 0.015, 0.65],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cet_operate",
+          "translation": [-0.3, 0, 0.75],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cet_operate",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.49, 0.46, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "hose",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "grating",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.1, 0.1, 0.1, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.2, 0.8, 0.3, 1)",
+            "clear": 0,
+            "glow": "flowing * 2",
+            "light_color": "vec4(0.3, 1, 0.4, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.95, 0.95, 0.95, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

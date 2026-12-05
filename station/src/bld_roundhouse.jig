@@ -1,0 +1,566 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "stalls": {
+          "type": "int",
+          "default": 12,
+          "min": 4,
+          "max": 30,
+          "doc": "Engine stalls round the turntable; one more sector is left open as the way in (+x).",
+          "group": "Size"
+        },
+        "span": {
+          "default": 15.2,
+          "min": 12.2,
+          "max": 21.3,
+          "unit": "m",
+          "doc": "The turntable's span (bld_turntable).",
+          "group": "Size"
+        },
+        "length": {
+          "default": 16,
+          "min": 12,
+          "max": 22,
+          "unit": "m",
+          "doc": "A stall's depth, radially from its open inner end to the outer wall.",
+          "group": "Size"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": { "default": 0.5, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "brick": { "type": "color", "default": [0.34, 0.1, 0.055, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.5, 0.42, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.035, 0.035, 1], "group": "Make" },
+        "turn": {
+          "default": 0,
+          "min": -180,
+          "max": 180,
+          "unit": "deg",
+          "live": true,
+          "doc": "The turntable deck's turn; stall k lies at k · 360 / (stalls + 1) degrees.",
+          "group": "State"
+        },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "unit": "%",
+          "live": true,
+          "doc": "Gas light inside, seen through the windows.",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [1, 0.7, 0.35, 1], "group": "Make" },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a roundhouse on y = 0 centred on the origin: bld_turntable in an open yard, a ring of stalls round it, each sector a = 360 / (stalls + 1) degrees, sector 0 (+x) left open as the way in; each stall a kit_track road from the pit's edge to the outer wall, open to the yard between iron columns, a brick outer wall with an arched window, a slate roof falling outward and a smoke jack over the engine's chimney",
+        "a": "360 / (stalls + 1)",
+        "ta": "tan(radians(a / 2))",
+        "rt": "span / 2 + 0.6",
+        "ri": "max(rt + 3.5, 2.7 / ta)",
+        "ro": "ri + length",
+        "ci": "1 / cos(radians(a / 2))",
+        "hi": 6.4,
+        "ho": 5,
+        "tl": "ro - 0.7 - rt"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "bld_turntable.jig" },
+        { "uri": "kit_track.jig" },
+        { "uri": "kit_window.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 outer wall": "brick wall closing a stall's outer end",
+          "box": { "size": [0.6, "ho", "2 * ro * ta"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 1 pier": "brick pier where two outer walls meet",
+          "box": { "size": [0.9, "ho", 0.9], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 2 column": "cast-iron column on the yard side",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.22, 0],
+              [0.22, 0.4],
+              [0.15, 0.5],
+              [0.12, 0.8],
+              [0.1, "hi - 0.5"],
+              [0.15, "hi - 0.3", 0, 0.06],
+              [0.22, "hi - 0.1"],
+              [0.22, "hi"],
+              [0, "hi"]
+            ],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 3 fascia": "timber fascia over a stall's open end",
+          "box": { "size": [0.25, 0.6, "2 * ri * ta"], "radius": 0.015 },
+          "material": 4
+        },
+        {
+          "// 4 end wall": "radial brick wall beside the way in",
+          "extrude": {
+            "outline": [
+              ["ri * ci", 0],
+              ["ro * ci + 0.3", 0],
+              ["ro * ci + 0.3", "ho"],
+              ["ri * ci", "hi"]
+            ],
+            "depth": 0.6
+          },
+          "material": 0
+        },
+        {
+          "// 5 roof": "a stall's slated roof, falling to the outer wall",
+          "loft": {
+            "path": [["ri - 0.5", "hi + 0.05", 0], ["ro + 0.6", "ho + 0.05", 0]],
+            "steps": 1,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["-(ri - 0.5) * ta", 0],
+                  ["(ri - 0.5) * ta", 0],
+                  ["(ri - 0.5) * ta", 0.15],
+                  ["-(ri - 0.5) * ta", 0.15]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  ["-(ro + 0.6) * ta", 0],
+                  ["(ro + 0.6) * ta", 0],
+                  ["(ro + 0.6) * ta", 0.15],
+                  ["-(ro + 0.6) * ta", 0.15]
+                ]
+              }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 6 window head": "",
+          "extrude": {
+            "outline": [
+              [0.7, 0],
+              [0.88, 0],
+              { "arc": { "center": [0, 0], "radius": 0.88, "from": 0, "to": 180 } },
+              [-0.7, 0],
+              { "arc": { "center": [0, 0], "radius": 0.7, "from": 180, "to": 0 } }
+            ],
+            "depth": 0.1,
+            "bevel": 0.015
+          },
+          "material": 1
+        },
+        {
+          "// 7 sill": "",
+          "box": { "size": [1.7, 0.1, 0.2], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 8 smoke jack": "cast-iron smoke jack over the engine's chimney",
+          "lathe": {
+            "profile": [
+              [0.55, 0],
+              [0.55, 0.06],
+              [0.3, 0.5],
+              [0.28, 2.6],
+              [0.36, 2.7],
+              [0.36, 2.78],
+              [0.26, 2.78]
+            ],
+            "caps": "none",
+            "thickness": 0.03,
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 9 jack hat": "",
+          "lathe": { "profile": [[0, 0.3], [0.56, 0], [0.5, -0.04], [0, 0.24]], "sides": 16 },
+          "material": 2
+        },
+        {
+          "// 10 coping": "stone coping on the outer wall",
+          "box": { "size": [0.75, 0.15, "2 * ro * ta + 0.1"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan movement way_in_clear": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 4.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 4.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 4.4 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 4.4 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["roundhouse", "track"] },
+      "physics": {},
+      "clips": {
+        "turn": { "length": 40, "fps": 2, "values": { "turn": "180 * smoothstep(0, 1, u)" } },
+        "light_up": { "length": 4, "fps": 8, "values": { "glow": "smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "stalls": 12,
+        "span": 15.2,
+        "length": 16,
+        "seed": 0,
+        "wear": 0.5,
+        "brick": [0.34, 0.1, 0.055, 1],
+        "stone": [0.55, 0.5, 0.42, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "iron": [0.03, 0.035, 0.035, 1],
+        "turn": 0,
+        "glow": 0,
+        "light_color": [1, 0.7, 0.35, 1],
+        "plan": false,
+        "lod": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(brick, vec4(0.06, 0.05, 0.045, 1), wear * 0.5)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.15, 0.14, 0.13, 1), wear * 0.45)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(slate, vec4(0.03, 0.03, 0.03, 1), wear * 0.4)",
+            "density": 2800
+          }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.45, 0.36, 0.22, 1), vec4(0.1, 0.09, 0.08, 1), wear * 0.5)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "roundhouse" } },
+      "children": [1, 2, 4, 17, 20, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "turntable",
+          "model": 0,
+          "values": {
+            "span": "span",
+            "exits": "stalls + 1",
+            "turn": "turn",
+            "seed": "seed",
+            "wear": "wear",
+            "brick": "brick",
+            "stone": "stone",
+            "iron": "iron"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "way_in", "visible": "plan == 0", "project": true } },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "way_in_track",
+          "model": 1,
+          "values": {
+            "length": "ro + 3 - rt",
+            "sleepers": "floor((ro + 3 - rt) / 0.75)",
+            "seed": "seed"
+          },
+          "translation": ["(rt + ro + 3) / 2", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stall_{k}",
+          "repeat": { "count": "stalls", "index": "k" },
+          "euler": [0, "(k + 1) * a", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7, 8, 12, 13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stall_track_{k}",
+          "model": 1,
+          "values": { "length": "tl", "sleepers": "floor(tl / 0.75)", "seed": "seed" },
+          "translation": ["rt + tl / 2", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "outer_wall_{k}", "mesh": 0, "translation": ["ro + 0.3", "ho / 2", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coping_{k}", "mesh": 10, "translation": ["ro + 0.3", "ho + 0.02", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "window_{k}", "translation": ["ro + 0.6", 1.4, 0], "euler": [0, 90, 0] }
+      },
+      "children": [9, 10, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "glazing_{k}",
+          "model": 2,
+          "values": {
+            "width": 1.4,
+            "spring": 1.7,
+            "curtains": 0,
+            "glow": "glow",
+            "light_color": "light_color",
+            "plan": "plan",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "window_head_{k}", "mesh": 6, "translation": [0, 1.7, 0.04] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "window_sill_{k}", "mesh": 7, "translation": [0, -0.05, 0.08] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fascia_{k}", "mesh": 3, "translation": ["ri", "hi - 0.3", 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "roof_{k}", "mesh": 5 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "smoke_jack_{k}", "translation": ["ri + 2.2", "hi - 0.9", 0] }
+      },
+      "children": [15, 16]
+    },
+    { "extensions": { "JIG_recipe": { "name": "jack_{k}", "mesh": 8 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "jack_hat_{k}", "mesh": 9, "translation": [0, 3.05, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{c}",
+          "repeat": { "count": "stalls + 1", "index": "c" },
+          "euler": [0, "(c + 0.5) * a", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "column_shaft_{c}", "mesh": 2, "translation": ["ri * ci", 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "pier_{c}", "mesh": 1, "translation": ["ro * ci + 0.3", "ho / 2", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "euler": [0, "(2 * e - 1) * a / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_body_{e}",
+          "mesh": 4,
+          "translation": [0, 0, "(1 - 2 * e) * 0.3"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "way_in_clear",
+          "translation": ["ri + length / 2", 2.25, 0],
+          "clearance": { "size": ["length", 4.5, 4.4], "purpose": "movement" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_way_in_clear",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,321 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "size": { "default": 1, "min": 0.5, "max": 1.5, "group": "Make" },
+        "dent": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "tilt": { "default": 0, "min": 0, "max": 25, "unit": "deg", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "metal": { "type": "color", "default": [0.62, 0.63, 0.6, 1], "group": "Make" },
+        "band": { "type": "color", "default": [0.45, 0.06, 0.04, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "tinned": { "metal": [0.62, 0.63, 0.6, 1] },
+        "galvanised": { "metal": [0.42, 0.45, 0.47, 1], "dent": 0.6 },
+        "painted_green": { "metal": [0.06, 0.2, 0.09, 1], "band": [0.6, 0.45, 0.12, 1], "dent": 0 }
+      },
+      "vars": {
+        "// tilt": "the churn tips onto its -x foot rim; r is that rim radius",
+        "r": 0.172,
+        "// dent": "knock dents on one side; seed turns them round the churn",
+        "dent_turn": "hash(seed) * 360"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// body": "circle sections; a knock dent on the lower body and a smaller one on the shoulder, turned by seed",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.69, 0]],
+            "blend": "smooth",
+            "sides": 48,
+            "steps": 40,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.16 } },
+              { "t": 0.0174, "points": { "circle": 0.172 } },
+              { "t": 0.0507, "points": { "circle": 0.168 } },
+              { "t": 0.18, "points": { "circle": 0.171 } },
+              { "t": 0.3, "points": { "circle": 0.173 } },
+              { "t": 0.4, "points": { "circle": 0.172 } },
+              { "t": 0.5, "points": { "circle": 0.171 } },
+              { "t": 0.5797, "points": { "circle": 0.17 } },
+              { "t": 0.6812, "points": { "circle": 0.168 } },
+              { "t": 0.7681, "points": { "circle": 0.135 } },
+              { "t": 0.8333, "points": { "circle": 0.098 } },
+              { "t": 0.8841, "points": { "circle": 0.084 } },
+              { "t": 0.9493, "points": { "circle": 0.082 } },
+              { "t": 0.9783, "points": { "circle": 0.094 } },
+              { "t": 1, "points": { "circle": 0.094 } }
+            ],
+            "dents": [
+              { "t": 0.3, "u": 0, "radius": [0.075, 0.065], "depth": "dent * 0.03" },
+              {
+                "t": 0.6,
+                "u": "0.45 + 0.2 * hash(seed, 2)",
+                "radius": [0.04, 0.035],
+                "depth": "dent * 0.014"
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// foot ring, with a lip": "",
+          "lathe": {
+            "profile": [
+              [0.166, 0.003],
+              [0.178, 0.004, 0.004, 0],
+              [0.18, 0.02, 0, 0.008],
+              [0.166, 0.04]
+            ],
+            "sides": 48
+          },
+          "material": 0
+        },
+        {
+          "// rolling ring": "",
+          "lathe": {
+            "profile": [[0.165, 0.38], [0.186, 0.405, 0, 0.012], [0.165, 0.43]],
+            "sides": 48
+          },
+          "material": 0
+        },
+        {
+          "// lid": "",
+          "lathe": {
+            "profile": [
+              [0.099, 0.672],
+              [0.105, 0.688, 0, 0.008],
+              [0.098, 0.706, -0.006, 0.004],
+              [0.05, 0.736, -0.02, 0.006],
+              [0, 0.744]
+            ],
+            "sides": 40
+          },
+          "material": 0
+        },
+        {
+          "// knob": "",
+          "lathe": {
+            "profile": [
+              [0.016, 0.738],
+              [0.013, 0.75],
+              [0.026, 0.772, 0, 0.008],
+              [0.012, 0.795, -0.008, 0.004],
+              [0, 0.8]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// handle": "a strap arching from shoulder to neck",
+          "loft": {
+            "path": [
+              [0.13, 0.515, 0],
+              [0.175, 0.545, 0],
+              [0.19, 0.6, 0],
+              [0.165, 0.645, 0],
+              [0.12, 0.655, 0],
+              [0.083, 0.645, 0]
+            ],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 48,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.012, 0.005] } }]
+          },
+          "material": 0
+        },
+        {
+          "// rivet plate": "",
+          "box": { "size": [0.008, 0.03, 0.04], "radius": 0.003 },
+          "material": 0
+        },
+        {
+          "// name band": "painted, between the rings",
+          "lathe": {
+            "profile": [[0.1735, 0.27], [0.1745, 0.273], [0.1745, 0.337], [0.1735, 0.34]],
+            "sides": 48
+          },
+          "material": 1
+        },
+        {
+          "// lid clamp bar": "arched over the lid, crossing under the knob",
+          "loft": {
+            "path": [
+              [0, 0.682, -0.108],
+              [0, 0.712, -0.098],
+              [0, 0.746, -0.04],
+              [0, 0.748, 0],
+              [0, 0.746, 0.04],
+              [0, 0.712, 0.098],
+              [0, 0.682, 0.108]
+            ],
+            "sides": 12,
+            "steps": 48,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.011, 0.003] } }]
+          },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "baked_values": {
+        "size": 1,
+        "dent": 0.3,
+        "tilt": 0,
+        "seed": 0,
+        "metal": [0.62, 0.63, 0.6, 1],
+        "band": [0.45, 0.06, 0.04, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor", "surface"], "tags": ["churn", "luggage"] },
+      "physics": { "motion": "dynamic" }
+    }
+  },
+  "materials": [
+    {
+      "name": "metal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(metal, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "band",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(band, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "churn",
+      "extensions": { "JIG_recipe": { "scale": ["size", "size", "size"], "thickness": 0.0015 } },
+      "children": [1, 14]
+    },
+    {
+      "name": "pivot",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["-r", 0, 0],
+          "euler": [0, 0, "tilt"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2]
+    },
+    {
+      "name": "parts",
+      "extensions": { "JIG_recipe": { "translation": ["r", 0, 0] } },
+      "children": [3, 4, 5, 6, 7, 8, 9, 10, 11]
+    },
+    {
+      "name": "body",
+      "extensions": { "JIG_recipe": { "mesh": 0, "euler": [0, "dent_turn", 0] } }
+    },
+    { "name": "foot_ring", "extensions": { "JIG_recipe": { "mesh": 1 } } },
+    { "name": "rolling_ring_high", "extensions": { "JIG_recipe": { "mesh": 2 } } },
+    { "name": "lid", "extensions": { "JIG_recipe": { "mesh": 3 } } },
+    { "name": "knob", "extensions": { "JIG_recipe": { "mesh": 4 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handle_{i}",
+          "mesh": 5,
+          "euler": [0, "i * 180", 0],
+          "repeat": { "count": 2, "index": "i" }
+        }
+      },
+      "children": [12, 13]
+    },
+    { "name": "name_band", "extensions": { "JIG_recipe": { "mesh": 7 } } },
+    { "name": "clamp_bar", "extensions": { "JIG_recipe": { "mesh": 8 } } },
+    {
+      "name": "rolling_ring_low",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, -0.305, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plate_low",
+          "mesh": 6,
+          "translation": [0.137, 0.52, 0],
+          "euler": [0, 0, -38]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plate_high",
+          "mesh": 6,
+          "translation": [0.086, 0.64, 0],
+          "euler": [0, 0, -8]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "paint": { "type": "color", "default": [0.55, 0.02, 0.015, 1], "group": "Make" },
+        "wear": { "default": 0, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "early_green": { "paint": [0.04, 0.16, 0.07, 1] } },
+      "vars": {
+        "// layout": "cast-iron pillar box 1.56 high, 0.5 across: flared base, the aperture under a hood at 1.2, a moulded cap band and a domed top; a curved door below the aperture with the cypher and a collection plate",
+        "r": 0.25,
+        "tone": "mix(paint, vec4(0.3, 0.2, 0.17, 1), wear * 0.4)"
+      },
+      "meshes": [
+        {
+          "// 0 body": "base, shaft, cap band and dome",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.3, 0],
+              [0.3, 0.05],
+              [0.28, 0.08],
+              ["r + 0.01", 0.12],
+              ["r", 0.16],
+              ["r", 1.26],
+              ["r + 0.02", 1.29],
+              ["r + 0.03", 1.33],
+              ["r + 0.01", 1.36],
+              ["r - 0.005", 1.38],
+              [0.2, 1.49, -0.05, 0.03],
+              [0, 1.55]
+            ],
+            "sides": 48
+          },
+          "material": 0
+        },
+        {
+          "// 1 aperture": "dark slot",
+          "box": { "size": [0.22, 0.026, 0.04], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 2 hood": "rain hood over the slot",
+          "box": { "size": [0.3, 0.034, 0.07], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 3 door": "curved panel round the shaft",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "r + 0.006",
+                  "from": -34,
+                  "to": 34,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "sides": 8,
+            "steps": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-0.007, -0.24], [0.007, -0.24], [0.007, 0.24], [-0.007, 0.24]]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 4 cypher": "",
+          "text": { "text": "VR", "size": 0.06, "depth": 0.006, "stroke": 0.011 },
+          "material": 0
+        },
+        {
+          "// 5 plate": "enamel collection-times plate",
+          "box": { "size": [0.1, 0.07, 0.005], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// 6 keyhole": "",
+          "box": { "size": [0.016, 0.03, 0.006], "radius": 0.005 },
+          "material": 3
+        },
+        {
+          "// 7 lettering": "on the hood's front",
+          "text": { "text": "POST OFFICE", "size": 0.016, "depth": 0.003, "stroke": 0.0035 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use post_box_post": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use post_box_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["post_box", "post_office"] },
+      "physics": {},
+      "baked_values": { "paint": [0.55, 0.02, 0.015, 1], "wear": 0, "plan": false }
+    }
+  },
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "tone" }
+        }
+      }
+    },
+    {
+      "name": "slot",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.015, 0.015, 1], "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "enamel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": [0.85, 0.84, 0.78, 1], "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "post_box",
+      "children": [1, 2, 3, 4, 5, 6, 7, 9, 10, 11],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "body",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "aperture",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 1.19, "r - 0.012"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "hood",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 1.222, "r + 0.012"],
+          "euler": [12, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8]
+    },
+    {
+      "name": "door",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, 0.78, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cypher",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, 0.92, "r + 0.012"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0, 0.74, "r + 0.011"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "keyhole",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0.1, 0.62, "r + 0.006"],
+          "euler": [0, 22, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "lettering",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0, 0.036] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_box_post",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "post", "pose": "stand" }
+        }
+      },
+      "children": [12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_box_front",
+          "translation": [0, 1, 0.6],
+          "clearance": { "size": [0.8, 2, 0.6], "purpose": "use" }
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_post_box_post",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_post_box_front",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

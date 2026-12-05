@@ -1,0 +1,447 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 6.1,
+          "min": 3,
+          "max": 24,
+          "unit": "m",
+          "doc": "Wall-to-wall width along x (outside faces).",
+          "group": "Size"
+        },
+        "length": {
+          "default": 6.1,
+          "min": 3,
+          "max": 40,
+          "unit": "m",
+          "doc": "Wall-to-wall length along z (outside faces).",
+          "group": "Size"
+        },
+        "parapet": {
+          "type": "bool",
+          "default": false,
+          "doc": "A parapet upstand with a coping on the wall line; off: a thin slab projecting overhang past the walls.",
+          "group": "Make"
+        },
+        "overhang": {
+          "default": 0.45,
+          "min": 0.1,
+          "max": 1.2,
+          "unit": "m",
+          "doc": "How far the slab projects past the walls (no parapet).",
+          "group": "Size"
+        },
+        "rooflights": {
+          "type": "bool",
+          "default": true,
+          "doc": "Glazed pyramid rooflights down the middle, about one per 4 m (roofs 4 m wide or more).",
+          "group": "Make"
+        },
+        "concrete": { "type": "color", "default": [0.55, 0.54, 0.5, 1], "group": "Make" },
+        "tar": {
+          "type": "color",
+          "default": [0.05, 0.05, 0.055, 1],
+          "doc": "Asphalt roofing.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a flat reinforced-concrete roof sitting on walls whose top is y = 0, centred on the origin: width along x, length along z; a slab, asphalt on top, a parapet or a projecting edge, rooflights down the middle",
+        "hw": "width / 2",
+        "hl": "length / 2",
+        "oh": "mix(overhang, 0.02, parapet)",
+        "st": 0.22,
+        "// parapet": "upstand pt thick, ph high above the slab, on the wall line",
+        "pt": 0.25,
+        "ph": 0.55,
+        "// asphalt": "inside the parapet, or to 0.05 m short of the slab edge",
+        "ax": "mix(hw + oh - 0.05, hw - pt, parapet)",
+        "az": "mix(hl + oh - 0.05, hl - pt, parapet)",
+        "nl": "rooflights * (width >= 4) * max(1, floor(length / 4))",
+        "// vents": "one to three soil-vent pipes by seed",
+        "nv": "1 + floor(hash(seed, 3) * 3)",
+        "dirt": "vec4(0.3, 0.3, 0.29, 1)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// slab": "the roof slab, its edge the fascia",
+          "box": { "size": ["width + 2 * oh", "st", "length + 2 * oh"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// drip": "a slim drip band under the projecting edge",
+          "box": {
+            "size": ["width + 2 * oh - 0.06", 0.05, "length + 2 * oh - 0.06"],
+            "radius": 0.015
+          },
+          "material": 1
+        },
+        {
+          "// asphalt": "mastic asphalt over the slab",
+          "box": { "size": ["2 * ax", 0.03, "2 * az"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// upstand_x": "parapet wall along x",
+          "box": { "size": ["width", "ph", "pt"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// upstand_z": "parapet wall along z",
+          "box": { "size": ["pt", "ph", "length - 2 * pt"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// coping_x": "",
+          "box": { "size": ["width + 0.08", 0.07, "pt + 0.08"], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// coping_z": "",
+          "box": { "size": ["pt + 0.08", 0.07, "length - 2 * pt - 0.08"], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// kerb": "upstand kerb a rooflight sits on",
+          "box": { "size": [1.3, 0.22, 1.3], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// lantern": "glazed pyramid, square on plan",
+          "lathe": { "profile": [[0.84, 0], [0.84, 0.04], [0, 0.42]], "sides": 4 },
+          "material": 3
+        },
+        {
+          "// hip": "glazing bar up a hip",
+          "box": { "size": [0.035, 0.035, 0.92], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// vent": "soil-vent pipe with a cowl",
+          "lathe": {
+            "profile": [
+              [0.06, 0],
+              [0.06, 0.04],
+              [0.05, 0.05],
+              [0.05, 0.7],
+              [0.075, 0.72],
+              [0.075, 0.8],
+              [0.03, 0.84],
+              [0, 0.84]
+            ],
+            "sides": 16
+          },
+          "material": 4
+        },
+        {
+          "// plan roof_edge": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "dash": [0.24, 0.21],
+            "outline": [
+              ["-(hw + oh)", "-(hl + oh)"],
+              ["hw + oh", "-(hl + oh)"],
+              ["hw + oh", "hl + oh"],
+              ["-(hw + oh)", "hl + oh"]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan rooflight": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.3 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.3 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.3 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.3 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.3 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.3 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.3 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.3 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "width": 6.1,
+        "length": 6.1,
+        "parapet": false,
+        "overhang": 0.45,
+        "rooflights": true,
+        "concrete": [0.55, 0.54, 0.5, 1],
+        "tar": [0.05, 0.05, 0.055, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(concrete, dirt, wear * 0.35)", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "coping",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete * vec4(0.85, 0.85, 0.84, 1), dirt, wear * 0.5)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "asphalt",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(tar, tar * vec4(1.6, 1.6, 1.6, 1), (floor(hash(seed, 1) * 3) / 2) * 0.5)",
+            "density": 2100
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.75, 0.82, 0.84, 1], "clear": 0.5 }
+        }
+      }
+    },
+    {
+      "name": "lead",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "lead" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "roof_flat" } },
+      "children": [1, 2, 3, 4, 9, 14, 15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slab",
+          "mesh": 0,
+          "translation": [0, "st / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drip_{d}",
+          "mesh": 1,
+          "repeat": { "count": "1 - parapet", "index": "d" },
+          "translation": [0, -0.02, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "asphalt",
+          "mesh": 2,
+          "translation": [0, "st + 0.015", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "parapet_{p}",
+          "repeat": { "count": "parapet", "index": "p" },
+          "translation": [0, "st", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upstand_x_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 3,
+          "translation": [0, "ph / 2", "(2 * s - 1) * (hl - pt / 2)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upstand_z_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 4,
+          "translation": ["(2 * s - 1) * (hw - pt / 2)", "ph / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coping_x_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 5,
+          "translation": [0, "ph + 0.035", "(2 * s - 1) * (hl - pt / 2)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coping_z_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 6,
+          "translation": ["(2 * s - 1) * (hw - pt / 2)", "ph + 0.035", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rooflight_{i}",
+          "repeat": { "count": "nl", "index": "i" },
+          "translation": [0, "st + 0.03", "-hl + (i + 0.5) * length / max(1, nl)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10, 11, 12]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "kerb_{i}", "mesh": 7, "translation": [0, 0.11, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lantern_{i}",
+          "mesh": 8,
+          "translation": [0, 0.22, 0],
+          "euler": [0, 45, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hip_{i}.{h}",
+          "repeat": { "count": 4, "index": "h" },
+          "euler": [0, "45 + 90 * h", 0]
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hip_bar_{i}.{h}",
+          "mesh": 9,
+          "translation": [0, 0.45, 0.42],
+          "euler": [24.3, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "vent_{v}",
+          "repeat": { "count": "nv", "index": "v" },
+          "mesh": 10,
+          "translation": [
+            "(2 * mod(v, 2) - 1) * (1.1 + max(0, ax - 1.5) * hash(v, seed, 5))",
+            "st + 0.03",
+            "(az - 0.4) * mix(-0.9, 0.9, hash(v, seed, 6))"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_roof_edge",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rooflight_{sy_rl}",
+          "mesh": 12,
+          "repeat": { "count": "nl", "index": "sy_rl" },
+          "floor": true,
+          "translation": [0, 0.005, "-hl + (sy_rl + 0.5) * length / max(1, nl)"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,794 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 10,
+          "min": 6,
+          "max": 16,
+          "unit": "m",
+          "doc": "Pit length along the roads (x): the longest vehicle the deck carries.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 13.5,
+          "min": 6,
+          "max": 40,
+          "unit": "m",
+          "doc": "Pit width across the roads (z); one road per 4.5 m.",
+          "group": "Size"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.035, 0.035, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.16, 0.1, 0.06, 1], "group": "Make" },
+        "brick": { "type": "color", "default": [0.34, 0.1, 0.055, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.5, 0.42, 1], "group": "Make" },
+        "rail": { "type": "color", "default": [0.1, 0.085, 0.075, 1], "group": "Make" },
+        "shift": {
+          "default": 0,
+          "min": -20,
+          "max": 20,
+          "unit": "m",
+          "live": true,
+          "doc": "Deck position across the pit (z), held inside the pit; a road lies every width / roads.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a traverser: a shallow brick-lined pit, length along x by width along z, sunk in the ground (floor at y = pd), centred on the origin; roads run along x and meet the pit at both ends (rail stubs over the coping); a deck carrying one road runs across the pit on wheels on cross rails, moved by a hand winch",
+        "hl": "length / 2",
+        "hw": "width / 2",
+        "pd": -0.6,
+        "rx": 0.7525,
+        "ry": 0.365,
+        "dw": 1.6,
+        "dl": "length - 0.3",
+        "nr": "max(1, round(width / 4.5))",
+        "gap": "width / nr",
+        "reach": "max(0, hw - dw - 0.1)",
+        "zs": "clamp(shift, -reach, reach)",
+        "ns": "floor(dl / 0.26)",
+        "wy": "pd + 0.1 + 0.14 + 0.2"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 side wall": "brick pit wall along a long side",
+          "box": { "size": ["length + 0.9", "0.25 - pd", 0.45], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 1 end wall": "brick pit wall under the coping where the roads come in",
+          "box": { "size": [0.45, "0.25 - pd", "width"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 2 coping": "dressed stone on the pit wall",
+          "box": { "size": [0.6, 0.1, "width + 0.9"], "radius": 0.025 },
+          "material": 1
+        },
+        {
+          "// 3 side coping": "",
+          "box": { "size": ["length", 0.1, 0.6], "radius": 0.025 },
+          "material": 1
+        },
+        {
+          "// 4 pit floor": "",
+          "box": { "size": ["length", 0.1, "width"], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// 5 cross rail": "a rail across the pit floor the deck runs on",
+          "extrude": {
+            "depth": "width - 0.05",
+            "bevel": 0.004,
+            "outline": [
+              [-0.03, 0],
+              [0.03, 0],
+              [0.03, 0.03],
+              [0.01, 0.045],
+              [0.01, 0.095],
+              [0.035, 0.11],
+              {
+                "arc": { "center": [0, 0.12], "radius": [0.035, 0.02], "from": 0, "to": 180 }
+              },
+              [-0.035, 0.11],
+              [-0.01, 0.095],
+              [-0.01, 0.045],
+              [-0.03, 0.03]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 6 stub rail": "a road's rail across the coping",
+          "extrude": {
+            "depth": 0.55,
+            "bevel": 0.004,
+            "outline": [
+              [-0.03, 0],
+              [0.03, 0],
+              [0.03, 0.03],
+              [0.01, 0.045],
+              [0.01, 0.095],
+              [0.035, 0.11],
+              {
+                "arc": { "center": [0, 0.12], "radius": [0.035, 0.02], "from": 0, "to": 180 }
+              },
+              [-0.035, 0.11],
+              [-0.01, 0.095],
+              [-0.01, 0.045],
+              [-0.03, 0.03]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 7 baulk": "timber under a stub rail",
+          "box": { "size": [0.55, 0.065, 0.3], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// 8 girder": "deck plate girder under a rail",
+          "box": { "size": ["dl", 0.4, 0.22], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// 9 cross member": "",
+          "box": { "size": [0.22, 0.26, "2 * dw - 0.1"], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// 10 plank": "deck plank laid across",
+          "box": { "size": [0.235, 0.05, "2 * dw"], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// 11 deck rail": "",
+          "extrude": {
+            "depth": "dl - 0.02",
+            "bevel": 0.004,
+            "outline": [
+              [-0.03, 0],
+              [0.03, 0],
+              [0.03, 0.03],
+              [0.01, 0.045],
+              [0.01, 0.095],
+              [0.035, 0.11],
+              {
+                "arc": { "center": [0, 0.12], "radius": [0.035, 0.02], "from": 0, "to": 180 }
+              },
+              [-0.035, 0.11],
+              [-0.01, 0.095],
+              [-0.01, 0.045],
+              [-0.03, 0.03]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 12 running surface": "",
+          "box": { "size": [0.03, 0.004, "dl - 0.02"] },
+          "material": 5
+        },
+        {
+          "// 13 wheel": "flanged wheel on a cross rail",
+          "lathe": {
+            "profile": [
+              [0, -0.05],
+              [0.22, -0.05],
+              [0.22, -0.03],
+              [0.2, -0.015],
+              [0.2, 0.05],
+              [0, 0.05]
+            ],
+            "sides": 24
+          },
+          "material": 2
+        },
+        {
+          "// 14 winch cheek": "cast A-frame of the hand winch",
+          "extrude": {
+            "outline": [[-0.3, 0], [0.3, 0], [0.06, 0.95], [-0.06, 0.95]],
+            "depth": 0.04,
+            "bevel": 0.012
+          },
+          "material": 2
+        },
+        {
+          "// 15 winch drum": "",
+          "cylinder": { "radius": 0.13, "height": 0.36, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// 16 hand wheel": "",
+          "extrude": {
+            "outline": { "circle": 0.36 },
+            "holes": [{ "circle": 0.32 }],
+            "depth": 0.035,
+            "bevel": 0.01
+          },
+          "material": 2
+        },
+        {
+          "// 17 spoke": "",
+          "box": { "size": [0.03, 0.66, 0.025], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 18 crank handle": "",
+          "cylinder": { "radius": 0.02, "height": 0.16, "sides": 10 },
+          "material": 7
+        },
+        {
+          "// 19 buffer block": "timber stop at a deck end beside the rails",
+          "box": { "size": [0.25, 0.3, 0.35], "radius": 0.03 },
+          "material": 7
+        },
+        {
+          "// 20 deck lock": "bolt that holds the deck at a road",
+          "box": { "size": [0.3, 0.08, 0.14], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan deck_rail": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-dl / 2", -0.035],
+              ["dl / 2", -0.035],
+              ["dl / 2", 0.035],
+              ["-dl / 2", 0.035]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan use winch_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan opening pit": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["traverser", "track"] },
+      "physics": {},
+      "clips": {
+        "traverse": { "length": 24, "loop": true, "values": { "shift": "reach * sin(TAU * u)" } }
+      },
+      "baked_values": {
+        "length": 10,
+        "width": 13.5,
+        "seed": 0,
+        "wear": 0.4,
+        "iron": [0.03, 0.035, 0.035, 1],
+        "wood": [0.16, 0.1, 0.06, 1],
+        "brick": [0.34, 0.1, 0.055, 1],
+        "stone": [0.55, 0.5, 0.42, 1],
+        "rail": [0.1, 0.085, 0.075, 1],
+        "shift": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(brick, vec4(0.12, 0.1, 0.08, 1), wear * 0.3)", "density": 1900 }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.2, 0.19, 0.17, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "planks",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(wood, vec4(0.3, 0.27, 0.22, 1), wear * 0.45), vec4(0.05, 0.035, 0.025, 1), 0.3 * (floor(hash(seed, 3) * 3) / 2))",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "rail",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "rail" }
+        }
+      }
+    },
+    {
+      "name": "running surface",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "ballast",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.13, 0.12, 0.1, 1], "density": 1600 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.35)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_opening",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.55, 0.6, 0.65, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "traverser",
+      "children": [1, 2, 3, 4, 5, 6, 7, 11, 28, 29, 30],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_wall_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 0,
+          "translation": [0, "(0.25 + pd) / 2", "(2 * s - 1) * (hw + 0.225)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": ["(2 * s - 1) * (hl + 0.225)", "(0.25 + pd) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coping_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 2,
+          "translation": ["(2 * s - 1) * (hl + 0.2)", 0.25, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_coping_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 3,
+          "translation": [0, 0.25, "(2 * s - 1) * (hw + 0.2)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pit_floor",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "pd + 0.05", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cross_rail_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "mesh": 5,
+          "translation": ["(c - 1.5) * dl / 4.6", "pd + 0.1", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road_{k}",
+          "repeat": { "count": "nr", "index": "k" },
+          "translation": [0, 0, "(k + 0.5) * gap - hw"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road_end_{k}.{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": ["(2 * e - 1) * (hl + 0.3)", 0, 0]
+        }
+      },
+      "children": [9, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stub_rail_{k}.{e}.{q}",
+          "repeat": { "count": 2, "index": "q" },
+          "mesh": 6,
+          "translation": [0, "ry", "(2 * q - 1) * rx"],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "baulk_{k}.{e}.{q}",
+          "repeat": { "count": 2, "index": "q" },
+          "mesh": 7,
+          "translation": [0, "ry - 0.0325", "(2 * q - 1) * rx"]
+        }
+      }
+    },
+    {
+      "name": "deck",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0, "zs"],
+          "joint": { "slider": { "axis": "z", "limits": ["-reach - zs", "reach - zs"] } },
+          "body": { "mass": 15000 }
+        }
+      },
+      "children": [12, 13, 14, 15, 17, 18, 19, 20, 27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "girder_{q}",
+          "repeat": { "count": 2, "index": "q" },
+          "mesh": 8,
+          "translation": [0, 0.11, "(2 * q - 1) * rx"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cross_member_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "mesh": 9,
+          "translation": ["(c - 1.5) * dl / 4.6", 0.05, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plank_{i}",
+          "repeat": { "count": "ns", "index": "i", "vars": { "dy": "0.006 * hash(i, seed, 1)" } },
+          "mesh": 10,
+          "translation": [
+            "(i + 0.5) * dl / ns - dl / 2",
+            "ry - 0.025 + dy",
+            "0.03 * (hash(i, seed, 2) - 0.5)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{q}",
+          "repeat": { "count": 2, "index": "q" },
+          "mesh": 11,
+          "translation": [0, "ry + 0.006", "(2 * q - 1) * rx"],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "running_surface_{q}", "mesh": 12, "translation": [0, 0.1385, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{w}",
+          "repeat": { "count": 8, "index": "w" },
+          "mesh": 13,
+          "translation": ["(mod(w, 4) - 1.5) * dl / 4.6", "wy", "(2 * floor(w / 4) - 1) * (dw - 0.35)"],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_{b}",
+          "repeat": { "count": 4, "index": "b" },
+          "mesh": 19,
+          "translation": [
+            "(2 * mod(b, 2) - 1) * (dl / 2 - 0.15)",
+            "ry + 0.15",
+            "(2 * floor(b / 2) - 1) * (rx + 0.45)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck_lock_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 20,
+          "translation": ["(2 * e - 1) * (dl / 2 + 0.08)", 0.2, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "winch",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "ry + 0.025", "dw - 0.4"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "winch_cheek_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 14,
+          "translation": ["(2 * s - 1) * 0.2", 0, 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "name": "winch_drum",
+      "extensions": { "JIG_recipe": { "mesh": 15, "translation": [0, 0.8, 0], "euler": [0, 0, 90] } }
+    },
+    {
+      "name": "hand_wheel",
+      "extensions": { "JIG_recipe": { "translation": [0.28, 0.8, 0], "euler": [0, 90, 0] } },
+      "children": [24, 25, 26]
+    },
+    { "name": "wheel_rim", "extensions": { "JIG_recipe": { "mesh": 16 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{p}",
+          "repeat": { "count": 3, "index": "p" },
+          "mesh": 17,
+          "euler": [0, 0, "p * 60"]
+        }
+      }
+    },
+    {
+      "name": "crank_handle",
+      "extensions": { "JIG_recipe": { "mesh": 18, "translation": [0.3, 0, 0.09], "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "winch_operate",
+          "translation": [0.75, 0, "dw + 0.45"],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pit",
+          "translation": [0, "pd / 2", 0],
+          "opening": { "size": ["length", "-pd", "width"], "floor": true }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_deck_rail_{sy_rail}",
+          "mesh": 22,
+          "repeat": { "count": 2, "index": "sy_rail" },
+          "floor": true,
+          "translation": [0, 0.005, "(2 * sy_rail - 1) * rx + zs"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_winch_operate",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_pit",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

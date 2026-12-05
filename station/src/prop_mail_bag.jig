@@ -1,0 +1,230 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "fill": {
+          "default": 0.7,
+          "min": 0.2,
+          "max": 1,
+          "unit": "%",
+          "doc": "How full: a slack sack to a fat one.",
+          "group": "Make"
+        },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 999,
+          "track": false,
+          "group": "Make"
+        },
+        "canvas": { "type": "color", "default": [0.26, 0.21, 0.13, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "canvas sack standing on its base, lumps by seed, the neck gathered and tied under a tuft, a brass label on the cord",
+        "bh": "0.45 + 0.3 * fill",
+        "br": "0.13 + 0.09 * fill",
+        "nk": "bh * 0.86"
+      },
+      "meshes": [
+        {
+          "// 0 sack": "",
+          "loft": {
+            "path": [[0, 0, 0], [0.005, "bh * 0.5", 0], [0.025, "nk", 0.01], [0.035, "bh", 0.012]],
+            "blend": "smooth",
+            "sides": 32,
+            "steps": 40,
+            "sections": [
+              { "t": 0, "points": { "ellipse": ["br * 0.8", "br * 0.65"] } },
+              { "t": 0.05, "points": { "ellipse": ["br * 0.98", "br * 0.8"] } },
+              { "t": 0.4, "points": { "ellipse": ["br * 1.05", "br * 0.88"] } },
+              { "t": 0.62, "points": { "ellipse": ["br * 0.92", "br * 0.76"] } },
+              { "t": 0.76, "points": { "ellipse": ["br * 0.5", "br * 0.42"] } },
+              { "t": 0.84, "points": { "ellipse": [0.04, 0.034] } },
+              { "t": 0.87, "points": { "ellipse": [0.034, 0.03] } },
+              { "t": 0.93, "points": { "ellipse": [0.055, 0.045] } },
+              { "t": 1, "points": { "ellipse": [0.08, 0.06] } }
+            ],
+            "caps": { "start": "flat", "end": "dome" },
+            "cap_depth": 0.4,
+            "dents": [
+              {
+                "t": "0.2 + 0.4 * hash(k, seed)",
+                "u": "hash(k, seed + 1)",
+                "radius": "0.06 + 0.04 * hash(k, seed + 2)",
+                "depth": "0.01 + 0.02 * (1 - fill)",
+                "repeat": { "count": 7, "index": "k" }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 cord": "a turn round the neck",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.04,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 8,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "circle": 0.006 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 2 cord tail": "",
+          "loft": {
+            "path": [[0.04, 0, 0], [0.08, -0.02, 0.01], [0.115, -0.055, 0.02]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.005 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 3 label": "brass seal tag",
+          "box": { "size": [0.05, 0.035, 0.004], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        }
+      ],
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["floor", "surface"],
+        "tags": ["mail_bag", "post_office"]
+      },
+      "physics": { "motion": "dynamic", "mass": 12 },
+      "baked_values": {
+        "fill": 0.7,
+        "seed": 0,
+        "canvas": [0.26, 0.21, 0.13, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "canvas",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(canvas, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "rope",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.45, 0.3, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "name": "mail_bag", "children": [1, 2, 6], "extensions": { "JIG_recipe": {} } },
+    {
+      "name": "sack",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "tie",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0.025, "nk", 0.01],
+          "euler": [0, "360 * hash(9, seed)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3, 4, 5]
+    },
+    { "name": "cord", "extensions": { "JIG_recipe": { "mesh": 1 } } },
+    { "name": "cord_tail", "extensions": { "JIG_recipe": { "mesh": 2 } } },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": { "mesh": 3, "translation": [0.12, -0.075, 0.02], "euler": [0, 70, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 4,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

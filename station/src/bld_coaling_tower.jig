@@ -1,0 +1,570 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": {
+          "default": 22,
+          "min": 15,
+          "max": 30,
+          "unit": "m",
+          "doc": "Floor to the top of the bunker headhouse.",
+          "group": "Size"
+        },
+        "tracks": {
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 2,
+          "doc": "Roads under the bunker, along x at z = 0 and z = -spacing.",
+          "group": "Size"
+        },
+        "spacing": { "default": 4.5, "min": 4, "max": 6, "unit": "m", "group": "Size" },
+        "concrete": { "type": "color", "default": [0.55, 0.53, 0.49, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.1, 0.1, 0.1, 1], "group": "Make" },
+        "wear": {
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "doc": "Coal-dust staining.",
+          "unit": "%",
+          "group": "Make"
+        },
+        "tip": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The chute aprons lowered over the tenders, 0 up to 1 down.",
+          "unit": "%",
+          "group": "State"
+        },
+        "lift": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The wagon hoist cradle, 0 at the bottom to 1 at the top.",
+          "unit": "%",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "reinforced concrete mechanical coaling plant: a bunker on four legs straddling the roads (along x) at z = 0 and -spacing, a wagon hoist up the +z face, chutes on the -x... and +x faces over each road",
+        "bw": 7,
+        "bd": "tracks * spacing + 3",
+        "zc": "-(tracks - 1) * spacing / 2",
+        "by": "height - 9",
+        "hz": "zc + bd / 2 + 1.6"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// leg": "square column with a chamfered foot",
+          "box": { "size": [0.7, "by", 0.7], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// beam": "",
+          "box": { "size": ["bw", 0.6, 0.5], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// beam z": "",
+          "box": { "size": [0.5, 0.6, "bd"], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// bunker": "the coal bunker",
+          "box": { "size": ["bw + 0.6", 6, "bd + 0.6"], "radius": 0.08 },
+          "material": 0
+        },
+        {
+          "// hopper": "hopper bottom tapering to the chutes",
+          "extrude": {
+            "depth": "bd + 0.4",
+            "bevel": 0.05,
+            "outline": [
+              ["-(bw + 0.6) / 2", 0],
+              ["(bw + 0.6) / 2", 0],
+              ["(bw + 0.6) / 2 - 1.6", -1.6],
+              ["-(bw + 0.6) / 2 + 1.6", -1.6]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// panel": "recessed panel on the bunker sides",
+          "box": { "size": [1.6, 4.4, 0.08], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// head": "headhouse over the bunker",
+          "box": { "size": ["bw - 1", 2.6, "bd - 1"], "radius": 0.06 },
+          "material": 0
+        },
+        {
+          "// head roof": "",
+          "box": { "size": ["bw - 0.6", 0.25, "bd - 0.6"], "radius": 0.04 },
+          "material": 0
+        },
+        { "// head window": "", "box": { "size": [1.2, 0.9, 0.05] }, "material": 4 },
+        {
+          "// chute": "steel chute box under the hopper",
+          "box": { "size": [0.9, 0.9, 1.2], "radius": 0.03 },
+          "material": 2
+        },
+        {
+          "// apron": "hinged apron, swung down over the tender",
+          "box": { "size": [1, 0.04, 2.2], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// shaft": "wagon hoist tower",
+          "box": { "size": [3.6, "height + 1", 0.5], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// shaft side": "",
+          "box": { "size": [0.5, "height + 1", 3.2], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// rail": "cradle guide",
+          "box": { "size": [0.12, "height - 1", 0.12] },
+          "material": 2
+        },
+        {
+          "// cradle": "wagon hoist cradle (wagon tippler)",
+          "box": { "size": [5, 0.3, 2.6], "radius": 0.03 },
+          "material": 2
+        },
+        { "// cradle side": "", "box": { "size": [5, 1.2, 0.1] }, "material": 2 },
+        { "// cradle rail": "", "box": { "size": [5, 0.12, 0.08] }, "material": 2 },
+        {
+          "// sheave": "",
+          "cylinder": { "radius": 0.6, "height": 0.2, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// coal heap": "spilt coal",
+          "lathe": { "profile": [[1.2, 0], [0.7, 0.25], [0, 0.35]], "sides": 16 },
+          "material": 3
+        },
+        { "// rung": "", "box": { "size": [0.45, 0.03, 0.03] }, "material": 2 },
+        { "// stile": "", "box": { "size": [0.04, "by", 0.04] }, "material": 2 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use coaling_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["coaling", "depot"] },
+      "physics": {},
+      "clips": {
+        "tip": { "length": 3, "values": { "tip": "1 * smoothstep(0, 1, u)" } },
+        "hoist": { "length": 12, "values": { "lift": "1 * smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "height": 22,
+        "tracks": 2,
+        "spacing": 4.5,
+        "concrete": [0.55, 0.53, 0.49, 1],
+        "iron": [0.1, 0.1, 0.1, 1],
+        "wear": 0.5,
+        "tip": 0,
+        "lift": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "coaling_tower",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 4, 11, 15, 24, 27, 28, 29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_{k}",
+          "mesh": 0,
+          "repeat": { "count": 4, "index": "k" },
+          "translation": [
+            "(2 * mod(k, 2) - 1) * (bw / 2 - 0.35)",
+            "by / 2",
+            "zc + (2 * floor(k / 2) - 1) * (bd / 2 - 0.35)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tie_{s}.{h}",
+          "mesh": 1,
+          "repeat": { "count": 4, "index": "k", "vars": { "s": "mod(k, 2)", "h": "floor(k / 2)" } },
+          "translation": [0, "by * (0.5 + 0.5 * h) - 0.3", "zc + (2 * s - 1) * (bd / 2 - 0.35)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tie_x_{s}",
+          "mesh": 2,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (bw / 2 - 0.35)", "by / 2 - 0.3", "zc"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "bunker",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "by", "zc"], "visible": "plan == 0", "project": true }
+      },
+      "children": [5, 6, 7, 8, 9, 10]
+    },
+    {
+      "name": "hopper",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0.05, 0] } }
+    },
+    {
+      "name": "bunker_body",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 3, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{s}.{k}",
+          "mesh": 5,
+          "repeat": { "count": 6, "index": "n", "vars": { "s": "mod(n, 2)", "k": "floor(n / 2)" } },
+          "translation": ["(k - 1) * 2.3", 3, "(2 * s - 1) * (bd / 2 + 0.32)"]
+        }
+      }
+    },
+    {
+      "name": "head",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 7.3, 0] } }
+    },
+    {
+      "name": "head_roof",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 8.7, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head_window_{k}",
+          "mesh": 8,
+          "repeat": { "count": 3, "index": "k" },
+          "translation": ["(k - 1) * 1.8", 7.5, "(bd - 1) / 2 + 0.01"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chute_{t}.{s}",
+          "repeat": {
+            "count": "tracks * 2",
+            "index": "n",
+            "vars": { "t": "floor(n / 2)", "s": "mod(n, 2)" }
+          },
+          "translation": ["(2 * s - 1) * 1.6", "by - 2", "-t * spacing"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13]
+    },
+    { "extensions": { "JIG_recipe": { "name": "chute_box_{t}.{s}", "mesh": 9 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "joint": { "hinge": { "axis": "z", "limits": [-80, 80] } },
+          "name": "apron_{t}.{s}",
+          "translation": ["(2 * s - 1) * 0.45", -0.45, 0],
+          "euler": [0, 0, "(2 * s - 1) * (80 - 60 * tip)"]
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "apron_plate_{t}.{s}",
+          "mesh": 10,
+          "translation": ["(2 * s - 1) * 0.5", 0, 0]
+        }
+      }
+    },
+    {
+      "name": "hoist",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0, "hz"], "visible": "plan == 0", "project": true }
+      },
+      "children": [16, 17, 18, 19, 20]
+    },
+    {
+      "name": "shaft_back",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0, "(height + 1) / 2", 1.55] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shaft_side_{s}",
+          "mesh": 12,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 1.55", "(height + 1) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "guide_{s}",
+          "mesh": 13,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 1.2", "height / 2", 1.2]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sheave_{s}",
+          "mesh": 17,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.9", "height + 0.4", 0.5],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "name": "cradle",
+      "extensions": { "JIG_recipe": { "translation": [0, "mix(0.5, height - 2.5, lift)", 0] } },
+      "children": [21, 22, 23]
+    },
+    {
+      "name": "cradle_floor",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 0.15, -0.4] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cradle_side_{s}",
+          "mesh": 15,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0.75, "-0.4 + (2 * s - 1) * 1.25"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cradle_rail_{s}",
+          "mesh": 16,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0.36, "-0.4 + (2 * s - 1) * 0.72"]
+        }
+      }
+    },
+    {
+      "name": "ladder",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["bw / 2 - 0.35", 0, "zc - bd / 2 - 0.1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stile_{s}",
+          "mesh": 20,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.22", "by / 2", -0.3]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rung_{k}",
+          "mesh": 19,
+          "repeat": { "count": "floor(by / 0.3)", "index": "k" },
+          "translation": [0, "(k + 0.5) * 0.3", -0.3]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coal_heap_{k}",
+          "mesh": 18,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": [
+            "(2 * k - 1) * (bw / 2 + 0.8)",
+            0,
+            "-(tracks - 1) * spacing - 1.6 + 2 * hash(k, 3)"
+          ],
+          "scale": [1, "0.6 + hash(k, 5)", 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coaling_operate",
+          "translation": ["bw / 2 + 0.6", 0, "zc - bd / 2 - 0.6"],
+          "euler": [0, -90, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_coaling_operate",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(concrete, concrete * 0.45, wear * 0.5)", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete * 0.8, vec4(0.08, 0.08, 0.08, 1), 0.3 + wear * 0.5)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "coal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "vec4(0.04, 0.04, 0.045, 1)", "density": 1400 }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.2, 0.22, 0.22, 1)", "clear": 0.1 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

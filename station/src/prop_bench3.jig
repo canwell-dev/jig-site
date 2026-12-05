@@ -1,0 +1,552 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 1.8, "min": 1, "max": 3.6, "unit": "m", "group": "Size" },
+        "slats": { "default": 5, "min": 3, "max": 9, "group": "Size" },
+        "wood": { "type": "color", "default": [0.3, 0.13, 0.045, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.012, 0.04, 0.022, 1], "group": "Make" },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "middle_arms": {
+          "type": "bool",
+          "default": true,
+          "doc": "Armrests on the middle ends of a long bench.",
+          "group": "Make"
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// ends": "cast scroll ends 0.1 m in from the slat ends, plus middle ends so they stand at most 1.9 m apart",
+        "e": "length / 2 - 0.1",
+        "ends": "ceil(2 * e / 1.9) + 1",
+        "iron_t": 0.035,
+        "// seat": "slats across 0.44 m of depth, top at 0.46 m (the bottom of the arm window)",
+        "ns": "round(slats)",
+        "gap": 0.012,
+        "sw": "(0.44 - gap * (ns - 1)) / ns",
+        "st": 0.028,
+        "// back": "slats up the reclined back posts, two fewer than the seat",
+        "nb": "max(2, ns - 2)",
+        "bw": "(0.34 - gap * (nb - 1)) / nb",
+        "recline": 14,
+        "// stretcher": "a turned tie bar through the seat rails; collars just inside each end",
+        "c1": "(iron_t / 2 + 0.012) / (2 * e)",
+        "c2": "(iron_t / 2 + 0.03) / (2 * e)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "box": { "size": ["length", "st", "sw"], "radius": "0.005 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "box": { "size": ["length", "bw", 0.022], "radius": "0.005 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "//": "side profile, u toward the back, v up, origin on the floor at the seat's middle; a quatrefoil arm window",
+          "extrude": {
+            "outline": [
+              [-0.3, 0],
+              [-0.18, 0],
+              [0.03, 0.3, 0.13, 0],
+              [0.2, 0],
+              [0.29, 0],
+              [0.26, 0.4, 0.02, 0.12],
+              [0.39, 0.9, -0.04, 0.02],
+              [0.33, 0.88, -0.01, -0.04],
+              [0.29, 0.68],
+              [0, 0.66, -0.12, 0],
+              [-0.28, 0.64, 0, -0.025],
+              [-0.25, 0.61, 0.02, 0],
+              [-0.23, 0.44, 0, -0.06],
+              [-0.2, 0.22, 0, -0.08],
+              [-0.26, 0.045, -0.03, -0.02]
+            ],
+            "holes": [
+              [
+                {
+                  "arc": {
+                    "center": [0.12714285714285717, 0.52],
+                    "radius": [0.07285714285714287, 0.028285714285714286],
+                    "from": -115.5287794,
+                    "to": 115.5287794
+                  }
+                },
+                {
+                  "arc": {
+                    "center": [0.03, 0.5577142857142857],
+                    "radius": [0.07285714285714287, 0.028285714285714286],
+                    "from": -25.5287794,
+                    "to": 205.5287794
+                  }
+                },
+                {
+                  "arc": {
+                    "center": [-0.06714285714285716, 0.52],
+                    "radius": [0.07285714285714287, 0.028285714285714286],
+                    "from": 64.4712206,
+                    "to": 295.5287794
+                  }
+                },
+                {
+                  "arc": {
+                    "center": [0.03, 0.4822857142857143],
+                    "radius": [0.07285714285714287, 0.028285714285714286],
+                    "from": 154.4712206,
+                    "to": 385.5287794
+                  }
+                }
+              ],
+              [
+                [-0.1, 0.36, 0, 0.0166],
+                [-0.13, 0.39, -0.0166, 0],
+                [-0.16, 0.36, 0, -0.0166],
+                [-0.13, 0.33, 0.0166, 0]
+              ],
+              [
+                [0.18, 0.36, 0, 0.0166],
+                [0.15, 0.39, -0.0166, 0],
+                [0.12, 0.36, 0, -0.0166],
+                [0.15, 0.33, 0.0166, 0]
+              ]
+            ],
+            "depth": "iron_t",
+            "bevel": "0.006 * max(0, 1 - lod)"
+          },
+          "material": 1
+        },
+        {
+          "loft": {
+            "path": [["-e", 0.36, -0.03], ["e", 0.36, -0.03]],
+            "sections": [
+              { "t": 0, "points": { "circle": 0.016 } },
+              { "t": "c1", "points": { "circle": 0.024 } },
+              { "t": "c2", "points": { "circle": 0.013 } },
+              { "t": 0.5, "points": { "circle": 0.018 } },
+              { "t": "1 - c2", "points": { "circle": 0.013 } },
+              { "t": "1 - c1", "points": { "circle": 0.024 } },
+              { "t": 1, "points": { "circle": 0.016 } }
+            ],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 64
+          },
+          "material": 1,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 4 cleat": "iron cleat where a back slat crosses a cast end",
+          "box": {
+            "size": ["iron_t + 0.024", "bw * 0.7", 0.014],
+            "radius": "0.003 * max(0, 1 - lod)"
+          },
+          "material": 1
+        },
+        {
+          "//": "middle end without an arm: back post down to the seat rail under the slats",
+          "extrude": {
+            "outline": [
+              [-0.3, 0],
+              [-0.18, 0],
+              [0.03, 0.3, 0.13, 0],
+              [0.2, 0],
+              [0.29, 0],
+              [0.26, 0.4, 0.02, 0.12],
+              [0.39, 0.9, -0.04, 0.02],
+              [0.33, 0.88, -0.01, -0.04],
+              [0.29, 0.68],
+              [0.25, 0.43, -0.03, -0.04],
+              [-0.2, 0.43],
+              [-0.23, 0.4, 0, -0.03],
+              [-0.2, 0.22, 0, -0.08],
+              [-0.26, 0.045, -0.03, -0.02]
+            ],
+            "holes": [
+              [
+                [-0.1, 0.36, 0, 0.0166],
+                [-0.13, 0.39, -0.0166, 0],
+                [-0.16, 0.36, 0, -0.0166],
+                [-0.13, 0.33, 0.0166, 0]
+              ],
+              [
+                [0.18, 0.36, 0, 0.0166],
+                [0.15, 0.39, -0.0166, 0],
+                [0.12, 0.36, 0, -0.0166],
+                [0.15, 0.33, 0.0166, 0]
+              ]
+            ],
+            "depth": "iron_t",
+            "bevel": "0.006 * max(0, 1 - lod)"
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 11,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        },
+        {
+          "// plan use bench_seat_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// plan use bench_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// plan support bench_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 4
+        }
+      ],
+      "baked_values": {
+        "length": 1.8,
+        "slats": 5,
+        "wood": [0.3, 0.13, 0.045, 1],
+        "iron": [0.012, 0.04, 0.022, 1],
+        "wear": 0.4,
+        "seed": 0,
+        "middle_arms": true,
+        "plan": false,
+        "lod": 0
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["bench", "seating"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.35)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [11] }],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "seat slat {i}",
+          "repeat": { "count": "ns", "index": "i" },
+          "mesh": 0,
+          "translation": [
+            "wear * 0.012 * (hash(i, 1, seed) - 0.5)",
+            "0.46 - st / 2 - wear * 0.006 * hash(i, 2, seed)",
+            "0.22 - sw / 2 - i * (sw + gap)"
+          ],
+          "euler": [
+            "wear * 1.5 * (hash(i, 3, seed) - 0.5)",
+            "wear * 0.6 * (hash(i, 4, seed) - 0.5)",
+            "wear * 0.5 * (hash(i, 5, seed) - 0.5)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end {j}",
+          "repeat": { "count": 2, "index": "j" },
+          "mesh": 2,
+          "translation": ["e * (2 * j - 1)", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back",
+      "children": [3],
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0.5, -0.235],
+          "euler": ["-recline", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back slat {b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "mesh": 1,
+          "translation": ["wear * 0.01 * (hash(b, 6, seed) - 0.5)", "0.02 + bw / 2 + b * (bw + gap)", 0],
+          "euler": [0, 0, "wear * 0.6 * (hash(b, 7, seed) - 0.5)"]
+        }
+      },
+      "children": [5]
+    },
+    {
+      "name": "stretcher",
+      "extensions": { "JIG_recipe": { "mesh": 3, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cleat {b}.{j}",
+          "repeat": { "count": "ends", "index": "j" },
+          "mesh": 4,
+          "translation": ["-e + 2 * e * j / (ends - 1)", 0, -0.016]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "middle end {j}",
+          "repeat": { "count": "(ends - 2) * middle_arms", "index": "j" },
+          "mesh": 2,
+          "translation": ["-e + 2 * e * (j + 1) / (ends - 1)", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "middle end {j}",
+          "repeat": { "count": "(ends - 2) * (1 - middle_arms)", "index": "j" },
+          "mesh": 5,
+          "translation": ["-e + 2 * e * (j + 1) / (ends - 1)", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_seat_{p}",
+          "repeat": { "count": "max(1, floor(length / 0.6))", "index": "p" },
+          "translation": ["(p + 0.5) * length / max(1, floor(length / 0.6)) - length / 2", 0, 0.47],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "bench",
+            "seat": {
+              "back": [0, 0.7, -0.75],
+              "knee": [0, 0.46, -0.25],
+              "foot": [0, 0, 0],
+              "angle": 104
+            }
+          }
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_front",
+          "translation": [0, 0.6, 0.47],
+          "clearance": { "size": ["length", 1.2, 0.5], "purpose": "use" }
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_top",
+          "translation": [0, 0.461, 0],
+          "support": { "size": ["length", 0.44], "clear_height": 0.4 }
+        }
+      },
+      "children": [15]
+    },
+    {
+      "name": "bench3",
+      "children": [0, 1, 2, 4, 6, 7, 8, 9, 10, 12],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_seat_p",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_front",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_top",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1499 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "unit": "deg",
+          "live": true,
+          "doc": "Wheel turn.",
+          "group": "State"
+        },
+        "raised": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Trolley pole: 0 hooked down along the roof, 1 up on the wire (about 6.1 m).",
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "The headlamp in the front dash.",
+          "track": false,
+          "group": "State"
+        },
+        "glow": {
+          "default": 0.3,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Electric light in both saloons.",
+          "unit": "%",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.32, 0.03, 0.04, 1],
+          "doc": "Crimson lake: dashes, rocker and waist panels.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.78, 0.7, 0.52, 1],
+          "doc": "Cream: window pillars, cant rails, decency boards.",
+          "group": "Make"
+        },
+        "letter": {
+          "type": "color",
+          "default": [0.8, 0.6, 0.2, 1],
+          "doc": "Gilt lettering and lining.",
+          "group": "Make"
+        },
+        "wheel": { "type": "color", "default": [0.05, 0.05, 0.05, 1], "group": "Make" },
+        "wood": {
+          "type": "color",
+          "default": [0.3, 0.17, 0.08, 1],
+          "doc": "Seats and platform boards.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0.1,
+          "min": 0,
+          "max": 1,
+          "doc": "Dulls the paint.",
+          "unit": "%",
+          "group": "Make"
+        },
+        "light_color": { "type": "color", "default": [1, 0.85, 0.55, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a double-deck electric tram (1900-1930: covered top, open balconies, open platforms) on standard-gauge rails whose tops are at y = 0, centred between its axles, reversible; driven toward +z; lower saloon from z = -hb to hb at floor by, platforms (floor pf) to pe, upper deck floor td, trolley pole on the roof",
+        "hb": 2.5,
+        "pe": 4.3,
+        "by": 0.95,
+        "pf": 0.75,
+        "bt": 2.85,
+        "td": 2.93,
+        "ut": 4.7,
+        "hx": 1.08,
+        "wr": 0.38,
+        "az": 1,
+        "gx": 0.75,
+        "nw": 4,
+        "wp": "2 * hb / nw",
+        "nr": 6,
+        "rp": "(2 * hb - 0.4) / nr",
+        "ns": "floor((2 * hb - 0.3) / 0.48)",
+        "paint_w": "mix(paint, vec4(0.22, 0.2, 0.18, 1), wear * 0.4)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 lower_panel": "",
+          "box": { "size": [0.05, 0.95, "2 * hb"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 1 rocker": "",
+          "box": { "size": [0.07, 0.16, "2 * hb + 0.04"], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 2 waist": "",
+          "box": { "size": [0.07, 0.08, "2 * hb + 0.02"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 3 cant": "",
+          "box": { "size": [0.06, 0.26, "2 * hb"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 4 glass_l": "",
+          "box": { "size": [0.02, 0.7, "2 * hb"], "radius": 0 },
+          "material": 3
+        },
+        {
+          "// 5 pillar": "",
+          "box": { "size": [0.07, 0.72, 0.09], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 6 bulkhead": "",
+          "box": { "size": ["2 * hx - 0.1", 1.85, 0.06], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 7 door_glass": "",
+          "box": { "size": [0.62, 0.9, 0.02], "radius": 0 },
+          "material": 3
+        },
+        {
+          "// 8 lower_roof": "",
+          "box": { "size": ["2 * hx + 0.04", 0.08, "2 * pe - 0.1"], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 9 platform": "",
+          "box": { "size": ["2 * hx - 0.12", 0.06, "pe - hb + 0.05"], "radius": 0.015 },
+          "material": 6
+        },
+        {
+          "// 10 dash": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": {
+                  "center": [0, 0],
+                  "radius": ["hx - 0.06", "pe - hb"],
+                  "from": 180,
+                  "to": 360
+                }
+              },
+              {
+                "arc": {
+                  "center": [0, 0],
+                  "radius": ["hx - 0.1", "pe - hb - 0.04"],
+                  "from": 360,
+                  "to": 180
+                }
+              }
+            ],
+            "depth": 1.05,
+            "bevel": 0.012
+          },
+          "material": 0
+        },
+        {
+          "// 11 balcony": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": {
+                  "center": [0, 0],
+                  "radius": ["hx", "pe - hb + 0.02"],
+                  "from": 180,
+                  "to": 360
+                }
+              },
+              {
+                "arc": {
+                  "center": [0, 0],
+                  "radius": ["hx - 0.04", "pe - hb - 0.02"],
+                  "from": 360,
+                  "to": 180
+                }
+              }
+            ],
+            "depth": 0.9,
+            "bevel": 0.012
+          },
+          "material": 1
+        },
+        {
+          "// 12 dash_band": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": {
+                  "center": [0, 0],
+                  "radius": ["hx - 0.05", "pe - hb + 0.01"],
+                  "from": 180,
+                  "to": 360
+                }
+              },
+              {
+                "arc": {
+                  "center": [0, 0],
+                  "radius": ["hx - 0.11", "pe - hb - 0.05"],
+                  "from": 360,
+                  "to": 180
+                }
+              }
+            ],
+            "depth": 0.06,
+            "bevel": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// 13 upper_panel": "",
+          "box": { "size": [0.05, 0.9, "2 * hb"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 14 glass_u": "",
+          "box": { "size": [0.02, 0.72, "2 * hb"], "radius": 0 },
+          "material": 3
+        },
+        {
+          "// 15 upper_pillar": "",
+          "box": { "size": [0.07, 0.74, 0.08], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 16 upper_end": "",
+          "box": { "size": ["2 * hx - 0.1", 1.72, 0.06], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 17 end_glass": "",
+          "box": { "size": [0.55, 0.6, 0.02], "radius": 0 },
+          "material": 3
+        },
+        {
+          "// 18 upper_cant": "",
+          "box": { "size": [0.07, 0.14, "2 * hb + 0.1"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 19 roof_top": "",
+          "extrude": {
+            "outline": [["-hx - 0.05", 0], ["hx + 0.05", 0], [0, 0.22, "-hx * 0.7", 0]],
+            "depth": "2 * hb + 0.35",
+            "bevel": 0.03
+          },
+          "material": 8
+        },
+        {
+          "// 20 deck_end": "",
+          "box": { "size": ["2 * hx - 0.04", 0.06, "pe - hb"], "radius": 0.015 },
+          "material": 6
+        },
+        {
+          "// 21 route": "",
+          "text": {
+            "text": "CANWELL STATION - HIGH STREET",
+            "size": 0.14,
+            "depth": 0.006,
+            "stroke": 0.02
+          },
+          "material": 5
+        },
+        {
+          "// 22 fleet": "",
+          "text": {
+            "text": "CANWELL CORPORATION TRAMWAYS",
+            "size": 0.09,
+            "depth": 0.006,
+            "stroke": 0.014
+          },
+          "material": 5
+        },
+        {
+          "// 23 number": "",
+          "text": { "text": "27", "size": 0.18, "depth": 0.006, "stroke": 0.028 },
+          "material": 5
+        },
+        {
+          "// 24 dest_box": "",
+          "box": { "size": [1, 0.3, 0.12], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 25 dest_glass": "",
+          "box": { "size": [0.92, 0.22, 0.02], "radius": 0 },
+          "material": 4
+        },
+        {
+          "// 26 dest_text": "",
+          "text": { "text": "STATION", "size": 0.12, "depth": 0.006, "stroke": 0.02 },
+          "material": 2
+        },
+        {
+          "// 27 headlamp": "",
+          "lathe": {
+            "profile": [[0.06, -0.08], [0.11, -0.05], [0.12, 0.05], [0.1, 0.08]],
+            "sides": 20
+          },
+          "material": 7
+        },
+        {
+          "// 28 lamp_lens": "",
+          "cylinder": { "radius": 0.095, "height": 0.03, "sides": 20 },
+          "material": 4
+        },
+        {
+          "// 29 step": "",
+          "box": { "size": [0.42, 0.04, 0.22], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// 30 stair_rail": "",
+          "loft": {
+            "path": [[-0.15, 1.5, 0.05], [-0.45, 2.3, 0.2], [-0.8, 3, 0.05]],
+            "blend": "smooth",
+            "sections": [{ "t": 0, "points": { "circle": 0.014 } }],
+            "sides": 8,
+            "steps": 20
+          },
+          "material": 7
+        },
+        {
+          "// 31 controller": "",
+          "lathe": {
+            "profile": [[0, 0], [0.13, 0], [0.13, 0.95], [0.15, 0.97], [0.15, 1.02], [0, 1.05]],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 32 controller_handle": "",
+          "box": { "size": [0.04, 0.03, 0.28], "radius": 0.012 },
+          "material": 7
+        },
+        {
+          "// 33 brake_staff": "",
+          "cylinder": { "radius": 0.018, "height": 1, "sides": 10 },
+          "material": 7
+        },
+        {
+          "// 34 brake_wheel": "",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.12,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }],
+            "sides": 8,
+            "steps": 24
+          },
+          "material": 7
+        },
+        {
+          "// 35 fender": "",
+          "box": { "size": ["2 * hx - 0.3", 0.1, 0.12], "radius": 0.04 },
+          "material": 2
+        },
+        {
+          "// 36 lifeguard": "",
+          "box": { "size": [1.7, 0.03, 0.5], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// 37 side_frame": "",
+          "box": { "size": [0.1, 0.32, 2.9], "radius": 0.03 },
+          "material": 2
+        },
+        {
+          "// 38 axle_box": "",
+          "box": { "size": [0.16, 0.24, 0.26], "radius": 0.03 },
+          "material": 2
+        },
+        {
+          "// 39 motor": "",
+          "box": { "size": [0.9, 0.42, 0.5], "radius": 0.08 },
+          "material": 2
+        },
+        {
+          "// 40 spring": "",
+          "lathe": {
+            "profile": [
+              [0.06, 0],
+              [0.07, 0.02],
+              [0.06, 0.04],
+              [0.07, 0.06],
+              [0.06, 0.08],
+              [0.07, 0.1],
+              [0.06, 0.12]
+            ],
+            "sides": 12,
+            "caps": "none"
+          },
+          "material": 2
+        },
+        {
+          "// 41 seat_long": "",
+          "box": { "size": [0.42, 0.06, "2 * hb - 0.3"], "radius": 0.02 },
+          "material": 6
+        },
+        {
+          "// 42 seat_long_back": "",
+          "box": { "size": [0.05, 0.42, "2 * hb - 0.3"], "radius": 0.02 },
+          "material": 6
+        },
+        {
+          "// 43 seat_x": "",
+          "box": { "size": [0.86, 0.05, 0.4], "radius": 0.015 },
+          "material": 6
+        },
+        {
+          "// 44 seat_x1": "",
+          "box": { "size": [0.44, 0.05, 0.4], "radius": 0.015 },
+          "material": 6
+        },
+        {
+          "// 45 seat_back": "",
+          "box": { "size": [0.86, 0.36, 0.04], "radius": 0.012 },
+          "material": 6
+        },
+        {
+          "// 46 seat_back1": "",
+          "box": { "size": [0.44, 0.36, 0.04], "radius": 0.012 },
+          "material": 6
+        },
+        {
+          "// 47 seat_leg": "",
+          "box": { "size": [0.04, 0.42, 0.04], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 48 balcony_rail": "",
+          "box": { "size": [0.04, 0.04, "pe - hb"], "radius": 0.015 },
+          "material": 7
+        },
+        {
+          "// 49 trolley_base": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.22, 0],
+              [0.22, 0.06],
+              [0.12, 0.12, 0, 0.04],
+              [0.08, 0.3],
+              [0, 0.32]
+            ],
+            "sides": 20
+          },
+          "material": 2
+        },
+        {
+          "// 50 trolley_plank": "",
+          "box": { "size": [0.5, 0.06, 2.4], "radius": 0.02 },
+          "material": 6
+        },
+        {
+          "// 51 pole": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, -4.5]],
+            "sections": [
+              { "t": 0, "points": { "circle": 0.035 } },
+              { "t": 1, "points": { "circle": 0.018 } }
+            ],
+            "sides": 10,
+            "steps": 2
+          },
+          "material": 2
+        },
+        {
+          "// 52 trolley_head": "",
+          "cylinder": { "radius": 0.06, "height": 0.04, "sides": 16 },
+          "material": 7
+        },
+        {
+          "// 53 pole_hook": "",
+          "box": { "size": [0.06, 0.25, 0.06], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 54 wheel_tyre": "",
+          "lathe": {
+            "profile": [
+              ["wr - 0.07", -0.05],
+              ["wr", -0.05],
+              ["wr + 0.025", -0.06],
+              ["wr + 0.025", -0.045],
+              ["wr", -0.03],
+              ["wr", 0.05],
+              ["wr - 0.07", 0.05]
+            ],
+            "sides": 32
+          },
+          "material": 2
+        },
+        {
+          "// 55 wheel_disc": "",
+          "lathe": {
+            "profile": [
+              [0, 0.06],
+              [0.08, 0.05],
+              ["wr - 0.06", 0.02],
+              ["wr - 0.06", -0.02],
+              [0, -0.02]
+            ],
+            "sides": 24
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 10
+        },
+        {
+          "// plan use inside_left_q": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use inside_right_q": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use top_seat_r": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use tram_driver": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use tram_conductor": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["tram", "road_vehicle"] },
+      "physics": { "motion": "kinematic", "mass": 12000 },
+      "clips": {
+        "run": { "length": 2, "loop": true, "values": { "roll": "360 * u" } },
+        "raise": { "length": 2, "values": { "raised": "u" } }
+      },
+      "baked_values": {
+        "roll": 0,
+        "raised": 1,
+        "lit": true,
+        "glow": 0.3,
+        "paint": [0.32, 0.03, 0.04, 1],
+        "trim": [0.78, 0.7, 0.52, 1],
+        "letter": [0.8, 0.6, 0.2, 1],
+        "wheel": [0.05, 0.05, 0.05, 1],
+        "wood": [0.3, 0.17, 0.08, 1],
+        "wear": 0.1,
+        "light_color": [1, 0.85, 0.55, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "paint_w", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "trim", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": [0.03, 0.03, 0.035, 1] }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.05, 0.05, 0.055, 1],
+            "glow": "glow * 1.2",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.6, 0.55, 1), vec4(0.3, 0.25, 0.1, 1), lit)",
+            "light_color": "light_color",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "letter" }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "wood", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.3, 0.29, 0.27, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "tram" } },
+      "children": [1, 9, 25, 53, 74, 75, 76, 77, 78, 80]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "truck", "visible": "plan == 0", "project": true } },
+      "children": [2, 3, 4, 5, 6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_frame_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1],
+          "translation": [0.86, 0.52, 0],
+          "mesh": 37
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axle_box_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 0.88", "wr", "(2 * floor(q / 2) - 1) * az"],
+          "mesh": 38
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spring_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 0.88", 0.68, "(2 * floor(q / 2) - 1) * 1.3"],
+          "mesh": 40
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "motor_{m}",
+          "repeat": { "count": 2, "index": "m" },
+          "translation": [0, 0.4, "(2 * m - 1) * 0.45"],
+          "mesh": 39
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * gx", "wr", "(2 * floor(q / 2) - 1) * az"],
+          "euler": ["roll", 0, 0],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [79]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tyre_{q}", "euler": [0, 0, -90], "mesh": 54 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "disc_{q}", "euler": [0, 0, -90], "mesh": 55 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lower_saloon", "visible": "plan == 0", "project": true }
+      },
+      "children": [10, 21, 24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      },
+      "children": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lower_panel_{s}",
+          "translation": ["hx - 0.025", "by + 0.475", 0],
+          "mesh": 0
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rocker_{s}", "translation": ["hx", "by + 0.05", 0], "mesh": 1 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "waist_{s}", "translation": ["hx", "by + 0.95", 0], "mesh": 2 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fleet_name_{s}",
+          "translation": ["hx + 0.005", "by + 0.5", 0],
+          "euler": [0, 90, 0],
+          "scale": ["2 * s - 1", 1, 1],
+          "mesh": 22
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "number_{s}",
+          "translation": ["hx + 0.005", "by + 0.5", "hb - 0.45"],
+          "euler": [0, 90, 0],
+          "scale": ["2 * s - 1", 1, 1],
+          "mesh": 23
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lower_glass_{s}",
+          "translation": ["hx - 0.04", "by + 1.35", 0],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pillar_{s}.{k}",
+          "repeat": { "count": "nw + 1", "index": "k" },
+          "translation": ["hx - 0.02", "by + 1.35", "-hb + k * wp"],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cant_{s}", "translation": ["hx - 0.02", "bt - 0.15", 0], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bench_{s}", "translation": ["hx - 0.3", "by + 0.42", 0], "mesh": 41 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_back_{s}",
+          "translation": ["hx - 0.1", "by + 0.68", 0],
+          "mesh": 42
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bulkhead_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "euler": [0, "180 * e", 0]
+        }
+      },
+      "children": [22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bulkhead_wall_{e}", "translation": [0, "by + 0.95", "hb"], "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_glass_{e}",
+          "translation": [0, "by + 1.3", "hb + 0.035"],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lower_roof", "translation": [0, "bt + 0.0", 0], "mesh": 8 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "upper_saloon", "visible": "plan == 0", "project": true }
+      },
+      "children": [26, 33, 36, 37, 46]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      },
+      "children": [27, 28, 29, 30, 31, 32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "decency_{s}",
+          "translation": ["hx - 0.025", "td + 0.45", 0],
+          "mesh": 13
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "route_{s}",
+          "translation": ["hx + 0.002", "td + 0.45", 0],
+          "euler": [0, 90, 0],
+          "scale": ["2 * s - 1", 1, 1],
+          "mesh": 21
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_glass_{s}",
+          "translation": ["hx - 0.05", "td + 1.27", 0],
+          "mesh": 14
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_pillar_{s}.{k}",
+          "repeat": { "count": "nw + 2", "index": "k" },
+          "translation": ["hx - 0.03", "td + 1.27", "-hb + k * 2 * hb / (nw + 1)"],
+          "mesh": 15
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_cant_{s}",
+          "translation": ["hx - 0.03", "ut - 0.07", 0],
+          "mesh": 18
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "balcony_rail_{s}.{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": ["hx - 0.03", "td + 1.0", "(2 * e - 1) * (hb + pe) / 2"],
+          "mesh": 48
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "euler": [0, "180 * e", 0]
+        }
+      },
+      "children": [34, 35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_end_wall_{e}",
+          "translation": [0, "td + 0.86", "hb"],
+          "mesh": 16
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_glass_{e}.{g}",
+          "repeat": { "count": 2, "index": "g" },
+          "translation": ["(2 * g - 1) * 0.5", "td + 1.3", "hb + 0.035"],
+          "mesh": 17
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "roof", "translation": [0, "ut", 0], "mesh": 19 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "seat_row_{r}",
+          "repeat": { "count": "nr", "index": "r" },
+          "translation": [0, "td", "-hb + 0.2 + (r + 0.5) * rp"]
+        }
+      },
+      "children": [38, 42]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "seat_pair_{r}", "translation": [-0.5, 0, 0] } },
+      "children": [39, 40, 41]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "seat_pair_board_{r}", "translation": [0, 0.44, 0], "mesh": 43 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "seat_pair_back_{r}",
+          "translation": [0, 0.65, -0.18],
+          "euler": [-8, 0, 0],
+          "mesh": 45
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "seat_pair_leg_{r}", "translation": [0.3, 0.21, 0], "mesh": 47 }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "seat_one_{r}", "translation": [0.72, 0, 0] } },
+      "children": [43, 44, 45]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "seat_one_board_{r}", "translation": [0, 0.44, 0], "mesh": 44 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "seat_one_back_{r}",
+          "translation": [0, 0.65, -0.18],
+          "euler": [-8, 0, 0],
+          "mesh": 46
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "seat_one_leg_{r}", "translation": [-0.15, 0.21, 0], "mesh": 47 }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "trolley", "translation": [0, "ut + 0.2", 0] } },
+      "children": [47, 48, 49, 52]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "trolley_plank", "translation": [0, -0.02, -0.6], "mesh": 50 }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "trolley_base", "mesh": 49 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trolley_pole",
+          "translation": [0, 0.28, 0],
+          "euler": ["4 + 11 * raised", 0, 0]
+        }
+      },
+      "children": [50, 51]
+    },
+    { "extensions": { "JIG_recipe": { "name": "pole", "mesh": 51 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trolley_head",
+          "translation": [0, 0.03, -4.5],
+          "euler": [0, 0, 90],
+          "mesh": 52
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "pole_hook", "translation": [0, 0, -2.45], "mesh": 53 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "euler": [0, "180 * e", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [54, 55, 56, 57, 58, 59, 62, 65, 66, 67, 69, 72, 73]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "platform_{e}", "translation": [0, "pf", "(pe + hb) / 2"], "mesh": 9 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dash_{e}",
+          "translation": [0, "pf + 0.52", "hb"],
+          "euler": [-90, 0, 0],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dash_band_{e}",
+          "translation": [0, "pf + 0.85", "hb"],
+          "euler": [-90, 0, 0],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck_{e}",
+          "translation": [0, "bt + 0.02", "(pe + hb) / 2"],
+          "mesh": 20
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "balcony_{e}",
+          "translation": [0, "td + 0.47", "hb"],
+          "euler": [-90, 0, 0],
+          "mesh": 11
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dest_box_{e}",
+          "translation": [0, "td + 1.13", "hb + 0.08"],
+          "mesh": 24
+        }
+      },
+      "children": [60, 61]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "dest_glass_{e}", "translation": [0, 0, 0.055], "mesh": 25 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "dest_text_{e}", "translation": [0, 0, 0.068], "mesh": 26 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "headlamp_{e}",
+          "translation": [0, "pf + 0.55", "pe + 0.02"],
+          "euler": [90, 0, 0]
+        }
+      },
+      "children": [63, 64]
+    },
+    { "extensions": { "JIG_recipe": { "name": "headlamp_body_{e}", "mesh": 27 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass_{e}",
+          "translation": [0, 0.07, 0],
+          "mesh": 28,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "headlamp" },
+            "/color": "light_color",
+            "/intensity": "10 * lit * (e == 0)",
+            "/range": 15
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stair_{e}.{k}",
+          "repeat": { "count": 9, "index": "k" },
+          "translation": [
+            "-0.55 + 0.5 * cos(radians(180 - 20 * k))",
+            "pf + (k + 1) * (td - pf) / 10",
+            "pe - 0.55 + 0.5 * sin(radians(180 - 20 * k))"
+          ],
+          "euler": [0, "90 + 20 * k", 0],
+          "mesh": 29
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "stair_rail_{e}", "translation": [0, 0, "pe - 0.5"], "mesh": 30 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "controller_{e}",
+          "translation": [0.35, "pf + 0.03", "pe - 0.3"],
+          "mesh": 31
+        }
+      },
+      "children": [68]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "controller_handle_{e}", "translation": [0, 1.06, 0.1], "mesh": 32 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "brake_{e}", "translation": [-0.1, "pf + 0.53", "pe - 0.28"] }
+      },
+      "children": [70, 71]
+    },
+    { "extensions": { "JIG_recipe": { "name": "brake_staff_{e}", "mesh": 33 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "brake_wheel_{e}", "translation": [0, 0.5, 0], "mesh": 34 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fender_{e}", "translation": [0, "pf - 0.12", "pe + 0.02"], "mesh": 35 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lifeguard_{e}", "translation": [0, 0.14, "pe - 0.2"], "mesh": 36 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "inside_left_{q}",
+          "repeat": { "count": "ns", "index": "q" },
+          "translation": ["-hx + 0.55", "by", "-hb + 0.4 + q * 0.48"],
+          "euler": [0, 90, 0],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "inside",
+            "seat": {
+              "back": [0, 0.45, -0.25],
+              "knee": [0, 0.45, 0.1],
+              "foot": [0, 0, 0.35],
+              "angle": 95
+            }
+          }
+        }
+      },
+      "children": [81]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "inside_right_{q}",
+          "repeat": { "count": "ns", "index": "q" },
+          "translation": ["hx - 0.55", "by", "-hb + 0.4 + q * 0.48"],
+          "euler": [0, -90, 0],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "inside",
+            "seat": {
+              "back": [0, 0.45, -0.25],
+              "knee": [0, 0.45, 0.1],
+              "foot": [0, 0, 0.35],
+              "angle": 95
+            }
+          }
+        }
+      },
+      "children": [82]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "top_seat_{r}",
+          "repeat": { "count": "3 * nr", "index": "r" },
+          "translation": [
+            "(mod(r, 3) == 0) * -0.72 + (mod(r, 3) == 1) * -0.28 + (mod(r, 3) == 2) * 0.72",
+            "td",
+            "-hb + 0.2 + (floor(r / 3) + 0.5) * rp + 0.1"
+          ],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "top",
+            "seat": {
+              "back": [0, 0.65, -0.28],
+              "knee": [0, 0.44, 0.05],
+              "foot": [0, 0, 0.3],
+              "angle": 95
+            }
+          }
+        }
+      },
+      "children": [83]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tram_driver",
+          "translation": [0, "pf", "pe - 0.45"],
+          "use": { "role": "drive", "pose": "stand" }
+        }
+      },
+      "children": [84]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tram_conductor",
+          "translation": [0.3, "pf", "-pe + 0.6"],
+          "euler": [0, 180, 0],
+          "use": { "role": "work", "pose": "stand" }
+        }
+      },
+      "children": [85]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "wheel_{q}_mirror", "scale": ["2 * mod(q, 2) - 1", 1, 1] }
+      },
+      "children": [7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 56,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_inside_left_q",
+          "mesh": 57,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_inside_right_q",
+          "mesh": 58,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_top_seat_r",
+          "mesh": 59,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_tram_driver",
+          "mesh": 60,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_tram_conductor",
+          "mesh": 61,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

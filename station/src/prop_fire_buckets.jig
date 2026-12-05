@@ -1,0 +1,319 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "buckets": { "default": 4, "min": 1, "max": 8, "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "bucket": { "type": "color", "default": [0.5, 0.025, 0.015, 1], "group": "Make" },
+        "board": { "type": "color", "default": [0.16, 0.06, 0.03, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a rack of round-bottomed fire buckets on a wall: the wall face is z = 0, the rack hangs out to +z, its hook bar at y = hy; the buckets hang by their bails, each lettered FIRE round the side and swinging a little",
+        "hy": 1.5,
+        "pitch": 0.38,
+        "bw": "buckets * pitch + 0.12"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 board": "",
+          "box": { "size": ["bw", 0.55, 0.03], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 1 hook bar": "",
+          "box": { "size": ["bw - 0.04", 0.035, 0.035], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 2 hook": "a curled hook off the bar",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0, -0.01, 0.2],
+              {
+                "arc": {
+                  "center": [0, 0.015, 0.2],
+                  "radius": 0.025,
+                  "from": 180,
+                  "to": 0,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.007 } }]
+          },
+          "material": 2
+        },
+        {
+          "// 3 bucket": "round-bottomed so it can't be stood down and borrowed",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.1, 0.035, 0.03, 0.03],
+              [0.13, 0.15],
+              [0.145, 0.3],
+              [0.158, 0.31],
+              [0.15, 0.322],
+              [0.138, 0.312],
+              [0, 0.3]
+            ],
+            "sides": 32
+          },
+          "material": 0
+        },
+        {
+          "// 4 sand": "",
+          "extrude": { "depth": 0.01, "outline": { "circle": 0.138 } },
+          "material": 3
+        },
+        {
+          "// 5 bail": "wire handle over the bucket",
+          "loft": {
+            "path": [{ "arc": { "center": [0, 0.31, 0], "radius": 0.166, "from": 0, "to": 180 } }],
+            "sides": 8,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.005 } }]
+          },
+          "material": 2
+        },
+        {
+          "// letter": "F, I, R, E round the bucket, one per copy",
+          "text": {
+            "text": "{pick(l, 'F', 'I', 'R', 'E')}",
+            "size": 0.06,
+            "depth": 0.006,
+            "stroke": 0.011
+          },
+          "material": 4
+        },
+        {
+          "// lug": "ear the bail pivots in",
+          "cylinder": { "radius": 0.014, "height": 0.02, "sides": 12 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "buckets": 4,
+        "seed": 0,
+        "bucket": [0.5, 0.025, 0.015, 1],
+        "board": [0.16, 0.06, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["fire_buckets"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "bucket",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(mix(bucket, bucket * 0.8, (floor(hash(i, seed, 3) * 3) / 2)), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "board",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(board, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.03, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "sand",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.4, 0.22, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1600
+          }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.82, 0.72, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "fire_buckets",
+      "children": [1, 2, 3, 11],
+      "extensions": { "JIG_recipe": { "thickness": 0.0015 } }
+    },
+    {
+      "name": "board",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "hy - 0.05", 0.015],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "hook_bar",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "hy + 0.12", 0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hang_{i}",
+          "repeat": {
+            "count": "buckets",
+            "index": "i",
+            "vars": {
+              "yaw": "(hash(i, seed) - 0.5) * 24",
+              "sway": "(hash(i, seed, 1) - 0.5) * 6"
+            }
+          },
+          "translation": ["(i - (buckets - 1) / 2) * pitch", "hy + 0.12", 0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5]
+    },
+    { "extensions": { "JIG_recipe": { "name": "hook_{i}", "mesh": 2 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bucket_{i}",
+          "mesh": 3,
+          "translation": [0, -0.465, 0.2],
+          "euler": ["sway", "yaw", 0],
+          "body": { "motion": "dynamic" }
+        }
+      },
+      "children": [6, 7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sand_{i}", "mesh": 4, "translation": [0, 0.3, 0], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "bail_{i}", "mesh": 5, "euler": ["-sway * 2", 0, 0] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "lettering_{i}" } }, "children": [10] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lug_{i}.{lg}",
+          "repeat": { "count": 2, "index": "lg" },
+          "mesh": 7,
+          "translation": ["(2 * lg - 1) * 0.157", 0.3, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "letter_{i}.{l}",
+          "repeat": { "count": 4, "index": "l" },
+          "mesh": 6,
+          "translation": ["0.137 * sin(radians(18 * l - 27))", 0.19, "0.137 * cos(radians(18 * l - 27))"],
+          "euler": [-5, "18 * l - 27", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

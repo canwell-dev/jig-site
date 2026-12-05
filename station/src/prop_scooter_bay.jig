@@ -1,0 +1,411 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 3,
+          "min": 1.5,
+          "max": 8,
+          "unit": "m",
+          "doc": "Along x; a scooter place every 0.5 m.",
+          "group": "Size"
+        },
+        "scooters": {
+          "type": "int",
+          "default": 3,
+          "min": 0,
+          "max": 16,
+          "doc": "E-scooters parked (prop_e_scooter), at most one per place.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.1, 0.65, 0.35, 1],
+          "doc": "Operator colour: sign and scooters.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a marked e-scooter parking bay (2018) painted on the footway at y = 0, centred, 1.2 m deep (z); a sign post at -x; scooters stand across it, front toward +z",
+        "hl": "length / 2",
+        "n": "max(1, floor((length - 0.3) / 0.5))",
+        "sp": "(length - 0.3) / n",
+        "ns": "min(scooters, n)"
+      },
+      "floor": 0,
+      "models": [{ "uri": "prop_e_scooter.jig" }],
+      "meshes": [
+        { "// 0 patch": "", "box": { "size": ["length", 0.006, 1.2] }, "material": 1 },
+        {
+          "// 1 edge_x": "",
+          "box": { "size": ["length", 0.008, 0.08], "radius": 0.003 },
+          "material": 0
+        },
+        {
+          "// 2 edge_z": "",
+          "box": { "size": [0.08, 0.008, 1.2], "radius": 0.003 },
+          "material": 0
+        },
+        {
+          "// 3 symbol": "",
+          "text": { "text": "PARK", "size": 0.18, "depth": 0.004, "stroke": 0.03 },
+          "material": 4
+        },
+        {
+          "// 4 post": "",
+          "cylinder": { "radius": 0.03, "height": 1.6, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// 5 plate": "",
+          "box": { "size": [0.32, 0.4, 0.02], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 6 plate_text": "",
+          "text": { "text": "E-SCOOTER", "size": 0.035, "depth": 0.003, "stroke": 0.006 },
+          "material": 4
+        },
+        {
+          "// 7 plate_text2": "",
+          "text": { "text": "PARKING", "size": 0.05, "depth": 0.003, "stroke": 0.009 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use bay_slot_u": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan use bay_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["scooter_bay", "parking"] },
+      "physics": {},
+      "baked_values": {
+        "length": 3,
+        "scooters": 3,
+        "seed": 0,
+        "paint": [0.1, 0.65, 0.35, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.92, 0.92, 0.9, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1500
+          }
+        }
+      }
+    },
+    {
+      "name": "tint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(vec4(0.35, 0.35, 0.34, 1), paint, 0.35), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1500
+          }
+        }
+      }
+    },
+    {
+      "name": "scheme",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.57, 0.6, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.97, 0.97, 0.97, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "scooter_bay" } },
+      "children": [1, 2, 3, 4, 5, 10, 11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_tint",
+          "translation": [0, 0.003, 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_edge_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.005, "(2 * e - 1) * 0.56"],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": ["(2 * e - 1) * (hl - 0.04)", 0.005, 0],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_word",
+          "translation": ["hl - 0.5", 0.008, 0.3],
+          "euler": [-90, 0, 0],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign",
+          "translation": ["-hl - 0.15", 0, -0.5],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6, 7]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign_post", "translation": [0, 0.8, 0], "mesh": 4 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_plate", "translation": [0, 1.45, 0.04], "mesh": 5 }
+      },
+      "children": [8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_word", "translation": [0, 0.06, 0.012], "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_word2", "translation": [0, -0.04, 0.012], "mesh": 7 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scooter_{i}",
+          "repeat": { "count": "ns", "index": "i" },
+          "translation": [
+            "-hl + 0.15 + (floor(i * n / max(1, ns)) + 0.5) * sp",
+            0,
+            "(hash(i, seed) - 0.5) * 0.1"
+          ],
+          "euler": [0, "(hash(i, seed, 1) - 0.5) * 10", 0],
+          "values": {
+            "seed": "seed + i",
+            "roll": "360 * hash(i, seed, 2)",
+            "paint": "paint",
+            "lean": 1
+          },
+          "model": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_slot_{u}",
+          "repeat": { "count": "n", "index": "u" },
+          "translation": ["-hl + 0.15 + (u + 0.5) * sp", 0, 0.9],
+          "euler": [0, 180, 0],
+          "use": { "role": "park", "pose": "stand", "group": "bay" }
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_front",
+          "translation": [0, 0.6, 1],
+          "clearance": { "size": ["length", 1.2, 0.8], "purpose": "use" }
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bay_slot_u",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bay_front",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

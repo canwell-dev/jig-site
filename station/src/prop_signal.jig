@@ -1,0 +1,494 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": { "default": 5, "min": 3, "max": 8, "unit": "m", "group": "Size" },
+        "aspect": {
+          "type": "choice",
+          "options": ["danger", "clear"],
+          "default": "danger",
+          "live": true,
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "arm": { "type": "color", "default": [0.45, 0.02, 0.015, 1], "group": "Make" },
+        "post": { "type": "color", "default": [0.8, 0.78, 0.7, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.03, 0.03, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "danger": { "aspect": "danger" }, "clear": { "aspect": "clear" } },
+      "vars": {
+        "// layout": "a lower-quadrant semaphore: the post stands on y = 0 beside the line, the arm points to -z (over the track) and faces +x (towards trains coming from +x); danger holds the arm level, clear drops it 45 degrees, swinging the green glass in front of the lamp",
+        "ay": "height - 0.6",
+        "pz": -0.2,
+        "drop": "-45 * (aspect == 1)",
+        "ly": "ay - 0.4",
+        "deck": "ly - 0.75",
+        "// balance": "balance lever low on the post: the down rod to the arm on one end, a weight and the wire from the box on the other; it tips with the arm",
+        "bly": 1.2
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 post": "tapering square timber post",
+          "loft": {
+            "path": [[0, 0, 0], [0, "height", 0]],
+            "sides": 16,
+            "steps": 2,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.11, 0.11, 6] } },
+              { "t": 1, "points": { "squircle": [0.075, 0.075, 6] } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 1 finial": "cap and spiked ball on the post top",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.11, 0],
+              [0.11, 0.04],
+              [0.04, 0.06],
+              [0.07, 0.12, 0, 0.04],
+              [0.02, 0.19],
+              [0.025, 0.21],
+              [0, 0.34]
+            ],
+            "sides": 20
+          },
+          "material": 2
+        },
+        {
+          "// 2 blade": "the arm blade, from the spectacle out along +u",
+          "box": { "size": [1.2, 0.24, 0.03], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 3 stripe": "white band near the blade's end",
+          "box": { "size": [0.12, 0.245, 0.034] },
+          "material": 1
+        },
+        {
+          "// 4 spectacle": "cast plate holding the red and green glasses",
+          "extrude": {
+            "depth": 0.025,
+            "bevel": 0.006,
+            "outline": [
+              [-0.13, 0.06],
+              [0.16, 0.06],
+              [0.42, -0.16],
+              [0.42, -0.41],
+              [0.12, -0.53],
+              [-0.13, -0.53]
+            ],
+            "holes": [
+              { "circle": 0.085, "center": [0, -0.4] },
+              { "circle": 0.085, "center": [0.283, -0.283] }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 5 red glass": "",
+          "extrude": { "depth": 0.012, "outline": { "circle": 0.09 } },
+          "material": 4
+        },
+        {
+          "// 6 lamp": "lamp case behind the spectacle, its lens to +x",
+          "box": { "size": [0.16, 0.24, 0.16], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 7 lamp top": "",
+          "lathe": {
+            "profile": [[0, 0], [0.1, 0], [0.04, 0.06], [0.03, 0.12], [0.045, 0.13], [0, 0.14]],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 8 stile": "ladder stile",
+          "box": { "size": [0.04, "deck + 1", 0.06], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// 9 rung": "",
+          "box": { "size": [0.03, 0.025, 0.36], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// 10 deck": "lamp-man's platform",
+          "box": { "size": [0.55, 0.04, 0.6], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// 11 bracket": "arm bracket off the post's front",
+          "box": { "size": [0.06, 0.06, 0.16], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 12 footing": "",
+          "box": { "size": [0.36, 0.1, 0.36], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 13 green glass": "",
+          "extrude": { "depth": 0.012, "outline": { "circle": 0.09 } },
+          "material": 5
+        },
+        {
+          "// balance lever": "",
+          "box": { "size": [0.025, 0.05, 0.8], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// balance weight": "a cast disc on the lever end",
+          "cylinder": { "radius": 0.09, "height": 0.05, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// down rod": "from the balance lever up to the spectacle",
+          "loft": {
+            "path": [[0.07, "bly + 0.02", "pz - 0.08"], [0.07, "ay - 0.4", "pz - 0.08"]],
+            "sides": 6,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.009 } }]
+          },
+          "material": 2
+        },
+        {
+          "// pulley": "wire wheel at the foot",
+          "cylinder": { "radius": 0.08, "height": 0.03, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// wire": "operating wire down to the pulley and off along the ground toward the box",
+          "loft": {
+            "path": [
+              [0.07, "bly - 0.02", 0.52],
+              [0.07, 0.15, 0.55, { "radius": 0.08 }],
+              [0.07, 0.15, 3.5]
+            ],
+            "sides": 5,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": { "circle": 0.004 } }]
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        }
+      ],
+      "baked_values": {
+        "height": 5,
+        "aspect": "danger",
+        "lit": true,
+        "arm": [0.45, 0.02, 0.015, 1],
+        "post": [0.8, 0.78, 0.7, 1],
+        "iron": [0.03, 0.03, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["signal", "track"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "arm",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(arm, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "post",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(post, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.35, 0.33, 0.3, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "red_glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.5, 0.02, 0.01, 1],
+            "light_color": [1, 0.06, 0.02, 1],
+            "glow": "4 * lit * (aspect == 0)"
+          }
+        }
+      }
+    },
+    {
+      "name": "green_glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.02, 0.3, 0.12, 1],
+            "light_color": [0.1, 1, 0.45, 1],
+            "glow": "4 * lit * (aspect == 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "signal",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 17, 20, 21, 22, 23],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "footing",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, 0.05, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "post",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "finial",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "height", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "bracket",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": [0, "ay", "pz + 0.1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "arm_pivot",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "ay", "pz"],
+          "euler": ["drop", 0, 0],
+          "joint": { "hinge": { "axis": "x", "limits": [-45, 0] } },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [-0.11, "ly", "pz"],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "signal_lamp" },
+            "/intensity": "5 * lit"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stile_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 8,
+          "translation": [-0.17, "(deck + 1) / 2", "(2 * s - 1) * 0.19"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "deck",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": [-0.2, "deck", -0.08],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13]
+    },
+    {
+      "name": "arm",
+      "extensions": { "JIG_recipe": { "euler": [0, 90, 0] } },
+      "children": [10, 11, 14, 15, 16]
+    },
+    {
+      "name": "blade",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0.75, 0, 0] } }
+    },
+    {
+      "name": "stripe",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [1.15, 0, 0] } }
+    },
+    {
+      "name": "lamp_top",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.12, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rung_{k}",
+          "repeat": { "count": "floor(deck / 0.3)", "index": "k" },
+          "mesh": 9,
+          "translation": [0.03, "(k + 1) * 0.3 - deck", 0.08]
+        }
+      }
+    },
+    {
+      "name": "spectacle",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0, 0.02] } }
+    },
+    {
+      "name": "red_glass",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, -0.4, 0.04] } }
+    },
+    {
+      "name": "green_glass",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0.283, -0.283, 0.04] } }
+    },
+    {
+      "name": "balance_lever",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0.07, "bly", 0.05],
+          "euler": ["drop * -0.15", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18, 19]
+    },
+    {
+      "name": "balance_bar",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 0, 0.1] } }
+    },
+    {
+      "name": "balance_weight",
+      "extensions": { "JIG_recipe": { "mesh": 15, "translation": [0, 0, 0.44], "euler": [0, 0, 90] } }
+    },
+    {
+      "name": "down_rod",
+      "extensions": { "JIG_recipe": { "mesh": 16, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "wire",
+      "extensions": { "JIG_recipe": { "mesh": 18, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "pulley",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 17,
+          "translation": [0.07, 0.15, 0.55],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

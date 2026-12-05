@@ -1,0 +1,601 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "rise": {
+          "default": 4.5,
+          "min": 2,
+          "max": 10,
+          "unit": "m",
+          "doc": "Height climbed at 30 degrees: lower floor (origin) to upper floor at y = rise.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 0.8,
+          "min": 0.6,
+          "max": 1,
+          "unit": "m",
+          "doc": "Step width; the balustrades stand outside it.",
+          "group": "Size"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.24, 0.12, 0.05, 1],
+          "doc": "Oak balustrade panels.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.06, 0.06, 0.06, 1], "group": "Make" },
+        "tread": {
+          "type": "color",
+          "default": [0.3, 0.22, 0.14, 1],
+          "doc": "Maple slats of the steps.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "travel": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The steps moved along by this many step pitches (the `run` clip loops it).",
+          "unit": "%",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a 1911 escalator climbing at 30 degrees from the front (+z, y 0) to the back (-z, y = rise), centred on the origin; flat landings lb long at both ends, oak-panelled balustrades with moulded panels and a black handrail looping over the newels, slatted wooden steps moving up the path",
+        "lb": 1.6,
+        "hr": "rise * sqrt(3)",
+        "len": "2 * lb + hr",
+        "ang": 30,
+        "xs": "width / 2 + 0.1",
+        "p": 0.4,
+        "s0": 0.45,
+        "np": "max(1, floor(hr / 1.2 + 0.5))",
+        "// path": "the steps run along the step chain (mesh step chain): level at the landings, round curves of radius rc into and out of the 30 degree incline; d1..d2 and d3..d4 are the curves, sl the whole length",
+        "rc": 1,
+        "tq": "rc * tan(radians(15))",
+        "ca": "rc * PI / 6",
+        "d1": "lb - tq",
+        "d3": "d1 + ca + 2 * rise - 2 * tq",
+        "sl": "2 * (lb - tq + ca) + 2 * rise - 2 * tq",
+        "n": "floor((sl - 2 * s0) / p)"
+      },
+      "meshes": [
+        {
+          "// side": "oak side: truss cladding below the steps, balustrade above",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.015,
+            "outline": [
+              [0.25, 0],
+              ["lb + sqrt(3)", 0],
+              ["lb + hr", "rise - 1"],
+              ["len - 0.25", "rise - 1"],
+              ["len - 0.25", "rise + 0.9"],
+              ["lb + hr", "rise + 0.9"],
+              ["lb", 0.9],
+              [0.25, 0.9]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// panel": "raised panel on the balustrade",
+          "box": { "size": [0.02, 0.42, "hr / np / cos(radians(30)) * 0.8"], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// cap": "moulded capping under the handrail",
+          "box": { "size": [0.16, 0.05, "hr / cos(radians(30)) + 0.06"], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// handrail": "endless rubber handrail over the newels",
+          "loft": {
+            "path": [
+              [0, 0.62, 0.25],
+              [0, 1, 0.25, { "radius": 0.16 }],
+              [0, 1, "lb", { "radius": 0.8 }],
+              [0, "rise + 1.0", "lb + hr", { "radius": 0.8 }],
+              [0, "rise + 1.0", "len - 0.25", { "radius": 0.16 }],
+              [0, "rise + 0.62", "len - 0.25"]
+            ],
+            "sections": [{ "t": 0, "points": { "squircle": [0.04, 0.03, 3] } }],
+            "sides": 12,
+            "steps": 120
+          },
+          "material": 4
+        },
+        {
+          "// step": "slatted maple step",
+          "box": { "size": ["width", 0.04, "p - 0.01"], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// cleat": "groove cleat between slats",
+          "box": { "size": [0.012, 0.012, "p - 0.02"] },
+          "material": 3
+        },
+        {
+          "// riser": "step riser, scaled to the height between steps",
+          "box": { "size": ["width - 0.01", 1, 0.02] },
+          "material": 3
+        },
+        {
+          "// plate": "comb and landing plate",
+          "box": { "size": ["width + 0.1", 0.03, "s0 + 0.05"], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// comb": "brass comb edge",
+          "box": { "size": ["width", 0.012, 0.06] },
+          "material": 5
+        },
+        {
+          "// skirt": "brass skirting strip along the steps",
+          "box": { "size": [0.01, 0.12, "hr / cos(radians(30)) + 0.2"] },
+          "material": 5
+        },
+        {
+          "// step chain": "the chain the steps ride on, round the landing curves; the steps are placed along its path",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0, 0, "lb", { "radius": "rc" }],
+              [0, "rise", "lb + hr", { "radius": "rc" }],
+              [0, "rise", "len"]
+            ],
+            "sides": 8,
+            "steps": 64,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["-width / 2", -0.3],
+                  ["width / 2", -0.3],
+                  ["width / 2", -0.27],
+                  ["-width / 2", -0.27]
+                ]
+              }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan step_line": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-width / 2", -0.0125],
+              ["width / 2", -0.0125],
+              ["width / 2", 0.0125],
+              ["-width / 2", 0.0125]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan walk_line": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.0125, "-len / 2 + 0.4"],
+              [0.0125, "-len / 2 + 0.4"],
+              [0.0125, "len / 2 - 0.3"],
+              [-0.0125, "len / 2 - 0.3"]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan walk_arrow": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [[0, "-len / 2 + 0.1"], [-0.12, "-len / 2 + 0.4"], [0.12, "-len / 2 + 0.4"]]
+          },
+          "material": 6
+        },
+        {
+          "// plan movement escalator_foot": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan movement escalator_head": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width + 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["escalator", "circulation"] },
+      "physics": {},
+      "clips": { "run": { "length": 1, "loop": true, "values": { "travel": "u" } } },
+      "baked_values": {
+        "rise": 4.5,
+        "width": 0.8,
+        "wood": [0.24, 0.12, 0.05, 1],
+        "iron": [0.06, 0.06, 0.06, 1],
+        "tread": [0.3, 0.22, 0.14, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "travel": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "escalator" } },
+      "children": [1, 14, 15, 17, 18, 19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "path",
+          "translation": [0, 0, "len / 2"],
+          "euler": [0, 180, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 8, 9, 16, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * xs", 0, 0]
+        }
+      },
+      "children": [3, 4, 5, 6, 7]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "side_panel_{k}", "euler": [0, -90, 0], "mesh": 0 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "handrail_{k}", "translation": [0, 0.02, 0], "mesh": 3 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cap_{k}",
+          "translation": [0, "rise / 2 + 0.92", "lb + hr / 2"],
+          "euler": ["-ang", 0, 0],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{k}.{q}",
+          "repeat": { "count": "np", "index": "q" },
+          "translation": [
+            "(2 * k - 1) * 0.055",
+            "(q + 0.5) * rise / np + 0.42",
+            "lb + (q + 0.5) * hr / np"
+          ],
+          "euler": ["-ang", 0, 0],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "skirt_{k}",
+          "translation": ["-(2 * k - 1) * 0.045", "rise / 2 + 0.08", "lb + hr / 2"],
+          "euler": ["-ang", 0, 0],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plate_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, "e * rise + 0.015", "mix((s0 + 0.05) / 2, len - (s0 + 0.05) / 2, e)"],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "comb_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, "e * rise + 0.03", "mix(s0 + 0.02, len - s0 - 0.02, e)"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "step_{k}",
+          "repeat": {
+            "count": "n",
+            "index": "k",
+            "vars": {
+              "sk": "s0 + mod((k + travel) * p, n * p)",
+              "pk": "30 * (clamp((sk - d1) / ca, 0, 1) - clamp((sk - d3) / ca, 0, 1))"
+            }
+          },
+          "euler": ["pk", 0, 0],
+          "on": { "mesh": 10, "d": "max(0, sk)" }
+        }
+      },
+      "children": [11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tread_{k}", "translation": [0, -0.02, "p / 2"], "mesh": 4 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cleat_{k}.{c}",
+          "repeat": { "count": "floor(width / 0.08)", "index": "c" },
+          "translation": ["-width / 2 + (c + 0.5) * width / floor(width / 0.08)", 0.002, "p / 2"],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "riser_{k}",
+          "translation": [0, -0.12, 0.01],
+          "scale": [1, 0.2, 1],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "escalator_foot",
+          "translation": [0, 1, "len / 2 + 0.9"],
+          "clearance": { "size": ["width + 0.4", 2, 1.8], "purpose": "movement" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "escalator_head",
+          "translation": [0, "rise + 1", "-len / 2 - 0.9"],
+          "clearance": { "size": ["width + 0.4", 2, 1.8], "purpose": "movement" }
+        }
+      },
+      "children": [22]
+    },
+    { "extensions": { "JIG_recipe": { "name": "step_chain", "mesh": 10 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_step_line_{sy_step}",
+          "mesh": 12,
+          "repeat": { "count": "floor(hr / 0.4) + 1", "index": "sy_step" },
+          "floor": true,
+          "translation": [0, 0.005, "len / 2 - lb - sy_step * 0.4"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_line",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_arrow",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_escalator_foot",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_escalator_head",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(wood, wood * vec4(0.8, 0.8, 0.8, 1), wear * 0.5)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "moulding",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "wood * vec4(0.7, 0.7, 0.7, 1)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "tread",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(tread, vec4(0.42, 0.37, 0.3, 1), wear * 0.4)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

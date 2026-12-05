@@ -1,0 +1,699 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "levels": {
+          "default": 2,
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "doc": "Decks of two-tier racks, the ground deck counted.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 24,
+          "min": 12,
+          "max": 48,
+          "unit": "m",
+          "doc": "Along x; the stair with wheel gutters stands at +x inside.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 12,
+          "min": 9,
+          "max": 18,
+          "unit": "m",
+          "doc": "Along z; a rack row on each side of a 2.6 m aisle per 6 m.",
+          "group": "Size"
+        },
+        "steel": {
+          "type": "color",
+          "default": [0.2, 0.22, 0.24, 1],
+          "doc": "Frame and columns.",
+          "group": "Make"
+        },
+        "fin": {
+          "type": "color",
+          "default": [0.55, 0.6, 0.62, 1],
+          "doc": "Aluminium louvre fins.",
+          "group": "Make"
+        },
+        "concrete": { "type": "color", "default": [0.62, 0.6, 0.56, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.85, 0.35, 0.05, 1],
+          "doc": "Signs and stair stringers.",
+          "group": "Make"
+        },
+        "rack": {
+          "type": "color",
+          "default": [0.5, 0.52, 0.55, 1],
+          "doc": "Galvanised two-tier racks.",
+          "group": "Make"
+        },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Deck lights on.",
+          "unit": "%",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [0.95, 0.97, 1, 1], "group": "Make" },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a 1990s station bicycle garage, origin at the ground centre, entrance at +z: steel-framed concrete decks (2.8 m), aluminium louvre fins all round with a glazed entrance gap, rows of galvanised two-tier racks (a lower slot and a lift-down upper tray every 0.4 m) about aisles, a stair with wheel gutters at +x between decks, a flat roof with a FIETS / BIKE sign",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "sh": 2.8,
+        "top": "levels * sh",
+        "nrow": "max(1, floor(depth / 6))",
+        "rlen": "width - 4.5",
+        "nsl": "floor(rlen / 0.4)",
+        "ncx": "max(2, round(width / 6)) + 1",
+        "nfx": "floor(width / 0.35)",
+        "nfz": "floor(depth / 0.35)"
+      },
+      "floor": 0,
+      "models": [],
+      "meshes": [
+        {
+          "// deck": "",
+          "box": { "size": ["width", 0.22, "depth"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// column": "",
+          "box": { "size": [0.2, "sh - 0.22", 0.2], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// edge beam": "",
+          "box": { "size": ["el", 0.3, 0.15], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// fin": "",
+          "box": { "size": [0.04, "sh - 0.5", 0.22], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// rack rail": "",
+          "box": { "size": ["rlen", 0.05, 0.05], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// rack post": "",
+          "box": { "size": [0.06, 1.9, 0.06], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// lower slot": "",
+          "box": { "size": [0.08, 0.06, 1.7], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// upper tray": "",
+          "box": { "size": [0.1, 0.06, 1.7], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// stair flight": "",
+          "box": { "size": [1.4, 0.15, "sqrt(sh * sh + 4.6 * 4.6)"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// gutter": "",
+          "box": { "size": [0.12, 0.08, "sqrt(sh * sh + 4.6 * 4.6)"], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// roof": "",
+          "box": { "size": ["width + 0.3", 0.25, "depth + 0.3"], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// sign": "",
+          "box": { "size": [4, 0.9, 0.12], "radius": 0.03 },
+          "material": 4
+        },
+        {
+          "// sign word": "",
+          "text": { "text": "BIKE", "size": 0.5, "depth": 0.006, "stroke": 0.08 },
+          "material": 5
+        },
+        {
+          "// light": "",
+          "box": { "size": [1.2, 0.05, 0.15], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// door glass": "",
+          "box": { "size": [3.6, 2.4, 0.04], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use slot_park_u": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan support deck_v": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan movement entrance": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 3.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 3.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 3.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 3.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "baked_values": {
+        "levels": 2,
+        "width": 24,
+        "depth": 12,
+        "steel": [0.2, 0.22, 0.24, 1],
+        "fin": [0.55, 0.6, 0.62, 1],
+        "concrete": [0.62, 0.6, 0.56, 1],
+        "paint": [0.85, 0.35, 0.05, 1],
+        "rack": [0.5, 0.52, 0.55, 1],
+        "glow": 0,
+        "light_color": [0.95, 0.97, 1, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["floor"],
+        "tags": ["cycle_store", "parking", "building"]
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, vec4(0.42, 0.42, 0.4, 1), wear * 0.4)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "steel", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "fin",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "fin", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "rack",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "rack", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "paint", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "white",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "vec4(0.96, 0.96, 0.94, 1)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "mix(vec4(0.8, 0.8, 0.8, 1), light_color, glow)", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.45, 0.55, 0.58, 1)", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "bike_garage" } },
+      "children": [1, 14, 15, 17, 20, 21, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "level_{l}",
+          "repeat": { "count": "levels", "index": "l" },
+          "translation": [0, "l * sh", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5, 6, 7, 8, 13]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "deck_{l}", "translation": [0, 0.11, 0], "mesh": 0 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{l}.{q}",
+          "repeat": {
+            "count": "2 * ncx",
+            "index": "q",
+            "vars": { "cx": "q - floor(q / ncx) * ncx", "cz": "floor(q / ncx)" }
+          },
+          "translation": [
+            "-hw + 0.15 + cx * (width - 0.3) / (ncx - 1)",
+            "0.22 + (sh - 0.22) / 2",
+            "(2 * cz - 1) * (hd - 0.15)"
+          ],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "edge_beam_{l}.{e}",
+          "repeat": {
+            "each": [
+              { "el": "width", "ex": 0, "ez": "hd - 0.1", "ey": 0 },
+              { "el": "width", "ex": 0, "ez": "-hd + 0.1", "ey": 0 },
+              { "el": "depth", "ex": "hw - 0.1", "ez": 0, "ey": 90 },
+              { "el": "depth", "ex": "-hw + 0.1", "ez": 0, "ey": 90 }
+            ],
+            "index": "e"
+          },
+          "translation": ["ex", "sh - 0.15", "ez"],
+          "euler": [0, "ey", 0],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fin_front_{l}.{f}",
+          "repeat": { "count": "nfx", "index": "f" },
+          "translation": ["-hw + (f + 0.5) * width / nfx", "0.22 + (sh - 0.5) / 2", "hd + 0.12"],
+          "visible": "(l > 0) + (abs(-hw + (f + 0.5) * width / nfx) >= 2) > 0",
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fin_back_{l}.{f}",
+          "repeat": { "count": "nfx", "index": "f" },
+          "translation": ["-hw + (f + 0.5) * width / nfx", "0.22 + (sh - 0.5) / 2", "-hd - 0.12"],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fin_side_{l}.{f}",
+          "repeat": { "count": "2 * nfz", "index": "f", "vars": { "fs": "floor(f / nfz)" } },
+          "translation": [
+            "(2 * fs - 1) * (hw + 0.12)",
+            "0.22 + (sh - 0.5) / 2",
+            "-hd + (f - fs * nfz + 0.5) * depth / nfz"
+          ],
+          "euler": [0, 90, 0],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rack_row_{l}.{r}",
+          "repeat": {
+            "count": "2 * nrow",
+            "index": "r",
+            "vars": { "rz": "-hd + 1.2 + floor(r / 2) * 6 + (r - floor(r / 2) * 2) * 3.6" }
+          },
+          "translation": ["-hw + 0.4 + rlen / 2", 0.22, "rz"],
+          "scale": [1, 1, "1 - 2 * (r - floor(r / 2) * 2)"]
+        }
+      },
+      "children": [9, 10, 11, 12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rail_{l}.{r}", "translation": [0, 1.9, -0.75], "mesh": 4 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rack_post_{l}.{r}.{p}",
+          "repeat": { "count": "floor(rlen / 3) + 1", "index": "p" },
+          "translation": ["-rlen / 2 + p * rlen / floor(rlen / 3)", 0.95, -0.75],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lower_slot_{l}.{r}.{s}",
+          "repeat": { "count": "nsl", "index": "s" },
+          "translation": ["-rlen / 2 + (s + 0.5) * rlen / nsl", 0.03, 0],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_tray_{l}.{r}.{s}",
+          "repeat": { "count": "floor(nsl / 2)", "index": "s" },
+          "translation": ["-rlen / 2 + (2 * s + 1) * rlen / nsl", 1.25, -0.2],
+          "euler": [-8, 0, 0],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "light_{l}.{k}",
+          "repeat": {
+            "count": "nrow * floor(width / 6)",
+            "index": "k",
+            "vars": { "kr": "floor(k / floor(width / 6))" }
+          },
+          "translation": ["-hw + (k - kr * floor(width / 6) + 0.5) * 6", "sh - 0.05", "-hd + 3 + kr * 6"],
+          "mesh": 13
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "entrance_glass",
+          "translation": [0, 1.42, "hd + 0.1"],
+          "mesh": 14,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stair_{s}",
+          "repeat": { "count": "levels - 1", "index": "s" },
+          "translation": ["hw - 1.2", "(s + 0.5) * sh + 0.11", 0],
+          "euler": ["degrees(atan(sh / 4.6))", 0, 0],
+          "mesh": 8,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "gutter_{s}", "translation": [0.5, 0.1, 0], "mesh": 9 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "translation": [0, "top + 0.125", 0],
+          "mesh": 10,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign", "translation": [0, 0.6, "hd - 0.3"], "mesh": 11 }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign_word", "translation": [0, 0, 0.07], "mesh": 12 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slot_park_{u}",
+          "repeat": {
+            "count": "levels * 2 * nrow * nsl",
+            "index": "u",
+            "vars": {
+              "ul": "floor(u / (2 * nrow * nsl))",
+              "ur": "floor((u - ul * 2 * nrow * nsl) / nsl)",
+              "us": "u - ul * 2 * nrow * nsl - ur * nsl",
+              "uf": "ur - floor(ur / 2) * 2"
+            }
+          },
+          "translation": [
+            "-hw + 0.4 + (us + 0.5) * rlen / nsl",
+            "ul * sh + 0.22",
+            "-hd + 1.2 + floor(ur / 2) * 6 + uf * 3.6 + (1 - 2 * uf) * 1.2"
+          ],
+          "euler": [0, "180 * uf", 0],
+          "use": { "role": "park", "pose": "stand", "group": "slots" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck_{v}",
+          "repeat": { "count": "levels", "index": "v" },
+          "translation": [0, "v * sh + 0.22", 0],
+          "support": { "size": ["width", "depth"], "clear_height": "sh - 0.52" }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "entrance",
+          "translation": [0, 1.2, "hd + 1"],
+          "clearance": { "size": [3.6, 2.4, 2], "purpose": "movement" }
+        }
+      },
+      "children": [26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_slot_park_u",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_deck_v",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_entrance",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

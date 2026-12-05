@@ -1,0 +1,1691 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "hour": { "default": 7.5, "min": 0, "max": 12, "group": "Make" },
+        "view": {
+          "type": "choice",
+          "options": ["full", "room", "blueprint"],
+          "default": "full",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "the whole station on one ground: two tracks along x (up at z = 0, down at z = -4.5), the up platform and station building to +z, the down platform, goods sidings and signal box to -z, the forecourt with the clock tower and cab rank beyond the building at z > 12.5; platforms are 1.1 m high (0.6 m above the rails)",
+        "ph": 1.1,
+        "rt": 0.505,
+        "wy": "ph + 3.6",
+        "// views": "full: the whole station; room: walls, windows and doors cut off at cut_h above the floor they stand on, roofs, chimneys, canopy glass and what hangs above the cut left out; blueprint: every placed model as its own plan (top outline and placement items, the models' `plan`) on blueprint ground, without trains, cab or people",
+        "room": "view == 1",
+        "cut_h": 2,
+        "bp": "view == 2",
+        "fl": "ph * (1 - bp)",
+        "on": "lit * (view != 2)",
+        "bp_ground": "vec4(0.0065, 0.042, 0.107, 1)",
+        "bp_floor": "vec4(0.012, 0.075, 0.175, 1)",
+        "bp_grid": "vec4(0.05, 0.22, 0.43, 1)",
+        "bp_pale": "vec4(0.35, 0.55, 0.79, 1)",
+        "bp_line": "vec4(0.81, 0.88, 1, 1)",
+        "// palette": "the gaslit diorama sketch (Station Builder style sketches, C): red brick, soot, cast iron, brass and gaslight; linear RGBA",
+        "soot": "mix(vec4(0.023, 0.018, 0.015, 1), bp_ground, bp)",
+        "brick": "mix(vec4(0.27, 0.07, 0.037, 1), bp_line, bp)",
+        "trim": "mix(vec4(0.485, 0.392, 0.246, 1), bp_line, bp)",
+        "iron": "mix(vec4(0.042, 0.05, 0.058, 1), bp_pale, bp)",
+        "slate": "mix(vec4(0.023, 0.019, 0.018, 1), bp_pale, bp)",
+        "brass": "mix(vec4(0.55, 0.32, 0.06, 1), bp_pale, bp)",
+        "wood": "mix(vec4(0.144, 0.063, 0.03, 1), bp_pale, bp)",
+        "flag": "mix(vec4(0.254, 0.235, 0.195, 1), bp_floor, bp)",
+        "edge": "mix(vec4(0.584, 0.533, 0.42, 1), bp_line, bp)",
+        "ballast": "mix(vec4(0.068, 0.059, 0.051, 1), bp_ground, bp)",
+        "rail": "mix(vec4(0.184, 0.171, 0.15, 1), bp_pale, bp)",
+        "loco_green": "vec4(0.018, 0.038, 0.025, 1)",
+        "claret": "mix(vec4(0.11, 0.016, 0.021, 1), bp_pale, bp)",
+        "gas": "vec4(0.87, 0.58, 0.16, 1)",
+        "lamp": "vec4(1, 0.69, 0.25, 1)"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "kit_track.jig" },
+        { "uri": "kit_platform.jig" },
+        { "uri": "prop_buffer_stop.jig" },
+        { "uri": "prop_signal.jig" },
+        { "uri": "bld_signal_box.jig" },
+        { "uri": "veh_wagon.jig" },
+        { "uri": "bld_footbridge.jig" },
+        { "uri": "veh_loco.jig" },
+        { "uri": "veh_tender.jig" },
+        { "uri": "veh_carriage.jig" },
+        { "uri": "kit_wall.jig" },
+        { "uri": "kit_window.jig" },
+        { "uri": "kit_door.jig" },
+        { "uri": "kit_roof.jig" },
+        { "uri": "kit_chimney.jig" },
+        { "uri": "kit_canopy_column.jig" },
+        { "uri": "kit_canopy_bay.jig" },
+        { "uri": "prop_bench3.jig" },
+        { "uri": "prop_lamp_post.jig" },
+        { "uri": "prop_sign.jig" },
+        { "uri": "prop_bookstall.jig" },
+        { "uri": "prop_scales.jig" },
+        { "uri": "prop_fire_buckets.jig" },
+        { "uri": "prop_notice_board.jig" },
+        { "uri": "prop_lamp_wall.jig" },
+        { "uri": "prop_trolley.jig" },
+        { "uri": "prop_trunk.jig" },
+        { "uri": "prop_churn.jig" },
+        { "uri": "prop_passenger.jig" },
+        { "uri": "prop_palm.jig" },
+        { "uri": "prop_water_crane.jig" },
+        { "uri": "bld_clock_tower.jig" },
+        { "uri": "veh_hansom_cab.jig" },
+        { "uri": "prop_horse.jig" },
+        { "uri": "prop_forecourt_lamp.jig" },
+        { "uri": "prop_counter.jig" },
+        { "uri": "prop_tea_bar.jig" },
+        { "uri": "prop_armchair1.jig" },
+        { "uri": "prop_fireplace.jig" },
+        { "uri": "prop_piano.jig" },
+        { "uri": "prop_clock_wall.jig" },
+        { "uri": "prop_stove.jig" },
+        { "uri": "prop_tea_table.jig" },
+        { "uri": "prop_staff.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 ground": "the diorama plinth: a soot slab whose top is the ground",
+          "box": { "size": [40, 0.6, 38] },
+          "material": 0
+        },
+        {
+          "// 1 building base": "the station building's floor, level with the platform",
+          "box": { "size": [24.86, "ph", 6.46] },
+          "material": 1
+        },
+        {
+          "// grid x": "a blueprint grid line along z",
+          "box": { "size": [0.04, 0.004, 38] },
+          "material": 2
+        },
+        {
+          "// grid z": "a blueprint grid line along x",
+          "box": { "size": [40, 0.004, 0.04] },
+          "material": 2
+        },
+        {
+          "// zone": "a blueprint room tint, per copy",
+          "box": { "size": ["zw", 0.004, "zd"] },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        }
+      ],
+      "physics": {},
+      "baked_values": { "lit": true, "hour": 7.5, "view": "full", "plan": false }
+    }
+  },
+  "materials": [
+    {
+      "name": "soot",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "soot" }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "flag" }
+        }
+      }
+    },
+    {
+      "name": "bp_grid",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "bp_grid" }
+        }
+      }
+    },
+    {
+      "name": "bp_zone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "haze" },
+          "values": { "paint": "vec4(zr, zg, zb, 0.4)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "station_scene",
+      "children": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        19,
+        21,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        39,
+        40,
+        41,
+        42,
+        43,
+        48,
+        49,
+        50,
+        52,
+        53,
+        56,
+        57,
+        58,
+        59,
+        60,
+        63,
+        95,
+        96,
+        97,
+        98,
+        64,
+        65,
+        94,
+        12,
+        36,
+        37,
+        38,
+        99
+      ],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, -0.3, 2.5],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "building_base",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "ph / 2", 9.115],
+          "visible": "(bp == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_{t}",
+          "repeat": { "each": [{ "tz": 0 }, { "tz": -4.5 }], "index": "t" },
+          "model": 0,
+          "translation": [0, 0, "tz"],
+          "values": {
+            "length": 30,
+            "sleepers": 40,
+            "seed": "t * 3",
+            "rail": "rail",
+            "sleeper": "wood",
+            "ballast": "ballast",
+            "iron": "iron",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "up_platform",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 1,
+          "translation": [0, 0, 1.5],
+          "euler": [0, 180, 0],
+          "values": {
+            "length": 26,
+            "depth": 4.5,
+            "height": "ph",
+            "brick": "brick",
+            "stone": "trim",
+            "flag": "flag",
+            "paint": "edge",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "down_platform",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 1,
+          "translation": [0, 0, -6],
+          "values": {
+            "length": 26,
+            "depth": 4,
+            "height": "ph",
+            "seed": 5,
+            "brick": "brick",
+            "stone": "trim",
+            "flag": "flag",
+            "paint": "edge",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "buffer_stop",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [-14, 0, -4.5],
+          "model": 2,
+          "values": { "lit": "on", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "signal",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [14.2, 0, 1.9],
+          "model": 3,
+          "values": { "lit": "on", "post": "trim", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "signal_box",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [11, 0, -12.5],
+          "model": 4,
+          "values": {
+            "lit": "on",
+            "brick": "brick",
+            "paint": "trim",
+            "slate": "slate",
+            "light_color": "gas",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wagon_0",
+          "model": 5,
+          "translation": [-10.3, "rt", -4.5],
+          "euler": [0, 90, 0],
+          "values": { "kind": "open", "seed": 0, "iron": "iron", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wagon_1",
+          "model": 5,
+          "translation": [-4.2, "rt", -4.5],
+          "euler": [0, 90, 0],
+          "values": { "kind": "covered", "seed": 7, "iron": "iron", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wagon_2",
+          "model": 5,
+          "translation": [1.9, "rt", -4.5],
+          "euler": [0, 90, 0],
+          "values": { "kind": "sheeted", "seed": 14, "iron": "iron", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "name": "footbridge",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 6,
+          "translation": [-11.5, "fl", -2.25],
+          "values": { "span": 10, "iron": "iron", "paint": "trim", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "train",
+      "extensions": { "JIG_recipe": { "translation": [0, "rt", 0], "euler": [0, 90, 0] } },
+      "children": [14, 15, 16]
+    },
+    {
+      "name": "loco",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 7,
+          "translation": [0, 0, 10],
+          "values": {
+            "lit": "on",
+            "paint": "loco_green",
+            "lining": "brass",
+            "light_color": "gas",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "name": "tender",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 8,
+          "translation": [0, 0, 3.33],
+          "values": {
+            "lit": "on",
+            "paint": "loco_green",
+            "lining": "brass",
+            "light_color": "gas",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "name": "carriage",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 9,
+          "translation": [0, 0, -4.73],
+          "values": {
+            "lit": "on",
+            "paint": "claret",
+            "upper": "claret",
+            "lining": "brass",
+            "light_color": "gas",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "name": "back_wall",
+      "extensions": { "JIG_recipe": { "translation": [0, "fl", 6.115], "euler": [0, 180, 0] } },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_wall_row",
+          "model": 10,
+          "values": {
+            "length": 24.4,
+            "doors": 2,
+            "door_step": 3,
+            "seed": 1,
+            "glow": "on",
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "iron",
+            "light_color": "gas",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "name": "front_wall",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "fl", 12.115], "visible": "plan == 0", "project": true }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_wall_row",
+          "model": 10,
+          "values": {
+            "length": 24.4,
+            "doors": 2,
+            "seed": 2,
+            "glow": "on",
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "iron",
+            "light_color": "gas",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_{e}",
+          "repeat": {
+            "each": [{ "ex": 12.315, "ey": 90 }, { "ex": -12.315, "ey": -90 }],
+            "index": "e"
+          },
+          "translation": ["ex", "fl", 9.115],
+          "euler": [0, "ey", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_row_{e}",
+          "model": 10,
+          "values": {
+            "length": 6.1,
+            "blank": 20,
+            "seed": "3 + e",
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "iron",
+            "light_color": "gas",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_{r}",
+          "repeat": {
+            "each": [
+              { "rx": -9.15, "ry": -90, "rg": 1 },
+              { "rx": -3.05, "ry": 90, "rg": 0 },
+              { "rx": 3.05, "ry": 90, "rg": 0 },
+              { "rx": 9.15, "ry": 90, "rg": 1 }
+            ],
+            "index": "r"
+          },
+          "model": 13,
+          "translation": ["rx", "wy", 9.115],
+          "euler": [0, "ry", 0],
+          "values": {
+            "span": 6.1,
+            "length": 6.1,
+            "gables": "rg",
+            "seed": "r",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "trim",
+            "trim": "iron",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney_{c}",
+          "repeat": { "each": [{ "cx": -6.1 }, { "cx": 6.1 }], "index": "c" },
+          "model": 14,
+          "translation": ["cx", "wy + 1.9", 9.115],
+          "values": { "seed": "c", "brick": "brick", "stone": "trim", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "canopy_bay_{b}",
+          "repeat": { "count": 4, "index": "b" },
+          "model": 16,
+          "translation": ["-1.475 + b * 3.05", "fl", 3.75],
+          "values": {
+            "iron": "iron",
+            "trim": "trim",
+            "columns": 0,
+            "plan": "bp",
+            "ends": "1 + (b == 3)"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "canopy_column_{cc}",
+          "repeat": { "count": 5, "index": "cc" },
+          "translation": ["-3 + cc * 3.05", "fl", 3.75],
+          "model": 15,
+          "values": { "iron": "iron", "trim": "trim", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_0",
+          "translation": [-6.1, "fl", 5.5],
+          "euler": [0, 180, 0],
+          "model": 17,
+          "values": { "seed": 0, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_1",
+          "translation": [0, "fl", 5.5],
+          "euler": [0, 180, 0],
+          "model": 17,
+          "values": { "seed": 1, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_0",
+          "translation": [-8.5, "fl", 2.3],
+          "model": 18,
+          "values": { "lit": "on", "iron": "iron", "light_color": "lamp", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_1",
+          "translation": [12.4, "fl", 2.3],
+          "model": 18,
+          "values": { "lit": "on", "iron": "iron", "light_color": "lamp", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "name_sign",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [10, "fl", 4.6],
+          "model": 19,
+          "values": { "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "bookstall",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [6.6, "fl", 5.5],
+          "euler": [0, 180, 0],
+          "model": 20,
+          "values": { "paint": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "scales",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [2.6, "fl", 5.5],
+          "euler": [0, 180, 0],
+          "model": 21,
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "fire_buckets",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [-9.15, "fl", 6],
+          "euler": [0, 180, 0],
+          "model": 22,
+          "values": { "plan": "bp" }
+        }
+      }
+    },
+    {
+      "name": "notice_board",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [-3.05, "fl + 1.4", 6],
+          "euler": [0, 180, 0],
+          "model": 23,
+          "values": { "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall_lamp_0",
+          "model": 24,
+          "translation": [-6.1, "fl + 2.6 - 0.5 * bp", 6],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "(room == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall_lamp_1",
+          "model": 24,
+          "translation": [0, "fl + 2.6 - 0.5 * bp", 6],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "(room == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall_lamp_2",
+          "model": 24,
+          "translation": [9.15, "fl + 2.6 - 0.5 * bp", 6],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "(room == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "trolley",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [8, "fl", 2.9],
+          "euler": [0, 30, 0],
+          "model": 25,
+          "values": { "wood": "wood", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "trunk",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [8.6, "fl", 4],
+          "euler": [0, -15, 0],
+          "model": 26,
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "churn_0",
+          "translation": [9, "fl", 5.4],
+          "model": 27,
+          "values": { "seed": 0, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "churn_1",
+          "translation": [9.45, "fl", 5.55],
+          "model": 27,
+          "values": { "seed": 1, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "churn_2",
+          "translation": [9.2, "fl", 5],
+          "model": 27,
+          "values": { "seed": 2, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "passenger_0",
+          "model": 28,
+          "translation": [1.2, "fl", 2.6],
+          "euler": [0, 160, 0],
+          "values": {
+            "outfit": "coat",
+            "hat": "top_hat",
+            "prop": "bag",
+            "height": "1.62 + 0.1 * hash(0, 4)",
+            "plan": "bp",
+            "seed": 7
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "passenger_1",
+          "model": 28,
+          "translation": [1.8, "fl", 2.8],
+          "euler": [0, 210, 0],
+          "values": {
+            "outfit": "dress",
+            "hat": "bonnet",
+            "prop": "none",
+            "height": "1.62 + 0.1 * hash(1, 4)",
+            "plan": "bp",
+            "seed": 14
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "passenger_2",
+          "model": 28,
+          "translation": [-1.8, "fl", 3.4],
+          "euler": [0, 120, 0],
+          "values": {
+            "outfit": "coat",
+            "hat": "cap",
+            "prop": "newspaper",
+            "height": "1.62 + 0.1 * hash(2, 4)",
+            "plan": "bp",
+            "seed": 21
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "passenger_3",
+          "model": 28,
+          "translation": [5.4, "fl", 3.2],
+          "euler": [0, 250, 0],
+          "values": {
+            "outfit": "dress",
+            "hat": "bonnet",
+            "prop": "bag",
+            "height": "1.62 + 0.1 * hash(3, 4)",
+            "plan": "bp",
+            "seed": 28
+          }
+        }
+      }
+    },
+    {
+      "name": "palm",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [-3.9, "fl", 5.6],
+          "model": 29,
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "water_crane",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [11.8, "fl", 2.3],
+          "model": 30,
+          "values": { "iron": "iron", "brass": "brass", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "clock_tower",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [15.6, 0, 9.5],
+          "model": 31,
+          "values": {
+            "hour": "hour",
+            "brick": "brick",
+            "stone": "trim",
+            "slate": "slate",
+            "gilt": "brass",
+            "glow": "0.7 * on",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cab_rank",
+      "extensions": { "JIG_recipe": { "translation": [-6, 0, 16], "euler": [0, 90, 0] } },
+      "children": [54, 55]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "forecourt_lamp_0",
+          "translation": [-4.5, 0, 13.4],
+          "model": 34,
+          "values": {
+            "lit": "on",
+            "iron": "iron",
+            "stone": "trim",
+            "light_color": "lamp",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "forecourt_lamp_1",
+          "translation": [4.5, 0, 13.4],
+          "model": 34,
+          "values": {
+            "lit": "on",
+            "iron": "iron",
+            "stone": "trim",
+            "light_color": "lamp",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "hansom_cab",
+      "extensions": { "JIG_recipe": { "model": 32, "values": { "reins": 1, "plan": "bp" } } }
+    },
+    {
+      "name": "horse",
+      "extensions": {
+        "JIG_recipe": { "model": 33, "translation": [0, 0, 2.85], "values": { "plan": "bp" } }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "down_bench_0",
+          "translation": [-2, "fl", -9.2],
+          "model": 17,
+          "values": { "seed": 5, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "down_bench_1",
+          "translation": [4.5, "fl", -9.2],
+          "model": 17,
+          "values": { "seed": 6, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "down_lamp_post_0",
+          "translation": [-6, "fl", -6.8],
+          "model": 18,
+          "values": { "lit": "on", "iron": "iron", "light_color": "lamp", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "down_lamp_post_1",
+          "translation": [7, "fl", -6.8],
+          "model": 18,
+          "values": { "lit": "on", "iron": "iron", "light_color": "lamp", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "down_name_sign",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [1.2, "fl", -8.6],
+          "model": 19,
+          "values": { "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "down_passenger_0",
+          "model": 28,
+          "translation": [2.6, "fl", -7.4],
+          "euler": [0, 10, 0],
+          "values": { "outfit": "dress", "hat": "bonnet", "prop": "bag", "plan": "bp", "seed": 35 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "down_passenger_1",
+          "model": 28,
+          "translation": [-4, "fl", -7.6],
+          "euler": [0, -30, 0],
+          "values": { "outfit": "coat", "hat": "cap", "prop": "bag", "plan": "bp", "seed": 42 }
+        }
+      }
+    },
+    {
+      "name": "down_trolley",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [9, "fl", -8.2],
+          "euler": [0, -20, 0],
+          "model": 25,
+          "values": { "wood": "wood", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grid_x_{gi}",
+          "repeat": { "count": "13 * bp", "index": "gi" },
+          "mesh": 2,
+          "translation": ["(gi - 6) * 3.05", "fl + 0.006", 2.5],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grid_z_{gj}",
+          "repeat": { "count": "13 * bp", "index": "gj" },
+          "mesh": 3,
+          "translation": [0, "fl + 0.006", "6.115 + (gj - 7) * 3.05"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "partition_row_{pt}",
+          "model": 10,
+          "values": {
+            "length": 6.1,
+            "doors": 1,
+            "blank": 1,
+            "glow": 0,
+            "seed": "5 + pt",
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "partition_{pt}",
+          "repeat": { "each": [{ "px": -3.05 }, { "px": 3.05 }], "index": "pt" },
+          "translation": ["px", "fl", 9.115],
+          "euler": [0, 90, 0]
+        }
+      },
+      "children": [66]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hall_clock",
+          "model": 40,
+          "translation": [0, "fl + 2.7", 11.95],
+          "euler": [0, 180, 0],
+          "values": { "hour": "hour", "case_color": "wood", "plan": "bp" },
+          "visible": "room == 0"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_lamp_0",
+          "model": 24,
+          "translation": [-6.1, "fl + 2.5", 11.95],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "room == 0"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_lamp_1",
+          "model": 24,
+          "translation": [-2.65, "fl + 2.5", 11.95],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "room == 0"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_lamp_2",
+          "model": 24,
+          "translation": [2.65, "fl + 2.5", 11.95],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "room == 0"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_lamp_3",
+          "model": 24,
+          "translation": [6.1, "fl + 2.5", 11.95],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "room == 0"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_lamp_4",
+          "model": 24,
+          "translation": [9.15, "fl + 2.5", 11.95],
+          "euler": [0, 180, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "room == 0"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ticket_counter",
+          "translation": [0, "fl", 7.55],
+          "model": 35,
+          "values": { "width": 3.6, "window_count": 3, "wood": "wood", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hall_palm",
+          "translation": [-2.4, "fl", 11.3],
+          "model": 29,
+          "values": { "seed": 3, "pot_color": "iron", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fireplace",
+          "translation": [-9.15, "fl", 11.95],
+          "euler": [0, 180, 0],
+          "model": 38,
+          "values": { "glow": "0.8 * on", "candles_lit": "on", "stone": "trim", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "armchair_0",
+          "translation": [-10.2, "fl", 9.9],
+          "euler": [0, 30, 0],
+          "model": 37,
+          "values": { "fabric": "claret", "wood": "wood", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "armchair_1",
+          "translation": [-8.1, "fl", 9.9],
+          "euler": [0, -30, 0],
+          "model": 37,
+          "values": { "fabric": "claret", "wood": "wood", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tea_table",
+          "translation": [-9.15, "fl", 10.3],
+          "model": 42,
+          "values": { "wood": "wood", "china": "edge", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "piano",
+          "translation": [-6.1, "fl", 11.6],
+          "euler": [0, 180, 0],
+          "model": 39,
+          "values": { "wood": "wood", "candles_lit": "on", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "first_palm",
+          "translation": [-11.6, "fl", 6.9],
+          "model": 29,
+          "values": { "seed": 7, "pot_color": "iron", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "third_bench_0",
+          "translation": [7.2, "fl", 11.45],
+          "euler": [0, 180, 0],
+          "model": 17,
+          "values": {
+            "length": 3.4,
+            "slats": 6,
+            "seed": 9,
+            "wood": "wood",
+            "iron": "iron",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "third_bench_1",
+          "translation": [7.2, "fl", 9.4],
+          "euler": [0, 180, 0],
+          "model": 17,
+          "values": {
+            "length": 3.4,
+            "slats": 6,
+            "seed": 10,
+            "wood": "wood",
+            "iron": "iron",
+            "plan": "bp"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stove",
+          "translation": [11.3, "fl", 10.6],
+          "model": 41,
+          "values": { "pipe_height": 2.2, "glow": "0.8 * on", "iron": "iron", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tea_bar",
+          "translation": [11.6, "fl", 7.7],
+          "euler": [0, -90, 0],
+          "model": 36,
+          "values": { "width": 2.4, "wood": "wood", "copper": "brass", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "third_notice_board",
+          "translation": [3.2, "fl + 1.4", 10.6],
+          "euler": [0, 90, 0],
+          "model": 23,
+          "values": { "seed": 4, "hood": 0, "frame": "wood", "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_passenger_0",
+          "model": 28,
+          "translation": [-0.6, "fl", 8.4],
+          "euler": [0, 180, 0],
+          "values": {
+            "outfit": "coat",
+            "hat": "top_hat",
+            "prop": "bag",
+            "height": "1.6 + 0.12 * hash(0, 6)",
+            "plan": "bp",
+            "seed": 49
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_passenger_1",
+          "model": 28,
+          "translation": [-0.4, "fl", 9.3],
+          "euler": [0, 170, 0],
+          "values": {
+            "outfit": "dress",
+            "hat": "bonnet",
+            "prop": "none",
+            "height": "1.6 + 0.12 * hash(1, 6)",
+            "plan": "bp",
+            "seed": 56
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_passenger_2",
+          "model": 28,
+          "translation": [1.4, "fl", 8.5],
+          "euler": [0, 200, 0],
+          "values": {
+            "outfit": "coat",
+            "hat": "cap",
+            "prop": "newspaper",
+            "height": "1.6 + 0.12 * hash(2, 6)",
+            "plan": "bp",
+            "seed": 63
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_passenger_3",
+          "model": 28,
+          "translation": [0.4, "fl", 6.7],
+          "euler": [0, 0, 0],
+          "values": {
+            "outfit": "coat",
+            "hat": "none",
+            "prop": "none",
+            "height": "1.6 + 0.12 * hash(3, 6)",
+            "plan": "bp",
+            "seed": 70
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_passenger_4",
+          "model": 28,
+          "translation": [-6.8, "fl", 10.6],
+          "euler": [0, 150, 0],
+          "values": {
+            "outfit": "dress",
+            "hat": "bonnet",
+            "prop": "none",
+            "height": "1.6 + 0.12 * hash(4, 6)",
+            "plan": "bp",
+            "seed": 77
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_passenger_5",
+          "model": 28,
+          "translation": [10.6, "fl", 8.2],
+          "euler": [0, 90, 0],
+          "values": {
+            "outfit": "coat",
+            "hat": "cap",
+            "prop": "none",
+            "height": "1.6 + 0.12 * hash(5, 6)",
+            "plan": "bp",
+            "seed": 84
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "room_passenger_6",
+          "model": 28,
+          "translation": [5.2, "fl", 8.3],
+          "euler": [0, 200, 0],
+          "values": {
+            "outfit": "coat",
+            "hat": "shako",
+            "prop": "none",
+            "height": "1.6 + 0.12 * hash(6, 6)",
+            "plan": "bp",
+            "seed": 91
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "zone_{zi}",
+          "repeat": {
+            "each": [
+              {
+                "zx": -7.625,
+                "zz": 9.115,
+                "zw": 9.15,
+                "zd": 5.6,
+                "zr": 0.254,
+                "zg": 0.159,
+                "zb": 0.55
+              },
+              {
+                "zx": 0,
+                "zz": 9.115,
+                "zw": 6.1,
+                "zd": 5.6,
+                "zr": 0.047,
+                "zg": 0.212,
+                "zb": 0.43
+              },
+              {
+                "zx": 7.625,
+                "zz": 9.115,
+                "zw": 9.15,
+                "zd": 5.6,
+                "zr": 0.05,
+                "zg": 0.33,
+                "zb": 0.254
+              },
+              {
+                "zx": 0,
+                "zz": 3.75,
+                "zw": 26,
+                "zd": 4.5,
+                "zr": 0.155,
+                "zg": 0.238,
+                "zb": 0.366
+              }
+            ],
+            "index": "zi"
+          },
+          "mesh": 4,
+          "translation": ["zx", "fl + 0.012", "zz"],
+          "scale": ["1", "bp", "1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "outside_only",
+          "repeat": { "count": "view == 0", "index": "outside_shown" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [23, 24, 25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "not_on_plan",
+          "repeat": { "count": "view != 2", "index": "plan_hidden" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [
+        9,
+        10,
+        11,
+        13,
+        51,
+        44,
+        45,
+        46,
+        47,
+        61,
+        62,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        100,
+        101,
+        102
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "platform_wall", "visible": "plan == 0", "project": true }
+      },
+      "children": [17, 34, 35]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "interior", "visible": "plan == 0", "project": true } },
+      "children": [67, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 5,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "porter",
+          "model": 43,
+          "translation": [7.2, "fl", 3],
+          "euler": [0, 270, 0],
+          "values": { "role": "porter", "seed": 31, "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "guard",
+          "model": 43,
+          "translation": [6.5, "fl", -7.5],
+          "euler": [0, 20, 0],
+          "values": { "role": "guard", "seed": 47, "plan": "bp" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stationmaster",
+          "model": 43,
+          "translation": [-3.2, "fl", 2.7],
+          "euler": [0, 150, 0],
+          "values": { "role": "stationmaster", "seed": 59, "plan": "bp" }
+        }
+      }
+    }
+  ]
+}

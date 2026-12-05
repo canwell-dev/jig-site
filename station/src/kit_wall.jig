@@ -1,0 +1,246 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 6.1, "min": 1.6, "max": 40, "unit": "m", "group": "Size" },
+        "height": { "default": 3.6, "min": 3, "max": 5, "unit": "m", "group": "Size" },
+        "bay": {
+          "default": 3.05,
+          "min": 1.6,
+          "max": 6.1,
+          "unit": "m",
+          "doc": "Wanted bay width: the wall takes the whole number of bays nearest length / bay, one window each.",
+          "group": "Size"
+        },
+        "doors": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 3,
+          "doc": "Doors instead of windows, in bays about the middle.",
+          "group": "Size"
+        },
+        "door_step": {
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 6,
+          "doc": "Bays from one door to the next (1: side by side).",
+          "group": "Make"
+        },
+        "blank": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 20,
+          "doc": "Bays left plain from the -x end (the whole wall plain when it is the bay count or more).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "finish": {
+          "type": "choice",
+          "options": ["brick", "stone", "timber", "concrete", "render"],
+          "default": "brick",
+          "doc": "Outside face: brick with stone dressings, stone ashlar, painted timber weatherboarding with wood trim, board-marked concrete (1930-1980) or smooth painted render (1930s modernist).",
+          "group": "Make"
+        },
+        "side": {
+          "type": "choice",
+          "options": ["outer", "inner"],
+          "default": "outer",
+          "doc": "outer: finish outside (+z), plaster and wainscot inside; inner: a partition, plaster and wainscot both faces.",
+          "group": "Make"
+        },
+        "glow": {
+          "default": 0.7,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "brick": { "type": "color", "default": [0.36, 0.11, 0.06, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.09, 0.035, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.75, 0.68, 0.5, 1], "group": "Make" },
+        "curtain": { "type": "color", "default": [0.3, 0.03, 0.04, 1], "group": "Make" },
+        "leaf": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.58, 0.5, 0.34, 1],
+          "doc": "Paint on timber boarding.",
+          "group": "Make"
+        },
+        "concrete": {
+          "type": "color",
+          "default": [0.52, 0.51, 0.48, 1],
+          "doc": "Concrete: the concrete finish, and the plinth, sill and coping of both modern finishes.",
+          "group": "Make"
+        },
+        "render": {
+          "type": "color",
+          "default": [0.82, 0.8, 0.74, 1],
+          "doc": "Painted render.",
+          "group": "Make"
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        },
+        "cut": {
+          "default": 0,
+          "min": 0,
+          "max": 5,
+          "unit": "m",
+          "doc": "Room view: cut the model off at this height above its origin (0: whole).",
+          "group": "View"
+        }
+      },
+      "sets": { "plain": { "blank": 20 }, "entrance": { "length": 24.4, "doors": 2 } },
+      "vars": {
+        "// layout": "the wall stands on the floor from x = -length/2 to length/2, brick face +z; n bays of kit_wall_section, quoins only at the two outer ends; each bay a window, a door or plain",
+        "n": "max(1, round(length / bay))",
+        "bw": "length / n",
+        "// doors": "door i in bay p_i, spread door_step apart about the middle bay (-1: no such door)",
+        "c": "(n - 1) / 2",
+        "p0": "mix(-1, round(c - (doors - 1) / 2 * door_step), doors > 0)",
+        "p1": "mix(-1, round(c + (1 - (doors - 1) / 2) * door_step), doors > 1)",
+        "p2": "mix(-1, round(c + (2 - (doors - 1) / 2) * door_step), doors > 2)"
+      },
+      "models": [
+        { "uri": "kit_wall_section.jig" },
+        { "uri": "kit_window.jig" },
+        { "uri": "kit_door.jig" }
+      ],
+      "baked_values": {
+        "length": 6.1,
+        "height": 3.6,
+        "bay": 3.05,
+        "doors": 0,
+        "door_step": 1,
+        "blank": 0,
+        "seed": 0,
+        "finish": "brick",
+        "side": "outer",
+        "glow": 0.7,
+        "brick": [0.36, 0.11, 0.06, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "wood": [0.2, 0.09, 0.035, 1],
+        "frame": [0.75, 0.68, 0.5, 1],
+        "curtain": [0.3, 0.03, 0.04, 1],
+        "leaf": [0.03, 0.12, 0.06, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "paint": [0.58, 0.5, 0.34, 1],
+        "concrete": [0.52, 0.51, 0.48, 1],
+        "render": [0.82, 0.8, 0.74, 1],
+        "plan": false,
+        "cut": 0,
+        "lod": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["wall"] },
+      "physics": {}
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "name": "wall", "children": [1], "extensions": { "JIG_recipe": {} } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{b}",
+          "repeat": { "count": "n", "index": "b" },
+          "translation": ["bw * (b + 0.5) - length / 2", 0, 0]
+        }
+      },
+      "children": [2]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{b}_kind",
+          "repeat": { "each": [{ "dr": "(b == p0) + (b == p1) + (b == p2)" }], "index": "bk" }
+        }
+      },
+      "children": [3, 4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "section_{b}",
+          "model": 0,
+          "values": {
+            "width": "bw",
+            "height": "height",
+            "opening": "mix(mix(1, 0, b < blank), 2, dr)",
+            "corners": "(b == 0) + 2 * (b == n - 1)",
+            "seed": "seed * 17 + b",
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "cut": "cut",
+            "plan": "plan",
+            "finish": "finish",
+            "side": "side",
+            "paint": "paint",
+            "concrete": "concrete",
+            "render": "render",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_{b}",
+          "repeat": { "count": "(1 - dr) * (b >= blank)", "index": "bw_i" },
+          "model": 1,
+          "translation": [0, "1.05 * (1 - plan)", 0],
+          "values": {
+            "glow": "glow",
+            "frame": "frame",
+            "curtain": "curtain",
+            "light_color": "light_color",
+            "cut": "max(0, cut - 1.05) * (cut > 0)",
+            "plan": "plan",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{b}",
+          "repeat": { "count": "dr", "index": "bd_i" },
+          "model": 2,
+          "values": {
+            "glow": "0.8 * glow",
+            "leaf": "leaf",
+            "frame": "frame",
+            "light_color": "light_color",
+            "cut": "cut",
+            "plan": "plan",
+            "lod": "lod"
+          }
+        }
+      }
+    }
+  ]
+}

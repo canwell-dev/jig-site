@@ -1,0 +1,646 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 6.1,
+          "min": 2,
+          "max": 40,
+          "unit": "m",
+          "doc": "Along x; the ends are open so sections join end to end.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 3,
+          "min": 2,
+          "max": 6,
+          "unit": "m",
+          "doc": "Clear width between the wall faces.",
+          "group": "Size"
+        },
+        "height": {
+          "default": 3,
+          "min": 2.6,
+          "max": 4.2,
+          "unit": "m",
+          "doc": "Floor to the crown of the segmental vault.",
+          "group": "Size"
+        },
+        "brick": { "type": "color", "default": [0.3, 0.1, 0.06, 1], "group": "Make" },
+        "tile": {
+          "type": "color",
+          "default": [0.86, 0.84, 0.76, 1],
+          "doc": "White glazed brick of the walls and vault.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.18, 0.09, 0.04, 1],
+          "doc": "Brown glazed dado and its band.",
+          "group": "Make"
+        },
+        "stone": { "type": "color", "default": [0.46, 0.44, 0.4, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.04, 0.12, 0.07, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "The crown lamps.",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [1, 0.78, 0.45, 1], "group": "Make" },
+        "cut": {
+          "default": 0,
+          "min": 0,
+          "max": 4,
+          "unit": "m",
+          "doc": "Room view: the walls stop at this height and the vault and lamps go (0 = whole).",
+          "group": "View"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a pedestrian subway (1870) along x, floor top at y 0, centred; a brick shell 0.35 thick with a segmental vault, lined inside with white glazed brick over a brown glazed dado, York stone flags; lamps hung from the crown",
+        "hw": "width / 2",
+        "t": 0.35,
+        "rv": "min(0.22 * width, height - 2.1)",
+        "rr": "(width * width / 4 + rv * rv) / (2 * rv)",
+        "al": "degrees(asin(hw / rr))",
+        "hs": "height - rv",
+        "yc": "hs + rv - rr",
+        "dh": 1.1,
+        "cutting": "cut > 0",
+        "ch": "clamp(cut, dh + 0.1, hs)",
+        "nf": "max(1, round(length / 0.9))",
+        "fl": "length / nf",
+        "nw": "max(1, round(width / 0.75))",
+        "fw": "width / nw",
+        "nl": "max(1, round(length / 4.5))"
+      },
+      "meshes": [
+        {
+          "// shell": "brick shell with the segmental vault; the ends open",
+          "extrude": {
+            "depth": "length",
+            "outline": [
+              ["-hw - t", -0.3],
+              ["hw + t", -0.3],
+              ["hw + t", "yc + (rr + t) * cos(radians(al))"],
+              {
+                "arc": {
+                  "center": [0, "yc"],
+                  "radius": "rr + t",
+                  "from": "90 - al",
+                  "to": "90 + al"
+                }
+              },
+              ["-hw - t", "yc + (rr + t) * cos(radians(al))"]
+            ],
+            "holes": [
+              [
+                ["-hw", -0.06],
+                ["hw", -0.06],
+                ["hw", "hs"],
+                {
+                  "arc": {
+                    "center": [0, "yc"],
+                    "radius": "rr",
+                    "from": "90 - al",
+                    "to": "90 + al"
+                  }
+                }
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// shell_cut": "the shell stopped at the cut",
+          "extrude": {
+            "depth": "length",
+            "outline": [
+              ["-hw - t", -0.3],
+              ["hw + t", -0.3],
+              ["hw + t", "ch"],
+              ["hw", "ch"],
+              ["hw", -0.06],
+              ["-hw", -0.06],
+              ["-hw", "ch"],
+              ["-hw - t", "ch"]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// lining": "white glazed brick over the dado, up the walls and over the vault",
+          "extrude": {
+            "depth": "length",
+            "outline": [
+              ["hw + 0.005", "dh"],
+              ["hw + 0.005", "hs"],
+              {
+                "arc": {
+                  "center": [0, "yc"],
+                  "radius": "rr + 0.005",
+                  "from": "90 - al",
+                  "to": "90 + al"
+                }
+              },
+              ["-hw - 0.005", "dh"],
+              ["-hw + 0.02", "dh"],
+              ["-hw + 0.02", "yc + (rr - 0.02) * cos(radians(al))"],
+              {
+                "arc": {
+                  "center": [0, "yc"],
+                  "radius": "rr - 0.02",
+                  "from": "90 + al",
+                  "to": "90 - al"
+                }
+              },
+              ["hw - 0.02", "dh"]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// wall_glaze": "glazed wall face up to the cut",
+          "box": { "size": ["length", "ch - dh", 0.025] },
+          "material": 1
+        },
+        {
+          "// dado": "brown glazed dado",
+          "box": { "size": ["length", "dh", 0.03] },
+          "material": 2
+        },
+        {
+          "// band": "rounded glazed band on the dado",
+          "box": { "size": ["length", 0.08, 0.05], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// flag": "one York stone flag",
+          "box": { "size": ["fl - 0.008", 0.06, "fw - 0.008"], "radius": 0.005 },
+          "material": 3
+        },
+        {
+          "// rod": "",
+          "cylinder": { "radius": 0.008, "height": 0.5, "sides": 8 },
+          "material": 4
+        },
+        {
+          "// gallery": "iron gallery (shade) over the globe",
+          "lathe": {
+            "profile": [
+              [0, 0.05],
+              [0.04, 0.05],
+              [0.09, 0],
+              [0.1, -0.02],
+              [0.085, -0.03],
+              [0.04, 0.02],
+              [0, 0.02]
+            ],
+            "sides": 16
+          },
+          "material": 4
+        },
+        { "// globe": "", "sphere": { "radius": 0.11, "sides": 16 }, "material": 5 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan wall": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-length / 2", "hw"],
+              ["length / 2", "hw"],
+              ["length / 2", "hw + t"],
+              ["-length / 2", "hw + t"]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan crown": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "open": true,
+            "dash": [0.24, 0.21],
+            "outline": [["-length / 2", 0], ["length / 2", 0]]
+          },
+          "material": 6
+        },
+        {
+          "// plan support subway_floor": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan movement subway_way": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width - 0.3) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width - 0.3) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (width - 0.3) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (width - 0.3) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["subway", "circulation"] },
+      "physics": {},
+      "baked_values": {
+        "length": 6.1,
+        "width": 3,
+        "height": 3,
+        "brick": [0.3, 0.1, 0.06, 1],
+        "tile": [0.86, 0.84, 0.76, 1],
+        "trim": [0.18, 0.09, 0.04, 1],
+        "stone": [0.46, 0.44, 0.4, 1],
+        "iron": [0.04, 0.12, 0.07, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "lit": true,
+        "light_color": [1, 0.78, 0.45, 1],
+        "cut": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "subway" } },
+      "children": [1, 2, 3, 4, 8, 10, 14, 15, 16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shell",
+          "repeat": { "count": "1 - cutting", "index": "sh" },
+          "euler": [0, 90, 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shell_cut",
+          "repeat": { "count": "cutting", "index": "sh" },
+          "euler": [0, 90, 0],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lining",
+          "repeat": { "count": "1 - cutting", "index": "ln" },
+          "euler": [0, 90, 0],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0, "(2 * s - 1) * hw"],
+          "scale": [1, 1, "2 * s - 1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "dado_{s}", "translation": [0, "dh / 2 - 0.03", -0.015], "mesh": 4 }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "band_{s}", "translation": [0, "dh", -0.02], "mesh": 5 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall_glaze_{s}",
+          "repeat": { "count": "cutting", "index": "wg" },
+          "translation": [0, "(dh + ch) / 2", -0.0125],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flags_{a}",
+          "repeat": { "count": "nf", "index": "a" },
+          "translation": ["-length / 2 + (a + 0.5) * fl", -0.03, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flag_{a}.{b}",
+          "repeat": { "count": "nw", "index": "b" },
+          "translation": [0, "-wear * 0.004 * hash(a, b, seed + 2)", "-hw + (b + 0.5) * fw"],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_{k}",
+          "repeat": { "count": "nl * (1 - cutting)", "index": "k" },
+          "translation": ["-length / 2 + (k + 0.5) * length / nl", "height - 0.62", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "rod_{k}", "translation": [0, 0.37, 0], "mesh": 7 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "gallery_{k}", "translation": [0, 0.1, 0], "mesh": 8 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "globe_{k}",
+          "translation": [0, 0, 0],
+          "mesh": 9,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "gas_mantle" },
+            "/color": "light_color",
+            "/intensity": "6 * lit",
+            "/range": 8
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "subway_floor",
+          "translation": [0, 0, 0],
+          "support": { "size": ["length", "width"] }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "subway_way",
+          "translation": [0, 1.05, 0],
+          "clearance": { "size": ["length", 2.1, "width - 0.3"], "purpose": "movement" }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_wall_{sy_wall}",
+          "mesh": 11,
+          "repeat": { "count": 2, "index": "sy_wall" },
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "scale": [1, "2 * sy_wall - 1", 1],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_crown",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_subway_floor",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_subway_way",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(brick, vec4(0.2, 0.18, 0.16, 1), wear * 0.3)", "density": 1900 }
+        }
+      }
+    },
+    {
+      "name": "glaze",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(tile, vec4(0.55, 0.52, 0.44, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "dado",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "trim", "density": 1900 }
+        }
+      }
+    },
+    {
+      "name": "flag",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, stone * vec4(0.78, 0.78, 0.76, 1), (floor(hash(a, b, seed) * 3) / 2))",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "globe",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.95, 0.9, 0.8, 1)",
+            "glow": "lit * 4",
+            "light_color": "light_color",
+            "clear": 0.2
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

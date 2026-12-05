@@ -1,0 +1,445 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 2.1,
+          "min": 0.7,
+          "max": 4.9,
+          "unit": "m",
+          "doc": "One stall per 0.7 m.",
+          "group": "Size"
+        },
+        "china": {
+          "type": "color",
+          "default": [0.9, 0.89, 0.85, 1],
+          "doc": "Glazed fireclay.",
+          "group": "Make"
+        },
+        "stone": {
+          "type": "color",
+          "default": [0.45, 0.44, 0.42, 1],
+          "doc": "The tread.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.03, 0.05, 0.04, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "brown_glaze": { "china": [0.45, 0.28, 0.14, 1] } },
+      "vars": {
+        "// layout": "against a wall (back at z = 0): glazed fireclay stalls 1.15 m high, curved backs, rounded divisions between them; a stone tread in front of a floor channel; a copper spreader along the top fed by a high cistern",
+        "n": "max(1, floor(length / 0.7))",
+        "p": "length / n",
+        "hl": "length / 2",
+        "sh": 1.15
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 back": "curved stall back, u x, v z",
+          "extrude": {
+            "depth": "sh",
+            "bevel": 0.01,
+            "outline": [
+              {
+                "arc": { "center": [0, 0.4], "radius": ["p / 2", 0.38], "from": 180, "to": 360 }
+              },
+              {
+                "arc": {
+                  "center": [0, 0.4],
+                  "radius": ["p / 2 - 0.035", 0.345],
+                  "from": 360,
+                  "to": 180
+                }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 division": "u is z",
+          "extrude": {
+            "depth": 0.045,
+            "bevel": 0.012,
+            "outline": [
+              [0, 0],
+              [0.5, 0],
+              [0.5, 0.85, 0, 0.12],
+              [0.36, "sh + 0.04", -0.08, 0.02],
+              [0, "sh + 0.08"]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 end_cap": "capping along the top",
+          "box": { "size": ["length + 0.05", 0.06, 0.12], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 3 channel": "",
+          "box": { "size": ["length", 0.04, 0.18], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 4 tread": "",
+          "box": { "size": ["length + 0.05", 0.08, 0.32], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// 5 grating": "",
+          "cylinder": { "radius": 0.04, "height": 0.006, "sides": 16 },
+          "material": 5
+        },
+        {
+          "// 6 spreader": "",
+          "cylinder": { "radius": 0.014, "height": "length - 0.06", "sides": 12 },
+          "material": 3
+        },
+        {
+          "// 7 rose": "",
+          "cone": { "radius": [0.025, 0.012], "height": 0.04, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// 8 cistern": "",
+          "box": { "size": [0.5, 0.28, 0.22], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// 9 cistern_cap": "",
+          "box": { "size": [0.54, 0.03, 0.25], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// 10 down_pipe": "",
+          "cylinder": { "radius": 0.018, "height": 0.6, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use urinal_use_u": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use urinal_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["urinal", "lavatory"] },
+      "physics": {},
+      "baked_values": {
+        "length": 2.1,
+        "china": [0.9, 0.89, 0.85, 1],
+        "stone": [0.45, 0.44, 0.42, 1],
+        "iron": [0.03, 0.05, 0.04, 1],
+        "wear": 0.3,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "china",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": {
+            "paint": "mix(china, vec4(0.7, 0.62, 0.45, 1), wear * 0.25)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "stone", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "channel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "china * 0.6", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "copper",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "copper" } } }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "urinal" } },
+      "children": [1, 5, 6, 7, 8, 9, 10, 13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stall_{s}",
+          "repeat": { "count": "n", "index": "s" },
+          "translation": ["-hl + (s + 0.5) * p", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back",
+          "translation": [0, "sh / 2", 0],
+          "euler": [90, 0, 0],
+          "mesh": 0
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rose", "translation": [0, "sh - 0.05", 0.06], "mesh": 7 }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "grating", "translation": [0, 0.045, 0.33], "mesh": 5 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "division_{d}",
+          "repeat": { "count": "n + 1", "index": "d" },
+          "translation": ["-hl + d * p", 0, 0],
+          "euler": [0, -90, 0],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "capping",
+          "translation": [0, "sh + 0.03", 0.06],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "channel",
+          "translation": [0, 0.02, 0.32],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tread",
+          "translation": [0, 0.04, 0.56],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spreader",
+          "translation": [0, "sh - 0.02", 0.06],
+          "euler": [0, 0, 90],
+          "mesh": 6,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cistern",
+          "translation": [0, "sh + 0.75", 0.12],
+          "mesh": 8,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cistern_cap", "translation": [0, 0.155, 0], "mesh": 9 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "down_pipe", "translation": [0, -0.43, -0.06], "mesh": 10 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "urinal_use_{u}",
+          "repeat": { "count": "n", "index": "u" },
+          "translation": ["-length / 2 + (u + 0.5) * p", 0.08, 0.55],
+          "euler": [0, 180, 0],
+          "use": { "role": "toilet", "pose": "stand", "group": "urinal" }
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "urinal_front",
+          "translation": [0, 0.9, 1],
+          "clearance": { "size": ["length", 1.8, 0.5], "purpose": "use" }
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_urinal_use_u",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_urinal_front",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,588 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "trunking": {
+          "default": 1.2,
+          "min": 0,
+          "max": 3,
+          "unit": "m",
+          "doc": "Cable trunking run from the cabinet along +x toward the rail.",
+          "group": "Size"
+        },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "paint": { "type": "color", "default": [0.1, 0.16, 0.1, 1], "group": "Make" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 110,
+          "unit": "deg",
+          "live": true,
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a timber relay box on two legs, door to +z, sloping roof falling to the front; battery box beside it at -x; wooden cable trunking out along +x",
+        "cw": 0.6,
+        "cd": 0.42,
+        "ch": 0.8,
+        "cy": 0.35
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// leg": "",
+          "box": { "size": [0.08, "cy + 0.15", 0.08], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// body": "cabinet carcass, open front",
+          "extrude": {
+            "depth": "cd - 0.03",
+            "outline": [["-cw / 2", 0], ["cw / 2", 0], ["cw / 2", "ch"], ["-cw / 2", "ch"]],
+            "holes": [
+              [
+                ["-cw / 2 + 0.04", 0.04],
+                ["cw / 2 - 0.04", 0.04],
+                ["cw / 2 - 0.04", "ch - 0.04"],
+                ["-cw / 2 + 0.04", "ch - 0.04"]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// back": "",
+          "box": { "size": ["cw - 0.06", "ch - 0.06", 0.02] },
+          "material": 3
+        },
+        {
+          "// shelf": "",
+          "box": { "size": ["cw - 0.08", 0.02, "cd - 0.08"] },
+          "material": 2
+        },
+        {
+          "// roof": "lid sloping to the front, overhanging",
+          "box": { "size": ["cw + 0.1", 0.04, "cd + 0.12"], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// door": "ledged door",
+          "box": { "size": ["cw - 0.01", "ch - 0.01", 0.025], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// ledge": "",
+          "box": { "size": ["cw - 0.08", 0.06, 0.015], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// louvre": "",
+          "box": { "size": ["cw * 0.5", 0.012, 0.02], "radius": 0.004 },
+          "material": 3
+        },
+        {
+          "// hasp": "",
+          "box": { "size": [0.02, 0.07, 0.01], "radius": 0.003 },
+          "material": 4
+        },
+        {
+          "// padlock": "",
+          "box": { "size": [0.04, 0.045, 0.02], "radius": 0.008 },
+          "material": 5
+        },
+        {
+          "// hinge": "",
+          "box": { "size": [0.14, 0.02, 0.006], "radius": 0.003 },
+          "material": 4
+        },
+        {
+          "// relay_base": "",
+          "box": { "size": [0.16, 0.03, 0.12], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// relay_dome": "the relay under its glass case",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.12, 0]],
+            "sides": 24,
+            "steps": 1,
+            "caps": { "start": "none", "end": "dome" },
+            "cap_depth": 0.5,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.07, 0.05] } }]
+          },
+          "material": 6
+        },
+        {
+          "// coil": "",
+          "cylinder": { "radius": 0.02, "height": 0.08, "sides": 16 },
+          "material": 5
+        },
+        {
+          "// jar": "a battery cell jar",
+          "cylinder": { "radius": 0.045, "height": 0.14, "sides": 20 },
+          "material": 7
+        },
+        { "// plate": "", "box": { "size": [0.06, 0.12, 0.006] }, "material": 8 },
+        {
+          "// battery_box": "low battery box beside the cabinet",
+          "box": { "size": [0.5, 0.35, 0.4], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// battery_lid": "",
+          "box": { "size": [0.54, 0.035, 0.44], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// trunk": "wooden cable trunking",
+          "box": { "size": ["max(0.01, trunking)", 0.07, 0.09], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// capping": "",
+          "box": { "size": ["max(0.01, trunking)", 0.012, 0.11], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        },
+        {
+          "// plan use cabinet_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan maintenance cabinet_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "baked_values": {
+        "trunking": 1.2,
+        "wear": 0.4,
+        "seed": 0,
+        "paint": [0.1, 0.16, 0.1, 1],
+        "door_open": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["lineside_cabinet", "track"] },
+      "physics": {},
+      "clips": {
+        "open": { "length": 1.5, "values": { "door_open": "100 * smoothstep(0, 1, u)" } }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.32, 0.3, 0.26, 1), wear * 0.4)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(paint * 0.6, vec4(0.25, 0.24, 0.22, 1), wear * 0.5)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "timber",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.28, 0.2, 0.12, 1), vec4(0.3, 0.3, 0.28, 1), wear * 0.5)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.03, 0.025, 0.02, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": [0.04, 0.04, 0.045, 1] }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.9, 0.92, 0.9, 1], "clear": 0.8 }
+        }
+      }
+    },
+    {
+      "name": "jar",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.55, 0.65, 0.6, 1], "clear": 0.5 }
+        }
+      }
+    },
+    {
+      "name": "zinc",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": [0.45, 0.47, 0.48, 1] }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_maintenance",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.8, 0.45, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "lineside_cabinet",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 21, 24, 27, 28, 29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_{s}",
+          "mesh": 0,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (cw / 2 - 0.08)", "(cy + 0.15) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cabinet",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "cy", 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [3, 4, 5, 6, 7, 11, 14]
+    },
+    {
+      "name": "carcass",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, 0, -0.015] } }
+    },
+    {
+      "name": "back",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, "ch / 2", "-cd / 2 + 0.01"] } }
+    },
+    {
+      "name": "shelf",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, "ch * 0.48", -0.01] } }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": { "mesh": 4, "translation": [0, "ch + 0.03", 0.02], "euler": [6, 0, 0] }
+      }
+    },
+    {
+      "name": "relay",
+      "extensions": { "JIG_recipe": { "translation": [0.1, "ch * 0.48 + 0.01", -0.03] } },
+      "children": [8, 9, 10]
+    },
+    { "name": "relay_base", "extensions": { "JIG_recipe": { "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "relay_coil_{k}",
+          "mesh": 13,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.025", 0.055, 0]
+        }
+      }
+    },
+    {
+      "name": "relay_case",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 0.015, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cell_{k}",
+          "repeat": { "count": 3, "index": "k" },
+          "translation": ["-cw / 2 + 0.1 + 0.13 * k", 0.04, -0.03]
+        }
+      },
+      "children": [12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cell_jar_{k}", "mesh": 14, "translation": [0, 0.07, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cell_plate_{k}", "mesh": 15, "translation": [0, 0.12, 0] }
+      }
+    },
+    {
+      "name": "door",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["-cw / 2", 0, "cd / 2 - 0.02"],
+          "euler": [0, "-door_open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-110, 0] } }
+        }
+      },
+      "children": [15, 16, 17, 18, 19]
+    },
+    {
+      "name": "door_leaf",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": ["cw / 2", "ch / 2", 0.0125] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_ledge_{k}",
+          "mesh": 6,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["cw / 2", "0.12 + (ch - 0.24) * k", 0.031]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "louvre_{k}",
+          "mesh": 7,
+          "repeat": { "count": 3, "index": "k" },
+          "translation": ["cw / 2", "0.38 + 0.04 * k", 0.022]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_hinge_{k}",
+          "mesh": 10,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": [0.07, "0.12 + (ch - 0.24) * k", 0.042]
+        }
+      }
+    },
+    {
+      "name": "hasp",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": ["cw - 0.04", "ch / 2", 0.03] } },
+      "children": [20]
+    },
+    {
+      "name": "padlock",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": [0, -0.03, 0.012],
+          "euler": [0, 0, "-10 + 20 * hash(seed)"]
+        }
+      }
+    },
+    {
+      "name": "battery_box",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["-cw / 2 - 0.35", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22, 23]
+    },
+    {
+      "name": "battery_body",
+      "extensions": { "JIG_recipe": { "mesh": 16, "translation": [0, 0.175, 0] } }
+    },
+    {
+      "name": "battery_lid",
+      "extensions": { "JIG_recipe": { "mesh": 17, "translation": [0, 0.367, 0] } }
+    },
+    {
+      "name": "trunking",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["cw / 2 + trunking / 2", 0, 0],
+          "visible": "(trunking > 0.02) * (plan == 0)",
+          "project": true
+        }
+      },
+      "children": [25, 26]
+    },
+    {
+      "name": "trunk",
+      "extensions": { "JIG_recipe": { "mesh": 18, "translation": [0, 0.035, 0] } }
+    },
+    {
+      "name": "trunk_capping",
+      "extensions": { "JIG_recipe": { "mesh": 19, "translation": [0, 0.076, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cabinet_operate",
+          "translation": [0, 0, 0.75],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cabinet_front",
+          "translation": [0, 1, 0.5],
+          "clearance": { "size": [0.8, 2, 0.6], "purpose": "maintenance" }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cabinet_operate",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cabinet_front",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

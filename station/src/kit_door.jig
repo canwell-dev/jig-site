@@ -1,0 +1,532 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1.1, "min": 0.8, "max": 1.6, "unit": "m", "group": "Size" },
+        "spring": {
+          "default": 2.15,
+          "min": 1.5,
+          "max": 2.6,
+          "unit": "m",
+          "group": "Size",
+          "label": "Spring height"
+        },
+        "open": {
+          "default": 30,
+          "min": 0,
+          "max": 100,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "glow": {
+          "default": 0.4,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "leaf": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.75, 0.68, 0.5, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "cut": {
+          "default": 0,
+          "min": 0,
+          "max": 5,
+          "unit": "m",
+          "doc": "Room view: cut the model off at this height above its origin (0: whole).",
+          "group": "View"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "shut": { "open": 0 },
+        "open": { "open": 85 },
+        "varnished": { "leaf": [0.2, 0.09, 0.035, 1] },
+        "maroon": { "leaf": [0.2, 0.025, 0.03, 1] }
+      },
+      "vars": {
+        "// layout": "fits the wall_section door: origin on the floor in the middle of the opening, the leaf fills it up to spring, a half-round fanlight above; the leaf hinges at -x and opens into the room (-z)",
+        "r": "width / 2",
+        "fw": 0.07,
+        "ri": "r - fw",
+        "k": 0.5523,
+        "lw": "2 * ri - 0.008",
+        "// cut": "room view: below the spring the frame becomes two jambs and the leaf stops at the cut; transom and fanlight go",
+        "cw": "(cut > 0) * (cut < spring + r)",
+        "ch": "max(1.2, min(cut, spring))",
+        "lh": "mix(spring - 0.03, min(spring - 0.03, ch - 0.01), cw)",
+        "pw": "lw / 2 - 0.12",
+        "ph_low": 0.75,
+        "ph_up": "lh - 1.25"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 frame": "U-shaped: legs to the floor and round the head",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.008,
+            "outline": [
+              ["-r", 0],
+              ["-ri", 0],
+              ["-ri", "spring", 0, "k * ri", 0, 0],
+              [0, "spring + ri", "k * ri", 0],
+              ["ri", "spring", 0, 0, 0, "k * ri"],
+              ["ri", 0],
+              ["r", 0],
+              ["r", "spring", 0, "k * r", 0, 0],
+              [0, "spring + r", "-k * r", 0],
+              ["-r", "spring", 0, 0, 0, "k * r"]
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 1 transom": "",
+          "box": { "size": ["2 * ri", 0.06, 0.09], "radius": "0.01 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 2 fanlight glass": "",
+          "extrude": {
+            "depth": 0.006,
+            "outline": [["-ri", 0], ["ri", 0, 0, "k * ri", 0, 0], [0, "ri", "-k * ri", 0]]
+          },
+          "material": 2
+        },
+        {
+          "// 3 fan bar": "",
+          "box": { "size": [0.02, "ri", 0.03], "radius": "0.005 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 4 fan hub": "a half-round boss the bars spring from",
+          "extrude": {
+            "depth": 0.04,
+            "bevel": "0.006 * max(0, 1 - lod)",
+            "outline": [[-0.09, 0], [0.09, 0, 0, 0.05, 0, 0], [0, 0.09, -0.05, 0]]
+          },
+          "material": 0
+        },
+        {
+          "// 5 leaf": "",
+          "box": { "size": ["lw", "lh", 0.05], "radius": "0.006 * max(0, 1 - lod)" },
+          "material": 1
+        },
+        {
+          "// 6 lower panel": "raised and fielded",
+          "extrude": {
+            "depth": 0.03,
+            "bevel": "0.012 * max(0, 1 - lod)",
+            "outline": [
+              ["-pw / 2", "-ph_low / 2"],
+              ["pw / 2", "-ph_low / 2"],
+              ["pw / 2", "ph_low / 2"],
+              ["-pw / 2", "ph_low / 2"]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 7 upper panel": "",
+          "extrude": {
+            "depth": 0.03,
+            "bevel": "0.012 * max(0, 1 - lod)",
+            "outline": [
+              ["-pw / 2", "-ph_up / 2"],
+              ["pw / 2", "-ph_up / 2"],
+              ["pw / 2", "ph_up / 2 - 0.1"],
+              [0, "ph_up / 2", "-pw * 0.3", 0],
+              ["-pw / 2", "ph_up / 2 - 0.1"]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 8 knob": "brass knob on a short neck",
+          "lathe": {
+            "profile": [[0.008, 0], [0.01, 0.03], [0.028, 0.05, 0, 0.016], [0.02, 0.07], [0, 0.072]],
+            "sides": 20
+          },
+          "material": 3,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 9 escutcheon": "",
+          "lathe": { "profile": [[0.032, 0], [0.03, 0.006, 0, 0.003], [0, 0.008]], "sides": 20 },
+          "material": 3,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 10 hinge": "",
+          "box": { "size": [0.03, 0.12, 0.06], "radius": "0.008 * max(0, 1 - lod)" },
+          "material": 4
+        },
+        {
+          "// 11 kick plate": "",
+          "box": { "size": ["lw - 0.06", 0.16, 0.004] },
+          "material": 3
+        },
+        {
+          "// 12 letter plate": "",
+          "box": { "size": [0.24, 0.05, 0.006], "radius": "0.004 * max(0, 1 - lod)" },
+          "material": 3
+        },
+        {
+          "// 13 jamb, cut": "-x jamb up to the cut",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.008,
+            "outline": [["-r", 0], ["-ri", 0], ["-ri", "ch"], ["-r", "ch"]]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// plan door_leaf": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-ri", "-0.02 - lw"],
+              ["-ri + 0.045", "-0.02 - lw"],
+              ["-ri + 0.045", -0.02],
+              ["-ri", -0.02]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan door_swing": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.015,
+            "open": true,
+            "outline": [
+              {
+                "arc": { "center": ["-ri", -0.02], "radius": "lw", "from": -90, "to": 0 }
+              }
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "width": 1.1,
+        "spring": 2.15,
+        "open": 30,
+        "glow": 0.4,
+        "leaf": [0.03, 0.12, 0.06, 1],
+        "frame": [0.75, 0.68, 0.5, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "plan": false,
+        "cut": 0,
+        "wear": 0,
+        "lod": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["door"] },
+      "physics": {},
+      "clips": { "open": { "length": 1.5, "values": { "open": "90 * smoothstep(0, 1, u)" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(frame, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "leaf",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(leaf, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.82, 0.85, 1), vec4(0.12, 0.07, 0.03, 1), glow)",
+            "light_color": "light_color",
+            "glow": "glow * 0.9",
+            "clear": "0.6 * (1 - glow)"
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.035, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [16] }],
+  "nodes": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "visible": "(cw == 0) * (plan == 0)", "project": true }
+      }
+    },
+    {
+      "name": "transom",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "spring", 0],
+          "visible": "(cw == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "fanlight",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "spring + 0.03", 0],
+          "visible": "(cw == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "fan_hub",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "spring + 0.03", 0],
+          "visible": "(cw == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fan_{f}",
+          "repeat": { "count": 5, "index": "f" },
+          "translation": [0, "spring + 0.03", 0],
+          "euler": [0, 0, "60 - 30 * f"],
+          "visible": "(cw == 0) * (plan == 0)",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "name": "hinge_line",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["-ri", 0, -0.02],
+          "euler": [0, "open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [0, 100] } },
+          "body": { "mass": 60 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fan_bar_{f}", "mesh": 3, "translation": [0, "ri / 2", 0] }
+      }
+    },
+    {
+      "name": "leaf",
+      "extensions": {
+        "JIG_recipe": { "mesh": 5, "translation": ["lw / 2 + 0.004", "lh / 2 + 0.01", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "face_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0, "(1 - 2 * s) * 0.025"],
+          "scale": [1, 1, "1 - 2 * s"]
+        }
+      },
+      "children": [10, 11, 12, 13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hinge_{h}",
+          "repeat": { "count": 3, "index": "h" },
+          "mesh": 10,
+          "translation": [-0.005, "0.25 + h * (lh - 0.5) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lower_panel_{s}.{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 6,
+          "translation": ["lw / 2 + 0.004 + (2 * c - 1) * (pw / 2 + 0.04)", "0.17 + ph_low / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_panel_{s}.{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 7,
+          "translation": ["lw / 2 + 0.004 + (2 * c - 1) * (pw / 2 + 0.04)", "lh - 0.12 - ph_up / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "knob_{s}",
+          "mesh": 8,
+          "translation": ["lw - 0.07", 1, 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "escutcheon_{s}",
+          "mesh": 9,
+          "translation": ["lw - 0.07", 1, 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kick_plate_{s}",
+          "mesh": 11,
+          "translation": ["lw / 2 + 0.004", 0.1, 0.002]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "letter_plate_{s}",
+          "mesh": 12,
+          "translation": ["lw / 2 + 0.004", 1.02, 0.003]
+        }
+      }
+    },
+    {
+      "name": "door",
+      "children": [0, 1, 2, 3, 4, 5, 17, 18, 19, 20],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_hole",
+          "translation": [0, "(spring + width / 2) / 2", -0.15],
+          "opening": { "size": ["width", "spring + width / 2", 0.45], "passage": true }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cut_jamb_{s}",
+          "visible": "(cw) * (plan == 0)",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1],
+          "mesh": 13,
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_door_leaf",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_door_swing",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

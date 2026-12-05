@@ -1,0 +1,651 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 3.6,
+          "min": 2,
+          "max": 7,
+          "unit": "m",
+          "doc": "Along x; a glass pane every ~1.25 m.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 1.4,
+          "min": 1.1,
+          "max": 1.8,
+          "unit": "m",
+          "doc": "Back glass to the roof front (z).",
+          "group": "Size"
+        },
+        "advert": {
+          "type": "bool",
+          "default": true,
+          "doc": "A lit advert panel closing the +x end (else a glass end).",
+          "group": "Make"
+        },
+        "sign": {
+          "type": "bool",
+          "default": true,
+          "doc": "The bus stop flag (prop_bus_stop, kind bus) beside the shelter at -x.",
+          "group": "Make"
+        },
+        "glow": {
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The advert light box and roof strip light.",
+          "unit": "%",
+          "group": "State"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "frame": {
+          "type": "color",
+          "default": [0.55, 0.57, 0.6, 1],
+          "doc": "Aluminium posts and roof.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.05, 0.25, 0.4, 1],
+          "doc": "Roof fascia and perch.",
+          "group": "Make"
+        },
+        "glass": { "type": "color", "default": [0.6, 0.66, 0.68, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [0.95, 0.97, 1, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a modern glass bus shelter (1985-today) on y = 0, centred on the origin: glazed back at z = -hd, open front (+z, the kerb side) under a flat roof, glass end at -x, advert panel or glass at +x, a perch seat along the back; the stop flag stands beside it at -x",
+        "hl": "length / 2",
+        "hd": "depth / 2",
+        "np": "max(2, round(length / 1.25))",
+        "pw": "length / np",
+        "rh": 2.35,
+        "ns": "max(2, floor((length - 0.6) / 0.6))"
+      },
+      "floor": 0,
+      "models": [{ "uri": "prop_bus_stop.jig" }],
+      "meshes": [
+        {
+          "// 0 post": "",
+          "box": { "size": [0.08, "rh", 0.08], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 1 pane_x": "",
+          "box": { "size": ["pw - 0.1", 1.9, 0.012], "radius": 0 },
+          "material": 2
+        },
+        {
+          "// 2 pane_z": "",
+          "box": { "size": [0.012, 1.9, "depth - 0.35"], "radius": 0 },
+          "material": 2
+        },
+        {
+          "// 3 band_x": "",
+          "box": { "size": ["pw - 0.1", 0.04, 0.014], "radius": 0 },
+          "material": 3
+        },
+        {
+          "// 4 band_z": "",
+          "box": { "size": [0.014, 0.04, "depth - 0.35"], "radius": 0 },
+          "material": 3
+        },
+        {
+          "// 5 roof": "",
+          "box": { "size": ["length + 0.2", 0.08, "depth + 0.1"], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 6 fascia": "",
+          "box": { "size": ["length + 0.24", 0.22, 0.05], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 7 fascia_text": "",
+          "text": { "text": "BUS STOP", "size": 0.1, "depth": 0.004, "stroke": 0.016 },
+          "material": 3
+        },
+        {
+          "// 8 strip": "",
+          "box": { "size": ["length - 0.4", 0.03, 0.12], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 9 perch": "",
+          "box": { "size": ["length - 0.5", 0.06, 0.22], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 10 perch_arm": "",
+          "box": { "size": [0.05, 0.05, 0.3], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 11 advert_case": "",
+          "box": { "size": [0.12, 1.9, "depth - 0.3"], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 12 advert": "",
+          "box": { "size": [0.13, 1.7, "depth - 0.45"], "radius": 0 },
+          "material": 4
+        },
+        {
+          "// 13 timetable": "",
+          "box": { "size": [0.5, 0.65, 0.015], "radius": 0.005 },
+          "material": 6
+        },
+        {
+          "// 14 timetable_lines": "",
+          "box": { "size": [0.4, 0.008, 0.004], "radius": 0 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use perch_seat_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use shelter_wait_w": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use shelter_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["bus_shelter", "road_vehicle"] },
+      "physics": {},
+      "baked_values": {
+        "length": 3.6,
+        "depth": 1.4,
+        "advert": true,
+        "sign": true,
+        "glow": 0.8,
+        "seed": 0,
+        "frame": [0.55, 0.57, 0.6, 1],
+        "paint": [0.05, 0.25, 0.4, 1],
+        "glass": [0.6, 0.66, 0.68, 1],
+        "light_color": [0.95, 0.97, 1, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "alu",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(frame, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "fascia",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "glass", "clear": 0.85 }
+        }
+      }
+    },
+    {
+      "name": "dots",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.9, 0.9, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "advert",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.7, 0.4, 0.2, 1), vec4(0.2, 0.5, 0.7, 1), hash(seed))",
+            "light_color": "light_color",
+            "glow": "glow * 0.5"
+          }
+        }
+      }
+    },
+    {
+      "name": "strip",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.8, 0.8, 0.8, 1], "light_color": "light_color", "glow": "glow" }
+        }
+      }
+    },
+    {
+      "name": "timetable",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.92, 0.92, 0.88, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.05, 0.05, 0.05, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "bus_shelter" } },
+      "children": [1, 2, 3, 5, 7, 8, 10, 11, 13, 14, 17, 19, 20, 21, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_post_{k}",
+          "repeat": { "count": "np + 1", "index": "k" },
+          "translation": ["-hl + k * pw", "rh / 2", "-hd + 0.05"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_post_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * hl", "rh / 2", "hd - 0.25"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_pane_{k}",
+          "repeat": { "count": "np", "index": "k" },
+          "translation": ["-hl + (k + 0.5) * pw", 1.1, "-hd + 0.05"],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "manifest_{k}", "translation": [0, 0.4, 0.008], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_pane",
+          "translation": ["-hl", 1.1, -0.1],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "end_manifest", "translation": [0.008, 0.4, 0], "mesh": 4 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "far_pane",
+          "repeat": { "count": "1 - advert", "index": "fp" },
+          "translation": ["hl", 1.1, -0.1],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "advert_panel",
+          "repeat": { "count": "advert", "index": "ap" },
+          "translation": ["hl", 1.1, -0.1],
+          "mesh": 11,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    { "extensions": { "JIG_recipe": { "name": "advert_light", "mesh": 12 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "translation": [0, "rh + 0.04", 0],
+          "mesh": 5,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fascia",
+          "translation": [0, "rh + 0.02", "hd + 0.06"],
+          "mesh": 6,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "fascia_text", "translation": [0, 0, 0.027], "mesh": 7 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "strip_light",
+          "translation": [0, "rh - 0.02", 0],
+          "mesh": 8,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "electric" },
+            "/color": "light_color",
+            "/intensity": "3 * glow",
+            "/range": 6
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "perch",
+          "translation": [0, 0.68, "-hd + 0.22"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16]
+    },
+    { "extensions": { "JIG_recipe": { "name": "perch_seat", "mesh": 9 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "perch_arm_{k}",
+          "repeat": { "count": "np - 1", "index": "k" },
+          "translation": ["-hl + (k + 1) * pw", -0.04, -0.1],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "timetable",
+          "translation": ["-hl + pw / 2", 1.45, "-hd + 0.065"],
+          "mesh": 13,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "timetable_line_{k}",
+          "repeat": { "count": 8, "index": "k" },
+          "translation": [0, "0.25 - k * 0.065", 0.009],
+          "mesh": 14
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stop_flag",
+          "repeat": { "count": "sign", "index": "sg" },
+          "translation": ["-hl - 0.75", 0, "hd"],
+          "values": { "kind": 1 },
+          "model": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "perch_seat_{p}",
+          "repeat": { "count": "ns", "index": "p" },
+          "translation": ["(p + 0.5) * (length - 0.6) / ns - hl + 0.3", 0, "-hd + 0.55"],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "shelter",
+            "seat": {
+              "back": [0, 0.9, -0.4],
+              "knee": [0, 0.68, -0.25],
+              "foot": [0, 0, 0],
+              "angle": 120
+            }
+          }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelter_wait_{w}",
+          "repeat": { "count": "np", "index": "w" },
+          "translation": ["-hl + (w + 0.5) * pw", 0, "hd - 0.3"],
+          "use": { "role": "wait", "pose": "stand", "group": "stop" }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelter_front",
+          "translation": [0, 1, "hd + 0.5"],
+          "clearance": { "size": ["length", 2, 1], "purpose": "use" }
+        }
+      },
+      "children": [26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_perch_seat_p",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelter_wait_w",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelter_front",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

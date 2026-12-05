@@ -1,0 +1,461 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["post", "rapid"],
+          "default": "post",
+          "doc": "Slim on-street charging post with two sockets (2010), or a rapid charger cabinet with two tethered cables (2015).",
+          "group": "Make"
+        },
+        "charging": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "Status light blue (charging) or green (free).",
+          "group": "State"
+        },
+        "glow": {
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Screen and status light.",
+          "unit": "%",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.9, 0.9, 0.88, 1],
+          "doc": "Case.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.1, 0.55, 0.3, 1],
+          "doc": "Operator band.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "an electric-car charger on y = 0 at the kerb, front (screen, sockets) toward +z where the car parks",
+        "rp": "kind == 'rapid'",
+        "ch": "rp * 1.9 + (1 - rp) * 1.35",
+        "cw": "rp * 0.75 + (1 - rp) * 0.3",
+        "cd": "rp * 0.45 + (1 - rp) * 0.25"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 base": "",
+          "box": { "size": ["cw + 0.15", 0.08, "cd + 0.15"], "radius": 0.02 },
+          "material": 5
+        },
+        {
+          "// 1 body": "",
+          "box": { "size": ["cw", "ch", "cd"], "radius": "min(0.1, cw / 3)" },
+          "material": 0
+        },
+        {
+          "// 2 band": "",
+          "box": { "size": ["cw + 0.01", 0.12, "cd + 0.01"], "radius": "min(0.1, cw / 3)" },
+          "material": 1
+        },
+        {
+          "// 3 screen": "",
+          "box": { "size": ["cw * 0.6", "cw * 0.45", 0.02], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 4 status": "",
+          "box": { "size": ["cw * 0.7", 0.03, 0.02], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 5 socket": "",
+          "cylinder": { "radius": 0.045, "height": 0.04, "sides": 16 },
+          "material": 4
+        },
+        {
+          "// 6 holster": "",
+          "box": { "size": [0.1, 0.16, 0.08], "radius": 0.03 },
+          "material": 4
+        },
+        {
+          "// 7 cable": "",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0.05, -0.5, 0.15],
+              [0.12, -0.9, 0.1],
+              [0.1, -0.55, 0.02],
+              [0.02, 0.05, 0.08]
+            ],
+            "blend": "smooth",
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }],
+            "sides": 8,
+            "steps": 30
+          },
+          "material": 6
+        },
+        {
+          "// 8 sign": "",
+          "text": { "text": "EV", "size": 0.08, "depth": 0.004, "stroke": 0.014 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use charger_use": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan use charger_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["ev_charger", "parking"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "post",
+        "charging": false,
+        "glow": 0.8,
+        "paint": [0.9, 0.9, 0.88, 1],
+        "trim": [0.1, 0.55, 0.3, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "case",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "band",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "screen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.03, 0.05, 0.07, 1],
+            "light_color": "vec4(0.7, 0.85, 1, 1)",
+            "glow": "glow * 0.8"
+          }
+        }
+      }
+    },
+    {
+      "name": "status",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.2, 0.3, 0.3, 1],
+            "light_color": "mix(vec4(0.2, 1, 0.4, 1), vec4(0.2, 0.5, 1, 1), charging)",
+            "glow": "glow * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.04, 0.04, 0.045, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1200
+          }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.49, 0.46, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2300
+          }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "ev_charger" } },
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "base",
+          "translation": [0, 0.04, 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "case",
+          "translation": [0, "0.08 + ch / 2", 0],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "band",
+          "translation": [0, "0.08 + ch - 0.18", 0],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "screen",
+          "translation": [0, "0.08 + ch * 0.68", "cd / 2 + 0.005"],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "status_light",
+          "translation": [0, "0.08 + ch * 0.84", "cd / 2 + 0.005"],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign",
+          "translation": [0, "0.08 + ch * 0.95", "cd / 2 + 0.005"],
+          "mesh": 8,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "socket_{s}",
+          "repeat": { "count": "2 * (1 - rp)", "index": "s" },
+          "translation": ["(2 * s - 1) * 0.07", 0.85, "cd / 2"],
+          "euler": [90, 0, 0],
+          "mesh": 5,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tether_{s}",
+          "repeat": { "count": "2 * rp", "index": "s" },
+          "translation": ["(2 * s - 1) * (cw / 2 + 0.06)", 1.05, 0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10]
+    },
+    { "extensions": { "JIG_recipe": { "name": "holster_{s}", "mesh": 6 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cable_{s}",
+          "translation": [0, -0.05, 0],
+          "scale": ["2 * s - 1", 1, 1],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "charger_use",
+          "translation": [0, 0, "cd / 2 + 0.5"],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "charger_front",
+          "translation": [0, 1, "cd / 2 + 0.5"],
+          "clearance": { "size": [1, 2, 0.8], "purpose": "use" }
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_charger_use",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_charger_front",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1106 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["power_car", "trailer"],
+          "default": "power_car",
+          "doc": "power_car: the streamlined engine with a cab under a sloping nose at +z (17.8 m); trailer: a 23 m passenger coach of the set, gangways both ends.",
+          "group": "Make"
+        },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "paint": {
+          "type": "color",
+          "default": [0.55, 0.56, 0.58, 1],
+          "doc": "Lower body.",
+          "group": "Make"
+        },
+        "upper": {
+          "type": "color",
+          "default": [0.05, 0.05, 0.06, 1],
+          "doc": "Window band.",
+          "group": "Make"
+        },
+        "stripe": { "type": "color", "default": [0.55, 0.03, 0.02, 1], "group": "Make" },
+        "warning": {
+          "type": "color",
+          "default": [0.85, 0.65, 0.05, 1],
+          "doc": "The nose.",
+          "group": "Make"
+        },
+        "light_color": { "type": "color", "default": [0.95, 0.95, 0.88, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "blue_yellow": {
+          "paint": [0.02, 0.09, 0.25, 1],
+          "upper": [0.5, 0.52, 0.55, 1],
+          "stripe": [0.02, 0.09, 0.25, 1]
+        },
+        "dark": { "lit": false }
+      },
+      "vars": {
+        "// layout": "a 1980s high speed train vehicle on standard gauge, along z, facing +z, rail top at y = 0. power_car: body from z -8.5 to the nose tip at 8.75, cab under the sloping nose, buffers at the back only (beam z -zb, 8.65); trailer: body ±11.5, buffer beams ±zb (11.65), gangways both ends. Two two-axle bogies",
+        "pc": "kind == 0",
+        "tr": "kind == 1",
+        "zb": "mix(8.65, 11.65, tr)",
+        "nb": 2,
+        "na": 2,
+        "wb": 2.6,
+        "wr": 0.5,
+        "bp": "mix(5.2, 8.0, tr)",
+        "fl": "wb * (na - 1) + 1.5",
+        "tl": 11.5,
+        "dy": 1.12,
+        "nw": "floor((2 * tl - 4.4) / 1.75)",
+        "ws": "(2 * tl - 4.4) / nw",
+        "ng": 6
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// power body": "cab under a sloping nose at +z",
+          "loft": {
+            "path": [[0, 0.65, -8.5], [0, 0.65, 8.75]],
+            "blend": "smooth",
+            "sides": 56,
+            "steps": 80,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [1.31, 0],
+                  [1.31, 2.4, 0, 0.396, 0, -0.72],
+                  [0, 3.12, -0.8122, 0],
+                  [-1.31, 2.4, 0, -0.72, 0, 0.396],
+                  [-1.31, 0]
+                ]
+              },
+              {
+                "t": 0.007,
+                "points": [
+                  [1.37, 0],
+                  [1.37, 2.45, 0, 0.41250000000000003, 0, -0.735],
+                  [0, 3.2, -0.8494, 0],
+                  [-1.37, 2.45, 0, -0.735, 0, 0.41250000000000003],
+                  [-1.37, 0]
+                ]
+              },
+              {
+                "t": 0.742,
+                "points": [
+                  [1.37, 0],
+                  [1.37, 2.45, 0, 0.41250000000000003, 0, -0.735],
+                  [0, 3.2, -0.8494, 0],
+                  [-1.37, 2.45, 0, -0.735, 0, 0.41250000000000003],
+                  [-1.37, 0]
+                ]
+              },
+              {
+                "t": 0.7681,
+                "points": [
+                  [1.37, 0],
+                  [1.37, 2.32, 0, 0.385, 0, -0.696],
+                  [0, 3.0199999999999996, -0.8494, 0],
+                  [-1.37, 2.32, 0, -0.696, 0, 0.385],
+                  [-1.37, 0]
+                ]
+              },
+              {
+                "t": 0.7971,
+                "points": [
+                  [1.36, 0],
+                  [1.36, 2.05, 0, 0.33, 0, -0.6149999999999999],
+                  [0, 2.65, -0.8432000000000001, 0],
+                  [-1.36, 2.05, 0, -0.6149999999999999, 0, 0.33],
+                  [-1.36, 0]
+                ]
+              },
+              {
+                "t": 0.829,
+                "points": [
+                  [1.34, 0],
+                  [1.34, 1.72, 0, 0.275, 0, -0.516],
+                  [0, 2.2199999999999998, -0.8308000000000001, 0],
+                  [-1.34, 1.72, 0, -0.516, 0, 0.275],
+                  [-1.34, 0]
+                ]
+              },
+              {
+                "t": 0.8638,
+                "points": [
+                  [1.3, 0],
+                  [1.3, 1.45, 0, 0.24750000000000003, 0, -0.435],
+                  [0, 1.9, -0.806, 0],
+                  [-1.3, 1.45, 0, -0.435, 0, 0.24750000000000003],
+                  [-1.3, 0]
+                ]
+              },
+              {
+                "t": 0.9333,
+                "points": [
+                  [1.15, 0],
+                  [1.15, 1, 0, 0.22000000000000003, 0, -0.3],
+                  [0, 1.4, -0.713, 0],
+                  [-1.15, 1, 0, -0.3, 0, 0.22000000000000003],
+                  [-1.15, 0]
+                ]
+              },
+              {
+                "t": 0.9826,
+                "points": [
+                  [0.82, 0],
+                  [0.82, 0.62, 0, 0.18150000000000002, 0, -0.186],
+                  [0, 0.95, -0.5084, 0],
+                  [-0.82, 0.62, 0, -0.186, 0, 0.18150000000000002],
+                  [-0.82, 0]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  [0.45, 0],
+                  [0.45, 0.35, 0, 0.11000000000000001, 0, -0.105],
+                  [0, 0.55, -0.279, 0],
+                  [-0.45, 0.35, 0, -0.105, 0, 0.11000000000000001],
+                  [-0.45, 0]
+                ]
+              }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// nose": "yellow nose skin",
+          "loft": {
+            "path": [[0, 0.65, 6.2], [0, 0.65, 8.76]],
+            "blend": "smooth",
+            "sides": 56,
+            "steps": 30,
+            "sections": [
+              {
+                "t": 0.0781,
+                "points": [
+                  [1.312, 0],
+                  [1.312, 1.462, 0, 0.2508, 0, -0.4386],
+                  [0, 1.918, -0.81344, 0],
+                  [-1.312, 1.462, 0, -0.4386, 0, 0.2508],
+                  [-1.312, 0]
+                ]
+              },
+              {
+                "t": 0.5469,
+                "points": [
+                  [1.162, 0],
+                  [1.162, 1.012, 0, 0.22330000000000003, 0, -0.3036],
+                  [0, 1.4180000000000001, -0.72044, 0],
+                  [-1.162, 1.012, 0, -0.3036, 0, 0.22330000000000003],
+                  [-1.162, 0]
+                ]
+              },
+              {
+                "t": 0.8789,
+                "points": [
+                  [0.832, 0],
+                  [0.832, 0.632, 0, 0.18480000000000002, 0, -0.1896],
+                  [0, 0.968, -0.51584, 0],
+                  [-0.832, 0.632, 0, -0.1896, 0, 0.18480000000000002],
+                  [-0.832, 0]
+                ]
+              },
+              {
+                "t": 0.9961,
+                "points": [
+                  [0.462, 0],
+                  [0.462, 0.362, 0, 0.11330000000000001, 0, -0.10859999999999999],
+                  [0, 0.5680000000000001, -0.28644000000000003, 0],
+                  [-0.462, 0.362, 0, -0.10859999999999999, 0, 0.11330000000000001],
+                  [-0.462, 0]
+                ]
+              }
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// windscreen": "wrap-round cab windscreen",
+          "loft": {
+            "path": [[0, 0.65, 4.75], [0, 0.65, 5.8]],
+            "blend": "linear",
+            "sides": 40,
+            "steps": 8,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [1.2493, 2.6545],
+                  [1.1243, 2.7634],
+                  [0.9635, 2.8571],
+                  [0.7689, 2.9338],
+                  [0.5423, 2.9913],
+                  [0.2854, 3.0274],
+                  [0.0001, 3.04],
+                  [-0.2854, 3.0274],
+                  [-0.5423, 2.9913],
+                  [-0.7689, 2.9338],
+                  [-0.9635, 2.8571],
+                  [-1.1243, 2.7634],
+                  [-1.2493, 2.6545],
+                  [-1.2125, 2.6207],
+                  [-1.0954, 2.7226],
+                  [-0.9419, 2.8121],
+                  [-0.7537, 2.8862],
+                  [-0.5327, 2.9422],
+                  [-0.2808, 2.9777],
+                  [-0.0001, 2.99],
+                  [0.2808, 2.9777],
+                  [0.5327, 2.9422],
+                  [0.7537, 2.8862],
+                  [0.9419, 2.8121],
+                  [1.0954, 2.7226],
+                  [1.2125, 2.6207]
+                ]
+              },
+              {
+                "t": 0.4762,
+                "points": [
+                  [1.2393, 2.3397],
+                  [1.1151, 2.4331],
+                  [0.9555, 2.5134],
+                  [0.7626, 2.5791],
+                  [0.5378, 2.6283],
+                  [0.2831, 2.6592],
+                  [0.0001, 2.67],
+                  [-0.2831, 2.6592],
+                  [-0.5378, 2.6283],
+                  [-0.7626, 2.5791],
+                  [-0.9555, 2.5134],
+                  [-1.1151, 2.4331],
+                  [-1.2393, 2.3397],
+                  [-1.2051, 2.3033],
+                  [-1.0889, 2.3905],
+                  [-0.9364, 2.4672],
+                  [-0.7493, 2.5309],
+                  [-0.5295, 2.579],
+                  [-0.2791, 2.6094],
+                  [-0.0001, 2.62],
+                  [0.2791, 2.6094],
+                  [0.5295, 2.579],
+                  [0.7493, 2.5309],
+                  [0.9364, 2.4672],
+                  [1.0889, 2.3905],
+                  [1.2051, 2.3033]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  [1.22, 1.9649],
+                  [1.0976, 2.0428],
+                  [0.9406, 2.1097],
+                  [0.7507, 2.1643],
+                  [0.5295, 2.2053],
+                  [0.2787, 2.231],
+                  [0.0001, 2.24],
+                  [-0.2787, 2.231],
+                  [-0.5295, 2.2053],
+                  [-0.7507, 2.1643],
+                  [-0.9406, 2.1097],
+                  [-1.0976, 2.0428],
+                  [-1.22, 1.9649],
+                  [-1.1889, 1.9258],
+                  [-1.0746, 1.9984],
+                  [-0.924, 2.0625],
+                  [-0.7393, 2.1156],
+                  [-0.5224, 2.1558],
+                  [-0.2754, 2.1812],
+                  [-0.0001, 2.19],
+                  [0.2754, 2.1812],
+                  [0.5224, 2.1558],
+                  [0.7393, 2.1156],
+                  [0.924, 2.0625],
+                  [1.0746, 1.9984],
+                  [1.1889, 1.9258]
+                ]
+              }
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// power band": "dark band along the engine room",
+          "box": { "size": [0.02, 0.75, 12] },
+          "material": 4
+        },
+        { "// power stripe": "", "box": { "size": [0.02, 0.1, 12.6] }, "material": 5 },
+        { "// white stripe": "", "box": { "size": [0.02, 0.05, 12.6] }, "material": 6 },
+        {
+          "// lettering": "",
+          "text": { "text": "INTERCITY 125", "size": 0.2, "depth": 0.01, "stroke": 0.03 },
+          "material": 6
+        },
+        {
+          "// cab door window": "",
+          "box": { "size": [0.03, 0.5, 0.45], "radius": 0.05 },
+          "material": 9
+        },
+        { "// door line": "", "box": { "size": [0.012, 1.9, 0.02] }, "material": 0 },
+        {
+          "// grille": "",
+          "box": { "size": [0.03, 0.55, 1.1], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// headlight": "",
+          "box": { "size": [0.4, 0.18, 0.3], "radius": 0.07 },
+          "material": 11
+        },
+        {
+          "// tail light": "",
+          "box": { "size": [0.16, 0.12, 0.06], "radius": 0.04 },
+          "material": 12
+        },
+        {
+          "// fairing": "front valance over the coupler",
+          "box": { "size": [2.2, 0.45, 0.9], "radius": 0.15 },
+          "material": 0
+        },
+        {
+          "// roof fan": "",
+          "cylinder": { "radius": 0.55, "height": 0.06, "sides": 28 },
+          "material": 0
+        },
+        {
+          "// fuel tank": "",
+          "box": { "size": [2, 0.55, 3.2], "radius": 0.12 },
+          "material": 0
+        },
+        {
+          "// buffer beam": "",
+          "box": { "size": [2.6, 0.36, 0.14], "radius": 0.025 },
+          "material": 1
+        },
+        {
+          "// drawhook": "",
+          "box": { "size": [0.08, 0.2, 0.3], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// brake pipe": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.15, 0.08], [0, -0.32, 0.12]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 10,
+            "sections": [{ "t": 0, "points": { "circle": 0.025 } }]
+          },
+          "material": 2
+        },
+        {
+          "// trailer body": "Mk 3 body",
+          "loft": {
+            "path": [[0, 0, "-tl"], [0, 0, "tl"]],
+            "blend": "smooth",
+            "sides": 48,
+            "steps": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [1.3, 0],
+                  [1.3, 2.08, 0, 0.29974999999999996, 0, -0.624],
+                  [0, 2.625, -0.806, 0],
+                  [-1.3, 2.08, 0, -0.624, 0, 0.29974999999999996],
+                  [-1.3, 0]
+                ]
+              },
+              {
+                "d": 0.12,
+                "points": [
+                  [1.37, 0],
+                  [1.37, 2.15, 0, 0.319, 0, -0.6449999999999999],
+                  [0, 2.73, -0.8494, 0],
+                  [-1.37, 2.15, 0, -0.6449999999999999, 0, 0.319],
+                  [-1.37, 0]
+                ]
+              },
+              {
+                "d": -0.12,
+                "points": [
+                  [1.37, 0],
+                  [1.37, 2.15, 0, 0.319, 0, -0.6449999999999999],
+                  [0, 2.73, -0.8494, 0],
+                  [-1.37, 2.15, 0, -0.6449999999999999, 0, 0.319],
+                  [-1.37, 0]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  [1.3, 0],
+                  [1.3, 2.08, 0, 0.29974999999999996, 0, -0.624],
+                  [0, 2.625, -0.806, 0],
+                  [-1.3, 2.08, 0, -0.624, 0, 0.29974999999999996],
+                  [-1.3, 0]
+                ]
+              }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// trailer roof": "",
+          "loft": {
+            "path": [[0, 0, "-tl + 0.08"], [0, 0, "tl - 0.08"]],
+            "sides": 40,
+            "steps": 1,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [1.18, 2.42],
+                  [1.18, 2.46],
+                  [0, 2.75, -0.7, 0],
+                  [-1.18, 2.46],
+                  [-1.18, 2.42],
+                  [0, 2.71, 0.7, 0]
+                ]
+              }
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// trailer band": "",
+          "box": { "size": [0.02, 0.78, "2 * tl - 0.5"] },
+          "material": 4
+        },
+        {
+          "// trailer stripe": "",
+          "box": { "size": [0.02, 0.1, "2 * tl - 0.5"] },
+          "material": 5
+        },
+        {
+          "// trailer white": "",
+          "box": { "size": [0.02, 0.05, "2 * tl - 0.5"] },
+          "material": 6
+        },
+        {
+          "// pane": "",
+          "box": { "size": [0.03, 0.62, "ws - 0.3"], "radius": 0.08 },
+          "material": 9
+        },
+        {
+          "// droplight": "",
+          "box": { "size": [0.03, 0.5, 0.45], "radius": 0.05 },
+          "material": 9
+        },
+        {
+          "// gangway": "bellows",
+          "box": { "size": [0.95, 2, 0.3], "radius": 0.06 },
+          "material": 2
+        },
+        {
+          "// solebar": "",
+          "box": { "size": [0.16, 0.25, "2 * tl"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 49,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 13
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["high_speed", "train"] },
+      "physics": { "motion": "kinematic", "mass": 70000 },
+      "models": [{ "uri": "part_bogie.jig" }, { "uri": "part_buffer.jig" }],
+      "baked_values": {
+        "kind": "power_car",
+        "roll": 0,
+        "lit": true,
+        "paint": [0.55, 0.56, 0.58, 1],
+        "upper": [0.05, 0.05, 0.06, 1],
+        "stripe": [0.55, 0.03, 0.02, 1],
+        "warning": [0.85, 0.65, 0.05, 1],
+        "light_color": [0.95, 0.95, 0.88, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.025, 0.025, 0.028, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "buffer beam",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.03, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "upper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(upper, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "stripe",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(stripe, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "white",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.9, 0.88, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "warning",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(warning, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.18, 0.18, 0.19, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.03, 0.04, 1), vec4(0.3, 0.3, 0.26, 1), lit)",
+            "light_color": "light_color",
+            "glow": "lit * 0.9"
+          }
+        }
+      }
+    },
+    {
+      "name": "windscreen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.02, 0.025, 0.03, 1] }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.6, 0.55, 1), vec4(0.4, 0.4, 0.35, 1), lit)",
+            "light_color": "vec4(1, 0.95, 0.85, 1)",
+            "glow": "lit * 4"
+          }
+        }
+      }
+    },
+    {
+      "name": "tail lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.4, 0.05, 0.04, 1), vec4(0.3, 0.02, 0.02, 1), lit)",
+            "light_color": "vec4(1, 0.1, 0.05, 1)",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "power_band_{w}", "mesh": 3, "translation": [1.375, 2.45, -2.2] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "power_stripe_{w}", "mesh": 4, "translation": [1.375, 1.62, -1.9] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "power_white_{w}", "mesh": 5, "translation": [1.375, 1.52, -1.9] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "power_letters_{w}",
+          "mesh": 6,
+          "translation": [1.39, 1.9, -2.2],
+          "euler": [0, 90, 0],
+          "scale": ["2 * w - 1", 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cab_door_line_{w}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 8,
+          "translation": [1.375, 1.95, "4.0 + (2 * k - 1) * 0.36"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cab_door_window_{w}", "mesh": 7, "translation": [1.375, 2.6, 4] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "van_door_line_{w}.{k}",
+          "repeat": { "count": 3, "index": "k" },
+          "mesh": 8,
+          "translation": [1.375, 1.95, "-6.9 + (k - 1) * 0.6"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "power_grille_{w}.{k}",
+          "repeat": { "count": "ng", "index": "k" },
+          "mesh": 9,
+          "translation": [1.375, 2.45, "-4.6 + k * 1.35"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "power_side_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "scale": ["2 * w - 1", 1, 1]
+        }
+      },
+      "children": [0, 1, 2, 3, 4, 5, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "headlight_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 10,
+          "translation": ["(2 * k - 1) * 0.36", 0.92, 8.64],
+          "euler": [-10, "(2 * k - 1) * 20", 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "headlamp" },
+            "/color": [1, 0.95, 0.85],
+            "/intensity": "20 * lit * pc",
+            "/range": 30
+          }
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "fairing", "mesh": 12, "translation": [0, 0.55, 8.25] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "nose_parts" } }, "children": [9, 10] },
+    { "extensions": { "JIG_recipe": { "name": "power_body", "mesh": 0 } } },
+    { "extensions": { "JIG_recipe": { "name": "nose", "mesh": 1 } } },
+    { "extensions": { "JIG_recipe": { "name": "windscreen", "mesh": 2 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_tail_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 11,
+          "translation": ["(2 * k - 1) * 0.75", 1.5, -8.52]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "power_roof_fan", "mesh": 13, "translation": [0, 3.86, -5.5] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "power_fuel_tank", "mesh": 14, "translation": [0, 0.65, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_buffer_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.875", 0, "dir * 0.07"],
+          "euler": ["90 * dir", 0, 0],
+          "model": 1,
+          "values": { "kind": 1, "iron": "vec4(0.025, 0.025, 0.028, 1)" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rear_drawhook_{e}", "mesh": 16, "translation": [0, 0, "dir * 0.18"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_brake_pipe_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 17,
+          "translation": ["(2 * k - 1) * 0.4", -0.05, "dir * 0.07"],
+          "scale": [1, 1, "dir"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_buffer_beam_{e}",
+          "repeat": { "each": [{ "bz": "-zb", "dir": -1 }], "index": "e" },
+          "mesh": 15,
+          "translation": [0, 1.1, "bz"]
+        }
+      },
+      "children": [18, 19, 20]
+    },
+    { "extensions": { "JIG_recipe": { "name": "power_rear_beam" } }, "children": [21] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "power_car",
+          "repeat": { "count": "pc", "index": "kp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13, 14, 8, 11, 15, 16, 17, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "trailer_band_{w}", "mesh": 20, "translation": [1.375, 1.62, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "trailer_stripe_{w}", "mesh": 21, "translation": [1.375, 1.08, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "trailer_white_{w}", "mesh": 22, "translation": [1.375, 0.98, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pane_{w}.{k}",
+          "repeat": { "count": "nw", "index": "k" },
+          "mesh": 23,
+          "translation": [1.38, 1.62, "-tl + 2.2 + ws * (k + 0.5)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_line_{w}.{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 8,
+          "translation": [1.38, 1, "(2 * k - 1) * 0.36"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "droplight_{w}.{e}", "mesh": 24, "translation": [1.38, 1.62, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{w}.{e}",
+          "repeat": { "each": [{ "ez": 1 }, { "ez": -1 }], "index": "e" },
+          "translation": [0, 0, "ez * (tl - 1.05)"]
+        }
+      },
+      "children": [28, 29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trailer_side_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "scale": ["2 * w - 1", 1, 1]
+        }
+      },
+      "children": [24, 25, 26, 27, 30]
+    },
+    { "extensions": { "JIG_recipe": { "name": "trailer_body", "mesh": 18 } } },
+    { "extensions": { "JIG_recipe": { "name": "trailer_roof", "mesh": 19 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gangway_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 25,
+          "translation": [0, 1.05, "(2 * e - 1) * (tl + 0.15)"]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "trailer_shell", "translation": [0, "dy", 0] } },
+      "children": [32, 33, 31, 34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trailer_solebar_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 26,
+          "translation": ["(2 * s - 1) * 1.2", "dy - 0.12", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_buffer_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.875", 0, "dir * 0.07"],
+          "euler": ["90 * dir", 0, 0],
+          "model": 1,
+          "values": { "kind": 1, "iron": "vec4(0.025, 0.025, 0.028, 1)" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "front_drawhook_{e}", "mesh": 16, "translation": [0, 0, "dir * 0.18"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_brake_pipe_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 17,
+          "translation": ["(2 * k - 1) * 0.4", -0.05, "dir * 0.07"],
+          "scale": [1, 1, "dir"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_buffer_beam_{e}",
+          "repeat": { "each": [{ "bz": "zb", "dir": 1 }], "index": "e" },
+          "mesh": 15,
+          "translation": [0, 1.1, "bz"]
+        }
+      },
+      "children": [37, 38, 39]
+    },
+    { "extensions": { "JIG_recipe": { "name": "trailer_front_beam" } }, "children": [40] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trailer_rear_buffer_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.875", 0, "dir * 0.07"],
+          "euler": ["90 * dir", 0, 0],
+          "model": 1,
+          "values": { "kind": 1, "iron": "vec4(0.025, 0.025, 0.028, 1)" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trailer_rear_drawhook_{e}",
+          "mesh": 16,
+          "translation": [0, 0, "dir * 0.18"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trailer_rear_brake_pipe_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 17,
+          "translation": ["(2 * k - 1) * 0.4", -0.05, "dir * 0.07"],
+          "scale": [1, 1, "dir"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trailer_rear_buffer_beam_{e}",
+          "repeat": { "each": [{ "bz": "-zb", "dir": -1 }], "index": "e" },
+          "mesh": 15,
+          "translation": [0, 1.1, "bz"]
+        }
+      },
+      "children": [42, 43, 44]
+    },
+    { "extensions": { "JIG_recipe": { "name": "trailer_rear_beam" } }, "children": [45] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trailer",
+          "repeat": { "count": "tr", "index": "kt" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [35, 36, 41, 46]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bogie_{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "translation": [0, 0, "(2 * b - 1) * bp"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [50]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "high_speed" } },
+      "children": [23, 47, 48, 51]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "running_gear_{b}",
+          "model": 0,
+          "values": { "axles": "na", "wheelbase": "wb", "radius": "wr", "roll": "roll" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scenes": [{ "nodes": [49] }],
+  "scene": 0
+}

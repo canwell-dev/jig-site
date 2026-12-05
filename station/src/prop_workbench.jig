@@ -1,0 +1,655 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 1.8, "min": 1, "max": 3.6, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["work", "wick_trimming"],
+          "default": "work",
+          "doc": "work: joiner's bench with a vice and tools; wick_trimming: zinc-topped lamp-room bench with lamps being trimmed.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wood": { "type": "color", "default": [0.42, 0.27, 0.13, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.03, 0.032, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "top at 0.86 m, front to +z; legs in pairs at most 1.5 m apart; back board with a tool batten",
+        "hl": "length / 2",
+        "th": 0.86,
+        "d": 0.6,
+        "wick": "kind == 'wick_trimming'",
+        "nl": "max(2, ceil(length / 1.5) + 1)",
+        "nlamp": "max(1, floor(length / 0.7))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// top": "thick planked top",
+          "box": { "size": ["length", 0.06, "d"], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// zinc": "zinc sheet over the top, easy to wipe of oil",
+          "box": { "size": ["length - 0.02", 0.004, "d - 0.02"] },
+          "material": 2
+        },
+        {
+          "// leg": "",
+          "box": { "size": [0.075, "th - 0.06", 0.075], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// rail": "apron rail under the top",
+          "box": { "size": ["length - 0.06", 0.1, 0.03], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// end_rail": "",
+          "box": { "size": [0.03, 0.06, "d - 0.1"], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// shelf": "",
+          "box": { "size": ["length - 0.08", 0.025, "d - 0.12"], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// back": "back board",
+          "box": { "size": ["length", 0.32, 0.025], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// batten": "",
+          "box": { "size": ["length - 0.1", 0.04, 0.03], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// vice_jaw": "",
+          "box": { "size": [0.2, 0.12, 0.05], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// vice_screw": "",
+          "cylinder": { "radius": 0.012, "height": 0.16, "sides": 12 },
+          "material": 4
+        },
+        {
+          "// vice_bar": "",
+          "cylinder": { "radius": 0.007, "height": 0.22, "sides": 10 },
+          "material": 4
+        },
+        {
+          "// handle": "tool handle",
+          "capsule": { "radius": 0.014, "height": 0.28, "sides": 12 },
+          "material": 0
+        },
+        {
+          "// hammer_head": "",
+          "box": { "size": [0.11, 0.025, 0.028], "radius": 0.006 },
+          "material": 3
+        },
+        {
+          "// saw": "hand saw blade hung on the batten",
+          "extrude": {
+            "depth": 0.002,
+            "outline": [[0, 0.03], [0.5, 0.05], [0.5, -0.06], [0, -0.06]]
+          },
+          "material": 4
+        },
+        {
+          "// saw_handle": "",
+          "extrude": {
+            "depth": 0.02,
+            "bevel": 0.005,
+            "outline": [
+              [-0.12, -0.07],
+              [0.01, -0.07],
+              [0.01, 0.07],
+              [-0.08, 0.07, -0.03, 0],
+              [-0.12, 0.02]
+            ],
+            "holes": [[[-0.09, -0.04], [-0.03, -0.04], [-0.03, 0.03], [-0.08, 0.03]]]
+          },
+          "material": 0
+        },
+        {
+          "// lamp": "a hand lamp with its top off for trimming",
+          "lathe": {
+            "sides": 32,
+            "profile": [[0, 0], [0.07, 0], [0.072, 0.01], [0.072, 0.16], [0.06, 0.17], [0, 0.17]]
+          },
+          "material": 6
+        },
+        {
+          "// lamp_top": "",
+          "lathe": {
+            "sides": 32,
+            "profile": [
+              [0.072, 0],
+              [0.055, 0.04],
+              [0.03, 0.055],
+              [0.03, 0.1],
+              [0.04, 0.11],
+              [0, 0.112]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// burner": "",
+          "lathe": { "sides": 16, "profile": [[0.03, 0], [0.03, 0.02], [0.02, 0.035], [0, 0.035]] },
+          "material": 5
+        },
+        {
+          "// wick_roll": "a roll of flat wick",
+          "cylinder": { "radius": 0.05, "height": 0.03, "sides": 24 },
+          "material": 8
+        },
+        {
+          "// rag": "oily rag",
+          "box": { "size": [0.22, 0.012, 0.18], "radius": 0.006 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        },
+        {
+          "// plan use bench_work": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan use bench_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan support bench_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (d) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (d) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (d) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (d) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "placement": {
+        "wall_gap": 0.05,
+        "mounts": ["floor"],
+        "tags": ["workbench", "pick(kind, '', 'lamp_room')"]
+      },
+      "physics": {},
+      "baked_values": {
+        "length": 1.8,
+        "kind": "work",
+        "wear": 0.4,
+        "seed": 0,
+        "wood": [0.42, 0.27, 0.13, 1],
+        "iron": [0.03, 0.03, 0.032, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.35, 0.32, 0.28, 1), wear * 0.35)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(wood * 1.1, vec4(0.25, 0.2, 0.15, 1), wear * 0.5)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "zinc",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": [0.5, 0.52, 0.53, 1] }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.03, 1), vec4(0.32, 0.05, 0.03, 1), step(0.6, hash(k, seed)))"
+          }
+        }
+      }
+    },
+    {
+      "name": "cloth",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.55, 0.5, 0.4, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "wick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.85, 0.82, 0.72, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "workbench",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 6, 7, 8, 10, 21, 28, 29, 30, 31]
+    },
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "th - 0.03", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "zinc_cover",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "th + 0.002", 0],
+          "visible": "(wick) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_pair_{p}",
+          "repeat": { "count": "nl", "index": "p" },
+          "translation": ["-hl + 0.06 + p * (length - 0.12) / (nl - 1)", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_{p}_{s}",
+          "mesh": 2,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "(th - 0.06) / 2", "(2 * s - 1) * (d / 2 - 0.06)"]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "end_rail_{p}", "mesh": 4, "translation": [0, 0.2, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{s}",
+          "mesh": 3,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "th - 0.11", "(2 * s - 1) * (d / 2 - 0.035)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "shelf",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0, 0.243, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back_board",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, "th + 0.16", "-d / 2 + 0.0125"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    {
+      "name": "batten",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.07, 0.027] } }
+    },
+    {
+      "name": "tools",
+      "extensions": { "JIG_recipe": { "visible": "(1 - wick) * (plan == 0)", "project": true } },
+      "children": [11, 15, 18]
+    },
+    {
+      "name": "vice",
+      "extensions": { "JIG_recipe": { "translation": ["-hl + 0.3", "th - 0.05", "d / 2 + 0.025"] } },
+      "children": [12, 13, 14]
+    },
+    { "name": "vice_jaw", "extensions": { "JIG_recipe": { "mesh": 8 } } },
+    {
+      "name": "vice_screw",
+      "extensions": {
+        "JIG_recipe": { "mesh": 9, "translation": [0, -0.01, 0.06], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "vice_bar",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": [0, -0.01, 0.13],
+          "euler": [0, 0, "90 + 40 * hash(seed)"]
+        }
+      }
+    },
+    {
+      "name": "hammer",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["hl * 0.25", "th + 0.014", 0.08],
+          "euler": [0, "30 + 40 * hash(seed, 1)", 0]
+        }
+      },
+      "children": [16, 17]
+    },
+    {
+      "name": "hammer_handle",
+      "extensions": { "JIG_recipe": { "mesh": 11, "euler": [0, 0, 90] } }
+    },
+    {
+      "name": "hammer_head",
+      "extensions": {
+        "JIG_recipe": { "mesh": 12, "translation": [0.15, 0.006, 0], "euler": [0, 90, 0] }
+      }
+    },
+    {
+      "name": "saw",
+      "extensions": { "JIG_recipe": { "translation": ["hl - 0.6", "th + 0.12", "-d / 2 + 0.05"] } },
+      "children": [19, 20]
+    },
+    { "name": "saw_blade", "extensions": { "JIG_recipe": { "mesh": 13 } } },
+    {
+      "name": "saw_handle",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, -0.01, 0] } }
+    },
+    {
+      "name": "trimming",
+      "extensions": { "JIG_recipe": { "visible": "(wick) * (plan == 0)", "project": true } },
+      "children": [22, 26, 27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_{k}",
+          "repeat": { "count": "nlamp", "index": "k" },
+          "translation": [
+            "-hl + (k + 0.5) * length / nlamp",
+            "th + 0.004",
+            "0.05 + 0.08 * hash(k, seed)"
+          ],
+          "euler": [0, "360 * hash(k, seed, 1)", 0]
+        }
+      },
+      "children": [23, 24, 25]
+    },
+    { "extensions": { "JIG_recipe": { "name": "lamp_body_{k}", "mesh": 15 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lamp_burner_{k}", "mesh": 17, "translation": [0, 0.17, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lamp_top_{k}", "mesh": 16, "translation": [0.12, 0, -0.05] }
+      }
+    },
+    {
+      "name": "wick_roll",
+      "extensions": { "JIG_recipe": { "mesh": 18, "translation": ["-hl + 0.18", "th + 0.02", 0.2] } }
+    },
+    {
+      "name": "rag",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 19,
+          "translation": ["hl - 0.2", "th + 0.01", 0.15],
+          "euler": [0, "20 * hash(seed, 3)", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_work",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "work", "pose": "stand" }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_front",
+          "translation": [0, 1, 0.6],
+          "clearance": { "size": ["length", 2, 0.6], "purpose": "use" }
+        }
+      },
+      "children": [33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_top",
+          "translation": [0, "th", 0],
+          "support": { "size": ["length", "d"] }
+        }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_work",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_front",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_top",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

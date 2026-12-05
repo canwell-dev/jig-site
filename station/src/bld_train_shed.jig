@@ -1,0 +1,611 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "span": {
+          "default": 30.5,
+          "min": 12.2,
+          "max": 64,
+          "unit": "m",
+          "doc": "Across the tracks (z), column line to column line.",
+          "group": "Size"
+        },
+        "length": {
+          "default": 61,
+          "min": 18.3,
+          "max": 200,
+          "unit": "m",
+          "doc": "Along the tracks (x); an arched rib about every 6.1 m.",
+          "group": "Size"
+        },
+        "column_height": {
+          "default": 7,
+          "min": 5.5,
+          "max": 10,
+          "unit": "m",
+          "doc": "Ground to the springing of the arch.",
+          "group": "Size"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "iron": { "type": "color", "default": [0.05, 0.16, 0.08, 1], "group": "Make" },
+        "paint": { "type": "color", "default": [0.72, 0.62, 0.42, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.22, 0.24, 0.26, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.5, 0.42, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "an arched iron and glass train shed on y = 0, centred on the origin, the tracks running along x under it: a row of cast-iron columns along each side (z = ±span/2) carrying eaves girders, a segmental arched rib over every column pair, purlins and a skin of zinc low down and glass over the middle, a louvred smoke lantern along the crown, tie rods with hangers at the springing; a glazed end screen with a timber valance high in each end arch, clear of the trains",
+        "hs": "span / 2",
+        "hl": "length / 2",
+        "hc": "column_height",
+        "rise": "span * 0.28",
+        "rr": "(hs * hs + rise * rise) / (2 * rise)",
+        "cy": "hc + rise - rr",
+        "t0": "degrees(asin(hs / rr))",
+        "tg": "t0 * 0.58",
+        "nb": "max(2, round(length / 6.1))",
+        "bl": "length / nb",
+        "np": "max(5, floor(span / 3.5)) * 2 + 1",
+        "ys": "hc + 0.6",
+        "sw": "sqrt(rr * rr - (ys - cy) * (ys - cy))",
+        "b0": "degrees(asin((ys - cy) / rr))",
+        "nsb": "max(4, floor(2 * sw / 1.5))",
+        "nv": "floor(2 * sw / 0.16)",
+        "crown": "hc + rise",
+        "lz": "clamp(span / 30.5, 0.45, 1.2)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 column": "cast-iron column with a moulded base and a foliate capital",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.32, 0],
+              [0.32, 0.5],
+              [0.24, 0.62],
+              [0.2, 0.95],
+              [0.17, "hc - 0.9"],
+              [0.21, "hc - 0.78"],
+              [0.2, "hc - 0.6", 0, 0.06],
+              [0.32, "hc - 0.35"],
+              [0.32, "hc - 0.25"],
+              [0, "hc - 0.25"]
+            ],
+            "sides": 16
+          },
+          "material": 0
+        },
+        {
+          "// 1 eaves girder": "",
+          "box": { "size": ["length + 0.6", 0.6, 0.35], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 2 rib": "arched plate rib",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, "cy", 0],
+                  "radius": "rr",
+                  "from": "-t0",
+                  "to": "t0",
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sides": 8,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": [[-0.1, -0.55], [0.1, -0.55], [0.1, 0], [-0.1, 0]] }]
+          },
+          "material": 0
+        },
+        {
+          "// 3 glass": "glazed middle of the roof",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, "cy", 0],
+                  "radius": "rr",
+                  "from": "-tg",
+                  "to": "tg",
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sides": 8,
+            "steps": 48,
+            "sections": [
+              {
+                "t": 0,
+                "points": [["-hl", 0.12], ["hl", 0.12], ["hl", 0.16], ["-hl", 0.16]]
+              }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 4 zinc": "zinc-sheeted lower part of the roof",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, "cy", 0],
+                  "radius": "rr",
+                  "from": "tg",
+                  "to": "t0 + 1.5",
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sides": 8,
+            "steps": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["-hl - 0.3", 0.12],
+                  ["hl + 0.3", 0.12],
+                  ["hl + 0.3", 0.2],
+                  ["-hl - 0.3", 0.2]
+                ]
+              }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 5 purlin": "",
+          "box": { "size": ["length", 0.12, 0.12], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 6 spandrel": "pierced bracket between column and rib",
+          "extrude": {
+            "outline": [
+              [0, 0],
+              [1.5, 0],
+              { "arc": { "center": [1.5, -1.5], "radius": 1.5, "from": 90, "to": 180 } }
+            ],
+            "holes": [{ "circle": 0.12, "center": [0.24, -0.24] }],
+            "depth": 0.08,
+            "bevel": 0.012
+          },
+          "material": 0
+        },
+        {
+          "// 7 tie rod": "",
+          "cylinder": { "radius": 0.035, "height": "span", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// 8 hanger": "",
+          "box": { "size": [0.04, 1, 0.04], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 9 lantern sides": "the louvred smoke lantern's dark throat",
+          "box": { "size": ["length - 1", 1, 3] },
+          "material": 3
+        },
+        {
+          "// 10 lantern roof": "",
+          "extrude": {
+            "outline": [[-2, 0], [-2, 0.1], [0, 0.6], [2, 0.1], [2, 0], [0, 0.5]],
+            "depth": "length - 0.6",
+            "bevel": 0.02
+          },
+          "material": 2
+        },
+        {
+          "// 11 louvre": "",
+          "box": { "size": ["length - 1", 0.04, 0.3], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// 12 screen": "glazed end screen filling the arch above the trains",
+          "extrude": {
+            "outline": [
+              {
+                "arc": { "center": [0, "cy"], "radius": "rr", "from": "b0", "to": "180 - b0" }
+              }
+            ],
+            "depth": 0.04
+          },
+          "material": 1
+        },
+        {
+          "// 13 screen bar": "glazing bar of the end screen",
+          "box": {
+            "size": [0.08, "max(0.1, cy + sqrt(rr * rr - zb * zb) - ys)", 0.1],
+            "radius": 0.01
+          },
+          "material": 0
+        },
+        {
+          "// 14 valance board": "pointed timber valance board",
+          "extrude": {
+            "outline": [[-0.065, 0], [0.065, 0], [0.065, -0.55], [0, -0.68], [-0.065, -0.55]],
+            "depth": 0.03
+          },
+          "material": 4
+        },
+        {
+          "// 15 screen rail": "",
+          "box": { "size": ["2 * sw", 0.2, 0.12], "radius": 0.015 },
+          "material": 4
+        },
+        {
+          "// 16 base": "stone base under a column",
+          "box": { "size": [0.9, 0.3, 0.9], "radius": 0.03 },
+          "material": 5
+        },
+        {
+          "// 17 gutter": "",
+          "box": { "size": ["length + 0.6", 0.22, 0.45], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// plan edge": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.15,
+            "dash": [1.2, 0.8],
+            "outline": [["-hl", "-hs"], ["hl", "-hs"], ["hl", "hs"], ["-hl", "hs"]]
+          },
+          "material": 6
+        },
+        {
+          "// plan column": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.32, "from": 0, "to": 360 } }]
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["train_shed", "roof"] },
+      "physics": {},
+      "baked_values": {
+        "span": 30.5,
+        "length": 61,
+        "column_height": 7,
+        "seed": 0,
+        "wear": 0.4,
+        "iron": [0.05, 0.16, 0.08, 1],
+        "paint": [0.72, 0.62, 0.42, 1],
+        "slate": [0.22, 0.24, 0.26, 1],
+        "stone": [0.55, 0.5, 0.42, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.08, 0.07, 0.06, 1), wear * 0.4)" }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.62, 0.68, 0.68, 1), vec4(0.3, 0.3, 0.27, 1), wear * 0.6)",
+            "clear": "0.75 - wear * 0.4"
+          }
+        }
+      }
+    },
+    {
+      "name": "zinc",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "slate", "density": 7100 }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.015, 0.015, 0.015, 1], "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.2, 0.18, 0.15, 1), wear * 0.4)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "stone", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "train_shed" } },
+      "children": [1, 8, 12, 13, 14, 15, 19, 24, 25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{sd}",
+          "repeat": { "count": 2, "index": "sd" },
+          "euler": [0, "180 * sd", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{sd}.{j}",
+          "repeat": { "count": "nb + 1", "index": "j" },
+          "translation": ["j * bl - hl", 0, "-hs"]
+        }
+      },
+      "children": [3, 4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "column_base_{sd}.{j}", "mesh": 16, "translation": [0, 0.15, 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "column_shaft_{sd}.{j}", "mesh": 0 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spandrel_{sd}.{j}",
+          "mesh": 6,
+          "translation": [0, "hc", 0.2],
+          "euler": [0, -90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "eaves_girder_{sd}", "mesh": 1, "translation": [0, "hc - 0.3", "-hs"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gutter_{sd}",
+          "mesh": 17,
+          "translation": [0, "hc + 0.05", "-hs - 0.2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rib_{j}",
+          "repeat": { "count": "nb + 1", "index": "j" },
+          "translation": ["j * bl - hl", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10, 11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "rib_arch_{j}", "mesh": 2 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tie_rod_{j}",
+          "mesh": 7,
+          "translation": [0, "hc + 0.3", 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hanger_{j}.{h}",
+          "repeat": {
+            "count": 3,
+            "index": "h",
+            "vars": {
+              "zh": "(h - 1) * span / 4",
+              "lh": "cy + sqrt(rr * rr - zh * zh) - 0.55 - hc - 0.3"
+            }
+          },
+          "mesh": 8,
+          "translation": [0, "hc + 0.3 + lh / 2", "zh"],
+          "scale": [1, "lh", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "roof_glass", "mesh": 3, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_zinc_{z}",
+          "repeat": { "count": 2, "index": "z" },
+          "mesh": 4,
+          "euler": [0, "180 * z", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "purlin_{p}",
+          "repeat": {
+            "count": "np",
+            "index": "p",
+            "vars": { "phi": "-t0 + (p + 0.5) * 2 * t0 / np" }
+          },
+          "mesh": 5,
+          "translation": [0, "cy + (rr + 0.06) * cos(radians(phi))", "(rr + 0.06) * sin(radians(phi))"],
+          "euler": ["phi", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lantern",
+          "translation": [0, "crown + 0.15 - 0.06 * (1 - lz)", 0],
+          "scale": [1, "0.6 + 0.4 * lz", "lz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lantern_throat", "mesh": 9, "translation": [0, 0.5, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "louvre_{l}",
+          "repeat": { "count": 6, "index": "l" },
+          "mesh": 11,
+          "translation": [0, "0.2 + mod(l, 3) * 0.3", "(2 * floor(l / 3) - 1) * 1.55"],
+          "euler": ["(2 * floor(l / 3) - 1) * 40", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lantern_roof",
+          "mesh": 10,
+          "translation": [0, 1, 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_screen_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": ["(2 * e - 1) * hl", 0, 0],
+          "euler": [0, "90 + 180 * (1 - e)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [20, 21, 22, 23]
+    },
+    { "extensions": { "JIG_recipe": { "name": "screen_glass_{e}", "mesh": 12 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "screen_bar_{e}.{b}",
+          "repeat": {
+            "count": "nsb",
+            "index": "b",
+            "vars": { "zb": "-sw + (b + 0.5) * 2 * sw / nsb" }
+          },
+          "mesh": 13,
+          "translation": ["zb", "(ys + cy + sqrt(rr * rr - zb * zb)) / 2", 0.03]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "screen_rail_{e}", "mesh": 15, "translation": [0, "ys", 0.05] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "valance_{e}.{v}",
+          "repeat": { "count": "nv", "index": "v" },
+          "mesh": 14,
+          "translation": ["-sw + (v + 0.5) * 2 * sw / nv", "ys - 0.08", 0.1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_edge",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_column_{sy_col}",
+          "mesh": 19,
+          "repeat": { "count": "2 * (nb + 1)", "index": "sy_col" },
+          "floor": true,
+          "translation": [
+            "mod(sy_col, nb + 1) * bl - hl",
+            0.005,
+            "(2 * floor(sy_col / (nb + 1)) - 1) * hs"
+          ],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

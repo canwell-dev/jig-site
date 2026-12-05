@@ -1,0 +1,265 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["modern", "vintage"],
+          "default": "modern",
+          "doc": "modern: a pneumatic tyre on a dished hub; vintage: a beaded tyre on a felloe, hub and spokes (1900s–1920s).",
+          "group": "Make"
+        },
+        "radius": {
+          "default": 0.36,
+          "min": 0.2,
+          "max": 0.7,
+          "unit": "m",
+          "doc": "To the tread.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 0.2,
+          "min": 0.06,
+          "max": 0.4,
+          "unit": "m",
+          "doc": "Of the tread (vintage: four times the bead).",
+          "group": "Size"
+        },
+        "spokes": {
+          "type": "int",
+          "default": 6,
+          "min": 3,
+          "max": 12,
+          "doc": "Vintage: spoke bars through the hub (twice as many spokes show).",
+          "group": "Size"
+        },
+        "wheel": {
+          "type": "color",
+          "default": [0.6, 0.6, 0.62, 1],
+          "doc": "Hub, felloe and spokes.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a road wheel, axle along x, centred on the origin; the vehicle's wheel node turns and mirrors it",
+        "tb": "width / 4",
+        "fr": "radius - 1.9 * tb",
+        "hs": "radius / 0.385"
+      },
+      "meshes": [
+        {
+          "// 0 tyre": "",
+          "lathe": {
+            "profile": [
+              ["radius * 0.62", "-width / 2"],
+              ["radius - width * 0.3", "-width / 2"],
+              ["radius", 0, 0, "width * 0.32"],
+              ["radius - width * 0.3", "width / 2"],
+              ["radius * 0.62", "width / 2"]
+            ],
+            "sides": 28
+          },
+          "material": 0
+        },
+        {
+          "// 1 hub": "",
+          "lathe": {
+            "profile": [
+              [0, "width / 2 + 0.03"],
+              ["radius * 0.6 * 0.3", "width / 2 + 0.025", 0.01, 0],
+              ["radius * 0.6 * 0.4", "width / 2 + 0.005"],
+              ["radius * 0.6 * 0.9", "width / 2 - 0.01"],
+              ["radius * 0.6", "width / 2 - 0.02"],
+              ["radius * 0.6", "-width / 2 + 0.02"],
+              [0, "-width / 2 + 0.02"]
+            ],
+            "sides": 24
+          },
+          "material": 1
+        },
+        {
+          "// 2 vintage tyre": "",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "radius - tb",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "ellipse": ["tb", "tb"] } }],
+            "sides": 10,
+            "steps": 36
+          },
+          "material": 0
+        },
+        {
+          "// 3 felloe": "",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "fr",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "ellipse": ["tb / 2", "tb * 0.6"] } }],
+            "sides": 8,
+            "steps": 36
+          },
+          "material": 1
+        },
+        {
+          "// 4 vintage hub": "",
+          "lathe": {
+            "profile": [
+              [0, "0.09 * hs"],
+              ["0.07 * hs", "0.08 * hs"],
+              ["0.08 * hs", "0.05 * hs"],
+              ["0.08 * hs", "-0.05 * hs"],
+              [0, "-0.05 * hs"]
+            ],
+            "sides": 16
+          },
+          "material": 1
+        },
+        {
+          "// 5 spoke": "",
+          "box": { "size": [0.03, "2 * fr", 0.035], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "baked_values": {
+        "kind": "modern",
+        "radius": 0.36,
+        "width": 0.2,
+        "spokes": 6,
+        "wheel": [0.6, 0.6, 0.62, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "hubs",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(wheel, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "children": [1, 4, 9], "extensions": { "JIG_recipe": { "name": "road_wheel" } } },
+    {
+      "children": [2, 3],
+      "extensions": {
+        "JIG_recipe": { "name": "modern", "if": "kind == 0", "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tyre", "mesh": 0, "euler": [0, 0, -90] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "hub", "mesh": 1, "euler": [0, 0, -90] } } },
+    {
+      "children": [5, 6, 7, 8],
+      "extensions": {
+        "JIG_recipe": { "name": "vintage", "if": "kind == 1", "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "bead", "mesh": 2, "euler": [0, 0, -90] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "felloe", "mesh": 3, "euler": [0, 0, -90] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "vintage_hub", "mesh": 4, "euler": [0, 0, -90] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{k}",
+          "repeat": { "count": "spokes", "index": "k" },
+          "mesh": 5,
+          "euler": ["180 / spokes * k", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

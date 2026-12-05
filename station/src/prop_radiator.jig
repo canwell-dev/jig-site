@@ -1,0 +1,464 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 0.9, "min": 0.4, "max": 2.2, "unit": "m", "group": "Size" },
+        "height": { "default": 0.76, "min": 0.45, "max": 1.05, "unit": "m", "group": "Size" },
+        "paint": {
+          "type": "color",
+          "default": [0.36, 0.35, 0.32, 1],
+          "doc": "Aluminium paint, as most were.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "cream": { "paint": [0.62, 0.55, 0.4, 1] },
+        "bronze": { "paint": [0.22, 0.13, 0.05, 1] },
+        "green": { "paint": [0.05, 0.12, 0.07, 1] }
+      },
+      "vars": {
+        "// layout": "sections stand on the end feet, front +z; valve and pipe on +x, bleed screw on -x",
+        "n": "max(5, floor(width / 0.064))",
+        "p": "width / n",
+        "h": "height"
+      },
+      "meshes": [
+        {
+          "// section": "two columns joined top and bottom",
+          "extrude": {
+            "outline": [
+              {
+                "arc": { "center": [0.026, "h - 0.03"], "radius": 0.03, "from": 0, "to": 90 }
+              },
+              {
+                "arc": { "center": [-0.026, "h - 0.03"], "radius": 0.03, "from": 90, "to": 180 }
+              },
+              {
+                "arc": { "center": [-0.026, 0.1], "radius": 0.03, "from": 180, "to": 270 }
+              },
+              {
+                "arc": { "center": [0.026, 0.1], "radius": 0.03, "from": 270, "to": 360 }
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "arc": { "center": [0, "h - 0.095"], "radius": 0.017, "from": 0, "to": 180 }
+                },
+                {
+                  "arc": { "center": [0, 0.165], "radius": 0.017, "from": 180, "to": 360 }
+                }
+              ]
+            ],
+            "depth": "p * 0.78",
+            "bevel": "p * 0.25"
+          },
+          "material": 0
+        },
+        {
+          "// hub": "",
+          "cylinder": { "radius": 0.024, "height": "width - 0.02", "sides": 16 },
+          "material": 0
+        },
+        {
+          "// foot": "",
+          "box": { "size": ["p * 0.8", 0.08, 0.15], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// end_plug": "",
+          "cylinder": { "radius": 0.03, "height": 0.012, "sides": 16 },
+          "material": 0
+        },
+        {
+          "// riser": "",
+          "cylinder": { "radius": 0.012, "height": 0.07, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// tail": "",
+          "cylinder": { "radius": 0.012, "height": 0.055, "sides": 12 },
+          "material": 2
+        },
+        {
+          "// union_nut": "",
+          "cylinder": { "radius": 0.018, "height": 0.016, "sides": 6 },
+          "material": 2
+        },
+        {
+          "// valve_body": "",
+          "capsule": { "radius": 0.02, "height": 0.09, "sides": 12 },
+          "material": 2
+        },
+        {
+          "// spindle": "",
+          "cylinder": { "radius": 0.005, "height": 0.05, "sides": 8 },
+          "material": 2
+        },
+        {
+          "// handwheel": "",
+          "lathe": {
+            "profile": [
+              [0.01, -0.006],
+              [0.03, -0.006, 0.004, 0],
+              [0.034, 0, 0, 0.004],
+              [0.03, 0.006, -0.004, 0],
+              [0.01, 0.006]
+            ],
+            "sides": 20
+          },
+          "material": 3
+        },
+        {
+          "// bleed": "",
+          "cylinder": { "radius": 0.006, "height": 0.025, "sides": 8 },
+          "material": 2
+        },
+        {
+          "// floor_flange": "",
+          "cylinder": { "radius": 0.025, "height": 0.008, "sides": 16 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use radiator_warm": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan access radiator_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["radiator", "heating"] },
+      "physics": {},
+      "baked_values": {
+        "width": 0.9,
+        "height": 0.76,
+        "paint": [0.36, 0.35, 0.32, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(paint, vec4(0.2, 0.12, 0.06, 1), wear * 0.35)" }
+        }
+      }
+    },
+    {
+      "name": "pipe",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(paint * 0.8, vec4(0.15, 0.08, 0.04, 1), wear * 0.4)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "wheel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.03, 0.02, 0.02, 1], "density": 1300 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "radiator" } },
+      "children": [1, 2, 3, 4, 5, 6, 7, 15, 16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "section {s}",
+          "mesh": 0,
+          "repeat": { "count": "n", "index": "s" },
+          "translation": ["(s + 0.5) * p - width / 2", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "top hub",
+          "mesh": 1,
+          "translation": [0, "h - 0.045", 0],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bottom hub",
+          "mesh": 1,
+          "translation": [0, 0.115, 0],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot {f}",
+          "mesh": 2,
+          "repeat": { "count": 2, "index": "f" },
+          "translation": ["(2 * f - 1) * (width / 2 - p / 2)", 0.04, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plug {g}",
+          "mesh": 3,
+          "repeat": { "count": 2, "index": "g" },
+          "translation": ["-width / 2 - 0.004", "0.115 + g * (h - 0.16)", 0],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bleed screw",
+          "mesh": 10,
+          "translation": ["-width / 2 - 0.018", "h - 0.045", 0],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "valve",
+          "translation": ["width / 2 + 0.05", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 11, 12, 13, 14]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "riser", "mesh": 4, "translation": [0, 0.035, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "floor flange", "mesh": 11, "translation": [0, 0.004, 0] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "valve body", "mesh": 7, "translation": [0, 0.1, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tail",
+          "mesh": 5,
+          "translation": [-0.028, 0.115, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "union nut",
+          "mesh": 6,
+          "translation": [-0.045, 0.115, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "spindle", "mesh": 8, "translation": [0, 0.16, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handwheel",
+          "mesh": 9,
+          "translation": [0, 0.185, 0],
+          "euler": [0, "seed * 37", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "radiator_warm",
+          "translation": [0, 0, 0.55],
+          "euler": [0, 180, 0],
+          "use": { "role": "warm", "pose": "stand" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "radiator_front",
+          "translation": [0, 0.5, 0.35],
+          "clearance": { "size": ["width", 1, 0.5], "purpose": "access" }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_radiator_warm",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_radiator_front",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

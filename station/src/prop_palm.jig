@@ -1,0 +1,301 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "frond_count": { "default": 9, "min": 4, "max": 16, "group": "Make" },
+        "height": { "default": 1.3, "min": 0.8, "max": 2, "unit": "m", "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "pot_color": { "type": "color", "default": [0.05, 0.2, 0.17, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "majolica": { "pot_color": [0.03, 0.12, 0.3, 1] },
+        "terracotta": { "pot_color": [0.42, 0.13, 0.05, 1] }
+      },
+      "vars": {
+        "// fronds": "each frond rises from the soil and arches over; its size follows height, varied per frond",
+        "nf": "round(frond_count)",
+        "soil_y": 0.37,
+        "hh": "(height - soil_y) / 0.9",
+        "nl": 18
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 pot": "glazed, open at the top, rolled lip",
+          "lathe": {
+            "profile": [
+              [0.11, 0],
+              [0.125, 0.012],
+              [0.11, 0.045],
+              [0.165, 0.22, 0, 0.09],
+              [0.19, 0.37],
+              [0.205, 0.39, 0, 0.012],
+              [0.19, 0.415, -0.012, 0],
+              [0.175, 0.39]
+            ],
+            "sides": 48,
+            "caps": "start"
+          },
+          "material": 0
+        },
+        {
+          "// 1 foot ring band": "",
+          "lathe": {
+            "profile": [[0.115, 0.03], [0.128, 0.04, 0, 0.006], [0.115, 0.05]],
+            "sides": 48
+          },
+          "material": 1
+        },
+        {
+          "// 2 soil": "",
+          "lathe": {
+            "profile": [
+              [0, "soil_y + 0.01"],
+              [0.12, "soil_y + 0.005"],
+              [0.178, "soil_y"],
+              [0.178, "soil_y - 0.03"],
+              [0, "soil_y - 0.03"]
+            ],
+            "sides": 40
+          },
+          "material": 2
+        },
+        {
+          "// 3 frond": "the stem and midrib (rachis): round at the base, a thin ridged rib out to the tip; leaflets sit on it",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0.05, "0.45 * hh * fs", 0],
+              ["0.24 * fs", "0.82 * hh * fs", 0],
+              ["0.5 * fs", "0.8 * hh * fs", 0],
+              ["0.76 * fs", "0.5 * hh * fs", 0]
+            ],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 48,
+            "caps": "none",
+            "sections": [
+              { "t": 0, "points": { "circle": 0.009 } },
+              { "t": 0.3, "points": { "circle": 0.006 } },
+              {
+                "t": 0.38,
+                "points": [[0.006, -0.002], [0, 0.004], [-0.006, -0.002], [0, -0.003]]
+              },
+              {
+                "t": 0.55,
+                "points": [[0.005, -0.002], [0, 0.0035], [-0.005, -0.002], [0, -0.0025]]
+              },
+              {
+                "t": 0.8,
+                "points": [[0.004, -0.0015], [0, 0.003], [-0.004, -0.0015], [0, -0.002]]
+              },
+              {
+                "t": 1,
+                "points": [[0.0015, -0.001], [0, 0.001], [-0.0015, -0.001], [0, -0.001]]
+              }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 4 young shoot": "a rolled spear in the middle",
+          "lathe": { "profile": [[0.012, 0], [0.01, "0.35 * hh"], [0, "0.5 * hh"]], "sides": 10 },
+          "material": 3
+        },
+        {
+          "// 5 leaflet": "one pinna: out sideways, swept towards the tip and drooping; mirrored by scale for the other side",
+          "loft": {
+            "path": [[0, 0, 0], [0.07, -0.01, 0.05], [0.13, -0.05, 0.08]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 12,
+            "caps": "none",
+            "sections": [
+              { "t": 0, "points": [[0.003, 0], [0, 0.001], [-0.003, 0], [0, -0.001]] },
+              { "t": 0.3, "points": [[0.017, 0], [0, 0.002], [-0.017, 0], [0, -0.0015]] },
+              { "t": 1, "points": [[0.001, 0], [0, 0.0005], [-0.001, 0], [0, -0.0005]] }
+            ]
+          },
+          "material": 3,
+          "reduce": 0.5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 7,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        }
+      ],
+      "baked_values": {
+        "frond_count": 9,
+        "height": 1.3,
+        "seed": 0,
+        "pot_color": [0.05, 0.2, 0.17, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["plant", "decor"] },
+      "physics": { "motion": "dynamic", "mass": 30 }
+    }
+  },
+  "materials": [
+    {
+      "name": "glaze",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(pot_color, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "glaze band",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "soil",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.06, 0.035, 0.02, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1300
+          }
+        }
+      }
+    },
+    {
+      "name": "leaf",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.05, 0.2, 0.04, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [7] }],
+  "nodes": [
+    {
+      "name": "pot",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "foot_band",
+      "extensions": { "JIG_recipe": { "mesh": 1, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "soil",
+      "extensions": { "JIG_recipe": { "mesh": 2, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "frond_{i}",
+          "repeat": { "count": "nf", "index": "i" },
+          "translation": [0, "soil_y", 0],
+          "euler": [0, "i * 360 / nf + 25 * (hash(i, 2, seed) - 0.5)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "blade_{i}",
+          "repeat": { "each": [{ "fs": "0.75 + 0.3 * hash(i, 1, seed)" }], "index": "row" },
+          "mesh": 3,
+          "translation": [0.01, 0, 0],
+          "euler": [0, 0, "-8 - 14 * hash(i, 3, seed)"]
+        }
+      },
+      "children": [6]
+    },
+    {
+      "name": "shoot",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "soil_y", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leaflet_{i}_{q}",
+          "repeat": { "count": "2 * nl", "index": "q" },
+          "mesh": 5,
+          "on": { "mesh": 3, "t": "0.34 + 0.62 * floor(q / 2) / (nl - 1)" },
+          "scale": [
+            "(1 - 2 * mod(q, 2)) * fs * (0.35 + 0.75 * sin(3.1416 * (floor(q / 2) + 1) / (nl + 1)))",
+            "fs",
+            "fs * (0.35 + 0.75 * sin(3.1416 * (floor(q / 2) + 1) / (nl + 1)))"
+          ]
+        }
+      }
+    },
+    { "name": "palm", "children": [0, 1, 2, 3, 5, 8], "extensions": { "JIG_recipe": {} } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,365 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "span": {
+          "default": 12.2,
+          "min": 6,
+          "max": 40,
+          "unit": "m",
+          "doc": "Support to support across the hall, along x.",
+          "group": "Size"
+        },
+        "length": {
+          "default": 12.2,
+          "min": 3,
+          "max": 80,
+          "unit": "m",
+          "doc": "Along the hall (z).",
+          "group": "Size"
+        },
+        "bay": {
+          "default": 4.5,
+          "min": 3,
+          "max": 9,
+          "unit": "m",
+          "doc": "Wanted arch spacing: the roof takes the whole number of bays nearest length / bay, an arch at every joint.",
+          "group": "Size"
+        },
+        "rise": {
+          "default": 0.2,
+          "min": 0.1,
+          "max": 0.35,
+          "unit": "%",
+          "doc": "Height of the vault as a fraction of the span.",
+          "group": "Make"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.78, 0.8, 0.82, 1],
+          "doc": "Painted steel of the arches, purlins and edge beams.",
+          "group": "Make"
+        },
+        "glass": { "type": "color", "default": [0.72, 0.84, 0.86, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a glass barrel vault on tubular steel arch trusses, sitting on supports whose top is y = 0, centred: span along x, length along z; edge beams along both sides carry the arches, which spring at ys",
+        "hs": "span / 2",
+        "hl": "length / 2",
+        "ys": 0.45,
+        "h": "span * rise",
+        "// circle": "through both springings and the crown",
+        "rr": "(hs * hs + h * h) / (2 * h)",
+        "yc": "ys + h - rr",
+        "a0": "degrees(atan(ys - yc, hs))",
+        "sweep": "180 - 2 * a0",
+        "// truss": "outer chord on rr, inner chord td below, radial struts about 1.2 m apart",
+        "td": "clamp(min(span * 0.04, h * 0.4), 0.2, 1.2)",
+        "// inner chord": "from a1 to 180 - a1, where it is 0.08 m above the springing",
+        "a1": "degrees(asin(clamp((ys + 0.08 - yc) / (rr - td), -1, 1)))",
+        "ns": "max(4, floor(radians(sweep) * rr / 1.2))",
+        "// purlins": "about 1.5 m apart round the vault, glass on top",
+        "np": "max(3, floor(radians(sweep) * rr / 1.5))",
+        "n": "max(1, round(length / bay))",
+        "bw": "length / n"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// edge_beam": "box girder along each side, the arches stand on it",
+          "box": { "size": [0.35, "ys", "length"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// gutter": "valley gutter beside the springing",
+          "box": { "size": [0.3, 0.12, "length"], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// chord_out": "the arch tube",
+          "loft": {
+            "path": [
+              {
+                "arc": { "center": [0, "yc", 0], "radius": "rr", "from": "a0", "to": "180 - a0" }
+              }
+            ],
+            "sides": 14,
+            "sections": [{ "t": 0, "points": { "circle": 0.1 } }]
+          },
+          "material": 0
+        },
+        {
+          "// chord_in": "lower chord tube, dying into the outer one at the feet",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, "yc", 0],
+                  "radius": "rr - td",
+                  "from": "a1",
+                  "to": "180 - a1"
+                }
+              }
+            ],
+            "sides": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.065 } }]
+          },
+          "material": 0
+        },
+        {
+          "// strut": "radial web tube between the chords",
+          "cylinder": { "radius": 0.035, "height": "td", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// shoe": "cast foot where the arch lands on the edge beam",
+          "box": { "size": [0.4, 0.12, 0.4], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// tie": "tension rod across the span at the springing",
+          "cylinder": { "radius": 0.025, "height": "span - 0.2", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// purlin": "longitudinal glazing beam",
+          "box": { "size": [0.08, 0.14, "length"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// glass": "the glazing, one curved sheet over the purlins",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, "yc", 0],
+                  "radius": "rr + 0.2",
+                  "from": "a0",
+                  "to": "180 - a0"
+                }
+              }
+            ],
+            "sides": 4,
+            "steps": 64,
+            "sections": [
+              {
+                "t": 0,
+                "points": [["-hl", -0.012], ["hl", -0.012], ["hl", 0.012], ["-hl", 0.012]]
+              }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// capping": "glazing bar cap over each purlin",
+          "box": { "size": [0.06, 0.03, "length"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// plan roof_edge": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "dash": [0.24, 0.21],
+            "outline": [
+              ["-(hs + 0.45)", "-(hl)"],
+              ["hs + 0.45", "-(hl)"],
+              ["hs + 0.45", "hl"],
+              ["-(hs + 0.45)", "hl"]
+            ]
+          },
+          "material": 3
+        }
+      ],
+      "physics": {},
+      "baked_values": {
+        "span": 12.2,
+        "length": 12.2,
+        "bay": 4.5,
+        "rise": 0.2,
+        "frame": [0.78, 0.8, 0.82, 1],
+        "glass": [0.72, 0.84, 0.86, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(frame, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "glass", "clear": 0.75 }
+        }
+      }
+    },
+    {
+      "name": "gasket",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "roof_glass" } },
+      "children": [1, 4, 11, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "edge_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "edge_beam_{s}", "mesh": 0, "translation": ["hs", "ys / 2", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "gutter_{s}", "mesh": 1, "translation": ["hs + 0.28", "ys - 0.03", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arch_{a}",
+          "repeat": { "count": "n + 1", "index": "a" },
+          "translation": [0, 0, "-hl + 0.1 + a * (length - 0.2) / n"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7, 8, 9]
+    },
+    { "extensions": { "JIG_recipe": { "name": "chord_out_{a}", "mesh": 2 } } },
+    { "extensions": { "JIG_recipe": { "name": "chord_in_{a}", "mesh": 3 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tie_{a}",
+          "mesh": 6,
+          "translation": [0, "ys + 0.1", 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shoe_{a}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 5,
+          "translation": ["(2 * s - 1) * (hs - 0.05)", "ys + 0.06", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "web_{a}.{k}",
+          "repeat": { "count": "ns - 1", "index": "k" },
+          "translation": [0, "yc", 0],
+          "euler": [0, 0, "a1 + (k + 1) * (180 - 2 * a1) / ns"]
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "strut_{a}.{k}",
+          "mesh": 4,
+          "translation": ["rr - td / 2", 0, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "purlin_{p}",
+          "repeat": { "count": "np - 1", "index": "p" },
+          "translation": [0, "yc", 0],
+          "euler": [0, 0, "a0 + (p + 1) * sweep / np"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "purlin_beam_{p}", "mesh": 7, "translation": ["rr + 0.11", 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "capping_{p}", "mesh": 9, "translation": ["rr + 0.227", 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "glazing", "mesh": 8, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_roof_edge",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

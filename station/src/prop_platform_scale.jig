@@ -1,0 +1,535 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 0.8,
+          "min": 0.6,
+          "max": 1.2,
+          "unit": "m",
+          "doc": "The weighing platform along x (0.6 deep).",
+          "group": "Size"
+        },
+        "iron": { "type": "color", "default": [0.06, 0.12, 0.08, 1], "group": "Make" },
+        "wear": { "default": 0, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "weight": {
+          "default": 0,
+          "min": 0,
+          "max": 250,
+          "live": true,
+          "doc": "kg on the platform: the poise slides out along the beam.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "black": { "iron": [0.04, 0.04, 0.045, 1] } },
+      "vars": {
+        "// layout": "portable platform machine: platform top at 0.16 on a cast base with two wheels at the back; a column at the back carries the steelyard beam at 1.15, the poise slides along +x, slotted weights hang at -x",
+        "d": 0.6,
+        "beam_y": 1.15,
+        "tone": "mix(iron, vec4(0.25, 0.2, 0.16, 1), wear * 0.4)",
+        "bx": "width / 2 - 0.03",
+        "run": "bx - 0.08"
+      },
+      "meshes": [
+        {
+          "// 0 base": "",
+          "box": { "size": ["width", 0.12, "d"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 1 platform": "chequer plate",
+          "box": { "size": ["width - 0.03", 0.03, "d - 0.03"], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 2 wheel": "axis along x",
+          "lathe": {
+            "profile": [
+              [0.012, -0.022],
+              [0.06, -0.022],
+              [0.065, -0.015],
+              [0.065, 0.015],
+              [0.06, 0.022],
+              [0.012, 0.022]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 3 column": "turned, from the base to the beam head",
+          "lathe": {
+            "profile": [
+              [0.06, 0],
+              [0.06, 0.03],
+              [0.04, 0.06],
+              [0.03, 0.1],
+              [0.024, 0.5],
+              [0.028, 0.86],
+              [0.04, 0.9],
+              [0.04, 0.93],
+              [0.026, 0.95],
+              [0.026, 0.98]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 4 beam head": "the fulcrum box",
+          "box": { "size": [0.12, 0.08, 0.07], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 5 beam": "steelyard, along x",
+          "box": { "size": ["bx + 0.23", 0.022, 0.012], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// 6 poise": "",
+          "box": { "size": [0.05, 0.05, 0.035], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// 7 beam guard": "loop round the beam's free end",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.05,
+                  "from": -90,
+                  "to": 90,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "sides": 10,
+            "steps": 16,
+            "sections": [{ "t": 0, "points": { "circle": 0.007 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 8 guard post": "",
+          "box": { "size": [0.02, 1.06, 0.02], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 9 hanger rod": "",
+          "cylinder": { "radius": 0.004, "height": 0.22, "sides": 8 },
+          "material": 2
+        },
+        {
+          "// 10 slotted weight": "",
+          "cylinder": { "radius": 0.04, "height": 0.018, "sides": 24 },
+          "material": 2
+        },
+        {
+          "// 11 graduation": "a tick on the beam",
+          "box": { "size": [0.003, 0.012, 0.014] },
+          "material": 0
+        },
+        {
+          "// 12 handle": "push bar at the back, along x",
+          "loft": {
+            "path": [
+              ["-width / 2 + 0.05", 0, 0],
+              ["-width / 2 + 0.05", 0.1, -0.08, { "radius": 0.04 }],
+              ["width / 2 - 0.05", 0.1, -0.08, { "radius": 0.04 }],
+              ["width / 2 - 0.05", 0, 0]
+            ],
+            "sides": 10,
+            "steps": 48,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 13 maker's plate": "",
+          "text": { "text": "CANWELL", "size": 0.035, "depth": 0.004, "stroke": 0.006 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use scale_weigh": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use scale_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan support scale_platform": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width - 0.03) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.57 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width - 0.03) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.57 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width - 0.03) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.57 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width - 0.03) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.57 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["platform_scale", "luggage"] },
+      "physics": {},
+      "clips": { "weigh": { "length": 2, "values": { "weight": "60 * smoothstep(0, 0.6, u)" } } },
+      "baked_values": {
+        "width": 0.8,
+        "iron": [0.06, 0.12, 0.08, 1],
+        "wear": 0,
+        "weight": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "tone" }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "platform_scale",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 15, 16, 17, 18],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "base",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.07, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "platform",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.145, 0.01],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "maker_plate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 13,
+          "translation": [0, 0.07, "d / 2 + 0.002"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 2,
+          "translation": ["(s * 2 - 1) * (width / 2 + 0.025)", 0.065, "-d / 2 + 0.07"],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, 0.13, "-d / 2 + 0.01"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "column",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, 0.13, "-d / 2 + 0.1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "beam_head",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "beam_y", "-d / 2 + 0.1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10, 11, 12, 13]
+    },
+    {
+      "name": "guard_post",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": ["bx", 0.66, "-d / 2 + 0.1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14]
+    },
+    {
+      "name": "beam",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": ["(bx - 0.23) / 2", 0, 0.045] } }
+    },
+    {
+      "name": "poise",
+      "extensions": {
+        "JIG_recipe": { "mesh": 6, "translation": ["0.02 + run * weight / 250", 0, 0.045] }
+      }
+    },
+    {
+      "name": "hanger",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [-0.2, -0.11, 0.045] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "weight_{k}",
+          "repeat": { "count": 3, "index": "k" },
+          "mesh": 10,
+          "translation": [-0.2, "-0.2 + k * 0.019", 0.045],
+          "scale": ["1 - k * 0.15", 1, "1 - k * 0.15"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tick_{k}",
+          "repeat": { "count": 11, "index": "k" },
+          "mesh": 11,
+          "translation": ["0.02 + k * run / 10", 0.012, 0.045]
+        }
+      }
+    },
+    {
+      "name": "guard",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [-0.03, 0.49, 0.045] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scale_weigh",
+          "translation": ["width / 2 + 0.35", 0, -0.1],
+          "euler": [0, -90, 0],
+          "use": { "role": "weigh", "pose": "stand" }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scale_front",
+          "translation": [0, 1, 0.6],
+          "clearance": { "size": ["width", 2, 0.6], "purpose": "use" }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scale_platform",
+          "translation": [0, 0.16, 0.01],
+          "support": { "size": ["width - 0.03", 0.57] }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_scale_weigh",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_scale_front",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_scale_platform",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

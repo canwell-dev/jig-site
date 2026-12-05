@@ -1,0 +1,781 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "key_down": { "type": "bool", "default": false, "live": true, "group": "State" },
+        "wood": { "type": "color", "default": [0.2, 0.08, 0.03, 1], "group": "Make" },
+        "chair": {
+          "type": "bool",
+          "default": true,
+          "doc": "The operator's chair in front of the desk.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "oak": { "wood": [0.4, 0.22, 0.09, 1] } },
+      "vars": { "top_y": 0.78, "key_angle": "key_down * -4" },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 desk top": "",
+          "box": { "size": [1.25, 0.04, 0.66], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 1 pedestal": "drawer stack on the right",
+          "box": { "size": [0.42, 0.72, 0.6] },
+          "material": 0
+        },
+        {
+          "// 2 drawer front": "",
+          "box": { "size": [0.38, 0.2, 0.02], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 3 drawer knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.008, 0], [0.006, 0.01], [0.012, 0.02, 0, 0.006], [0, 0.028]],
+            "sides": 12
+          },
+          "material": 1
+        },
+        {
+          "// 4 turned leg": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.022, 0],
+              [0.026, 0.03, 0, 0.012],
+              [0.018, 0.08],
+              [0.028, 0.35, 0, 0.1],
+              [0.022, 0.62],
+              [0.032, 0.67],
+              [0.032, 0.74],
+              [0, 0.74]
+            ],
+            "sides": 20
+          },
+          "material": 0
+        },
+        { "// 5 modesty panel": "", "box": { "size": [0.8, 0.4, 0.02] }, "material": 0 },
+        {
+          "// 6 key base": "",
+          "box": { "size": [0.07, 0.015, 0.16], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// 7 key lever": "",
+          "box": { "size": [0.012, 0.01, 0.15], "radius": 0.003 },
+          "material": 1
+        },
+        {
+          "// 8 key knob": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.006, 0],
+              [0.006, 0.012],
+              [0.017, 0.016, 0, 0.003],
+              [0.015, 0.022],
+              [0, 0.024]
+            ],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 9 key post": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.008, 0],
+              [0.006, 0.006],
+              [0.005, 0.03],
+              [0.008, 0.032],
+              [0, 0.034]
+            ],
+            "sides": 12
+          },
+          "material": 1
+        },
+        {
+          "// 10 sounder base": "",
+          "box": { "size": [0.12, 0.018, 0.16], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 11 coil": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.018, 0],
+              [0.018, 0.004],
+              [0.016, 0.006],
+              [0.016, 0.05],
+              [0.018, 0.052],
+              [0.018, 0.056],
+              [0, 0.056]
+            ],
+            "sides": 20
+          },
+          "material": 2
+        },
+        {
+          "// 12 armature": "",
+          "box": { "size": [0.08, 0.008, 0.02], "radius": 0.003 },
+          "material": 1
+        },
+        {
+          "// 13 sounder frame": "an arched brass bridge over the coils",
+          "loft": {
+            "path": [
+              [-0.05, 0, 0],
+              [-0.05, 0.075, 0, { "radius": 0.02 }],
+              [0.05, 0.075, 0, { "radius": 0.02 }],
+              [0.05, 0, 0]
+            ],
+            "sides": 8,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.006, 0.004] } }]
+          },
+          "material": 1
+        },
+        {
+          "// 14 register case": "Morse register: a clockwork box that prints the tape",
+          "box": { "size": [0.16, 0.1, 0.12], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 15 tape reel": "paper wound on a spool, a lathe turned on its side",
+          "lathe": {
+            "profile": [
+              [0, -0.012],
+              [0.07, -0.012],
+              [0.07, -0.009],
+              [0.06, -0.009],
+              [0.06, 0.009],
+              [0.07, 0.009],
+              [0.07, 0.012],
+              [0, 0.012]
+            ],
+            "sides": 40
+          },
+          "material": 1
+        },
+        {
+          "// 16 tape roll": "",
+          "lathe": {
+            "profile": [[0.012, -0.009], [0.058, -0.009], [0.058, 0.009], [0.012, 0.009]],
+            "sides": 40
+          },
+          "material": 3
+        },
+        {
+          "// 17 tape": "paper strip from the reel through the register and onto the desk",
+          "loft": {
+            "path": [
+              [0, 0.17, 0],
+              [0, 0.11, 0.06],
+              [0, 0.065, 0.13],
+              [0, 0.03, 0.2],
+              [0, 0.002, 0.3],
+              [0.05, 0.002, 0.38]
+            ],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 48,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[0.009, -0.0005], [0.009, 0.0005], [-0.009, 0.0005], [-0.009, -0.0005]]
+              }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 18 reel stand": "",
+          "box": { "size": [0.012, 0.11, 0.03], "radius": 0.003 },
+          "material": 1
+        },
+        {
+          "// 19 inkwell": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.03, 0],
+              [0.032, 0.03, 0, 0.012],
+              [0.012, 0.045],
+              [0.012, 0.05],
+              [0, 0.05]
+            ],
+            "sides": 20
+          },
+          "material": 4
+        },
+        { "// 20 message pad": "", "box": { "size": [0.16, 0.012, 0.22] }, "material": 3 },
+        {
+          "// 21 chair seat": "saddled seat, a loft through a rounded square",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.035, 0]],
+            "sides": 32,
+            "steps": 2,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.2, 0.19, 4] } },
+              { "t": 1, "points": { "squircle": [0.205, 0.195, 4] } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 22 chair back rail": "curved top rail",
+          "loft": {
+            "path": [[-0.2, 0, 0.165], [0, 0, 0.225], [0.2, 0, 0.165]],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.022, 0.035] } }]
+          },
+          "material": 0
+        },
+        {
+          "// 23 chair spindle": "from the seat up to the rail, following its curve",
+          "loft": {
+            "path": [
+              ["-0.14 + 0.07 * sp", 0, 0.16],
+              [
+                "-0.14 + 0.07 * sp",
+                0.33,
+                "0.165 + 0.06 * (1 - pow((-0.14 + 0.07 * sp) / 0.2, 2))"
+              ]
+            ],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 6,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.008 } },
+              { "t": 0.5, "points": { "circle": 0.011 } },
+              { "t": 1, "points": { "circle": 0.008 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 24 chair back post": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.36, 0.01]],
+            "sides": 10,
+            "steps": 4,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.016 } },
+              { "t": 1, "points": { "circle": 0.013 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 29,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan support desk_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.25 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.66 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.25 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.66 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.25 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.66 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.25 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.66 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan use desk_seat": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "key_down": false,
+        "wood": [0.2, 0.08, 0.03, 1],
+        "chair": true,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["desk", "telegraph"] },
+      "physics": {},
+      "clips": {
+        "tap": { "length": 1, "loop": true, "values": { "key_down": "mod(floor(8 * u), 2)" } }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.015, 0.012, 0.01, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "paper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.82, 0.72, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "glass ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.02, 0.05, 0.1, 1] }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [29] }],
+  "nodes": [
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "top_y - 0.02", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pedestal",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0.39, 0.38, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_{l}",
+          "repeat": { "count": 2, "index": "l" },
+          "mesh": 4,
+          "translation": [-0.56, 0, "(l * 2 - 1) * 0.27"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "modesty_panel",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [-0.17, 0.54, -0.28],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "key",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [-0.1, "top_y + 0.0075", 0.18],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10, 11]
+    },
+    {
+      "name": "sounder",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": [-0.32, "top_y + 0.009", -0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13, 14]
+    },
+    {
+      "name": "register",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 14,
+          "translation": [0.15, "top_y + 0.05", -0.12],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16]
+    },
+    {
+      "name": "inkwell",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 19,
+          "translation": [0.45, "top_y", -0.15],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pad",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 20,
+          "translation": [0.4, "top_y + 0.006", 0.12],
+          "euler": [0, 12, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drawer_{d}",
+          "repeat": { "count": 3, "index": "d" },
+          "mesh": 2,
+          "translation": [0, "0.24 - d * 0.225", 0.3]
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "key_post_{p}",
+          "repeat": { "count": 2, "index": "p" },
+          "mesh": 9,
+          "translation": ["(p * 2 - 1) * 0.022", 0.0075, -0.02]
+        }
+      }
+    },
+    {
+      "name": "lever",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0.03, -0.02],
+          "euler": ["key_angle", 0, 0],
+          "joint": { "hinge": { "axis": "x", "limits": [-4, 0] } }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coil_{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 11,
+          "translation": ["(c * 2 - 1) * 0.022", 0.009, 0]
+        }
+      }
+    },
+    {
+      "name": "armature",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 0.072, 0] } }
+    },
+    {
+      "name": "frame",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, 0.009, -0.035] } }
+    },
+    {
+      "name": "reel",
+      "extensions": { "JIG_recipe": { "translation": [0, 0.08, -0.06], "euler": [0, 0, 90] } },
+      "children": [19, 20, 21]
+    },
+    {
+      "name": "tape",
+      "extensions": { "JIG_recipe": { "mesh": 17, "translation": [0, -0.05, -0.06] } }
+    },
+    {
+      "name": "knob",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0, 0.01], "euler": [90, 0, 0] } }
+    },
+    {
+      "name": "lever_bar",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0, 0.045] } },
+      "children": [22]
+    },
+    { "name": "spool", "extensions": { "JIG_recipe": { "mesh": 15 } } },
+    { "name": "paper_roll", "extensions": { "JIG_recipe": { "mesh": 16 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "reel_stand_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 18,
+          "translation": [-0.04, "(s * 2 - 1) * 0.018", 0],
+          "euler": [0, 0, -90]
+        }
+      }
+    },
+    {
+      "name": "key_knob",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.005, 0.065] } }
+    },
+    {
+      "name": "chair",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "chair", "index": "ch" },
+          "translation": [-0.12, 0, 0.62],
+          "euler": [0, -8, 0]
+        }
+      },
+      "children": [24, 25, 26, 27, 28, 31]
+    },
+    {
+      "name": "chair_seat",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 21,
+          "translation": [0, 0.43, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chair_leg_{cl}",
+          "repeat": { "count": 4, "index": "cl" },
+          "mesh": 4,
+          "translation": ["(mod(cl, 2) * 2 - 1) * 0.16", 0, "(floor(cl / 2) * 2 - 1) * 0.15"],
+          "scale": [0.75, 0.585, 0.75],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chair_post_{cp}",
+          "repeat": { "count": 2, "index": "cp" },
+          "mesh": 24,
+          "translation": ["(cp * 2 - 1) * 0.185", 0.465, 0.155],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chair_spindle_{sp}",
+          "repeat": { "count": 5, "index": "sp" },
+          "mesh": 23,
+          "translation": [0, 0.465, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "chair_rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 22,
+          "translation": [0, 0.81, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "telegraph_desk",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 23, 30, 32],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "desk_top",
+          "translation": [0, 0.78, 0],
+          "support": { "size": [1.25, 0.66] }
+        }
+      },
+      "children": [33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "desk_seat",
+          "translation": [0, 0, -0.3],
+          "euler": [0, 180, 0],
+          "use": {
+            "role": "work",
+            "pose": "sit",
+            "seat": {
+              "back": [0, 0.75, -0.5],
+              "knee": [0, 0.45, -0.1],
+              "foot": [0, 0, 0],
+              "angle": 95
+            }
+          }
+        }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 25,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_desk_top",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_desk_seat",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

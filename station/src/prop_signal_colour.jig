@@ -1,0 +1,474 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": {
+          "default": 4,
+          "min": 2.5,
+          "max": 6,
+          "unit": "m",
+          "doc": "Floor to the middle of the signal head.",
+          "group": "Size"
+        },
+        "aspects": {
+          "type": "int",
+          "default": 4,
+          "min": 2,
+          "max": 4,
+          "doc": "Lamps in the head: 2 (red, green), 3 (+ yellow), 4 (+ second yellow).",
+          "group": "Make"
+        },
+        "aspect": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 3,
+          "live": true,
+          "doc": "0 red, 1 yellow, 2 double yellow, 3 green.",
+          "group": "State"
+        },
+        "paint": { "type": "color", "default": [0.04, 0.04, 0.045, 1], "group": "Make" },
+        "post": {
+          "type": "color",
+          "default": [0.55, 0.56, 0.55, 1],
+          "doc": "Galvanised post.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "colour-light signal on a post beside the track, facing the driver at +z: a black backboard with a white border, lamps top to bottom yellow, green, yellow, red under hoods; ladder and platform behind",
+        "hh": "0.3 * aspects + 0.2"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// base": "",
+          "box": { "size": [0.6, 0.2, 0.6], "radius": 0.03 },
+          "material": 3
+        },
+        {
+          "// post": "",
+          "cylinder": { "radius": 0.08, "height": "height", "sides": 16 },
+          "material": 2
+        },
+        {
+          "// head": "",
+          "box": { "size": [0.34, "hh", 0.3], "radius": 0.05 },
+          "material": 0
+        },
+        {
+          "// backboard": "",
+          "box": { "size": [0.7, "hh + 0.3", 0.03], "radius": 0.12 },
+          "material": 1
+        },
+        {
+          "// backboard black": "",
+          "box": { "size": [0.62, "hh + 0.22", 0.035], "radius": 0.1 },
+          "material": 0
+        },
+        {
+          "// hood": "lamp hood",
+          "lathe": {
+            "profile": [[0.12, 0], [0.12, 0.2], [0.11, 0.2], [0.11, 0.02]],
+            "sides": 20,
+            "caps": "none"
+          },
+          "material": 0
+        },
+        {
+          "// lens 0": "",
+          "cylinder": { "radius": 0.1, "height": 0.03, "sides": 20 },
+          "material": 4
+        },
+        {
+          "// lens 1": "",
+          "cylinder": { "radius": 0.1, "height": 0.03, "sides": 20 },
+          "material": 5
+        },
+        {
+          "// lens 2": "",
+          "cylinder": { "radius": 0.1, "height": 0.03, "sides": 20 },
+          "material": 6
+        },
+        {
+          "// lens 3": "",
+          "cylinder": { "radius": 0.1, "height": 0.03, "sides": 20 },
+          "material": 7
+        },
+        { "// rung": "", "box": { "size": [0.4, 0.03, 0.03] }, "material": 2 },
+        { "// stile": "", "box": { "size": [0.04, "height - 0.6", 0.04] }, "material": 2 },
+        {
+          "// platform": "",
+          "box": { "size": [0.8, 0.04, 0.6], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// plate": "",
+          "box": { "size": [0.3, 0.15, 0.01], "radius": 0.01 },
+          "material": 8
+        },
+        {
+          "// number": "",
+          "text": { "text": "CW 12", "size": 0.06, "depth": 0.004, "stroke": 0.01 },
+          "material": 9
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["signal", "track"] },
+      "physics": {},
+      "baked_values": {
+        "height": 4,
+        "aspects": 4,
+        "aspect": 0,
+        "paint": [0.04, 0.04, 0.045, 1],
+        "post": [0.55, 0.56, 0.55, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "clips": { "cycle": { "length": 8, "loop": true, "values": { "aspect": "floor(4 * u)" } } }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "signal_colour",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 5, 15, 18, 19]
+    },
+    {
+      "name": "base",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "translation": [0, 0.1, 0], "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "name": "post",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "height / 2 + 0.2", -0.2],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "id_plate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 13,
+          "translation": [0, 1.8, -0.11],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "name": "id_number",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, -0.03, 0.006] } }
+    },
+    {
+      "name": "head",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "height + 0.2", 0],
+          "visible": "plan == 0",
+          "project": true,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "signal_lamp" },
+            "/color": "pick(aspect, vec4(1, 0.1, 0.05, 1), vec4(1, 0.7, 0.1, 1), vec4(1, 0.7, 0.1, 1), vec4(0.2, 1, 0.45, 1))"
+          }
+        }
+      },
+      "children": [6, 7, 8, 9]
+    },
+    {
+      "name": "backboard",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0, -0.17] } }
+    },
+    {
+      "name": "backboard_black",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0, -0.165] } }
+    },
+    { "name": "head_case", "extensions": { "JIG_recipe": { "mesh": 2 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_{k}",
+          "repeat": { "count": "aspects", "index": "k" },
+          "translation": [0, "(aspects - 1) * 0.15 - k * 0.3", 0.15]
+        }
+      },
+      "children": [10, 11, 12, 13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hood_{k}",
+          "mesh": 5,
+          "translation": [0, 0, -0.02],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lens_red_{k}",
+          "mesh": 6,
+          "repeat": { "count": "k == aspects - 1", "index": "q" },
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lens_green_{k}",
+          "mesh": 8,
+          "repeat": { "count": "k == max(0, aspects - 3)", "index": "q" },
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lens_yellow_{k}",
+          "mesh": 7,
+          "repeat": { "count": "(aspects >= 3) * (k == aspects - 2)", "index": "q" },
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lens_yellow2_{k}",
+          "mesh": 9,
+          "repeat": { "count": "(aspects == 4) * (k == 0)", "index": "q" },
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "ladder",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0.2, -0.45], "visible": "plan == 0", "project": true }
+      },
+      "children": [16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stile_{s}",
+          "mesh": 11,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.2", "(height - 0.6) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rung_{k}",
+          "mesh": 10,
+          "repeat": { "count": "floor((height - 0.6) / 0.3)", "index": "k" },
+          "translation": [0, "(k + 0.5) * 0.3", 0]
+        }
+      }
+    },
+    {
+      "name": "platform",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, "height - 0.5", -0.4],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "white",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.92, 0.92, 0.9, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "post",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(post, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.49, 0.46, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "lens 0",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(1, 0.1, 0.05, 1)",
+            "clear": 0.2,
+            "glow": "(aspect == 0) * 4",
+            "light_color": "vec4(1, 0.1, 0.05, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "lens 1",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(1, 0.7, 0.1, 1)",
+            "clear": 0.2,
+            "glow": "((aspect == 1) + (aspect == 2)) * 4",
+            "light_color": "vec4(1, 0.7, 0.1, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "lens 2",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.2, 1, 0.45, 1)",
+            "clear": 0.2,
+            "glow": "(aspect == 3) * 4",
+            "light_color": "vec4(0.2, 1, 0.45, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "lens 3",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(1, 0.7, 0.1, 1)",
+            "clear": 0.2,
+            "glow": "(aspect == 2) * 4",
+            "light_color": "vec4(1, 0.7, 0.1, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.92, 0.92, 0.9, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.05, 0.05, 0.05, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

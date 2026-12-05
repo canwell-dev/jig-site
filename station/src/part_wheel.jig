@@ -1,0 +1,310 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "radius": { "default": 0.95, "min": 0.25, "max": 1.2, "unit": "m", "group": "Size" },
+        "spokes": { "default": 16, "min": 6, "max": 24, "group": "Size" },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "crank": { "default": 0, "min": 0, "max": 0.45, "unit": "deg", "group": "Make" },
+        "weight": { "type": "bool", "default": false, "group": "Make" },
+        "wheel": { "type": "color", "default": [0.08, 0.2, 0.06, 1], "group": "Make" },
+        "disc": {
+          "type": "bool",
+          "default": false,
+          "doc": "A pressed steel disc in place of spokes (steel and modern stock).",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a flanged railway wheel, axle along x on the origin, its outer face to +x and the flange to -x (the rail side); roll turns it, crank puts a crank pin at that radius above the axle (at roll 0), weight adds a balance weight opposite the pin",
+        "r": "radius",
+        "rim": "radius - 0.08",
+        "s": "radius / 0.95"
+      },
+      "floor": "-radius",
+      "meshes": [
+        {
+          "// 0 tyre": "coned tread with the flange on the inner side, a closed loft round the axle",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "r - 0.04",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [0.07, -0.04],
+                  [0.07, 0.03],
+                  [-0.035, 0.04],
+                  [-0.045, 0.075, 0, 0.004],
+                  [-0.06, 0.08],
+                  [-0.07, 0.07],
+                  [-0.07, -0.04]
+                ]
+              }
+            ],
+            "sides": 20,
+            "steps": 72
+          },
+          "material": 1
+        },
+        {
+          "// 1 spoke": "tapered, hub to rim",
+          "loft": {
+            "path": [[0, "0.12 * s", 0], [0, "rim + 0.01", 0]],
+            "sections": [
+              { "t": 0, "points": { "ellipse": ["0.03 * s", "0.05 * s"] } },
+              { "t": 1, "points": { "ellipse": ["0.024 * s", "0.032 * s"] } }
+            ],
+            "sides": 10,
+            "steps": 1
+          },
+          "material": 0
+        },
+        {
+          "// 2 hub": "turned boss, axis along x",
+          "lathe": {
+            "profile": [
+              [0, -0.07],
+              ["0.19 * s", -0.07],
+              ["0.2 * s", -0.02, 0, 0.03],
+              ["0.17 * s", 0.07],
+              ["0.07 * s", 0.09],
+              [0, 0.1]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 3 balance weight": "crescent between the spokes, opposite the crank",
+          "extrude": {
+            "depth": 0.07,
+            "bevel": 0.01,
+            "outline": [
+              {
+                "arc": { "center": [0, 0], "radius": "rim + 0.005", "from": 238, "to": 302 }
+              },
+              {
+                "arc": { "center": [0, 0], "radius": "rim * 0.55", "from": 302, "to": 238 }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 4 crank boss": "",
+          "lathe": {
+            "profile": [[0, 0], ["0.11 * s", 0], ["0.1 * s", 0.06, 0, 0.02], [0, 0.07]],
+            "sides": 20
+          },
+          "material": 0
+        },
+        {
+          "// 5 crank pin": "",
+          "lathe": {
+            "profile": [[0, 0], [0.04, 0], [0.04, 0.12], [0.055, 0.13], [0.045, 0.16], [0, 0.165]],
+            "sides": 14
+          },
+          "material": 1
+        },
+        {
+          "// disc": "pressed disc, hub to rim, dished out toward +x",
+          "lathe": {
+            "profile": [
+              ["0.17 * s", -0.025],
+              ["0.17 * s", 0.035],
+              ["0.55 * s", 0.015],
+              ["rim + 0.01", -0.005],
+              ["rim + 0.01", -0.035],
+              ["0.55 * s", -0.015]
+            ],
+            "sides": 32
+          },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "physics": {},
+      "baked_values": {
+        "radius": 0.95,
+        "spokes": 16,
+        "roll": 0,
+        "crank": 0,
+        "weight": false,
+        "wheel": [0.08, 0.2, 0.06, 1],
+        "plan": false,
+        "disc": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wheel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(wheel, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.25, 0.25, 0.26, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "wheel",
+      "extensions": { "JIG_recipe": { "euler": ["roll", 0, 0] } },
+      "children": [1, 2, 3, 8, 4, 5, 9]
+    },
+    {
+      "name": "tyre",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "hub",
+      "extensions": {
+        "JIG_recipe": { "mesh": 2, "euler": [0, 0, -90], "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{k}",
+          "repeat": { "count": "spokes * (1 - disc)", "index": "k" },
+          "mesh": 1,
+          "euler": ["360 * (k + 0.5) / spokes", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "weight",
+          "repeat": { "count": "weight", "index": "bw" },
+          "mesh": 3,
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crank",
+          "repeat": { "count": "crank > 0", "index": "cp" },
+          "translation": [0.06, "crank", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6, 7]
+    },
+    {
+      "name": "crank_boss",
+      "extensions": { "JIG_recipe": { "mesh": 4, "euler": [0, 0, -90] } }
+    },
+    {
+      "name": "crank_pin",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0.05, 0, 0], "euler": [0, 0, -90] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "disc",
+          "if": "disc",
+          "mesh": 6,
+          "euler": [0, 0, -90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

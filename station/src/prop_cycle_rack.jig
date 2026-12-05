@@ -1,0 +1,344 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 2.7,
+          "min": 1.2,
+          "max": 6,
+          "unit": "m",
+          "doc": "Along x; a wheel slot every 0.6 m (handlebars clear).",
+          "group": "Size"
+        },
+        "bikes": {
+          "type": "int",
+          "default": 2,
+          "min": 0,
+          "max": 10,
+          "doc": "Bicycles parked in it (prop_bicycle, safety), front wheel in a slot; at most one per slot.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a cast-iron cycle stand (1890) on y = 0 along x: two low rails between end standards, a pair of wheel bars at each slot; bikes stand in front (+z), front wheel pushed into the slot at z = 0",
+        "n": "max(2, floor(length / 0.6))",
+        "sp": "length / n",
+        "nb": "min(bikes, n)",
+        "gap": "max(1, floor(n / max(1, nb)))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 rail": "",
+          "box": { "size": ["length", 0.03, 0.03], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 1 end standard": "",
+          "extrude": {
+            "depth": 0.03,
+            "bevel": 0.006,
+            "outline": [
+              [-0.22, 0],
+              [0.22, 0],
+              [0.18, 0.06],
+              [0.05, 0.08],
+              [0.04, 0.42],
+              { "arc": { "center": [0, 0.46], "radius": 0.06, "from": -30, "to": 210 } },
+              [-0.04, 0.42],
+              [-0.05, 0.08],
+              [-0.18, 0.06]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 wheel bar: a hoop the tyre slides between": "",
+          "loft": {
+            "path": [
+              [0, 0.04, -0.18],
+              [0, 0.4, -0.12, { "radius": 0.08 }],
+              [0, 0.4, 0.12, { "radius": 0.08 }],
+              [0, 0.04, 0.18]
+            ],
+            "sides": 8,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "circle": 0.009 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 3 foot": "",
+          "box": { "size": [0.08, 0.02, 0.44], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        },
+        {
+          "// plan use rack_slot_u": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// plan use rack_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 2
+        }
+      ],
+      "models": [{ "uri": "prop_bicycle.jig" }],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["cycle_rack", "parking"] },
+      "physics": {},
+      "baked_values": {
+        "length": 2.7,
+        "bikes": 2,
+        "seed": 0,
+        "iron": [0.03, 0.12, 0.06, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "cycle_rack" } },
+      "children": [1, 2, 4, 6, 7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{r}",
+          "repeat": { "count": 2, "index": "r" },
+          "mesh": 0,
+          "translation": [0, "0.12 + 0.26 * r", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 1,
+          "translation": ["(2 * e - 1) * length / 2", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_{e}",
+          "mesh": 3,
+          "translation": [0, 0.01, 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slot_{k}",
+          "repeat": { "count": "n", "index": "k" },
+          "translation": ["(k + 0.5) * sp - length / 2", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{k}.{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "mesh": 2,
+          "translation": ["(2 * b - 1) * 0.03", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bicycle_{i}",
+          "repeat": { "count": "nb", "index": "i" },
+          "model": 0,
+          "values": {
+            "kind": 1,
+            "seed": "seed + i",
+            "roll": "360 * hash(i, seed, 2)",
+            "paint": "mix(mix(vec4(0.015, 0.015, 0.015, 1), vec4(0.02, 0.06, 0.03, 1), step(0.5, hash(i, seed, 3))), vec4(0.12, 0.02, 0.02, 1), step(0.8, hash(i, seed, 4)))"
+          },
+          "translation": ["(i * gap + 0.5) * sp - length / 2", 0, 0.53],
+          "euler": [0, "90 + 3 * (hash(i, seed) - 0.5)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rack_slot_{u}",
+          "repeat": { "count": "n", "index": "u" },
+          "translation": ["(u + 0.5) * sp - length / 2", 0, 1.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "park", "pose": "stand", "group": "slots" }
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rack_front",
+          "translation": [0, 0.6, 0.9],
+          "clearance": { "size": ["length", 1.2, 1.5], "purpose": "use" }
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 4,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rack_slot_u",
+          "mesh": 5,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rack_front",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

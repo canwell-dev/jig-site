@@ -1,0 +1,1181 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["landaulet", "fx4", "tx"],
+          "default": "fx4",
+          "doc": "Motor cab landaulet with a folding hood over the passengers and an open driver (1907), the upright black cab (1960), or the electric cab (2018).",
+          "group": "Make"
+        },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "unit": "deg",
+          "live": true,
+          "doc": "Wheel turn.",
+          "group": "State"
+        },
+        "lit": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "Head and tail lamps.",
+          "group": "State"
+        },
+        "hire": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "The TAXI sign lit: free for hire.",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.02, 0.02, 0.022, 1],
+          "doc": "The body.",
+          "group": "Make"
+        },
+        "wheel": { "type": "color", "default": [0.55, 0.55, 0.57, 1], "group": "Make" },
+        "leather": {
+          "type": "color",
+          "default": [0.06, 0.05, 0.045, 1],
+          "doc": "The landaulet hood and seat.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.1, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Interior light.",
+          "unit": "%",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [1, 0.9, 0.7, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a London-style taxi on y = 0, centred on its length, driven toward +z; driver offside (-x), passengers behind a partition, kerb door at +x"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 landaulet_body": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": {
+                  "center": ["-3.7 / 2 + 0.06", "0.32 + 0.06"],
+                  "radius": 0.06,
+                  "from": 180,
+                  "to": 270
+                }
+              },
+              ["-1.15 - 0.46", 0.32],
+              {
+                "arc": {
+                  "center": [-1.15, 0.42000000000000004],
+                  "radius": 0.46,
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              ["-1.15 + 0.46", 0.32],
+              ["1.25 - 0.46", 0.32],
+              {
+                "arc": {
+                  "center": [1.25, 0.42000000000000004],
+                  "radius": 0.46,
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              ["1.25 + 0.46", 0.32],
+              {
+                "arc": {
+                  "center": ["3.7 / 2 - 0.06", "0.32 + 0.06"],
+                  "radius": 0.06,
+                  "from": 270,
+                  "to": 360
+                }
+              },
+              {
+                "arc": {
+                  "center": ["3.7 / 2 - 0.06", "1.05 - 0.06"],
+                  "radius": 0.06,
+                  "from": 0,
+                  "to": 90
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-3.7 / 2 + 0.25", "1.05 - 0.25"],
+                  "radius": 0.25,
+                  "from": 90,
+                  "to": 180
+                }
+              }
+            ],
+            "depth": 1.35,
+            "bevel": 0.04
+          },
+          "material": 0
+        },
+        {
+          "// 1 landaulet_cabin": "",
+          "extrude": {
+            "outline": [[-1.5, 0], [-0.25, 0], [-0.3, 0.9], [-1.3, 0.9]],
+            "depth": 1.1900000000000002,
+            "bevel": 0.05
+          },
+          "material": 1
+        },
+        {
+          "// 2 landaulet_roof": "",
+          "box": { "size": [1.23, 0.07, 1.06], "radius": 0.035 },
+          "material": 8
+        },
+        {
+          "// 3 landaulet_pillar": "",
+          "box": { "size": [1.21, 0.86, 0.07], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 4 landaulet_bumper": "",
+          "box": { "size": [1.31, 0.12, 0.1], "radius": 0.05 },
+          "material": 5
+        },
+        {
+          "// 5 landaulet_grille": "",
+          "box": { "size": [0.5, 0.6, 0.1], "radius": 0.04 },
+          "material": 5
+        },
+        {
+          "// 6 landaulet_plate": "",
+          "box": { "size": [0.5, 0.11, 0.015], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// 7 landaulet_head_rim": "",
+          "cylinder": { "radius": "0.1 + 0.015", "height": 0.04, "sides": 20 },
+          "material": 5
+        },
+        {
+          "// 8 landaulet_head_lens": "",
+          "cylinder": { "radius": 0.1, "height": 0.02, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// 9 landaulet_tail": "",
+          "box": { "size": [0.12, 0.16, 0.03], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 10 landaulet_wing": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.48000000000000004,
+                  "from": -115,
+                  "to": 115,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": [[-0.11, 0], [0.11, 0], [0.11, 0.025], [-0.11, 0.025]] }],
+            "sides": 8
+          },
+          "material": 6
+        },
+        {
+          "// 11 landaulet_board": "",
+          "box": { "size": [0.24, 0.04, 1.4999999999999998], "radius": 0.015 },
+          "material": 6
+        },
+        {
+          "// 12 fx4_body": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": {
+                  "center": ["-4.57 / 2 + 0.06", "0.25 + 0.06"],
+                  "radius": 0.06,
+                  "from": 180,
+                  "to": 270
+                }
+              },
+              ["-1.4 - 0.39", 0.25],
+              { "arc": { "center": [-1.4, 0.35], "radius": 0.39, "from": 180, "to": 0 } },
+              ["-1.4 + 0.39", 0.25],
+              ["1.45 - 0.39", 0.25],
+              { "arc": { "center": [1.45, 0.35], "radius": 0.39, "from": 180, "to": 0 } },
+              ["1.45 + 0.39", 0.25],
+              {
+                "arc": {
+                  "center": ["4.57 / 2 - 0.06", "0.25 + 0.06"],
+                  "radius": 0.06,
+                  "from": 270,
+                  "to": 360
+                }
+              },
+              {
+                "arc": {
+                  "center": ["4.57 / 2 - 0.38", "1 - 0.38"],
+                  "radius": 0.38,
+                  "from": 0,
+                  "to": 90
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-4.57 / 2 + 0.4", "1 - 0.4"],
+                  "radius": 0.4,
+                  "from": 90,
+                  "to": 180
+                }
+              }
+            ],
+            "depth": 1.74,
+            "bevel": 0.04
+          },
+          "material": 0
+        },
+        {
+          "// 13 fx4_cabin": "",
+          "extrude": {
+            "outline": [[-1.95, 0], [0.55, 0], [0.3, 0.75], [-1.75, 0.75]],
+            "depth": 1.58,
+            "bevel": 0.05
+          },
+          "material": 1
+        },
+        {
+          "// 14 fx4_roof": "",
+          "box": { "size": [1.62, 0.07, 2.11], "radius": 0.035 },
+          "material": 0
+        },
+        {
+          "// 15 fx4_pillar": "",
+          "box": { "size": [1.6, 0.71, 0.07], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 16 fx4_bumper": "",
+          "box": { "size": [1.7, 0.12, 0.1], "radius": 0.05 },
+          "material": 5
+        },
+        {
+          "// 17 fx4_grille": "",
+          "box": { "size": [0.783, 0.16, 0.03], "radius": 0.03 },
+          "material": 5
+        },
+        {
+          "// 18 fx4_plate": "",
+          "box": { "size": [0.5, 0.11, 0.015], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// 19 fx4_head_rim": "",
+          "cylinder": { "radius": "0.08 + 0.015", "height": 0.04, "sides": 20 },
+          "material": 5
+        },
+        {
+          "// 20 fx4_head_lens": "",
+          "cylinder": { "radius": 0.08, "height": 0.02, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// 21 fx4_tail": "",
+          "box": { "size": [0.12, 0.16, 0.03], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 22 tx_body": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": {
+                  "center": ["-4.85 / 2 + 0.06", "0.25 + 0.06"],
+                  "radius": 0.06,
+                  "from": 180,
+                  "to": 270
+                }
+              },
+              ["-1.5 - 0.42", 0.25],
+              { "arc": { "center": [-1.5, 0.36], "radius": 0.42, "from": 180, "to": 0 } },
+              ["-1.5 + 0.42", 0.25],
+              ["1.55 - 0.42", 0.25],
+              { "arc": { "center": [1.55, 0.36], "radius": 0.42, "from": 180, "to": 0 } },
+              ["1.55 + 0.42", 0.25],
+              {
+                "arc": {
+                  "center": ["4.85 / 2 - 0.06", "0.25 + 0.06"],
+                  "radius": 0.06,
+                  "from": 270,
+                  "to": 360
+                }
+              },
+              {
+                "arc": {
+                  "center": ["4.85 / 2 - 0.4", "1.05 - 0.4"],
+                  "radius": 0.4,
+                  "from": 0,
+                  "to": 90
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-4.85 / 2 + 0.25", "1.05 - 0.25"],
+                  "radius": 0.25,
+                  "from": 90,
+                  "to": 180
+                }
+              }
+            ],
+            "depth": 1.94,
+            "bevel": 0.04
+          },
+          "material": 0
+        },
+        {
+          "// 23 tx_cabin": "",
+          "extrude": {
+            "outline": [[-2.3, 0], [0.95, 0], [0.15, 0.8], [-2.1, 0.8]],
+            "depth": 1.78,
+            "bevel": 0.05
+          },
+          "material": 1
+        },
+        {
+          "// 24 tx_roof": "",
+          "box": { "size": [1.8199999999999998, 0.07, 2.31], "radius": 0.035 },
+          "material": 0
+        },
+        {
+          "// 25 tx_pillar": "",
+          "box": { "size": [1.7999999999999998, 0.76, 0.07], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 26 tx_bumper": "",
+          "box": { "size": [1.9, 0.12, 0.1], "radius": 0.05 },
+          "material": 4
+        },
+        {
+          "// 27 tx_grille": "",
+          "box": { "size": [0.873, 0.16, 0.03], "radius": 0.03 },
+          "material": 4
+        },
+        {
+          "// 28 tx_plate": "",
+          "box": { "size": [0.5, 0.11, 0.015], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// 29 tx_head_rim": "",
+          "cylinder": { "radius": "0.08 + 0.015", "height": 0.04, "sides": 20 },
+          "material": 5
+        },
+        {
+          "// 30 tx_head_lens": "",
+          "cylinder": { "radius": 0.08, "height": 0.02, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// 31 tx_tail": "",
+          "box": { "size": [0.12, 0.16, 0.03], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 32 screen": "",
+          "box": { "size": [1.2, 0.42, 0.02], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 33 driver_seat": "",
+          "box": { "size": [0.55, 0.12, 0.45], "radius": 0.04 },
+          "material": 8
+        },
+        {
+          "// 34 meter": "",
+          "box": { "size": [0.14, 0.18, 0.1], "radius": 0.02 },
+          "material": 5
+        },
+        {
+          "// 35 hood": "",
+          "loft": {
+            "path": [[-0.62, 0, 0], [0.62, 0, 0]],
+            "sections": [{ "t": 0, "points": { "ellipse": [0.15, 0.08] } }],
+            "sides": 12,
+            "steps": 2
+          },
+          "material": 8
+        },
+        {
+          "// 36 sign_box": "",
+          "box": { "size": [0.45, 0.12, 0.1], "radius": 0.04 },
+          "material": 9
+        },
+        {
+          "// 37 sign_text": "",
+          "text": { "text": "TAXI", "size": 0.07, "depth": 0.004, "stroke": 0.012 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 10
+        },
+        {
+          "// plan use taxi_driver": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use taxi_seat_r": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["taxi", "road_vehicle"] },
+      "physics": { "motion": "kinematic", "mass": 1600 },
+      "clips": { "run": { "length": 1.5, "loop": true, "values": { "roll": "360 * u" } } },
+      "models": [{ "uri": "part_road_wheel.jig" }],
+      "baked_values": {
+        "kind": "fx4",
+        "roll": 0,
+        "lit": false,
+        "hire": true,
+        "paint": [0.02, 0.02, 0.022, 1],
+        "wheel": [0.55, 0.55, 0.57, 1],
+        "leather": [0.06, 0.05, 0.045, 1],
+        "wear": 0.1,
+        "glow": 0,
+        "light_color": [1, 0.9, 0.7, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.22, 0.2, 0.18, 1), wear * 0.4)", "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.04, 0.045, 0.05, 1],
+            "glow": "glow * 1.1",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.7, 0.7, 0.66, 1), vec4(0.5, 0.45, 0.3, 1), lit)",
+            "light_color": "vec4(1, 0.92, 0.75, 1)",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "tail glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.5, 0.03, 0.02, 1],
+            "light_color": "vec4(1, 0.1, 0.05, 1)",
+            "glow": "lit * 1.2"
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.025, 0.025, 0.028, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "chrome",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": [0.8, 0.8, 0.82, 1] }
+        }
+      }
+    },
+    {
+      "name": "wing",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(vec4(0.02, 0.02, 0.02, 1), paint, 0.3)", "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.85, 0.85, 0.82, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "leather",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "leather", "density": 900 }
+        }
+      }
+    },
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.85, 0.6, 0.1, 1],
+            "light_color": "vec4(1, 0.75, 0.2, 1)",
+            "glow": "hire * 1.5"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "taxi" } },
+      "children": [1, 20, 36, 52, 53, 58]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet",
+          "repeat": { "count": "kind == 'landaulet'", "index": "k_landaulet" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "landaulet_body", "euler": [0, -90, 0], "mesh": 0 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_cabin",
+          "translation": [0, 1.03, 0],
+          "euler": [0, -90, 0],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landaulet_roof", "translation": [0, 1.95, -0.8], "mesh": 2 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landaulet_b_pillar", "translation": [0, 1.5, -0.8], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_bumper_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.36, "(2 * e - 1) * 1.8800000000000001"],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landaulet_grille", "translation": [0, 0.8, 1.8], "mesh": 5 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_plate_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.5900000000000001, "(2 * e - 1) * 1.9400000000000002"],
+          "euler": [0, "180 * (1 - e)", 0],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_head_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.42500000000000004", 1, "1.7000000000000002"],
+          "euler": [90, 0, 0]
+        }
+      },
+      "children": [10, 11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "landaulet_head_rim_{h}", "mesh": 7 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass_landaulet_{h}",
+          "translation": [0, 0.015, 0],
+          "mesh": 8,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "headlamp" },
+            "/color": "vec4(1, 0.85, 0.6, 1)",
+            "/intensity": "6 * lit * (kind == 'landaulet')",
+            "/range": 12
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_tail_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.42500000000000004", 0.8, "-1.7000000000000002"],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_wing_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 0.7350000000000001", 0.4, "-1.15 + floor(q / 2) * 2.4"],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_board_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.7350000000000001", 0.42000000000000004, 0.050000000000000044],
+          "mesh": 11
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landaulet_screen", "translation": [0, 1.32, 0.35], "mesh": 32 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landaulet_driver_seat", "translation": [-0.3, 1.1, -0.05], "mesh": 33 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landaulet_meter", "translation": [0.55, 1.2, 0.3], "mesh": 34 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landaulet_hood", "translation": [0, 1.9, -1.45], "mesh": 35 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_wheel_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": [
+            "(2 * mod(q, 2) - 1) * 0.7350000000000001",
+            0.4,
+            "-1.15 + floor(q / 2) * (1.25 - -1.15)"
+          ],
+          "euler": ["roll", 0, 0],
+          "scale": ["2 * mod(q, 2) - 1", 1, 1],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [55]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4",
+          "repeat": { "count": "kind == 'fx4'", "index": "k_fx4" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21, 22, 23, 24, 25, 26, 27, 28, 31, 32, 35]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "fx4_body", "euler": [0, -90, 0], "mesh": 12 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_cabin",
+          "translation": [0, 0.98, 0],
+          "euler": [0, -90, 0],
+          "mesh": 13
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fx4_roof", "translation": [0, 1.75, -0.725], "mesh": 14 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fx4_b_pillar", "translation": [0, 1.375, -0.725], "mesh": 15 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_bumper_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.37, "(2 * e - 1) * 2.315"],
+          "mesh": 16
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_grille",
+          "translation": [0, 0.5700000000000001, 2.285],
+          "mesh": 17
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_plate_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.52, "(2 * e - 1) * 2.375"],
+          "euler": [0, "180 * (1 - e)", 0],
+          "mesh": 18
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_head_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.62", 0.85, "2.285"],
+          "euler": [90, 0, 0]
+        }
+      },
+      "children": [29, 30]
+    },
+    { "extensions": { "JIG_recipe": { "name": "fx4_head_rim_{h}", "mesh": 19 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass_fx4_{h}",
+          "translation": [0, 0.015, 0],
+          "mesh": 20,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "headlamp" },
+            "/color": "vec4(1, 0.92, 0.75, 1)",
+            "/intensity": "8 * lit * (kind == 'fx4')",
+            "/range": 15
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_tail_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.62", 0.8, "-2.285"],
+          "mesh": 21
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "fx4_sign", "translation": [0, 1.83, 0.15] } },
+      "children": [33, 34]
+    },
+    { "extensions": { "JIG_recipe": { "name": "fx4_sign_box", "mesh": 36 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_sign_text_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0, "(2 * e - 1) * 0.052"],
+          "euler": [0, "180 * (1 - e)", 0],
+          "mesh": 37
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_wheel_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 0.75", 0.33, "-1.4 + floor(q / 2) * (1.45 - -1.4)"],
+          "euler": ["roll", 0, 0],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [54]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx",
+          "repeat": { "count": "kind == 'tx'", "index": "k_tx" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 51]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tx_body", "euler": [0, -90, 0], "mesh": 22 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_cabin",
+          "translation": [0, 1.03, 0],
+          "euler": [0, -90, 0],
+          "mesh": 23
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tx_roof", "translation": [0, 1.85, -0.9750000000000001], "mesh": 24 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_b_pillar",
+          "translation": [0, 1.4500000000000002, -0.9750000000000001],
+          "mesh": 25
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_bumper_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.37, "(2 * e - 1) * 2.4549999999999996"],
+          "mesh": 26
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tx_grille", "translation": [0, 0.5700000000000001, 2.425], "mesh": 27 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_plate_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.52, "(2 * e - 1) * 2.5149999999999997"],
+          "euler": [0, "180 * (1 - e)", 0],
+          "mesh": 28
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_head_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.72", 0.9, "2.425"],
+          "euler": [90, 0, 0]
+        }
+      },
+      "children": [45, 46]
+    },
+    { "extensions": { "JIG_recipe": { "name": "tx_head_rim_{h}", "mesh": 29 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass_tx_{h}",
+          "translation": [0, 0.015, 0],
+          "mesh": 30,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "headlamp" },
+            "/color": "vec4(1, 1, 1, 1)",
+            "/intensity": "8 * lit * (kind == 'tx')",
+            "/range": 15
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_tail_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.72", 0.8500000000000001, "-2.425"],
+          "mesh": 31
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tx_sign", "translation": [0, 1.93, 0] } },
+      "children": [49, 50]
+    },
+    { "extensions": { "JIG_recipe": { "name": "tx_sign_box", "mesh": 36 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_sign_text_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0, "(2 * e - 1) * 0.052"],
+          "euler": [0, "180 * (1 - e)", 0],
+          "mesh": 37
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_wheel_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 0.85", 0.36, "-1.5 + floor(q / 2) * (1.55 - -1.5)"],
+          "euler": ["roll", 0, 0],
+          "scale": ["2 * mod(q, 2) - 1", 1, 1],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [57]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "taxi_driver",
+          "translation": [
+            -0.35,
+            "(kind == 'landaulet') * 0.8 + (kind == 'fx4') * 0.5 + (kind == 'tx') * 0.55",
+            "(kind == 'landaulet') * -0.1 + (kind == 'fx4') * 0.0 + (kind == 'tx') * 0.2"
+          ],
+          "use": {
+            "role": "drive",
+            "pose": "sit",
+            "seat": {
+              "back": [0, 0.4, -0.3],
+              "knee": [0, 0.4, 0.15],
+              "foot": [0, 0, 0.45],
+              "angle": 105
+            }
+          }
+        }
+      },
+      "children": [59]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "taxi_seat_{r}",
+          "repeat": { "count": "3 - (kind == 'landaulet')", "index": "r" },
+          "translation": [
+            "(r - 1) * 0.45 + (kind == 'landaulet') * 0.22",
+            "(kind == 'landaulet') * 0.8 + (kind == 'fx4') * 0.5 + (kind == 'tx') * 0.55",
+            "(kind == 'landaulet') * -1.1 + (kind == 'fx4') * -1.25 + (kind == 'tx') * -1.4"
+          ],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "passengers",
+            "seat": {
+              "back": [0, 0.4, -0.3],
+              "knee": [0, 0.4, 0.15],
+              "foot": [0, 0, 0.45],
+              "angle": 105
+            }
+          }
+        }
+      },
+      "children": [60]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fx4_wheel_{q}_mirror", "scale": ["2 * mod(q, 2) - 1", 1, 1] }
+      },
+      "children": [56]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landaulet_road_wheel_{q}",
+          "model": 0,
+          "values": {
+            "kind": "vintage",
+            "radius": 0.405,
+            "width": 0.2,
+            "wheel": "wheel",
+            "spokes": 6
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fx4_road_wheel_{q}",
+          "model": 0,
+          "values": { "kind": "modern", "radius": 0.33, "width": 0.2, "wheel": "wheel" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tx_road_wheel_{q}",
+          "model": 0,
+          "values": { "kind": "modern", "radius": 0.36, "width": 0.2, "wheel": "wheel" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 38,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_taxi_driver",
+          "mesh": 39,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_taxi_seat_r",
+          "mesh": 40,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 12.2, "min": 1.2, "max": 40, "unit": "m", "group": "Size" },
+        "bay": {
+          "default": 3.05,
+          "min": 1.2,
+          "max": 6.1,
+          "unit": "m",
+          "doc": "Wanted column spacing: the canopy takes the whole number of bays nearest length / bay, a column at every joint.",
+          "group": "Size"
+        },
+        "height": { "default": 3.4, "min": 2.6, "max": 4.4, "unit": "m", "group": "Size" },
+        "depth": { "default": 4.2, "min": 2, "max": 7, "unit": "m", "group": "Size" },
+        "pitch": { "default": 9, "min": 3, "max": 20, "unit": "deg", "group": "Make" },
+        "kind": {
+          "type": "choice",
+          "options": ["iron", "concrete", "steel", "glass"],
+          "default": "iron",
+          "doc": "iron: Victorian cast-iron columns, glazed butterfly roof and valance; concrete: 1930s cantilevered concrete umbrella; steel: 1930s-60s steel umbrella with sheeted roof and deep fascia; glass: 1990s tubular steel, glass roof hung from masts.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "trim": { "type": "color", "default": [0.75, 0.66, 0.45, 1], "group": "Make" },
+        "concrete": {
+          "type": "color",
+          "default": [0.6, 0.59, 0.55, 1],
+          "doc": "Concrete (kind concrete).",
+          "group": "Make"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.78, 0.8, 0.82, 1],
+          "doc": "Painted tubular steel (kind glass).",
+          "group": "Make"
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a platform canopy along x from -length/2 to length/2, columns on z = 0; n bays of kit_canopy_bay, each bay brings the column at its -x end, the last bay both",
+        "n": "max(1, round(length / bay))",
+        "bw": "length / n"
+      },
+      "models": [{ "uri": "kit_canopy_bay.jig" }],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["canopy"] },
+      "physics": {},
+      "baked_values": {
+        "length": 12.2,
+        "bay": 3.05,
+        "height": 3.4,
+        "depth": 4.2,
+        "pitch": 9,
+        "kind": "iron",
+        "iron": [0.03, 0.12, 0.06, 1],
+        "trim": [0.75, 0.66, 0.45, 1],
+        "concrete": [0.6, 0.59, 0.55, 1],
+        "frame": [0.78, 0.8, 0.82, 1],
+        "plan": false,
+        "lod": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "name": "canopy", "children": [1], "extensions": { "JIG_recipe": {} } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{b}",
+          "repeat": { "count": "n", "index": "b" },
+          "model": 0,
+          "translation": ["bw * (b + 0.5) - length / 2", 0, 0],
+          "values": {
+            "width": "bw",
+            "height": "height",
+            "depth": "depth",
+            "pitch": "pitch",
+            "columns": "1 + (b == n - 1)",
+            "iron": "iron",
+            "trim": "trim",
+            "plan": "plan",
+            "kind": "kind",
+            "concrete": "concrete",
+            "frame": "frame",
+            "lod": "lod"
+          }
+        }
+      }
+    }
+  ]
+}

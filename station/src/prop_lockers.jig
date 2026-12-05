@@ -1,0 +1,555 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "count": {
+          "type": "int",
+          "default": 4,
+          "min": 1,
+          "max": 10,
+          "doc": "Lockers side by side.",
+          "group": "Size"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["staff", "luggage"],
+          "default": "staff",
+          "doc": "staff: tall timber lockers (1840); luggage: steel, three tiers, coin locks (1950).",
+          "group": "Make"
+        },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "paint": { "type": "color", "default": [0.12, 0.17, 0.1, 1], "group": "Make" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 110,
+          "unit": "deg",
+          "doc": "How far the chosen door stands open.",
+          "live": true,
+          "group": "State"
+        },
+        "door": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 29,
+          "doc": "Which door opens: counted from the left, bottom to top.",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "green": { "paint": [0.12, 0.17, 0.1, 1] },
+        "brown": { "paint": [0.22, 0.11, 0.05, 1] },
+        "steel_grey": { "paint": [0.32, 0.36, 0.3, 1], "wear": 0.15 }
+      },
+      "vars": {
+        "// lug": "luggage lockers: narrower steel doors in three tiers, a coin box on each",
+        "lug": "kind == 'luggage'",
+        "cw": "0.42 - 0.04 * lug",
+        "tiers": "1 + 2 * lug",
+        "w": "count * cw + 0.04",
+        "h": "1.85 - 0.05 * lug",
+        "d": "0.45 + 0.1 * lug",
+        "// y0 y1": "the door opening, plinth to frieze",
+        "y0": 0.12,
+        "y1": "h - 0.1",
+        "gap": 0.012,
+        "dh": "(y1 - y0 - gap * (tiers - 1)) / tiers",
+        "dw": "cw - gap"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// plinth": "",
+          "box": { "size": ["w - 0.02", 0.1, "d - 0.04"], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// body": "",
+          "box": { "size": ["w", "h - 0.16", "d - 0.02"], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// cornice": "ogee moulding along x",
+          "extrude": {
+            "depth": "w + 0.05",
+            "bevel": 0.004,
+            "outline": [
+              ["-d / 2", 0],
+              ["d / 2 + 0.005", 0],
+              ["d / 2 + 0.005", 0.012],
+              ["d / 2 + 0.03", 0.035, 0, 0.01],
+              ["d / 2 + 0.035", 0.06],
+              ["-d / 2", 0.06]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// cavity": "the dark inside seen through an open door",
+          "box": { "size": ["dw - 0.03", "dh - 0.03", 0.004] },
+          "material": 2
+        },
+        {
+          "// door": "",
+          "box": { "size": ["dw", "dh", 0.022], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// panel": "raised fielded panel",
+          "box": { "size": ["dw - 0.11", "dh * (0.62 - 0.22 * lug)", 0.012], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// vent": "ventilation slot",
+          "box": { "size": ["dw * 0.5", 0.012, 0.03], "radius": 0.005 },
+          "material": 2
+        },
+        { "// knob": "", "sphere": { "radius": 0.014, "sides": 16 }, "material": 3 },
+        {
+          "// rose": "",
+          "cylinder": { "radius": 0.02, "height": 0.006, "sides": 20 },
+          "material": 3
+        },
+        {
+          "// plate": "number plate",
+          "box": { "size": [0.07, 0.045, 0.004], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// number": "",
+          "text": { "text": "{i * tiers + j + 1}", "size": 0.024, "depth": 0.003 },
+          "material": 5
+        },
+        {
+          "// hinge": "",
+          "cylinder": { "radius": 0.006, "height": 0.06, "sides": 10 },
+          "material": 4
+        },
+        {
+          "// coin_box": "coin lock",
+          "box": { "size": [0.07, 0.1, 0.03], "radius": 0.006 },
+          "material": 4
+        },
+        { "// slot": "", "box": { "size": [0.03, 0.004, 0.004] }, "material": 3 },
+        {
+          "// hook": "coat hook inside",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, 0.06], [0, -0.03, 0.08]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.005 } }]
+          },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use locker_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan access lockers_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (w) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (w) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (w) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (w) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "baked_values": {
+        "count": 4,
+        "kind": "staff",
+        "wear": 0.3,
+        "seed": 0,
+        "paint": [0.12, 0.17, 0.1, 1],
+        "door_open": 0,
+        "door": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["lockers", "staff"] },
+      "physics": {},
+      "clips": { "open": { "length": 1.5, "values": { "door_open": "90 * smoothstep(0, 1, u)" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(paint * (0.92 + 0.16 * (floor(hash(i, seed) * 3) / 2)), vec4(0.3, 0.28, 0.24, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "carcass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(paint * 0.85, vec4(0.3, 0.28, 0.24, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.025, 0.02, 0.015, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": [0.04, 0.04, 0.045, 1] }
+        }
+      }
+    },
+    {
+      "name": "figure",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.05, 0.04, 0.03, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "lockers",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 4, 20, 21, 22]
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.05, -0.01],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "carcass",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "0.1 + (h - 0.16) / 2", -0.01],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cornice",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "h - 0.06", 0],
+          "euler": [0, -90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{i}",
+          "repeat": { "count": "count", "index": "i" },
+          "translation": ["-w / 2 + 0.02 + i * cw + gap / 2", 0, "d / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{i}_{j}",
+          "repeat": { "count": "tiers", "index": "j" },
+          "translation": [0, "y0 + j * (dh + gap)", 0]
+        }
+      },
+      "children": [6, 7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cavity_{i}_{j}",
+          "mesh": 3,
+          "translation": ["dw / 2", "dh / 2", 0.0025]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hook_{i}_{j}",
+          "mesh": 14,
+          "translation": ["dw / 2", "dh * 0.8", -0.09],
+          "visible": "1 - lug"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hinge_{i}_{j}_{k}",
+          "mesh": 11,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": [0, "dh * (0.15 + 0.7 * k)", 0.012]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{i}_{j}",
+          "euler": [0, "-door_open * (door == i * tiers + j)", 0],
+          "translation": [0, 0, 0.002],
+          "joint": { "hinge": { "axis": "y", "limits": [-110, 0] } }
+        }
+      },
+      "children": [10, 11, 12, 13, 15, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "leaf_{i}_{j}", "mesh": 4, "translation": ["dw / 2", "dh / 2", 0.011] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{i}_{j}",
+          "mesh": 5,
+          "translation": ["dw / 2", "dh * (0.42 - 0.08 * lug)", 0.024]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "vent_{i}_{j}_{k}",
+          "mesh": 6,
+          "repeat": { "count": "3 * (1 - lug)", "index": "k" },
+          "translation": ["dw / 2", "dh - 0.07 - 0.03 * k", 0.012]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plate_{i}_{j}",
+          "mesh": 9,
+          "translation": ["dw / 2", "dh - 0.05 - 0.13 * (1 - lug) + 0.02 * lug", 0.024]
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "number_{i}_{j}", "mesh": 10, "translation": [0, 0, 0.003] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "knob_{i}_{j}",
+          "translation": ["dw - 0.04", "dh * (0.55 - 0.1 * lug)", 0.022],
+          "visible": "1 - lug"
+        }
+      },
+      "children": [16, 17]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "rose_{i}_{j}", "mesh": 8, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "knob_ball_{i}_{j}", "mesh": 7, "translation": [0, 0, 0.018] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coin_box_{i}_{j}",
+          "mesh": 12,
+          "translation": ["dw - 0.05", "dh * 0.5", 0.037],
+          "visible": "lug"
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coin_slot_{i}_{j}", "mesh": 13, "translation": [0, 0.03, 0.015] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "locker_{p}",
+          "repeat": { "count": "count", "index": "p" },
+          "translation": ["-w / 2 + 0.02 + (p + 0.5) * cw", 0, "d / 2 + 0.45"],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand", "group": "locker" }
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lockers_front",
+          "translation": [0, 1, "d / 2 + 0.25"],
+          "clearance": { "size": ["w", 2, 0.5], "purpose": "access" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_locker_p",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lockers_front",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

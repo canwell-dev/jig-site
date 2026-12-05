@@ -1,0 +1,683 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "trough": {
+          "type": "bool",
+          "default": true,
+          "doc": "A dog trough at the foot.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.018, 0.055, 0.03, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.52, 0.46, 1], "group": "Make" },
+        "gilt": { "type": "color", "default": [0.8, 0.6, 0.2, 1], "group": "Make" },
+        "flowing": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Water running from the spout (0..1).",
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "green": { "iron": [0.018, 0.055, 0.03, 1] },
+        "black": { "iron": [0.012, 0.012, 0.014, 1] },
+        "blue": { "iron": [0.02, 0.04, 0.12, 1] }
+      },
+      "vars": {
+        "// layout": "a cast-iron pedestal on a stone step with a basin at 0.9 m; a back pillar rises behind the basin with a lion-mask spout and two cups on chains; the drinker stands at +z",
+        "by": 0.88
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// step": "stone step, octagonal",
+          "extrude": {
+            "depth": 0.15,
+            "bevel": 0.015,
+            "outline": [
+              [0.38, 0.157],
+              [0.157, 0.38],
+              [-0.157, 0.38],
+              [-0.38, 0.157],
+              [-0.38, -0.157],
+              [-0.157, -0.38],
+              [0.157, -0.38],
+              [0.38, -0.157]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// foot": "",
+          "lathe": {
+            "sides": 48,
+            "profile": [
+              [0.24, 0],
+              [0.24, 0.04],
+              [0.21, 0.06],
+              [0.2, 0.1, 0, 0.02],
+              [0.15, 0.16],
+              [0, 0.16]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// pedestal": "fluted pedestal swelling into a cup under the basin",
+          "loft": {
+            "path": [[0, 0.15, 0], [0, "by - 0.15", 0]],
+            "blend": "smooth",
+            "sides": 144,
+            "steps": 12,
+            "sections": [
+              {
+                "t": 0,
+                "points": { "flutes": { "count": 12, "r": 0.13, "depth": 0.012 } }
+              },
+              {
+                "t": 0.5,
+                "points": { "flutes": { "count": 12, "r": 0.1, "depth": 0.01 } }
+              },
+              {
+                "t": 1,
+                "points": { "flutes": { "count": 12, "r": 0.13, "depth": 0.012 } }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// cup_bracket": "gadrooned bowl carrying the basin",
+          "lathe": {
+            "sides": 48,
+            "profile": [
+              [0.12, 0],
+              [0.16, 0.04, 0, 0.02],
+              [0.27, 0.12, 0.04, 0.02],
+              [0.3, 0.15],
+              [0, 0.15]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// basin": "enamelled basin, hollow",
+          "lathe": {
+            "sides": 48,
+            "caps": "none",
+            "thickness": 0.012,
+            "profile": [[0, -0.07], [0.15, -0.065, 0.06, 0], [0.26, -0.02, 0.01, 0.03], [0.28, 0.03]]
+          },
+          "material": 4
+        },
+        {
+          "// rim": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.285,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 8,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": { "circle": 0.014 } }]
+          },
+          "material": 0
+        },
+        {
+          "// pillar": "back pillar with a round head",
+          "extrude": {
+            "depth": 0.08,
+            "bevel": 0.012,
+            "outline": [
+              [-0.14, 0],
+              [0.14, 0],
+              [0.14, 0.42],
+              { "arc": { "center": [0, 0.42], "radius": 0.14, "from": 0, "to": 180 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// panel": "raised panel on the pillar",
+          "extrude": {
+            "depth": 0.015,
+            "bevel": 0.005,
+            "outline": [
+              [-0.1, 0],
+              [0.1, 0],
+              [0.1, 0.36],
+              { "arc": { "center": [0, 0.36], "radius": 0.1, "from": 0, "to": 180 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// mask": "lion-mask boss round the spout",
+          "lathe": {
+            "sides": 24,
+            "profile": [[0.07, 0], [0.065, 0.02, 0, 0.01], [0.04, 0.04], [0.02, 0.05], [0, 0.05]]
+          },
+          "material": 2
+        },
+        {
+          "// spout": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.01, 0.06], [0, -0.04, 0.09]],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.014 } },
+              { "t": 1, "points": { "circle": 0.009 } }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// button": "push button",
+          "cylinder": { "radius": 0.018, "height": 0.03, "sides": 16 },
+          "material": 3
+        },
+        {
+          "// words": "",
+          "text": { "text": "WATER", "size": 0.035, "depth": 0.004, "stroke": 0.006 },
+          "material": 2
+        },
+        {
+          "// finial": "",
+          "lathe": {
+            "sides": 20,
+            "profile": [
+              [0.03, 0],
+              [0.045, 0.03, 0, 0.012],
+              [0.012, 0.07],
+              [0.025, 0.1, 0, 0.01],
+              [0, 0.13]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// cup": "drinking cup",
+          "lathe": {
+            "sides": 16,
+            "caps": "none",
+            "thickness": 0.003,
+            "profile": [[0, 0], [0.03, 0], [0.034, 0.08]]
+          },
+          "material": 0
+        },
+        {
+          "// link": "chain link",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.008,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 6,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.002 } }]
+          },
+          "material": 0
+        },
+        {
+          "// stream": "water from the spout",
+          "cylinder": { "radius": 0.006, "height": 1, "sides": 8 },
+          "material": 5
+        },
+        {
+          "// trough": "dog trough at the foot: a U section along x",
+          "extrude": {
+            "depth": 0.44,
+            "outline": [
+              [-0.09, 0],
+              [0.09, 0],
+              [0.09, 0.14],
+              [0.06, 0.14],
+              [0.06, 0.03],
+              [-0.06, 0.03],
+              [-0.06, 0.14],
+              [-0.09, 0.14]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// trough_end": "",
+          "box": { "size": [0.03, 0.14, 0.18], "radius": 0.008 },
+          "material": 1
+        },
+        { "// trough_water": "", "box": { "size": [0.42, 0.006, 0.12] }, "material": 5 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use fountain_drink": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use fountain_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "trough": true,
+        "iron": [0.018, 0.055, 0.03, 1],
+        "stone": [0.55, 0.52, 0.46, 1],
+        "gilt": [0.8, 0.6, 0.2, 1],
+        "flowing": 0,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["drinking_fountain", "amenity"] },
+      "physics": {},
+      "clips": {
+        "drink": {
+          "length": 3,
+          "values": { "flowing": "smoothstep(0, 0.15, u) * (1 - smoothstep(0.85, 1, u))" }
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(gilt, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "basin",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.85, 0.82, 1), vec4(0.5, 0.45, 0.35, 1), wear * 0.25)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "water",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "water" },
+          "values": { "paint": [0.75, 0.85, 0.9, 1], "clear": 0.85 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "drinking_fountain",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 4, 5, 6, 7, 19, 23, 24, 25]
+    },
+    {
+      "name": "step",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.075, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "foot",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.15, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pedestal",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.15, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "bowl",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "by - 0.15", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "basin",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "by + 0.07", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "basin_rim",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0, "by + 0.1", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back_pillar",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "by + 0.05", -0.22],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 11, 12, 13, 14, 15, 18]
+    },
+    { "name": "pillar", "extensions": { "JIG_recipe": { "mesh": 6 } } },
+    {
+      "name": "pillar_panel",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.03, 0.045] } }
+    },
+    {
+      "name": "lion_mask",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.28, 0.05], "euler": [90, 0, 0] } }
+    },
+    {
+      "name": "spout",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0.28, 0.09] } }
+    },
+    {
+      "name": "push_button",
+      "extensions": {
+        "JIG_recipe": { "mesh": 10, "translation": [0.075, 0.15, 0.06], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "words",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0, 0.42, 0.054] } }
+    },
+    {
+      "name": "finial",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 0.56, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cup_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.2", 0.12, 0.03]
+        }
+      },
+      "children": [16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cup_body_{s}", "mesh": 13, "translation": [0, -0.08, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chain_{s}_{k}",
+          "mesh": 14,
+          "repeat": { "count": 6, "index": "k" },
+          "translation": ["-(2 * s - 1) * 0.012 * k", "0.012 * k", 0],
+          "euler": [0, "90 * mod(k, 2)", 0]
+        }
+      }
+    },
+    {
+      "name": "stream",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 15,
+          "visible": "flowing > 0.01",
+          "translation": [0, "0.24 - 0.1 * flowing", 0.18],
+          "scale": [1, "max(0.01, 0.2 * flowing)", 1]
+        }
+      }
+    },
+    {
+      "name": "dog_trough",
+      "extensions": {
+        "JIG_recipe": {
+          "visible": "(trough) * (plan == 0)",
+          "translation": [0.62, 0, 0],
+          "project": true
+        }
+      },
+      "children": [20, 21, 22]
+    },
+    {
+      "name": "trough_body",
+      "extensions": { "JIG_recipe": { "mesh": 16, "euler": [0, -90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trough_end_{s}",
+          "mesh": 17,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.235", 0.07, 0]
+        }
+      }
+    },
+    {
+      "name": "trough_water",
+      "extensions": { "JIG_recipe": { "mesh": 18, "translation": [0, 0.1, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fountain_drink",
+          "translation": [0, 0, 0.65],
+          "euler": [0, 180, 0],
+          "use": { "role": "drink", "pose": "stand" }
+        }
+      },
+      "children": [26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fountain_front",
+          "translation": [0, 1, 0.65],
+          "clearance": { "size": [0.8, 2, 0.6], "purpose": "use" }
+        }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_fountain_drink",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_fountain_front",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

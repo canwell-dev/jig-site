@@ -1,0 +1,532 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "coal": { "default": 1, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "paint": { "type": "color", "default": [0.05, 0.2, 0.05, 1], "group": "Make" },
+        "lining": { "type": "color", "default": [0.8, 0.45, 0.05, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.75, 0.35, 1], "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "crimson": { "paint": [0.25, 0.02, 0.02, 1], "lining": [0.85, 0.7, 0.2, 1] },
+        "blue": { "paint": [0.02, 0.06, 0.25, 1], "lining": [0.8, 0.75, 0.6, 1] },
+        "black": { "paint": [0.015, 0.015, 0.015, 1], "lining": [0.5, 0.05, 0.03, 1] },
+        "cold": { "lit": false },
+        "empty": { "coal": 0 }
+      },
+      "vars": {
+        "// layout": "a six-wheeled tender, coal space at the front (+z, toward the engine), rail top at y = 0, centred on the rails; behind loco.gltf its buffers meet the engine's with the tender at z = -6.67. Same sets as the loco; coal 0..1 is how full the heap is",
+        "wr": 0.6,
+        "ty": 1.88,
+        "tt": 2.43
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 tank": "",
+          "box": { "size": [2.2, 1.1, 5], "radius": 0.05 },
+          "material": 0
+        },
+        {
+          "// 1 coping": "flared rim round the top of the tank",
+          "loft": {
+            "closed": true,
+            "path": [
+              [1.08, 0, -2.48, { "radius": 0.08 }],
+              [1.08, 0, 2.48, { "radius": 0.08 }],
+              [-1.08, 0, 2.48, { "radius": 0.08 }],
+              [-1.08, 0, -2.48, { "radius": 0.08 }]
+            ],
+            "sections": [{ "t": 0, "points": [[-0.012, 0], [0.012, 0], [0.13, 0.28], [0.106, 0.28]] }],
+            "sides": 8,
+            "steps": 160
+          },
+          "material": 0
+        },
+        {
+          "// 2 coal": "a lumpy heap, flattened by its node; scattered bumps and hollows by seed break up the flutes",
+          "loft": {
+            "path": [[0, 0, -0.7], [0, 0, 1.95]],
+            "blend": "smooth",
+            "sides": 120,
+            "steps": 80,
+            "caps": { "start": "dome", "end": "dome" },
+            "cap_depth": 0.4,
+            "sections": [
+              { "t": 0, "points": { "flutes": { "count": 9, "r": 0.6, "depth": 0.07 } } },
+              {
+                "t": 0.4,
+                "points": { "flutes": { "count": 9, "r": 0.98, "depth": 0.1 } },
+                "twist": 25
+              },
+              {
+                "t": 0.75,
+                "points": { "flutes": { "count": 9, "r": 0.95, "depth": 0.08 } },
+                "twist": -15
+              },
+              { "t": 1, "points": { "flutes": { "count": 9, "r": 0.8, "depth": 0.06 } } }
+            ],
+            "dents": [
+              {
+                "t": "0.05 + 0.9 * hash(lu, 1, seed)",
+                "u": "hash(lu, 2, seed)",
+                "radius": "0.07 + 0.12 * hash(lu, 3, seed)",
+                "depth": "0.09 * (hash(lu, 4, seed) - 0.6)",
+                "repeat": { "count": 60, "index": "lu" }
+              }
+            ]
+          },
+          "material": 2,
+          "reduce": 0.3
+        },
+        {
+          "// 3 lining panel": "a lined-out panel on a tank side; local x runs to -z",
+          "extrude": {
+            "depth": 0.006,
+            "outline": [[-2.3, -0.38], [2.3, -0.38], [2.3, 0.38], [-2.3, 0.38]],
+            "holes": [[[-2.27, -0.35], [2.27, -0.35], [2.27, 0.35], [-2.27, 0.35]]]
+          },
+          "material": 1
+        },
+        { "// 4 deck": "", "box": { "size": [2.3, 0.06, 5.5] }, "material": 0 },
+        { "// 5 frame": "", "box": { "size": [0.05, 0.45, 5.5] }, "material": 4 },
+        {
+          "// 6 buffer beam": "",
+          "box": { "size": [2.3, 0.4, 0.12], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 7 water filler": "brass-lidded filler at the back of the tank top",
+          "lathe": {
+            "profile": [
+              [0.25, 0],
+              [0.25, 0.12],
+              [0.28, 0.14],
+              [0.2, 0.22, -0.08, 0.02],
+              [0, 0.25, -0.1, 0]
+            ],
+            "sides": 24
+          },
+          "material": 5
+        },
+        {
+          "// 8 handrail": "upright at a front corner",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.9, 0]],
+            "sections": [{ "t": 0, "points": { "circle": 0.016 } }],
+            "sides": 8,
+            "steps": 1
+          },
+          "material": 5
+        },
+        {
+          "// 9 axlebox": "with a leaf spring over it, on the frame",
+          "box": { "size": [0.12, 0.22, 0.3], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 10 spring": "",
+          "loft": {
+            "path": [[0, 0, -0.45], [0, -0.06, 0], [0, 0, 0.45]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 16,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.05, 0.015] } },
+              { "t": 0.5, "points": { "ellipse": [0.05, 0.04] } },
+              { "t": 1, "points": { "ellipse": [0.05, 0.015] } }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 11 lamp": "tail lamp",
+          "lathe": {
+            "profile": [[0.1, 0], [0.11, 0.25], [0.13, 0.27], [0.08, 0.36], [0.03, 0.4], [0, 0.42]],
+            "sides": 16
+          },
+          "material": 7
+        },
+        {
+          "// 12 lamp glass": "",
+          "material": 6,
+          "cylinder": { "radius": 0.07, "height": 0.03, "sides": 16 }
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 17,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        }
+      ],
+      "models": [{ "uri": "part_wheel.jig" }, { "uri": "part_buffer.jig" }],
+      "baked_values": {
+        "roll": 0,
+        "coal": 1,
+        "lit": true,
+        "paint": [0.05, 0.2, 0.05, 1],
+        "lining": [0.8, 0.45, 0.05, 1],
+        "light_color": [1, 0.75, 0.35, 1],
+        "seed": 0,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["tender", "train"] },
+      "physics": { "motion": "kinematic", "mass": 25000 }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "lining",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(lining, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.02, 0.022, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "buffer beam",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.03, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "frames",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.2, 0.03, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.6, 0.55, 1), vec4(0.25, 0.03, 0.02, 1), lit)",
+            "light_color": "vec4(1, 0.1, 0.05, 1)",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.8, 0.78, 0.72, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [17] }],
+  "nodes": [
+    {
+      "name": "tank",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "ty", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "coping",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "tt", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coal",
+          "repeat": { "count": "coal > 0", "index": "c" },
+          "mesh": 2,
+          "translation": [0, "tt - 0.35 + 0.35 * coal", 0],
+          "scale": [1, 0.55, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lining_panel_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 3,
+          "translation": ["(2 * w - 1) * 1.103", "ty", 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "deck",
+      "extensions": {
+        "JIG_recipe": { "mesh": 4, "translation": [0, 1.3, 0], "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "frame_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 5,
+          "translation": ["(2 * w - 1) * 0.5", 1.05, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_beam_{e}",
+          "repeat": { "each": [{ "bz": 2.75, "dir": 1 }, { "bz": -2.75, "dir": -1 }], "index": "e" },
+          "mesh": 6,
+          "translation": [0, 1.1, "bz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11]
+    },
+    {
+      "name": "water_filler",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, "tt", -1.9],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handrail_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 8,
+          "translation": ["(2 * w - 1) * 1.14", 1.45, 2.45],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axle_{a}",
+          "repeat": { "each": [{ "az": -1.8 }, { "az": 0 }, { "az": 1.8 }], "index": "a" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13, 14]
+    },
+    {
+      "name": "tail_lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0.7, 2.43, -2.4],
+          "euler": [0, 180, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.85", 0, "dir * 0.06"],
+          "euler": ["90 * dir", 0, 0],
+          "model": 1,
+          "values": { "kind": 0, "iron": [0.02, 0.02, 0.022, 1] }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{a}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "translation": ["(2 * w - 1) * 0.75", "wr", "az"],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axlebox_{a}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 9,
+          "translation": ["(2 * w - 1) * 0.5", "wr + 0.05", "az"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spring_{a}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 10,
+          "translation": ["(2 * w - 1) * 0.5", "wr + 0.22", "az"]
+        }
+      }
+    },
+    { "name": "lamp_body", "extensions": { "JIG_recipe": { "mesh": 11 } } },
+    {
+      "name": "lamp_glass",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, 0.17, 0.12],
+          "euler": [90, 0, 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "oil_lamp" },
+            "/color": "light_color",
+            "/intensity": "6 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "tender",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 19],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{a}.{w}_mirror",
+          "scale": ["2 * w - 1", 1, 1],
+          "model": 0,
+          "values": {
+            "radius": "wr",
+            "spokes": 12,
+            "roll": "mod(roll * 0.95 / wr, 360)",
+            "crank": 0,
+            "weight": 0,
+            "wheel": "paint"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,567 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 12,
+          "min": 7,
+          "max": 24,
+          "unit": "m",
+          "doc": "Along x; the attendant's booth takes 2.4 m at -x.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 6.6,
+          "min": 4.4,
+          "max": 11,
+          "unit": "m",
+          "doc": "Along z; a row of cycle racks per 2.2 m.",
+          "group": "Size"
+        },
+        "fill": {
+          "default": 0.6,
+          "min": 0,
+          "max": 1,
+          "doc": "How full the racks are (bicycles stored).",
+          "unit": "%",
+          "group": "Make"
+        },
+        "brick": { "type": "color", "default": [0.36, 0.14, 0.08, 1], "group": "Make" },
+        "concrete": { "type": "color", "default": [0.7, 0.68, 0.62, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.08, 0.22, 0.14, 1],
+          "doc": "Gates, booth joinery, sign ground.",
+          "group": "Make"
+        },
+        "letter": { "type": "color", "default": [0.92, 0.88, 0.7, 1], "group": "Make" },
+        "iron": {
+          "type": "color",
+          "default": [0.03, 0.12, 0.06, 1],
+          "doc": "Cycle racks.",
+          "group": "Make"
+        },
+        "open": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Folding lattice gates drawn back (1) or closed across the front (0).",
+          "unit": "%",
+          "group": "State"
+        },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a staffed cycle store by the station (1930), origin at the ground centre, open front at +z: brick back and side walls under a flat concrete roof with a projecting front canopy and CYCLE STORE fascia; at -x a glazed attendant booth with a counter hatch; the rest of the front closed by folding lattice gates; inside, rows of prop_cycle_racks with stored bicycles",
+        "hw": "length / 2",
+        "hd": "depth / 2",
+        "h": 2.9,
+        "bx": "-hw + 1.2",
+        "ox": "1.2",
+        "ow": "length - 2.4 - 0.23",
+        "nrow": "max(1, floor((depth - 0.4) / 2.2))",
+        "nrk": "floor((ow - 0.4) / 6) + 1",
+        "rl": "min(6, (ow - 0.4) / nrk)",
+        "nsl": "floor(rl / 0.6)",
+        "nlat": "floor(ow / 0.15)"
+      },
+      "floor": 0,
+      "models": [{ "uri": "prop_cycle_rack.jig" }],
+      "meshes": [
+        {
+          "// floor": "",
+          "box": { "size": ["length", 0.12, "depth"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// back wall": "",
+          "box": { "size": ["length", "h", 0.23], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// side wall": "",
+          "box": { "size": [0.23, "h", "depth - 0.23"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// roof": "",
+          "box": { "size": ["length + 0.3", 0.2, "depth + 1.2"], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// fascia": "",
+          "box": { "size": ["length + 0.32", 0.45, 0.08], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// name": "",
+          "text": { "text": "CYCLE STORE", "size": 0.24, "depth": 0.006, "stroke": 0.04 },
+          "material": 3
+        },
+        {
+          "// booth wall": "",
+          "box": { "size": [0.1, "h", "depth - 0.23"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// booth front": "",
+          "box": { "size": [2.2, 1, 0.1], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// booth glass": "",
+          "box": { "size": [2.2, "h - 1.2", 0.04], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// counter": "",
+          "box": { "size": [2.3, 0.06, 0.5], "radius": 0.02 },
+          "material": 5
+        },
+        {
+          "// lattice bar": "",
+          "box": { "size": [0.025, "h - 0.25", 0.025], "radius": 0.005 },
+          "material": 2
+        },
+        {
+          "// gate rail": "",
+          "box": { "size": ["gl", 0.05, 0.05], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use attendant": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use hand_in": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use store_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (ow) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (ow) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (ow) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (ow) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "length": 12,
+        "depth": 6.6,
+        "fill": 0.6,
+        "brick": [0.36, 0.14, 0.08, 1],
+        "concrete": [0.7, 0.68, 0.62, 1],
+        "paint": [0.08, 0.22, 0.14, 1],
+        "letter": [0.92, 0.88, 0.7, 1],
+        "iron": [0.03, 0.12, 0.06, 1],
+        "open": 1,
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["floor"],
+        "tags": ["cycle_store", "parking", "building"]
+      },
+      "physics": {},
+      "clips": {
+        "open": { "length": 2, "fps": 15, "values": { "open": "1 * smoothstep(0, 1, u)" } },
+        "close": { "length": 2, "fps": 15, "values": { "open": "1 - smoothstep(0, 1, u)" } }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, vec4(0.42, 0.42, 0.4, 1), wear * 0.4)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(brick, vec4(0.25, 0.2, 0.18, 1), wear * 0.25)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "paint", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "letter", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.4, 0.48, 0.5, 1)", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "vec4(0.35, 0.2, 0.1, 1)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "bike_store" } },
+      "children": [1, 2, 3, 4, 7, 12, 16, 17, 18, 19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "floor",
+          "translation": [0, 0.06, 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_wall",
+          "translation": [0, "h / 2", "-hd + 0.115"],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_wall_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hw - 0.115)", "h / 2", 0.115],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "translation": [0, "h + 0.1", 0.6],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fascia", "translation": [0, -0.1, "hd + 0.64"], "mesh": 4 }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "name", "translation": [0, 0, 0.045], "mesh": 5 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth",
+          "translation": ["bx", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "booth_wall", "translation": [1.15, "h / 2", 0.115], "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "booth_front", "translation": [0, 0.62, "hd - 0.05"], "mesh": 7 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth_glass",
+          "translation": [0, "1.12 + (h - 1.2) / 2", "hd - 0.05"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "counter", "translation": [0, 1.15, "hd - 0.1"], "mesh": 9 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_{g}",
+          "repeat": { "count": 2, "index": "g", "vars": { "gl": "ow / 2" } },
+          "translation": ["ox + (2 * g - 1) * ow / 2", 0, "hd - 0.03"],
+          "scale": ["(1 - 2 * g) * mix(1, 0.12, open)", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "gate_top_{g}", "translation": ["gl / 2", "h - 0.15", 0], "mesh": 11 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "gate_bottom_{g}", "translation": ["gl / 2", 0.15, 0], "mesh": 11 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lattice_{g}.{b}",
+          "repeat": { "count": "floor(gl / 0.15) + 1", "index": "b" },
+          "translation": ["b * gl / floor(gl / 0.15)", "(h - 0.25) / 2 + 0.12", 0],
+          "euler": [0, 0, "(1 - 2 * (b - floor(b / 2) * 2)) * 6"],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rack_{q}",
+          "repeat": {
+            "count": "nrow * nrk",
+            "index": "q",
+            "vars": { "rr": "floor(q / nrk)", "rk": "q - rr * nrk" }
+          },
+          "model": 0,
+          "translation": [
+            "ox - ow / 2 + 0.2 + (rk + 0.5) * (ow - 0.4) / nrk",
+            0.12,
+            "-hd + 0.35 + rr * 2.2"
+          ],
+          "values": {
+            "length": "rl",
+            "bikes": "min(nsl, floor(fill * nsl + hash(q, seed) * 0.99))",
+            "seed": "seed * 7 + q",
+            "iron": "iron"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "attendant",
+          "translation": ["bx", 0.12, "hd - 0.6"],
+          "use": { "role": "serve", "pose": "stand" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hand_in",
+          "translation": ["bx", 0, "hd + 0.6"],
+          "euler": [0, 180, 0],
+          "use": { "role": "park", "pose": "stand" }
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "store_front",
+          "translation": ["ox", 1.2, "hd + 0.8"],
+          "clearance": { "size": ["ow", 2.4, 1.6], "purpose": "use" }
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_attendant",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_hand_in",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_store_front",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

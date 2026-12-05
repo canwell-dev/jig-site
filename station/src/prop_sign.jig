@@ -1,0 +1,300 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 2.4, "min": 0.6, "max": 4, "unit": "m", "group": "Size" },
+        "board_height": { "default": 0.5, "min": 0.15, "max": 0.8, "unit": "m", "group": "Size" },
+        "post_height": { "default": 2.1, "min": 0.3, "max": 3, "unit": "m", "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "board": { "type": "color", "default": [0.02, 0.05, 0.16, 1], "group": "Make" },
+        "letter": { "type": "color", "default": [0.85, 0.82, 0.72, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "words": {
+          "type": "choice",
+          "options": [
+            "CANWELL",
+            "WAITING ROOM",
+            "BOOKING OFFICE",
+            "REFRESHMENTS",
+            "WAY OUT",
+            "PLATFORM 1",
+            "PLATFORM 2"
+          ],
+          "default": "CANWELL",
+          "doc": "What the board says.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "platform": { "width": 2.4, "board_height": 0.5, "post_height": 2.1, "words": "CANWELL" },
+        "bench": {
+          "width": 1.1,
+          "board_height": 0.18,
+          "post_height": 0.55,
+          "words": "WAITING ROOM"
+        },
+        "cream_maroon": {
+          "board": [0.75, 0.66, 0.45, 1],
+          "letter": [0.2, 0.025, 0.03, 1],
+          "iron": [0.2, 0.025, 0.03, 1]
+        }
+      },
+      "vars": {
+        "// layout": "a board centred at post_height, a post outside each end; letters on both faces",
+        "hw": "width / 2",
+        "hh": "board_height / 2",
+        "ft": "min(0.05, board_height * 0.14)",
+        "px": "hw + ft * 0.4 + 0.03",
+        "ptop": "post_height + hh + 0.06",
+        "pr": "0.022 + 0.012 * min(1, post_height / 2)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 board": "",
+          "box": { "size": ["width - ft", "board_height - ft", 0.03] },
+          "material": 0
+        },
+        {
+          "// 1 frame": "moulded frame round the board",
+          "extrude": {
+            "depth": 0.045,
+            "bevel": "ft * 0.3",
+            "outline": [["-hw", "-hh"], ["hw", "-hh"], ["hw", "hh"], ["-hw", "hh"]],
+            "holes": [
+              [
+                ["-hw + ft", "-hh + ft"],
+                ["hw - ft", "-hh + ft"],
+                ["hw - ft", "hh - ft"],
+                ["-hw + ft", "hh - ft"]
+              ]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 2 lettering": "raised letters, the words choice, as big as the board allows",
+          "text": {
+            "text": "{name(words)}",
+            "size": "min(board_height * 0.42, (width - 4 * ft) / pick(words, 7.5, 12.5, 14.5, 12.5, 7.5, 10.5, 10.5))",
+            "depth": 0.008
+          },
+          "material": 1
+        },
+        {
+          "// 3 post": "round iron post with a moulded foot",
+          "lathe": {
+            "profile": [
+              ["pr * 1.8", 0],
+              ["pr * 1.8", 0.03],
+              ["pr * 1.3", 0.06, 0, 0.02],
+              ["pr", 0.14],
+              ["pr", "ptop"],
+              ["pr * 1.4", "ptop + 0.01"],
+              ["pr * 1.4", "ptop + 0.03"],
+              [0, "ptop + 0.03"]
+            ],
+            "sides": 24
+          },
+          "material": 2
+        },
+        {
+          "// 4 finial": "a ball and spike",
+          "lathe": {
+            "profile": [
+              [0, 0, "pr", 0, 0, 0],
+              ["pr * 1.3", "pr * 1.3", 0, "pr * 0.7"],
+              ["pr * 0.4", "pr * 2.6"],
+              ["pr * 0.6", "pr * 3", 0, "pr * 0.3"],
+              [0, "pr * 4.6"]
+            ],
+            "sides": 20
+          },
+          "material": 2
+        },
+        {
+          "// 5 bracket": "a small scroll clip holding the board to the post",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0.04, 0.012, 0],
+              {
+                "spiral": {
+                  "center": [0.05, -0.006, 0],
+                  "radius": [0.018, 0.006],
+                  "from": 90,
+                  "to": -200,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 40,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.006, 0.01] } },
+              { "t": 1, "points": { "ellipse": [0.004, 0.006] } }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 8,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        }
+      ],
+      "baked_values": {
+        "width": 2.4,
+        "board_height": 0.5,
+        "post_height": 2.1,
+        "seed": 0,
+        "board": [0.02, 0.05, 0.16, 1],
+        "letter": [0.85, 0.82, 0.72, 1],
+        "iron": [0.03, 0.12, 0.06, 1],
+        "words": "CANWELL",
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["sign"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "board",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(board, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(letter, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [8] }],
+  "nodes": [
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "post_height", 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [2, 3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 3,
+          "translation": ["(2 * s - 1) * px", 0, 0],
+          "scale": ["1 - 2 * s", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6]
+    },
+    { "name": "board", "extensions": { "JIG_recipe": { "mesh": 0 } } },
+    { "name": "frame", "extensions": { "JIG_recipe": { "mesh": 1 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "face_{f}",
+          "repeat": { "count": 2, "index": "f" },
+          "euler": [0, "180 * f", 0]
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "finial_{s}", "mesh": 4, "translation": [0, "ptop + 0.03", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "clip_{s}.{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 5,
+          "translation": ["pr * 0.8", "post_height + (2 * c - 1) * hh * 0.6", 0],
+          "scale": [1, "1 - 2 * c", 1]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "words_{f}", "translation": [0, 0, 0.019], "mesh": 2 } }
+    },
+    { "name": "sign", "children": [0, 1, 9], "extensions": { "JIG_recipe": {} } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

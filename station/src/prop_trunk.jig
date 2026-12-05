@@ -1,0 +1,488 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "bag": { "type": "bool", "default": true, "group": "Make" },
+        "hatbox": { "type": "bool", "default": true, "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "canvas": { "type": "color", "default": [0.12, 0.2, 0.1, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.3, 0.15, 0.06, 1], "group": "Make" },
+        "carpet": { "type": "color", "default": [0.35, 0.05, 0.05, 1], "group": "Make" },
+        "box_color": { "type": "color", "default": [0.55, 0.4, 0.45, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "green_canvas": { "canvas": [0.12, 0.2, 0.1, 1] },
+        "brown_leather": { "canvas": [0.22, 0.1, 0.04, 1], "wood": [0.12, 0.06, 0.03, 1] },
+        "steamer_blue": {
+          "canvas": [0.06, 0.1, 0.22, 1],
+          "carpet": [0.3, 0.2, 0.06, 1],
+          "box_color": [0.75, 0.68, 0.5, 1]
+        }
+      },
+      "vars": {
+        "// trunk": "length along x, depth along z; body from the floor to bh, domed lid above",
+        "tl": 0.86,
+        "td": 0.5,
+        "bh": 0.4,
+        "lh": 0.15,
+        "k": 0.5523
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 body": "",
+          "box": { "size": ["tl", "bh", "td"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 1 lid": "a curved-top lid, lofted along x",
+          "loft": {
+            "path": [["-tl / 2", 0, 0], ["tl / 2", 0, 0]],
+            "steps": 1,
+            "sides": 40,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["td / 2", 0],
+                  ["td / 2", 0.035, 0, 0.06, 0, 0],
+                  [0, "lh", "-td * 0.3", 0],
+                  ["-td / 2", 0.035, 0, 0, 0, 0.06],
+                  ["-td / 2", 0]
+                ]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 lid strap": "the lid's section a hair larger, a band over the lid",
+          "loft": {
+            "path": [[-0.025, 0, 0], [0.025, 0, 0]],
+            "steps": 1,
+            "sides": 40,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["td / 2 + 0.004", -0.002],
+                  ["td / 2 + 0.004", 0.035, 0, 0.06, 0, 0],
+                  [0, "lh + 0.004", "-td * 0.3", 0],
+                  ["-td / 2 - 0.004", 0.035, 0, 0, 0, 0.06],
+                  ["-td / 2 - 0.004", -0.002]
+                ]
+              }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 3 body strap": "",
+          "box": { "size": [0.05, "bh + 0.004", "td + 0.008"], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// 4 batten": "wooden rib round the body",
+          "box": { "size": ["tl + 0.01", 0.035, "td + 0.012"], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 5 brass corner": "",
+          "box": { "size": [0.07, 0.07, 0.07], "radius": 0.012 },
+          "material": 3
+        },
+        {
+          "// 6 lock plate": "",
+          "extrude": {
+            "depth": 0.012,
+            "bevel": 0.003,
+            "outline": [
+              [-0.04, -0.05],
+              [0.04, -0.05],
+              [0.04, 0.03, 0, 0.02],
+              [0, 0.06, -0.025, 0],
+              [-0.04, 0.03, 0, -0.02]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 7 end handle": "a leather loop on each end",
+          "loft": {
+            "path": [
+              [0, 0, -0.07],
+              [0.035, 0, -0.05],
+              [0.04, 0, 0],
+              [0.035, 0, 0.05],
+              [0, 0, 0.07]
+            ],
+            "blend": "smooth",
+            "steps": 24,
+            "sides": 8,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.006, 0.014] } }]
+          },
+          "material": 2
+        },
+        {
+          "// 8 carpet bag": "gusseted bag, gathered to its frame at the top",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.3, 0]],
+            "blend": "smooth",
+            "sides": 40,
+            "steps": 24,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.2, 0.08, 4] } },
+              { "t": 0.45, "points": { "squircle": [0.23, 0.1, 3] } },
+              { "t": 1, "points": { "squircle": [0.2, 0.022, 2.5] } }
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 9 bag frame": "",
+          "box": { "size": [0.42, 0.022, 0.05], "radius": 0.009 },
+          "material": 3
+        },
+        {
+          "// 10 bag handle": "",
+          "loft": {
+            "path": [
+              [0.11, 0, 0],
+              { "arc": { "center": [0, 0, 0], "radius": 0.11, "from": 0, "to": 180 } }
+            ],
+            "steps": 32,
+            "sides": 10,
+            "sections": [{ "t": 0, "points": { "circle": 0.009 } }]
+          },
+          "material": 2
+        },
+        {
+          "// 11 hatbox": "round box",
+          "material": 5,
+          "cylinder": { "radius": 0.165, "height": 0.18, "sides": 40 }
+        },
+        {
+          "// 12 hatbox lid": "",
+          "lathe": {
+            "profile": [
+              [0, 0.215],
+              [0.172, 0.215, 0, -0.004],
+              [0.175, 0.205],
+              [0.175, 0.165],
+              [0, 0.165]
+            ],
+            "sides": 40
+          },
+          "material": 5
+        },
+        {
+          "// 13 hatbox ribbon": "a band round the lid",
+          "lathe": { "profile": [[0.177, 0.172], [0.177, 0.2]], "sides": 40, "caps": "none" },
+          "material": 6
+        },
+        {
+          "// 14 hatbox cord": "a carrying cord over the top",
+          "loft": {
+            "path": [
+              [0.06, 0.21, 0],
+              { "arc": { "center": [0, 0.21, 0], "radius": 0.06, "from": 0, "to": 180 } }
+            ],
+            "steps": 24,
+            "sides": 8,
+            "sections": [{ "t": 0, "points": { "circle": 0.005 } }]
+          },
+          "material": 6
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 19,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "bag": true,
+        "hatbox": true,
+        "seed": 0,
+        "canvas": [0.12, 0.2, 0.1, 1],
+        "wood": [0.3, 0.15, 0.06, 1],
+        "carpet": [0.35, 0.05, 0.05, 1],
+        "box_color": [0.55, 0.4, 0.45, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor", "surface"], "tags": ["trunk", "luggage"] },
+      "physics": { "motion": "dynamic" }
+    }
+  },
+  "materials": [
+    {
+      "name": "canvas",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(canvas, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "leather",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.2, 0.09, 0.035, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 900
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "carpet",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(carpet, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 400
+          }
+        }
+      }
+    },
+    {
+      "name": "pasteboard",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(box_color, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "ribbon",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.1, 0.03, 0.12, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [19] }],
+  "nodes": [
+    {
+      "name": "trunk",
+      "children": [3, 4, 5, 6, 7, 8, 9, 10, 11],
+      "extensions": { "JIG_recipe": { "visible": "plan == 0", "project": true } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "carpet_bag",
+          "repeat": { "count": "bag", "index": "b" },
+          "translation": [0.72, 0, 0.08],
+          "euler": [0, "-20 + 15 * hash(1, seed)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hatbox",
+          "repeat": { "count": "hatbox", "index": "h" },
+          "translation": [-0.14, "bh + lh - 0.004", 0],
+          "euler": [0, "360 * hash(2, seed)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16, 17, 18]
+    },
+    {
+      "name": "body",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, "bh / 2", 0] } }
+    },
+    {
+      "name": "lid",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, "bh", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lid_strap_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 2,
+          "translation": ["(2 * s - 1) * 0.24", "bh", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body_strap_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 3,
+          "translation": ["(2 * s - 1) * 0.24", "bh / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "batten_{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "mesh": 4,
+          "translation": [0, "0.1 + b * 0.26", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "corner_{c}",
+          "repeat": { "count": 8, "index": "c" },
+          "mesh": 5,
+          "translation": [
+            "(2 * mod(c, 2) - 1) * (tl / 2 - 0.03)",
+            "0.03 + floor(c / 4) * (bh - 0.04)",
+            "(2 * mod(floor(c / 2), 2) - 1) * (td / 2 - 0.03)"
+          ]
+        }
+      }
+    },
+    {
+      "name": "lock",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, "bh - 0.01", "td / 2 + 0.006"] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_handle_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 7,
+          "translation": ["(2 * s - 1) * tl / 2", "bh * 0.7", 0],
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_{f}",
+          "repeat": { "count": 4, "index": "f" },
+          "mesh": 5,
+          "translation": [
+            "(2 * mod(f, 2) - 1) * (tl / 2 - 0.08)",
+            0.01,
+            "(2 * floor(f / 2) - 1) * (td / 2 - 0.08)"
+          ],
+          "scale": [0.6, 0.3, 0.6]
+        }
+      }
+    },
+    { "name": "bag_body", "extensions": { "JIG_recipe": { "mesh": 8 } } },
+    {
+      "name": "bag_frame",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0.3, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bag_handle_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 10,
+          "translation": [0, 0.31, "(2 * s - 1) * 0.018"],
+          "euler": [0, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "box",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0, 0.09, 0] } }
+    },
+    { "name": "box_lid", "extensions": { "JIG_recipe": { "mesh": 12 } } },
+    { "name": "ribbon", "extensions": { "JIG_recipe": { "mesh": 13 } } },
+    { "name": "cord", "extensions": { "JIG_recipe": { "mesh": 14 } } },
+    {
+      "name": "trunk",
+      "children": [0, 1, 2, 20],
+      "extensions": { "JIG_recipe": { "thickness": 0.004 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

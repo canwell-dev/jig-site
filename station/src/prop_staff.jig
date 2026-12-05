@@ -1,0 +1,137 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "role": {
+          "type": "choice",
+          "options": [
+            "porter",
+            "booking_clerk",
+            "cleaner",
+            "guard",
+            "flagman",
+            "lamp_man",
+            "stationmaster",
+            "policeman",
+            "waiter",
+            "cook",
+            "stablehand",
+            "cab_driver"
+          ],
+          "default": "porter",
+          "doc": "Who: sets the uniform, hat and what is carried (porter a bag, cleaner a broom, guard and flagman a flag, lamp man a hand lamp, waiter a tray, cab driver a whip).",
+          "group": "Make"
+        },
+        "era": {
+          "type": "choice",
+          "options": ["victorian", "edwardian", "interwar", "postwar", "modern"],
+          "default": "victorian",
+          "doc": "Uniform cut, as prop_passenger; from interwar the stationmaster wears a cap, a modern cab driver no hat.",
+          "group": "Make"
+        },
+        "height": { "default": 1.72, "min": 1.5, "max": 1.9, "unit": "m", "group": "Size" },
+        "skin": { "type": "color", "default": [0.8, 0.55, 0.42, 1], "group": "Make" },
+        "hair": { "type": "color", "default": [0.15, 0.08, 0.03, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "doc": "Varies the face, as prop_passenger.",
+          "track": false,
+          "group": "Make"
+        }
+      },
+      "vars": {
+        "// layout": "a member of staff: prop_passenger placed on the origin, facing +z, feet on y = 0; the role picks its values"
+      },
+      "models": [{ "uri": "prop_passenger.jig" }],
+      "meshes": [
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 0
+        }
+      ],
+      "baked_values": {
+        "role": "porter",
+        "era": "victorian",
+        "height": 1.72,
+        "skin": [0.8, 0.55, 0.42, 1],
+        "hair": [0.15, 0.08, 0.03, 1],
+        "plan": false,
+        "seed": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "staff",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 0,
+          "values": {
+            "height": "height",
+            "skin": "skin",
+            "hair": "hair",
+            "era": "era",
+            "outfit": "pick(role == 2, 'coat', 'dress')",
+            "hat": "pick(role, 'cap', 'none', 'none', 'cap', 'cap', 'cap', pick(era >= 2, 'top_hat', 'cap'), 'helmet', 'none', 'toque', 'cap', pick(era == 4, 'bowler', 'none'))",
+            "prop": "pick(role, 'bag', 'none', 'broom', 'flag', 'flag', 'lamp', 'none', 'none', 'tray', 'none', 'none', 'whip')",
+            "class": "pick(role, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 3, 3)",
+            "coat": "pick(role, vec4(0.03, 0.04, 0.08, 1), vec4(0.02, 0.02, 0.025, 1), vec4(0.25, 0.28, 0.33, 1), vec4(0.03, 0.04, 0.08, 1), vec4(0.03, 0.04, 0.08, 1), vec4(0.07, 0.07, 0.06, 1), vec4(0.02, 0.02, 0.025, 1), vec4(0.02, 0.03, 0.07, 1), vec4(0.02, 0.02, 0.025, 1), vec4(0.85, 0.83, 0.78, 1), vec4(0.25, 0.17, 0.09, 1), vec4(0.08, 0.12, 0.08, 1))",
+            "hat_color": "pick(role, vec4(0.03, 0.04, 0.08, 1), vec4(0.02, 0.02, 0.025, 1), vec4(0.02, 0.02, 0.025, 1), vec4(0.03, 0.04, 0.08, 1), vec4(0.03, 0.04, 0.08, 1), vec4(0.07, 0.07, 0.06, 1), vec4(0.02, 0.02, 0.025, 1), vec4(0.02, 0.03, 0.07, 1), vec4(0.02, 0.02, 0.025, 1), vec4(0.92, 0.91, 0.88, 1), vec4(0.15, 0.13, 0.1, 1), vec4(0.02, 0.02, 0.025, 1))",
+            "trousers": "pick(role == 9, vec4(0.07, 0.07, 0.08, 1), vec4(0.3, 0.3, 0.3, 1))",
+            "seed": "seed"
+          }
+        }
+      },
+      "children": [1]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 0,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

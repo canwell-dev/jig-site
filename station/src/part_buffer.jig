@@ -1,0 +1,180 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["steam", "modern"],
+          "default": "steam",
+          "doc": "steam: a round-headed sprung buffer (locos, tenders, coaches, wagons); modern: the bigger oval-headed buffer of diesel and electric stock.",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [0.02, 0.02, 0.022, 1],
+          "doc": "The buffer casting and head.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a railway buffer along +y from its socket on the beam (origin) to the head; the vehicle turns it to face out"
+      },
+      "meshes": [
+        {
+          "// 0 steam": "sleeve and round head",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.16, 0],
+              [0.16, 0.04],
+              [0.09, 0.05],
+              [0.09, 0.28],
+              [0.06, 0.28],
+              [0.06, 0.38],
+              [0.19, 0.39],
+              [0.2, 0.42],
+              [0, 0.45]
+            ],
+            "sides": 20
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 1 modern": "oval-headed buffer",
+          "lathe": {
+            "sides": 20,
+            "profile": [
+              [0, 0],
+              [0.17, 0],
+              [0.17, 0.04],
+              [0.1, 0.05],
+              [0.1, 0.27],
+              [0.075, 0.28],
+              [0.075, 0.4],
+              [0.2, 0.41],
+              [0.21, 0.44, 0, 0.01],
+              [0, 0.46]
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        }
+      ],
+      "baked_values": {
+        "kind": "steam",
+        "iron": [0.02, 0.02, 0.022, 1],
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "children": [1, 2, 3], "extensions": { "JIG_recipe": { "name": "buffer" } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "steam",
+          "mesh": 0,
+          "if": "kind == 0",
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "modern",
+          "mesh": 1,
+          "if": "kind == 1",
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 2,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

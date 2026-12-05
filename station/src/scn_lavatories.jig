@@ -1,0 +1,461 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "view": {
+          "type": "choice",
+          "options": ["full", "room", "blueprint"],
+          "default": "room",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "one room, 2 x 2 tiles: WC cubicles along the back wall, urinal on the right wall, basins and mirrors back right, a pay turnstile and attendant booth inside the door (left wall); floor top at y = 0, centred on the origin; the front wall (+z) faces the camera and is cut off at cut_h in room view",
+        "hw": 3.05,
+        "hd": 3.05,
+        "nx": 2,
+        "t2": 0.19,
+        "sw": "hd + 2 * t2",
+        "cut_h": 2,
+        "room": "view == 1",
+        "// views": "full: the whole room; room: walls, windows and doors cut off at cut_h, wall lamps left out; blueprint: every model as its own plan (the models' plan) on a blueprint floor with a tile grid, as scn_station",
+        "bp": "view == 2",
+        "on": "lit * (view != 2)",
+        "bp_floor": "vec4(0.012, 0.075, 0.175, 1)",
+        "bp_grid": "vec4(0.05, 0.22, 0.43, 1)",
+        "bp_pale": "vec4(0.35, 0.55, 0.79, 1)",
+        "bp_line": "vec4(0.81, 0.88, 1, 1)",
+        "// palette": "as scn_station",
+        "brick": "mix(vec4(0.27, 0.07, 0.037, 1), bp_line, bp)",
+        "trim": "mix(vec4(0.485, 0.392, 0.246, 1), bp_line, bp)",
+        "iron": "mix(vec4(0.042, 0.05, 0.058, 1), bp_pale, bp)",
+        "wood": "mix(vec4(0.144, 0.063, 0.03, 1), bp_pale, bp)",
+        "boards": "mix(vec4(0.2, 0.1, 0.05, 1), bp_floor, bp)",
+        "edge": "mix(vec4(0.584, 0.533, 0.42, 1), bp_line, bp)",
+        "claret": "mix(vec4(0.11, 0.016, 0.021, 1), bp_pale, bp)",
+        "gas": "vec4(0.87, 0.58, 0.16, 1)",
+        "lamp": "vec4(1, 0.69, 0.25, 1)"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "kit_wall.jig" },
+        { "uri": "prop_wc_cubicle.jig" },
+        { "uri": "prop_urinal.jig" },
+        { "uri": "prop_washbasin.jig" },
+        { "uri": "prop_mirror.jig" },
+        { "uri": "prop_towel_roller.jig" },
+        { "uri": "prop_attendant_booth.jig" },
+        { "uri": "prop_pay_turnstile.jig" },
+        { "uri": "prop_lamp_wall.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 floor": "boards, the walls stand on it",
+          "box": { "size": ["2 * (hw + 2 * t2)", 0.1, "2 * (hd + 2 * t2)"] },
+          "material": 0
+        },
+        {
+          "// 1 grid x": "a blueprint tile line along z",
+          "box": { "size": [0.04, 0.004, "2 * (hd + 2 * t2)"] },
+          "material": 1
+        },
+        {
+          "// 2 grid z": "a blueprint tile line along x",
+          "box": { "size": ["2 * (hw + 2 * t2)", 0.004, 0.04] },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "baked_values": { "lit": true, "view": "room", "plan": false }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "lavatories_scene",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "floor",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, -0.05, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_wall",
+          "model": 0,
+          "translation": [0, 0, "-hd - t2"],
+          "euler": [0, 180, 0],
+          "values": {
+            "length": "2 * hw",
+            "blank": 20,
+            "seed": 1,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_wall",
+          "model": 0,
+          "translation": [0, 0, "hd + t2"],
+          "euler": [0, 0, 0],
+          "values": {
+            "length": "2 * hw",
+            "seed": 2,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "left_wall",
+          "model": 0,
+          "translation": ["-hw - t2", 0, 0],
+          "euler": [0, -90, 0],
+          "values": {
+            "length": "2 * sw",
+            "doors": 1,
+            "seed": 3,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "right_wall",
+          "model": 0,
+          "translation": ["hw + t2", 0, 0],
+          "euler": [0, 90, 0],
+          "values": {
+            "length": "2 * sw",
+            "blank": 1,
+            "seed": 4,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wc_0",
+          "model": 1,
+          "translation": [-2.5749999999999997, 0, -2.3],
+          "values": { "left_wall": 1, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wc_1",
+          "model": 1,
+          "translation": [-1.6249999999999998, 0, -2.3],
+          "values": { "left_wall": 0, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wc_2",
+          "model": 1,
+          "translation": [-0.6749999999999998, 0, -2.3],
+          "values": { "left_wall": 0, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wc_3",
+          "model": 1,
+          "translation": [0.2749999999999999, 0, -2.3],
+          "values": { "left_wall": 0, "wood": "wood", "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "urinal",
+          "model": 2,
+          "translation": [3.05, 0, 0.9],
+          "euler": [0, -90, 0],
+          "values": { "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "washbasin_0",
+          "model": 3,
+          "translation": [1.35, 0, -3.05],
+          "values": { "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "washbasin_1",
+          "model": 3,
+          "translation": [2.2, 0, -3.05],
+          "values": { "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mirror_0",
+          "model": 4,
+          "translation": [1.35, 1.55, -3.05],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mirror_1",
+          "model": 4,
+          "translation": [2.2, 1.55, -3.05],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "towel_roller",
+          "model": 5,
+          "translation": [2.85, 1.35, -3.05],
+          "values": { "wood": "wood", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "attendant_booth",
+          "model": 6,
+          "translation": [0.2, 0, 1.7],
+          "euler": [0, -90, 0],
+          "values": { "wood": "wood", "glow": "0.8 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pay_turnstile",
+          "model": 7,
+          "translation": [-1.4, 0, 0.9],
+          "euler": [0, 90, 0],
+          "values": { "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_0",
+          "model": 8,
+          "translation": [-3.05, 2.6, -1.4],
+          "euler": [0, 90, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "(room == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_1",
+          "model": 8,
+          "translation": [3.05, 2.6, -1.4],
+          "euler": [0, -90, 0],
+          "values": { "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "(room == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grid_x_{gx}",
+          "repeat": { "count": "(nx + 1) * bp", "index": "gx" },
+          "mesh": 1,
+          "translation": ["gx * 2 * hw / nx - hw", 0.003, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grid_z_{gz}",
+          "repeat": { "count": "3 * bp", "index": "gz" },
+          "mesh": 2,
+          "translation": [0, 0.003, "(gz - 1) * hd"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 3,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "boards",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "boards" }
+        }
+      }
+    },
+    {
+      "name": "bp_grid",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "bp_grid" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

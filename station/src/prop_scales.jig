@@ -1,0 +1,453 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "weight": { "default": 0, "min": 0, "max": 150, "live": true, "group": "State" },
+        "body": { "type": "color", "default": [0.35, 0.03, 0.02, 1], "group": "Make" },
+        "brass": { "type": "color", "default": [0.7, 0.45, 0.12, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a penny-in-the-slot weighing machine on y = 0: a platform to step on (front, +z), a pillar at the back and a round dial facing +z; weight 0..150 kg swings the needle clockwise from lower left (0) round to lower right (150)",
+        "pz": -0.22,
+        "py": 0.1,
+        "dy": 1.6
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 platform": "",
+          "box": { "size": [0.5, 0.1, 0.65], "radius": 0.025 },
+          "material": 0
+        },
+        {
+          "// 1 tread plate": "",
+          "box": { "size": [0.4, 0.012, 0.42], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// 2 pillar": "turned pillar with a flared foot and a cup for the dial",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.12, 0],
+              [0.12, 0.04],
+              [0.07, 0.1, 0, 0.03],
+              [0.055, 0.2],
+              [0.05, 1],
+              [0.075, 1.15, 0.01, 0.05],
+              [0.11, 1.24],
+              [0.11, 1.27],
+              [0, 1.27]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 3 dial case": "drum along y, turned to face +z",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.24, 0],
+              [0.255, 0.02, 0, 0.01],
+              [0.255, 0.08],
+              [0.235, 0.1],
+              [0, 0.1]
+            ],
+            "sides": 40
+          },
+          "material": 0
+        },
+        {
+          "// 4 face": "",
+          "extrude": { "depth": 0.01, "outline": { "circle": 0.205 } },
+          "material": 2
+        },
+        {
+          "// 5 bezel": "brass ring round the face",
+          "loft": {
+            "closed": true,
+            "path": [{ "arc": { "center": [0, 0, 0], "radius": 0.222, "from": 0, "to": 360 } }],
+            "sides": 10,
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }]
+          },
+          "material": 1
+        },
+        { "// 6 tick": "", "box": { "size": [0.01, 0.035, 0.004] }, "material": 3 },
+        { "// 7 needle": "", "box": { "size": [0.01, 0.19, 0.005] }, "material": 3 },
+        {
+          "// 8 hub": "",
+          "lathe": {
+            "profile": [[0, 0], [0.018, 0], [0.018, 0.01, 0, 0.006], [0, 0.02]],
+            "sides": 16
+          },
+          "material": 1
+        },
+        {
+          "// 9 finial": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.05, 0],
+              [0.03, 0.03],
+              [0.05, 0.07, 0, 0.025],
+              [0.01, 0.13],
+              [0, 0.16]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 10 coin box": "",
+          "box": { "size": [0.13, 0.17, 0.08], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 11 coin slot": "brass plate with the slot",
+          "box": { "size": [0.08, 0.05, 0.01], "radius": 0.003 },
+          "material": 1
+        },
+        {
+          "// numeral": "kilograms at every other tick",
+          "text": { "text": "{i * 15}", "size": 0.024, "depth": 0.002, "stroke": 0.0035 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use scales_weigh": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use scales_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "weight": 0,
+        "body": [0.35, 0.03, 0.02, 1],
+        "brass": [0.7, 0.45, 0.12, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["scales"] },
+      "physics": {},
+      "clips": { "weigh": { "length": 2, "values": { "weight": "75 * smoothstep(0, 0.6, u)" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(body, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(brass, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "face",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.82, 0.72, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.02, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "scales",
+      "children": [1, 2, 3, 4, 5, 18, 19, 20],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "platform",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.05, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "name": "pillar",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "py", "pz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7]
+    },
+    {
+      "name": "dial",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "dy", "pz"], "visible": "plan == 0", "project": true }
+      },
+      "children": [8, 9, 10, 11, 12, 13]
+    },
+    {
+      "name": "finial",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": [0, "dy + 0.25", "pz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "coin_slot",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": [0, 1.1, "pz + 0.085"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "tread_plate",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, 0.056, 0.06] } }
+    },
+    {
+      "name": "coin_box",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 1, 0.04] } }
+    },
+    {
+      "name": "case",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0, -0.05], "euler": [90, 0, 0] } }
+    },
+    {
+      "name": "face",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0, 0.055] } }
+    },
+    {
+      "name": "bezel",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0, 0.055] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tick_{i}",
+          "repeat": { "count": 11, "index": "i" },
+          "euler": [0, 0, "150 - i * 30"]
+        }
+      },
+      "children": [14, 16]
+    },
+    {
+      "name": "needle_pivot",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0, 0.066], "euler": [0, 0, "150 - weight * 2"] }
+      },
+      "children": [15]
+    },
+    {
+      "name": "hub",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0, 0.06], "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tick_mark_{i}", "mesh": 6, "translation": [0, 0.17, 0.062] }
+      }
+    },
+    {
+      "name": "needle",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.075, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "numeral_{i}",
+          "repeat": { "count": "mod(i, 2) == 0", "index": "nm" },
+          "translation": [0, 0.125, 0.062],
+          "euler": [0, 0, "-(150 - i * 30)"]
+        }
+      },
+      "children": [17]
+    },
+    { "extensions": { "JIG_recipe": { "name": "numeral_text_{i}", "mesh": 12 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scales_weigh",
+          "translation": [0, 0.112, 0],
+          "euler": [0, 180, 0],
+          "use": { "role": "weigh", "pose": "stand" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scales_front",
+          "translation": [0, 1, 0.6],
+          "clearance": { "size": [0.8, 2, 0.6], "purpose": "use" }
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_scales_weigh",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_scales_front",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

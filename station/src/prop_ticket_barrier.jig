@@ -1,0 +1,641 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "gate_width": {
+          "default": 0.9,
+          "min": 0.7,
+          "max": 1.2,
+          "unit": "m",
+          "doc": "The gate leaf; the whole barrier is a hinge post, the gate and the 0.9 m collector's box along x.",
+          "group": "Size"
+        },
+        "height": {
+          "default": 1.2,
+          "min": 0.9,
+          "max": 1.8,
+          "unit": "m",
+          "doc": "Gate and post height: the height of the kit_fence it joins.",
+          "group": "Size"
+        },
+        "paint": { "type": "color", "default": [0.55, 0.47, 0.32, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.09, 0.035, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.012, 0.04, 0.022, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "open": {
+          "default": 0,
+          "min": 0,
+          "max": 90,
+          "unit": "deg",
+          "live": true,
+          "doc": "Gate swing, towards +z.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "along x: an iron hinge post at -x, the gate leaf, then the collector's box (0.9 m square) at +x; the fence line is z = 0, front +z",
+        "gw": "gate_width",
+        "hl": "(0.07 + gw + 0.02 + 0.9) / 2",
+        "xb": "hl - 0.45",
+        "// gate": "bars about 0.11 m apart between the stiles, spear tops level with the fence's",
+        "ngb": "max(3, floor(gw / 0.11))",
+        "bl": "height - 0.22"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 iron post": "",
+          "box": { "size": [0.07, "height - 0.05", 0.07], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 1 post finial": "collar, neck and ball, as kit_fence",
+          "lathe": {
+            "profile": [[0.048, 0], [0.048, 0.02], [0.02, 0.032], [0.04, 0.07, 0, 0.025], [0, 0.112]],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 2 gate stile": "",
+          "box": { "size": [0.04, "height - 0.15", 0.035], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 3 gate rail": "",
+          "box": { "size": ["gw", 0.04, 0.025], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 4 gate bar": "",
+          "cylinder": { "radius": 0.009, "height": "bl", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// 5 spear head": "",
+          "lathe": {
+            "profile": [
+              [0.009, 0],
+              [0.018, 0.008],
+              [0.018, 0.016],
+              [0.01, 0.024],
+              [0.021, 0.05, 0, 0.012],
+              [0, 0.1]
+            ],
+            "sides": 12
+          },
+          "material": 0
+        },
+        {
+          "// 6 box plinth": "",
+          "box": { "size": [0.94, 0.08, 0.94], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// 7 panel wall": "",
+          "box": { "size": ["pw", 0.95, "pd"], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 8 fielded panel": "raised panel on an outside face",
+          "box": { "size": [0.6, 0.55, 0.018], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 9 corner post": "",
+          "box": { "size": [0.07, 2.05, 0.07], "radius": 0.01 },
+          "material": 2
+        },
+        { "// 10 pane": "", "box": { "size": ["pw", 0.86, "pd"] }, "material": 3 },
+        {
+          "// 11 rail": "sill and head rails round the glazing",
+          "box": { "size": ["pw", "rh", "pd"], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// 12 roof": "",
+          "box": { "size": [1.14, 0.06, 1.14], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// 13 roof cap": "a low pyramid",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.22, 0]],
+            "steps": 1,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[0.55, 0.55], [-0.55, 0.55], [-0.55, -0.55], [0.55, -0.55]]
+              },
+              {
+                "t": 1,
+                "points": [[0.04, 0.04], [-0.04, 0.04], [-0.04, -0.04], [0.04, -0.04]]
+              }
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 14 cap finial": "",
+          "lathe": {
+            "profile": [[0.045, 0], [0.045, 0.02], [0.018, 0.03], [0.032, 0.06, 0, 0.02], [0, 0.1]],
+            "sides": 20
+          },
+          "material": 2
+        },
+        {
+          "// 15 ticket ledge": "where tickets are shown and clipped, on the gate side",
+          "box": { "size": [0.24, 0.035, 0.34], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// 16 ledge bracket": "",
+          "extrude": { "outline": [[0, 0], [0.2, 0], [0, -0.2]], "depth": 0.03, "bevel": 0.004 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use collector": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan movement gate_way": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (gw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (gw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (gw) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (gw) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan access box_entry": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["ticket_barrier", "ticket_check"] },
+      "physics": {},
+      "clips": { "open": { "length": 1.2, "values": { "open": "90 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "gate_width": 0.9,
+        "height": 1.2,
+        "paint": [0.55, 0.47, 0.32, 1],
+        "wood": [0.2, 0.09, 0.035, 1],
+        "iron": [0.012, 0.04, 0.022, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "open": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.4, 0.37, 0.32, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.6, 0.66, 0.68, 1)", "clear": 0.7 }
+        }
+      }
+    },
+    {
+      "name": "lead",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "lead" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "ticket_barrier",
+      "children": [1, 2, 3, 20, 21, 22, 23],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "hinge_post",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": ["-hl + 0.035", "(height - 0.05) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "name": "gate_leaf",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": ["-hl + 0.075", 0, 0],
+          "euler": [0, "-open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-90, 0] } },
+          "body": { "mass": 25 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7]
+    },
+    {
+      "name": "collector_box",
+      "extensions": {
+        "JIG_recipe": { "translation": ["xb", 0, 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+    },
+    {
+      "name": "post_finial",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, "(height - 0.05) / 2", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stile_{s}",
+          "repeat": { "each": [{ "sx": 0.02 }, { "sx": "gw - 0.02" }], "index": "s" },
+          "mesh": 2,
+          "translation": ["sx", "0.05 + (height - 0.15) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_rail_{r}",
+          "repeat": {
+            "each": [{ "ry": 0.12 }, { "ry": "height * 0.45" }, { "ry": "height - 0.2" }],
+            "index": "r"
+          },
+          "mesh": 3,
+          "translation": ["gw / 2", "ry", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_bar_{i}",
+          "repeat": { "count": "ngb", "index": "i" },
+          "mesh": 4,
+          "translation": ["0.04 + (i + 0.5) * (gw - 0.08) / ngb", "0.12 + bl / 2", 0]
+        }
+      },
+      "children": [8]
+    },
+    {
+      "name": "gate_spear",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, "bl / 2", 0] } }
+    },
+    {
+      "name": "box_plinth",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0.04, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_wall_{w}",
+          "repeat": {
+            "each": [
+              { "pw": 0.86, "pd": 0.04, "px": 0, "pz": 0.43 },
+              { "pw": 0.04, "pd": 0.86, "px": -0.43, "pz": 0 },
+              { "pw": 0.04, "pd": 0.86, "px": 0.43, "pz": 0 },
+              { "pw": 0.2, "pd": 0.04, "px": -0.33, "pz": -0.43 },
+              { "pw": 0.2, "pd": 0.04, "px": 0.33, "pz": -0.43 }
+            ],
+            "index": "w"
+          },
+          "mesh": 7,
+          "translation": ["px", 0.555, "pz"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fielded_panel_{f}",
+          "repeat": {
+            "each": [
+              { "fx": 0, "fz": 0.455, "fy": 0 },
+              { "fx": -0.455, "fz": 0, "fy": -90 },
+              { "fx": 0.455, "fz": 0, "fy": 90 }
+            ],
+            "index": "f"
+          },
+          "mesh": 8,
+          "translation": ["fx", 0.56, "fz"],
+          "euler": [0, "fy", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "corner_post_{c}",
+          "repeat": {
+            "each": [
+              { "cx": -0.43, "cz": -0.43 },
+              { "cx": 0.43, "cz": -0.43 },
+              { "cx": -0.43, "cz": 0.43 },
+              { "cx": 0.43, "cz": 0.43 }
+            ],
+            "index": "c"
+          },
+          "mesh": 9,
+          "translation": ["cx", 1.105, "cz"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pane_{g}",
+          "repeat": {
+            "each": [
+              { "pw": 0.79, "pd": 0.01, "px": 0, "pz": 0.43 },
+              { "pw": 0.01, "pd": 0.79, "px": -0.43, "pz": 0 },
+              { "pw": 0.01, "pd": 0.79, "px": 0.43, "pz": 0 }
+            ],
+            "index": "g"
+          },
+          "mesh": 10,
+          "translation": ["px", 1.52, "pz"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{r}",
+          "repeat": {
+            "each": [
+              { "pw": 0.92, "pd": 0.07, "px": 0, "pz": 0.43, "ry": 1.06, "rh": 0.06 },
+              { "pw": 0.07, "pd": 0.92, "px": -0.43, "pz": 0, "ry": 1.06, "rh": 0.06 },
+              { "pw": 0.07, "pd": 0.92, "px": 0.43, "pz": 0, "ry": 1.06, "rh": 0.06 },
+              { "pw": 0.92, "pd": 0.07, "px": 0, "pz": 0.43, "ry": 2, "rh": 0.1 },
+              { "pw": 0.07, "pd": 0.92, "px": -0.43, "pz": 0, "ry": 2, "rh": 0.1 },
+              { "pw": 0.07, "pd": 0.92, "px": 0.43, "pz": 0, "ry": 2, "rh": 0.1 },
+              { "pw": 0.92, "pd": 0.07, "px": 0, "pz": -0.43, "ry": 2, "rh": 0.1 }
+            ],
+            "index": "r"
+          },
+          "mesh": 11,
+          "translation": ["px", "ry", "pz"]
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 2.11, 0] } }
+    },
+    {
+      "name": "roof_cap",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, 2.14, 0] } }
+    },
+    {
+      "name": "cap_finial",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 2.34, 0] } }
+    },
+    {
+      "name": "ticket_ledge",
+      "extensions": { "JIG_recipe": { "mesh": 15, "translation": [-0.57, 1.08, -0.25] } },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ledge_bracket_{b}",
+          "repeat": { "each": [{ "bz": -0.12 }, { "bz": 0.12 }], "index": "b" },
+          "mesh": 16,
+          "translation": [0.11, -0.0175, "bz"],
+          "euler": [0, 0, 0],
+          "scale": [-1, 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "collector",
+          "translation": ["xb", 0.08, 0],
+          "euler": [0, -90, 0],
+          "use": { "role": "serve", "pose": "stand", "group": "staff" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_way",
+          "translation": ["-hl + 0.075 + gw / 2", 1, 0],
+          "clearance": { "size": ["gw", 2, 1.6], "purpose": "movement" }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "box_entry",
+          "translation": ["xb", 1, -0.75],
+          "clearance": { "size": [0.6, 2, 0.6], "purpose": "access" }
+        }
+      },
+      "children": [26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_collector",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_gate_way",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_box_entry",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

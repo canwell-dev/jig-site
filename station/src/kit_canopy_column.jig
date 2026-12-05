@@ -1,0 +1,646 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": { "default": 3.4, "min": 2.6, "max": 4.4, "unit": "m", "group": "Size" },
+        "brackets": { "default": 2, "min": 0, "max": 2, "group": "Make" },
+        "kind": {
+          "type": "choice",
+          "options": ["iron", "concrete", "steel", "glass"],
+          "default": "iron",
+          "doc": "iron: Victorian cast-iron columns, glazed butterfly roof and valance; concrete: 1930s cantilevered concrete umbrella; steel: 1930s-60s steel umbrella with sheeted roof and deep fascia; glass: 1990s tubular steel, glass roof hung from masts.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "trim": { "type": "color", "default": [0.75, 0.66, 0.45, 1], "group": "Make" },
+        "concrete": {
+          "type": "color",
+          "default": [0.6, 0.59, 0.55, 1],
+          "doc": "Concrete (kind concrete).",
+          "group": "Make"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.78, 0.8, 0.82, 1],
+          "doc": "Painted tubular steel (kind glass).",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "green_cream": { "iron": [0.03, 0.12, 0.06, 1], "trim": [0.75, 0.66, 0.45, 1] },
+        "maroon_gilt": { "iron": [0.2, 0.025, 0.03, 1], "trim": [0.62, 0.42, 0.1, 1] },
+        "plain_black": { "iron": [0.012, 0.012, 0.014, 1], "trim": [0.012, 0.012, 0.014, 1] }
+      },
+      "vars": {
+        "// cy": "foot of the capital; the abacus top sits at height",
+        "cy": "height - 0.36",
+        "// k": "bezier handle factor for a quarter ellipse",
+        "k": 0.5523,
+        "// bracket": "springs from the shaft at x0, reaches out to x1 under the beam, drop deep at the column",
+        "x0": 0.065,
+        "x1": 0.95,
+        "drop": 0.8
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 plinth": "square stone-coloured foot block",
+          "box": { "size": [0.36, 0.08, 0.36], "radius": "0.012 * max(0, 1 - lod)" },
+          "material": 1
+        },
+        {
+          "// 1 base": "turned base: torus, scotia, torus",
+          "lathe": {
+            "profile": [
+              [0.15, 0],
+              [0.15, 0.03],
+              [0.158, 0.06, 0, 0.022],
+              [0.13, 0.09],
+              [0.112, 0.12, 0, 0.016],
+              [0.126, 0.15, 0, 0.014],
+              [0.104, 0.18],
+              [0.1, 0.24],
+              [0.112, 0.26, 0, 0.008],
+              [0.092, 0.28],
+              [0, 0.28]
+            ],
+            "sides": 48
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 2 shaft": "fluted, tapering, flutes fading out at both collars",
+          "loft": {
+            "path": [[0, 0.27, 0], [0, "cy - 0.07", 0]],
+            "blend": "smooth",
+            "sides": 160,
+            "steps": 12,
+            "caps": "none",
+            "sections": [
+              { "t": 0, "points": { "flutes": { "count": 16, "r": 0.088, "depth": 0 } } },
+              {
+                "d": 0.06,
+                "points": { "flutes": { "count": 16, "r": 0.088, "depth": 0.009 } }
+              },
+              {
+                "d": -0.06,
+                "points": { "flutes": { "count": 16, "r": 0.076, "depth": 0.008 } }
+              },
+              { "t": 1, "points": { "flutes": { "count": 16, "r": 0.076, "depth": 0 } } }
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 3 necking": "astragal ring under the capital",
+          "lathe": {
+            "profile": [
+              [0.075, -0.02],
+              [0.088, -0.01, 0, 0.008],
+              [0.08, 0],
+              [0.08, 0.03],
+              [0.09, 0.04, 0, 0.007],
+              [0.076, 0.05]
+            ],
+            "sides": 40,
+            "caps": "none"
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 4 bell": "the capital's bell, flaring",
+          "lathe": {
+            "profile": [
+              [0, 0.04],
+              [0.076, 0.04],
+              [0.088, 0.16, 0.004, 0.05],
+              [0.15, 0.27],
+              [0, 0.27]
+            ],
+            "sides": 40
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 5 leaves": "a ring of stiff leaves curling out round the bell, picked out in the trim colour",
+          "loft": {
+            "path": [[0, 0.05, 0], [0, 0.275, 0]],
+            "blend": "smooth",
+            "sides": 192,
+            "steps": 20,
+            "sections": [
+              {
+                "t": 0,
+                "points": { "flutes": { "count": 8, "r": 0.084, "depth": 0.006 } }
+              },
+              {
+                "t": 0.5,
+                "points": { "flutes": { "count": 8, "r": 0.105, "depth": 0.022 } }
+              },
+              {
+                "t": 0.85,
+                "points": { "flutes": { "count": 8, "r": 0.16, "depth": 0.045 } }
+              },
+              {
+                "t": 1,
+                "points": { "flutes": { "count": 8, "r": 0.158, "depth": 0.05 } }
+              }
+            ]
+          },
+          "material": 2,
+          "reduce": "0.4 * pow(0.5, lod)"
+        },
+        {
+          "// 6 abacus": "square top plate the beam rests on",
+          "box": { "size": [0.34, 0.06, 0.34], "radius": "0.012 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 7 abacus fillet": "",
+          "box": { "size": [0.3, 0.03, 0.3], "radius": "0.008 * max(0, 1 - lod)" },
+          "material": 2
+        },
+        {
+          "// 8 spandrel bracket": "cast-iron quadrant under the beam, pierced with roundels",
+          "extrude": {
+            "depth": 0.03,
+            "bevel": "0.005 * max(0, 1 - lod)",
+            "outline": [
+              ["x0", 0],
+              ["x0", "-drop", 0, "k * (drop - 0.06)", 0, 0],
+              ["x1", -0.06, 0, 0, "-k * (x1 - x0)", 0],
+              ["x1", 0]
+            ],
+            "holes": [
+              [
+                ["0.225 + 0.07", -0.15, 0, "0.07 * k"],
+                [0.225, "-0.15 + 0.07", "-0.07 * k", 0],
+                ["0.225 - 0.07", -0.15, 0, "-0.07 * k"],
+                [0.225, "-0.15 - 0.07", "0.07 * k", 0]
+              ],
+              [
+                ["0.48 + 0.036", -0.08, 0, "0.036 * k"],
+                [0.48, "-0.08 + 0.036", "-0.036 * k", 0],
+                ["0.48 - 0.036", -0.08, 0, "-0.036 * k"],
+                [0.48, "-0.08 - 0.036", "0.036 * k", 0]
+              ],
+              [
+                ["0.66 + 0.018", -0.048, 0, "0.018 * k"],
+                [0.66, "-0.048 + 0.018", "-0.018 * k", 0],
+                ["0.66 - 0.018", -0.048, 0, "-0.018 * k"],
+                [0.66, "-0.048 - 0.018", "0.018 * k", 0]
+              ],
+              [
+                ["0.135 + 0.03", -0.37, 0, "0.03 * k"],
+                [0.135, "-0.37 + 0.03", "-0.03 * k", 0],
+                ["0.135 - 0.03", -0.37, 0, "-0.03 * k"],
+                [0.135, "-0.37 - 0.03", "0.03 * k", 0]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 9 bracket boss": "a rosette in the big roundel",
+          "lathe": {
+            "profile": [[0.03, -0.022], [0.034, 0, 0, 0.012], [0.03, 0.022]],
+            "sides": 24
+          },
+          "material": 2,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// c_plinth": "concrete plinth",
+          "box": { "size": [0.42, 0.1, 0.42], "radius": "0.015 * max(0, 1 - lod)" },
+          "material": 3
+        },
+        {
+          "// c_shaft": "tapered square post flaring into the head",
+          "loft": {
+            "path": [[0, 0.1, 0], [0, "height", 0]],
+            "sides": 32,
+            "steps": 8,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.15, 0.15, 5] } },
+              { "d": -0.55, "points": { "squircle": [0.115, 0.115, 5] } },
+              { "t": 1, "points": { "squircle": [0.2, 0.2, 5] } }
+            ]
+          },
+          "material": 3,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// s_plate": "base plate",
+          "box": { "size": [0.4, 0.025, 0.4], "radius": "0.005 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// s_shaft": "rolled H-section",
+          "extrude": {
+            "depth": "height - 0.05",
+            "bevel": "0.003 * max(0, 1 - lod)",
+            "outline": [
+              [-0.1, -0.1],
+              [0.1, -0.1],
+              [0.1, -0.084],
+              [0.006, -0.084],
+              [0.006, 0.084],
+              [0.1, 0.084],
+              [0.1, 0.1],
+              [-0.1, 0.1],
+              [-0.1, 0.084],
+              [-0.006, 0.084],
+              [-0.006, -0.084],
+              [-0.1, -0.084]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// s_cap": "cap plate",
+          "box": { "size": [0.3, 0.025, 0.3], "radius": "0.005 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// s_bolt": "holding-down bolt",
+          "cylinder": { "radius": 0.014, "height": 0.05, "sides": 6 },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// t_base": "round base plate",
+          "cylinder": { "radius": 0.24, "height": 0.03, "sides": 32 },
+          "material": 4,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// t_shaft": "tapering steel tube",
+          "cone": {
+            "radius": [0.11, 0.09],
+            "height": "height - 0.2",
+            "sides": 32,
+            "caps": "none"
+          },
+          "material": 4,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// t_head": "cast node at the top",
+          "lathe": {
+            "profile": [[0.09, 0], [0.1, 0.04], [0.14, 0.16, 0, 0.02], [0.14, 0.2], [0, 0.2]],
+            "sides": 32
+          },
+          "material": 4,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// t_mast": "mast the roof hangs from",
+          "cone": { "radius": [0.07, 0.05], "height": 1.5, "sides": 24 },
+          "material": 4,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// t_top": "mast cap with the rod lugs",
+          "sphere": { "radius": 0.08, "sides": 20 },
+          "material": 4,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// plan column_shaft": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.088, "from": 0, "to": 360 } }]
+          },
+          "material": 5
+        },
+        {
+          "// plan column_plinth": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.36 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.36 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.36 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.36 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.36 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.36 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.36 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.36 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "height": 3.4,
+        "brackets": 2,
+        "kind": "iron",
+        "iron": [0.03, 0.12, 0.06, 1],
+        "trim": [0.75, 0.66, 0.45, 1],
+        "concrete": [0.6, 0.59, 0.55, 1],
+        "frame": [0.78, 0.8, 0.82, 1],
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["canopy", "column"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.42, 0.4, 0.36, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "tube",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(frame, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [12] }],
+  "nodes": [
+    {
+      "name": "plinth",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, 0.04, 0] } }
+    },
+    {
+      "name": "base",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, 0.08, 0] } }
+    },
+    {
+      "name": "shaft",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.08, 0] } }
+    },
+    {
+      "name": "capital",
+      "extensions": { "JIG_recipe": { "translation": [0, "cy", 0] } },
+      "children": [5, 6, 7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{s}",
+          "repeat": { "count": "brackets", "index": "s" },
+          "translation": [0, "height", 0],
+          "scale": ["1 - 2 * s", 1, 1]
+        }
+      },
+      "children": [10, 11]
+    },
+    { "name": "necking", "extensions": { "JIG_recipe": { "mesh": 3 } } },
+    { "name": "bell", "extensions": { "JIG_recipe": { "mesh": 4 } } },
+    { "name": "leaves", "extensions": { "JIG_recipe": { "mesh": 5 } } },
+    {
+      "name": "abacus_fillet",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.285, 0] } }
+    },
+    {
+      "name": "abacus",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0.33, 0] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "spandrel_{s}", "mesh": 8 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boss_{s}",
+          "mesh": 9,
+          "translation": [0.225, -0.15, 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "canopy_column",
+      "children": [13, 14, 17, 22, 28, 29],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "iron_column",
+          "repeat": { "count": "kind == 0", "index": "k_iron" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [0, 1, 2, 3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "concrete_column",
+          "repeat": { "count": "kind == 1", "index": "k_conc" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "concrete_plinth", "mesh": 10, "translation": [0, 0.05, 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "concrete_post", "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "steel_column",
+          "repeat": { "count": "kind == 2", "index": "k_steel" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18, 19, 20, 21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "base_plate", "mesh": 12, "translation": [0, 0.0125, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bolt_{b}",
+          "repeat": { "count": 4, "index": "b" },
+          "mesh": 15,
+          "translation": ["(2 * mod(b, 2) - 1) * 0.15", 0.035, "(2 * floor(b / 2) - 1) * 0.15"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "h_column",
+          "mesh": 13,
+          "translation": [0, "0.025 + (height - 0.05) / 2", 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cap_plate", "mesh": 14, "translation": [0, "height - 0.0125", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tube_column",
+          "repeat": { "count": "kind == 3", "index": "k_glass" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [23, 24, 25, 26, 27]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tube_base", "mesh": 16, "translation": [0, 0.015, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tube_shaft",
+          "mesh": 17,
+          "translation": [0, "(height - 0.2) / 2 + 0.03", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tube_head", "mesh": 18, "translation": [0, "height - 0.17", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "mast", "mesh": 19, "translation": [0, "height + 0.75", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "mast_top", "mesh": 20, "translation": [0, "height + 1.52", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_column_shaft",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_column_plinth",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

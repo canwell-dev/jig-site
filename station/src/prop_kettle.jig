@@ -1,0 +1,339 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "size": {
+          "default": 1,
+          "min": 0.7,
+          "max": 1.4,
+          "doc": "Scale: 1 is a 4-pint kettle, 0.24 m across.",
+          "group": "Make"
+        },
+        "dent": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "metal": { "type": "color", "default": [0.75, 0.33, 0.16, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.08, 0.05, 0.03, 1], "group": "Make" },
+        "steam": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Steam from the spout: 0 cold, 1 at the boil.",
+          "unit": "%",
+          "group": "State"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "copper": { "metal": [0.75, 0.33, 0.16, 1] },
+        "black_iron": { "metal": [0.05, 0.05, 0.055, 1], "dent": 0 },
+        "tin": { "metal": [0.6, 0.61, 0.6, 1], "dent": 0.5 }
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// base": "blackened bottom ring",
+          "lathe": {
+            "profile": [[0, 0], [0.098, 0], [0.104, 0.006, 0, 0.003], [0.106, 0.014]],
+            "sides": 48
+          },
+          "material": 1
+        },
+        {
+          "// body": "wide-bottomed body, knocks turned by seed",
+          "lathe": {
+            "sides": 64,
+            "profile": [
+              [0.104, 0.012],
+              [0.112, 0.05, 0, 0.02],
+              [0.1, 0.11, -0.012, 0.02],
+              [0.066, 0.145, -0.012, 0.006],
+              [0.062, 0.156],
+              [0.067, 0.162],
+              [0, 0.162]
+            ],
+            "dents": [
+              {
+                "t": "0.2 + 0.1 * hash(seed)",
+                "u": "hash(seed, 1)",
+                "radius": 0.03,
+                "depth": "dent * 0.006"
+              },
+              { "t": 0.45, "u": "hash(seed, 2)", "radius": 0.02, "depth": "dent * 0.004" }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// lid": "",
+          "lathe": {
+            "sides": 48,
+            "profile": [
+              [0.068, 0],
+              [0.068, 0.006],
+              [0.05, 0.016, -0.01, 0.004],
+              [0.014, 0.026],
+              [0, 0.026]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// knob": "",
+          "lathe": {
+            "sides": 16,
+            "profile": [[0.006, 0], [0.006, 0.008], [0.016, 0.016, 0, 0.006], [0, 0.03]]
+          },
+          "material": 2
+        },
+        {
+          "// spout": "swan spout from the lower body",
+          "loft": {
+            "path": [[0.085, 0.04, 0], [0.135, 0.075, 0], [0.165, 0.13, 0], [0.19, 0.16, 0]],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 32,
+            "caps": "none",
+            "sections": [
+              { "t": 0, "points": { "circle": 0.022 } },
+              { "t": 0.5, "points": { "circle": 0.013 } },
+              { "t": 1, "points": { "circle": 0.009 } }
+            ],
+            "thickness": 0.002
+          },
+          "material": 0
+        },
+        {
+          "// handle": "a fixed loop over the lid, front to back",
+          "loft": {
+            "path": [
+              [-0.07, 0.15, 0],
+              [-0.065, 0.235, 0],
+              [0, 0.27, 0],
+              [0.065, 0.235, 0],
+              [0.07, 0.15, 0]
+            ],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 48,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.006, 0.012] } },
+              { "t": 0.5, "points": { "ellipse": [0.005, 0.01] } },
+              { "t": 1, "points": { "ellipse": [0.006, 0.012] } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// grip": "turned wooden grip on the handle top",
+          "lathe": {
+            "sides": 16,
+            "profile": [
+              [0.006, -0.045],
+              [0.013, -0.035, 0, 0.01],
+              [0.013, 0.035, 0, 0.01],
+              [0.006, 0.045]
+            ]
+          },
+          "material": 2
+        },
+        { "// puff": "", "sphere": { "radius": 0.03, "sides": 12 }, "material": 3 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        }
+      ],
+      "baked_values": {
+        "size": 1,
+        "dent": 0.3,
+        "seed": 0,
+        "metal": [0.75, 0.33, 0.16, 1],
+        "wood": [0.08, 0.05, 0.03, 1],
+        "steam": 0,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["surface", "floor"], "tags": ["kettle", "staff"] },
+      "physics": { "motion": "dynamic" },
+      "clips": {
+        "boil": { "length": 2, "loop": true, "values": { "steam": "0.75 + 0.25 * sin(TAU * u)" } }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "metal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(metal, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "sooty",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(metal * vec4(0.35, 0.33, 0.3, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "steam",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "haze" },
+          "values": {
+            "paint": "vec4(0.95, 0.95, 0.95, 0.35 * steam)",
+            "light_color": [0, 0, 0, 1],
+            "glow": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "kettle",
+      "extensions": { "JIG_recipe": { "scale": ["size", "size", "size"], "thickness": 0.001 } },
+      "children": [1, 2, 3, 5, 6, 7, 8, 10]
+    },
+    {
+      "name": "base",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "collider": false, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "name": "body",
+      "extensions": { "JIG_recipe": { "mesh": 1, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "lid",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.158, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "name": "knob",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0.024, 0] } }
+    },
+    {
+      "name": "spout",
+      "extensions": { "JIG_recipe": { "mesh": 4, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "handle",
+      "extensions": { "JIG_recipe": { "mesh": 5, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "grip",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, 0.265, 0],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "steam",
+      "extensions": {
+        "JIG_recipe": {
+          "visible": "(steam > 0.01) * (plan == 0)",
+          "translation": [0.19, 0.16, 0],
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "puff_{k}",
+          "mesh": 7,
+          "repeat": { "count": 3, "index": "k" },
+          "translation": ["0.03 * k * steam", "(0.02 + 0.05 * k) * steam", "0.01 * (k - 1)"],
+          "scale": [
+            "max(0.01, steam * (0.6 + 0.5 * k))",
+            "max(0.01, steam * (0.6 + 0.5 * k))",
+            "max(0.01, steam * (0.6 + 0.5 * k))"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

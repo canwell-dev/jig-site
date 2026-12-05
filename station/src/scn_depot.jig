@@ -1,0 +1,230 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "view": {
+          "type": "choice",
+          "options": ["full", "room", "blueprint"],
+          "default": "full",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a small engine depot on one ground, the engine road along x at z = 0: engine shed to -x, turntable at the origin, then the ash pit with a tank engine on it, water crane, coaling stage (its engine road at +z is this road) and water tower; the ground has holes over the turntable pit and the ash pit",
+        "// views": "full: everything; room: the build view, vehicles left out (no model here takes cut); blueprint: every placed model as its own plan on blueprint ground, vehicles left out, as scn_station",
+        "bp": "view == 2",
+        "on": "lit * (view != 2)",
+        "bp_ground": "vec4(0.0065, 0.042, 0.107, 1)",
+        "earth": "mix(vec4(0.023, 0.018, 0.015, 1), bp_ground, bp)"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "bld_engine_shed.jig" },
+        { "uri": "kit_track.jig" },
+        { "uri": "bld_turntable.jig" },
+        { "uri": "kit_ash_pit.jig" },
+        { "uri": "veh_tank_loco.jig" },
+        { "uri": "prop_water_crane.jig" },
+        { "uri": "bld_coaling_stage.jig" },
+        { "uri": "bld_water_tower.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 ground": "the plinth, top at y = 0, open over the pits",
+          "extrude": {
+            "outline": [[-42, -12], [42, -12], [42, 12], [-42, 12]],
+            "holes": [
+              { "circle": 8.15, "center": [0, 0] },
+              [[8.2, -1], [14.3, -1], [14.3, 1], [8.2, 1]]
+            ],
+            "depth": 0.3
+          },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        }
+      ],
+      "baked_values": { "lit": true, "view": "full", "plan": false }
+    }
+  },
+  "materials": [
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "earth" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "scn_depot_scene",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, -0.15, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "engine_shed",
+          "model": 0,
+          "translation": [-26.5, 0, 0],
+          "values": { "roads": 1, "length": 24.4, "glow": "0.8 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shed_road",
+          "model": 1,
+          "translation": [-11.25, 0, 0],
+          "values": { "length": 6.1, "sleepers": 8, "seed": 1, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "turntable",
+          "model": 2,
+          "translation": [0, 0, 0],
+          "values": { "exits": 2, "turn": 0, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ash_pit",
+          "model": 3,
+          "translation": [11.25, 0, 0],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coal_road",
+          "model": 1,
+          "translation": [26.3, 0, 0],
+          "values": { "length": 24, "sleepers": 32, "seed": 2, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tank_loco",
+          "model": 4,
+          "translation": [11.25, 0.505, 0],
+          "euler": [0, 90, 0],
+          "values": { "lit": "on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "water_crane",
+          "model": 5,
+          "translation": [13.6, 0, 2.6],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coaling_stage",
+          "model": 6,
+          "translation": [22, 0, -4.75],
+          "values": { "plan": "bp", "incline": 10 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "water_tower",
+          "model": 7,
+          "translation": [34.5, 0, -5.6],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "plan_outline",
+      "extensions": {
+        "JIG_recipe": { "mesh": 1, "translation": [0, 0.005, 0], "visible": "plan", "project": false }
+      }
+    }
+  ]
+}

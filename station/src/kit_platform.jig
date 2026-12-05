@@ -1,0 +1,797 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 6.1, "min": 1, "max": 30, "unit": "m", "group": "Size" },
+        "height": { "default": 1.1, "min": 0.4, "max": 1.6, "unit": "m", "group": "Size" },
+        "depth": { "default": 3.05, "min": 1.2, "max": 6, "unit": "m", "group": "Size" },
+        "edges": {
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 2,
+          "doc": "1: a platform face on the track side (z = 0); 2: an island, faced on both sides (z = 0 and z = -depth).",
+          "group": "Make"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["gravel", "timber", "brick", "concrete", "level"],
+          "default": "brick",
+          "doc": "gravel: a low rail-height bank behind a plank kerb, top at most 0.55 m (1830-1900); timber: a plank deck on trestles (1835-1920); brick: brick face, stone coping and flags (1850). concrete: precast concrete face panels, coping and slabs (1910); level: a high concrete platform for level boarding (1960), a rubber gap filler on the nose; set height about 1.6 (1.1 m above the rails).",
+          "group": "Make"
+        },
+        "tactile": {
+          "type": "bool",
+          "default": false,
+          "doc": "A band of blister paving 0.4 m deep, 0.6 m back from each platform edge (1985).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "brick": { "type": "color", "default": [0.34, 0.1, 0.055, 1], "group": "Make" },
+        "blue_brick": { "type": "color", "default": [0.05, 0.05, 0.07, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.5, 0.42, 1], "group": "Make" },
+        "flag": { "type": "color", "default": [0.4, 0.38, 0.34, 1], "group": "Make" },
+        "paint": { "type": "color", "default": [0.85, 0.83, 0.76, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.13, 0.08, 1], "group": "Make" },
+        "gravel": { "type": "color", "default": [0.3, 0.27, 0.22, 1], "group": "Make" },
+        "concrete": { "type": "color", "default": [0.5, 0.49, 0.46, 1], "group": "Make" },
+        "warning": {
+          "type": "color",
+          "default": [0.72, 0.58, 0.25, 1],
+          "doc": "Tactile paving.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a platform along x from -length/2 to length/2; its track edge is z = 0 (the coping's nose), it runs back to z = -depth; the top is at y = height on a floor at y = 0. Next to track.gltf (rail tops 0.505) the default height gives 0.6 m above the rails; place the platform's edge about 0.75 m from the near rail; with edges 2 a second face along z = -depth (an island)",
+        "top": "mix(height, min(height, 0.55), kind == 'gravel')",
+        "ct": 0.1,
+        "cd": 0.6,
+        "fy": "height - ct",
+        "copes": "max(1, round(length / 0.9))",
+        "cw": "length / copes",
+        "cols": "max(1, round(length / 0.6))",
+        "rows": "(depth - edges * cd > 0.3) * max(1, round((depth - edges * cd) / 0.6))",
+        "fw": "length / cols",
+        "fd": "max(0.1, (depth - edges * cd) / max(1, rows))",
+        "// flags": "odd rows are offset half a flag (one more copy, cut to half at the ends)",
+        "// timber": "planks across the deck on bearers along x, carried by trestles about 2.4 m apart, posts about 1.5 m apart across",
+        "np": "max(1, round(length / 0.23))",
+        "pw": "length / np",
+        "nb": "max(2, round(length / 2.4) + 1)",
+        "nz": "max(2, ceil((depth - 0.3) / 1.5) + 1)",
+        "pz": "(depth - 0.3) / (nz - 1)",
+        "post": "max(0.05, height - 0.46)",
+        "// gravel": "a bank of gravel behind a plank kerb at each face; the open back slopes down",
+        "nk": "max(1, ceil(top / 0.25))",
+        "cn": "kind >= 3",
+        "nt": "max(1, round(length / 0.4))",
+        "tw": "length / nt",
+        "nj": "max(1, round(length / 1.5))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 body": "brick face and fill under the coping, set back under its overhang",
+          "box": { "size": ["length", "fy", "depth - 0.25 * edges"] },
+          "material": 0
+        },
+        {
+          "// 1 plinth": "blue-brick band along the foot of the face",
+          "box": { "size": ["length", 0.23, 0.04], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 2 coping": "one coping stone, its nose rounded",
+          "box": { "size": ["cw - 0.012", "ct", "cd"], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 3 edge line": "whitened edge",
+          "box": { "size": ["length - 0.02", 0.004, 0.09] },
+          "material": 3
+        },
+        {
+          "// 4 flag": "one paving flag",
+          "box": {
+            "size": [
+              "min((c + 1 - 0.5 * mod(r, 2)) * fw, length) - max((c - 0.5 * mod(r, 2)) * fw, 0) - 0.01",
+              "ct",
+              "fd - 0.01"
+            ],
+            "radius": 0.006
+          },
+          "material": 4
+        },
+        {
+          "// deck plank": "a deck plank across the platform",
+          "box": { "size": ["pw - 0.012", 0.06, "depth"], "radius": 0.008 },
+          "material": 5
+        },
+        {
+          "// bearer": "beam along x under the planks",
+          "box": { "size": ["length", 0.2, 0.15], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// cap": "trestle cap beam across",
+          "box": { "size": [0.2, 0.2, "depth - 0.1"], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// post": "trestle post",
+          "box": { "size": [0.18, "post", 0.18], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// brace": "diagonal brace across a trestle",
+          "box": {
+            "size": [0.05, 0.14, "sqrt(pow(depth - 0.3, 2) + pow(post, 2))"],
+            "radius": 0.008
+          },
+          "material": 6
+        },
+        {
+          "// fascia": "edge board along the face",
+          "box": { "size": ["length", 0.22, 0.04], "radius": 0.008 },
+          "material": 6
+        },
+        {
+          "// timber edge line": "whitened plank ends",
+          "box": { "size": ["length - 0.02", 0.004, 0.08] },
+          "material": 3
+        },
+        {
+          "// gravel bank": "section in (back from the face, up), along x",
+          "extrude": {
+            "depth": "length",
+            "outline": [
+              [0.07, 0],
+              [0.07, "top"],
+              ["depth - mix(top * 0.9, 0.07, edges == 2)", "top"],
+              ["depth - mix(0, 0.07, edges == 2)", 0]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// kerb plank": "one plank of the kerb",
+          "box": { "size": ["length", "top / nk - 0.008", 0.06], "radius": 0.01 },
+          "material": 8
+        },
+        {
+          "// stake": "stake holding the kerb",
+          "box": { "size": [0.07, "top + 0.04", 0.07], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// panel joint": "joint between precast face panels",
+          "box": { "size": [0.025, "fy - 0.05", 0.01] },
+          "material": 9
+        },
+        {
+          "// gap filler": "rubber strip on the coping nose closing the step to the train",
+          "box": { "size": ["length - 0.02", 0.04, 0.07], "radius": 0.012 },
+          "material": 10
+        },
+        {
+          "// tactile tile": "one blister paving slab",
+          "box": { "size": ["tw - 0.008", 0.008, 0.392] },
+          "material": 11
+        },
+        {
+          "// blister row": "a row of six blisters across the slab",
+          "extrude": {
+            "depth": 0.024,
+            "outline": [
+              ["-tw / 2", 0],
+              {
+                "arc": {
+                  "center": ["-tw / 2 + 0.5 * tw / 6", 0],
+                  "radius": [0.012, 0.005],
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-tw / 2 + 1.5 * tw / 6", 0],
+                  "radius": [0.012, 0.005],
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-tw / 2 + 2.5 * tw / 6", 0],
+                  "radius": [0.012, 0.005],
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-tw / 2 + 3.5 * tw / 6", 0],
+                  "radius": [0.012, 0.005],
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-tw / 2 + 4.5 * tw / 6", 0],
+                  "radius": [0.012, 0.005],
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-tw / 2 + 5.5 * tw / 6", 0],
+                  "radius": [0.012, 0.005],
+                  "from": 180,
+                  "to": 0
+                }
+              },
+              ["tw / 2", 0]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 12
+        },
+        {
+          "// plan support platform_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 13
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["platform"] },
+      "physics": {},
+      "baked_values": {
+        "length": 6.1,
+        "height": 1.1,
+        "depth": 3.05,
+        "edges": 1,
+        "kind": "brick",
+        "tactile": false,
+        "seed": 0,
+        "brick": [0.34, 0.1, 0.055, 1],
+        "blue_brick": [0.05, 0.05, 0.07, 1],
+        "stone": [0.55, 0.5, 0.42, 1],
+        "flag": [0.4, 0.38, 0.34, 1],
+        "paint": [0.85, 0.83, 0.76, 1],
+        "wood": [0.2, 0.13, 0.08, 1],
+        "gravel": [0.3, 0.27, 0.22, 1],
+        "concrete": [0.5, 0.49, 0.46, 1],
+        "warning": [0.72, 0.58, 0.25, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(brick, concrete, cn), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "blue_brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(mix(blue_brick, concrete * 0.8, cn), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(mix(stone, stone * 0.75, (floor(hash(k, seed) * 3) / 2)), mix(concrete * 1.1, concrete * 0.95, floor(hash(k, seed) * 3) / 2), cn), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 1900 }
+        }
+      }
+    },
+    {
+      "name": "flag",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(mix(flag, flag * 0.7, (floor(hash(r, c, seed + 7) * 3) / 2)), mix(concrete * 0.9, concrete * 0.78, floor(hash(r, c, seed + 7) * 3) / 2), cn), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(wood, wood * 0.7, (floor(hash(k, seed + 11) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "beam",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(wood * 0.8, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "gravel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(gravel, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1600
+          }
+        }
+      }
+    },
+    {
+      "name": "kerb",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(wood, wood * 0.75, (floor(hash(k, e, seed + 13) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "joint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete * 0.55, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "gap_filler",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "tactile",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(warning, warning * 0.85, hash(t, e, seed + 17)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "platform" } },
+      "children": [1, 9, 19, 27, 24, 31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brick",
+          "repeat": { "count": "(kind == 'brick') + cn", "index": "kb" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body",
+          "mesh": 0,
+          "translation": [0, "fy / 2", "-0.25 - (depth - 0.25 * edges) / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "edges", "index": "e" },
+          "translation": [0, 0, "-e * depth"],
+          "euler": [0, "180 * e", 0],
+          "name": "face_{e}"
+        }
+      },
+      "children": [4, 5, 6, 25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "plinth_{e}", "mesh": 1, "translation": [0, 0.115, -0.25] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coping_{e}.{k}",
+          "repeat": { "count": "copes", "index": "k" },
+          "mesh": 2,
+          "translation": ["(k + 0.5) * cw - length / 2", "fy + ct / 2", "-cd / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "edge_line_{e}",
+          "mesh": 3,
+          "translation": [0, "height + 0.002", -0.07]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "flags_{r}", "repeat": { "count": "rows", "index": "r" } }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flag_{r}.{c}",
+          "repeat": { "count": "cols + mod(r, 2)", "index": "c" },
+          "mesh": 4,
+          "translation": [
+            "(min((c + 1 - 0.5 * mod(r, 2)) * fw, length) + max((c - 0.5 * mod(r, 2)) * fw, 0)) / 2 - length / 2",
+            "fy + ct / 2 - 0.004 * hash(r, c, seed + 3)",
+            "-cd - (r + 0.5) * fd"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "timber",
+          "repeat": { "count": "kind == 'timber'", "index": "kt" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10, 11, 12, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plank_{k}",
+          "repeat": { "count": "np", "index": "k" },
+          "mesh": 5,
+          "translation": [
+            "(k + 0.5) * pw - length / 2",
+            "height - 0.03 - 0.004 * hash(k, seed + 12)",
+            "-depth / 2"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bearer_{b}",
+          "repeat": { "count": "nz", "index": "b" },
+          "mesh": 6,
+          "translation": [0, "height - 0.16", "-0.15 - b * pz"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trestle_{t}",
+          "repeat": { "count": "nb", "index": "t" },
+          "translation": ["(t / (nb - 1) - 0.5) * (length - 0.3)", 0, "-depth / 2"]
+        }
+      },
+      "children": [13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cap_{t}", "mesh": 7, "translation": [0, "height - 0.36", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{t}.{b}",
+          "repeat": { "count": "nz", "index": "b" },
+          "mesh": 8,
+          "translation": [0, "post / 2", "depth / 2 - 0.15 - b * pz"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brace_{t}",
+          "mesh": 9,
+          "translation": [0.115, "post / 2", 0],
+          "euler": ["(2 * mod(t, 2) - 1) * degrees(atan(post / (depth - 0.3)))", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "edges", "index": "e" },
+          "translation": [0, 0, "-e * depth"],
+          "euler": [0, "180 * e", 0],
+          "name": "timber_face_{e}"
+        }
+      },
+      "children": [17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fascia_{e}", "mesh": 10, "translation": [0, "height - 0.13", 0.02] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "timber_edge_line_{e}",
+          "mesh": 11,
+          "translation": [0, "height + 0.002", -0.05]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gravel",
+          "repeat": { "count": "kind == 'gravel'", "index": "kg" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [20, 21]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "bank", "mesh": 12, "euler": [0, 90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "edges", "index": "e" },
+          "translation": [0, 0, "-e * depth"],
+          "euler": [0, "180 * e", 0],
+          "name": "kerb_{e}"
+        }
+      },
+      "children": [22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kerb_{e}.{k}",
+          "repeat": { "count": "nk", "index": "k" },
+          "mesh": 13,
+          "translation": [0, "(k + 0.5) * top / nk", -0.03]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stake_{e}.{s}",
+          "repeat": { "count": "max(2, round(length / 1.5) + 1)", "index": "s" },
+          "mesh": 14,
+          "translation": [
+            "(s / max(1, round(length / 1.5)) - 0.5) * (length - 0.1)",
+            "(top + 0.04) / 2 - 0.03",
+            -0.095
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "platform_top",
+          "translation": [0, "top", "-depth / 2"],
+          "support": { "size": ["length", "depth"] }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_joint_{e}.{j}",
+          "mesh": 15,
+          "repeat": { "count": "cn * (nj - 1)", "index": "j" },
+          "translation": ["(j + 1) * length / nj - length / 2", "fy / 2 + 0.03", -0.245]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gap_filler_{e}",
+          "mesh": 16,
+          "repeat": { "count": "kind == 'level'", "index": "gf" },
+          "translation": [0, "height - 0.04", 0.015]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tactile_{e}",
+          "repeat": { "count": "tactile * edges", "index": "e" },
+          "translation": [0, "top", "-e * depth"],
+          "euler": [0, "180 * e", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tactile_{e}.{t}",
+          "repeat": { "count": "nt", "index": "t" },
+          "translation": ["(t + 0.5) * tw - length / 2", 0.004, -0.8]
+        }
+      },
+      "children": [29, 30]
+    },
+    { "extensions": { "JIG_recipe": { "name": "tactile_tile_{e}.{t}", "mesh": 17 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "blisters_{e}.{t}.{b}",
+          "mesh": 18,
+          "repeat": { "count": 6, "index": "b" },
+          "translation": [0, 0.004, "(b - 2.5) * 0.4 / 6"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_platform_top",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

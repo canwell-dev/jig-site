@@ -1,0 +1,331 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 6.1, "min": 1.6, "max": 40, "unit": "m", "group": "Size" },
+        "balustrade": {
+          "type": "bool",
+          "default": true,
+          "doc": "A balustrade on pedestals above the cornice; off: cornice and blocking course only.",
+          "group": "Make"
+        },
+        "urns": {
+          "type": "bool",
+          "default": true,
+          "doc": "A stone urn on each pedestal.",
+          "group": "Make"
+        },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "stands on the top of a wall (origin at the wall top, x from -length/2 to length/2, the wall's 0.38 m thickness about z = 0, its face +z): cornice, blocking course, then a balustrade of pedestals and balusters",
+        "hl": "length / 2",
+        "// bays": "pedestals at both ends, bay apart (about 2.4 m); balusters about 0.28 m apart between them",
+        "nbay": "max(1, round(length / 2.44))",
+        "bay": "(length - 0.4) / nbay",
+        "nbal": "max(1, floor((bay - 0.4) / 0.28))",
+        "bsp": "(bay - 0.4) / nbal"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 cornice": "profile u = z (out), v = y: bed mould, dentil band, corona, cyma recta",
+          "extrude": {
+            "outline": [
+              [-0.19, 0],
+              [0.19, 0],
+              [0.21, 0.03],
+              [0.24, 0.03],
+              [0.24, 0.08],
+              [0.3, 0.1],
+              [0.42, 0.12],
+              [0.44, 0.12],
+              [0.44, 0.24],
+              [0.46, 0.26],
+              [0.47, 0.3, 0, 0.02],
+              [0.52, 0.36, 0.02, 0.01],
+              [0.52, 0.38],
+              [-0.19, 0.38]
+            ],
+            "depth": "length"
+          },
+          "material": 0
+        },
+        {
+          "// 1 dentil": "",
+          "box": { "size": [0.07, 0.07, 0.06], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 2 blocking course": "",
+          "box": { "size": ["length", 0.12, 0.42], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 3 balustrade plinth": "",
+          "box": { "size": ["length", 0.12, 0.34], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 4 baluster": "a turned vase",
+          "lathe": {
+            "profile": [
+              [0.075, 0],
+              [0.075, 0.04],
+              [0.05, 0.06],
+              [0.06, 0.1],
+              [0.095, 0.22, 0, 0.06],
+              [0.045, 0.43],
+              [0.04, 0.46],
+              [0.065, 0.49],
+              [0.065, 0.53],
+              [0.075, 0.53],
+              [0.075, 0.58]
+            ],
+            "sides": 20
+          },
+          "material": 1,
+          "reduce": 0.35
+        },
+        {
+          "// 5 coping": "the hand rail over the balusters",
+          "box": { "size": ["bay - 0.38", 0.1, 0.38], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 6 pedestal": "",
+          "box": { "size": [0.4, 0.75, 0.42], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 7 pedestal cap": "",
+          "box": { "size": [0.5, 0.08, 0.52], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 8 pedestal panel": "a sunk-looking raised panel on the face",
+          "box": { "size": [0.28, 0.5, 0.02], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 9 urn": "",
+          "lathe": {
+            "profile": [
+              [0.1, 0],
+              [0.1, 0.04],
+              [0.05, 0.08],
+              [0.16, 0.24, 0, 0.08],
+              [0.08, 0.38],
+              [0.11, 0.41],
+              [0.04, 0.44],
+              [0.04, 0.48],
+              [0.05, 0.5, 0, 0.01],
+              [0, 0.54]
+            ],
+            "sides": 32
+          },
+          "material": 0,
+          "reduce": 0.35
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "physics": {},
+      "baked_values": {
+        "length": 6.1,
+        "balustrade": true,
+        "urns": true,
+        "stone": [0.62, 0.56, 0.45, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.3)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "stone_shade",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(stone, stone * vec4(0.86, 0.86, 0.84, 1), (floor(hash(b, k, seed) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.3)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "parapet",
+      "children": [1, 2, 3, 4, 13],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "cornice",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "euler": [0, -90, 0], "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dentil_{d}",
+          "repeat": { "count": "floor(length / 0.14)", "index": "d" },
+          "mesh": 1,
+          "translation": ["-hl + (d + 0.5) * length / floor(length / 0.14)", 0.075, 0.27],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "blocking_course",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.44, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "balustrade",
+          "repeat": { "count": "balustrade", "index": "bl" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7]
+    },
+    {
+      "name": "balustrade_plinth",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0.56, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pedestal_{p}",
+          "repeat": { "count": "nbay + 1", "index": "p" },
+          "mesh": 6,
+          "translation": ["-hl + 0.2 + p * bay", 0.875, 0]
+        }
+      },
+      "children": [8, 9, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{b}",
+          "repeat": { "count": "nbay", "index": "b" },
+          "translation": ["-hl + 0.2 + (b + 0.5) * bay", 0, 0]
+        }
+      },
+      "children": [11, 12]
+    },
+    {
+      "name": "pedestal_cap_{p}",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.415, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pedestal_panel_{p}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 8,
+          "translation": [0, -0.02, "(2 * s - 1) * 0.215"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "urn_{p}",
+          "repeat": { "count": "urns", "index": "u" },
+          "mesh": 9,
+          "translation": [0, 0.455, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "baluster_{b}.{k}",
+          "repeat": { "count": "nbal", "index": "k" },
+          "mesh": 4,
+          "translation": ["-bay / 2 + 0.2 + (k + 0.5) * bsp", 0.62, 0],
+          "euler": [0, 0, "wear * 1.5 * (hash(b, k, 7) - 0.5)"]
+        }
+      }
+    },
+    {
+      "name": "coping_{b}",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 1.25, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

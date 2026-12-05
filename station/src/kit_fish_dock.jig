@@ -1,0 +1,728 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 9.15,
+          "min": 4.5,
+          "max": 24,
+          "unit": "m",
+          "doc": "Along the siding (x, at +z) where fish vans stand.",
+          "group": "Size"
+        },
+        "depth": { "default": 4, "min": 3, "max": 6, "unit": "m", "group": "Size" },
+        "height": {
+          "default": 1.1,
+          "min": 0.9,
+          "max": 1.3,
+          "unit": "m",
+          "doc": "Deck height: a van floor.",
+          "group": "Size"
+        },
+        "canopy": {
+          "type": "bool",
+          "default": true,
+          "doc": "A lean-to canopy on posts along the back (-z) edge.",
+          "group": "Make"
+        },
+        "boxes": {
+          "type": "int",
+          "default": 9,
+          "min": 0,
+          "max": 16,
+          "doc": "Fish boxes stacked on the deck, up to four high.",
+          "group": "Make"
+        },
+        "concrete": { "type": "color", "default": [0.6, 0.59, 0.55, 1], "group": "Make" },
+        "brick": { "type": "color", "default": [0.36, 0.11, 0.06, 1], "group": "Make" },
+        "wood": {
+          "type": "color",
+          "default": [0.42, 0.3, 0.18, 1],
+          "doc": "Fish boxes.",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [0.06, 0.12, 0.07, 1],
+          "doc": "Canopy posts and roof.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.5, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "water": {
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Wash-down water standing in the drain channel.",
+          "unit": "%",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a fish dock on y = 0, centred, deck at height, the siding along +z: a brick dock with a concrete deck falling to a drain channel along the back, a standpipe for washing down at -x, fish boxes stacked in rows near the edge, and a lean-to canopy on iron posts along the back edge",
+        "hl": "length / 2",
+        "hd": "depth / 2",
+        "h": "height",
+        "nposts": "max(2, floor(length / 3.05 + 0.5) + 1)",
+        "nstk": "ceil(boxes / 4)",
+        "ch": 3.2
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// body": "",
+          "box": { "size": ["length", "h - 0.1", "depth"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// plinth": "",
+          "box": { "size": ["length + 0.04", 0.22, "depth + 0.04"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// deck": "",
+          "box": { "size": ["length", 0.12, "depth - 0.35"], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// edge": "",
+          "box": { "size": ["length", 0.14, 0.35], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// channel": "",
+          "box": { "size": ["length - 0.2", 0.03, 0.22] },
+          "material": 9
+        },
+        {
+          "// channel_water": "",
+          "box": { "size": ["length - 0.24", 1, 0.18] },
+          "material": 6
+        },
+        {
+          "// standpipe": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.05, 0],
+              [0.04, 0.05],
+              [0.03, 0.08],
+              [0.03, 0.85],
+              [0.045, 0.9],
+              [0, 0.92]
+            ],
+            "sides": 12
+          },
+          "material": 7
+        },
+        {
+          "// tap": "",
+          "box": { "size": [0.16, 0.04, 0.04], "radius": 0.015 },
+          "material": 8
+        },
+        {
+          "// wheel": "",
+          "cylinder": { "radius": 0.06, "height": 0.02, "sides": 12 },
+          "material": 8
+        },
+        {
+          "// fish_box": "",
+          "box": { "size": [0.78, 0.22, 0.46], "radius": 0.015 },
+          "material": 3
+        },
+        {
+          "// fish_top": "",
+          "box": { "size": [0.7, 0.02, 0.38], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// ice": "",
+          "box": { "size": [0.7, 0.03, 0.38], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// post": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.09, 0],
+              [0.09, 0.08],
+              [0.055, 0.14],
+              [0.05, "ch - 0.2"],
+              [0.08, "ch - 0.1"],
+              [0.08, "ch"],
+              [0, "ch"]
+            ],
+            "sides": 12
+          },
+          "material": 7
+        },
+        {
+          "// roof": "",
+          "box": { "size": ["length + 0.3", 0.05, "depth * 0.6"], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// roof_beam": "",
+          "box": { "size": ["length + 0.2", 0.18, 0.1], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// spandrel": "",
+          "extrude": {
+            "outline": [[0, 0], [0, 0.7], [0.9, 0.7]],
+            "holes": [{ "circle": 0.13, "center": [0.26, 0.47] }],
+            "depth": 0.05,
+            "bevel": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 10
+        },
+        {
+          "// plan support fish_deck": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth - 0.5) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth - 0.5) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth - 0.5) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth - 0.5) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use fish_load": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 12
+        },
+        {
+          "// plan use wash_down": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 12
+        },
+        {
+          "// plan use siding_edge": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 12
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["fish_dock", "goods"] },
+      "physics": {},
+      "clips": {
+        "wash": {
+          "length": 6,
+          "values": { "water": "smoothstep(0, 0.3, u) * (1 - smoothstep(0.5, 1, u))" }
+        }
+      },
+      "baked_values": {
+        "length": 9.15,
+        "depth": 4,
+        "height": 1.1,
+        "canopy": true,
+        "boxes": 9,
+        "concrete": [0.6, 0.59, 0.55, 1],
+        "brick": [0.36, 0.11, 0.06, 1],
+        "wood": [0.42, 0.3, 0.18, 1],
+        "iron": [0.06, 0.12, 0.07, 1],
+        "wear": 0.5,
+        "seed": 0,
+        "water": 0.5,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(brick, vec4(0.22, 0.12, 0.08, 1), wear * 0.3)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, vec4(0.36, 0.35, 0.32, 1), wear * 0.4)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "blue_brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "vec4(0.06, 0.06, 0.08, 1)", "density": 1900 }
+        }
+      }
+    },
+    {
+      "name": "box",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(wood, wood * vec4(0.7, 0.7, 0.7, 1), hash(i, j, seed)), vec4(0.4, 0.38, 0.34, 1), wear * 0.4)",
+            "density": 600
+          }
+        }
+      }
+    },
+    {
+      "name": "fish",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "vec4(0.62, 0.66, 0.7, 1)" }
+        }
+      }
+    },
+    {
+      "name": "ice",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": { "paint": "vec4(0.9, 0.94, 0.96, 1)", "density": 900 }
+        }
+      }
+    },
+    {
+      "name": "water",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "water" },
+          "values": { "paint": "vec4(0.25, 0.3, 0.32, 1)", "clear": 0.4 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.2, 0.17, 0.14, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": {
+        "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" }, "values": {} }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.05, 0.05, 0.05, 1)", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "fish_dock" } },
+      "children": [1, 2, 3, 4, 5, 8, 12, 17, 22, 23, 24, 25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body",
+          "mesh": 0,
+          "translation": [0, "(h - 0.1) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "mesh": 1,
+          "translation": [0, 0.11, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck",
+          "mesh": 2,
+          "translation": [0, "h - 0.06", "-0.175"],
+          "euler": [-1, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "edge",
+          "mesh": 3,
+          "translation": [0, "h - 0.06", "hd - 0.175"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drain",
+          "translation": [0, "h + 0.005", "-hd + 0.45"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6, 7]
+    },
+    { "extensions": { "JIG_recipe": { "name": "channel", "mesh": 4 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "water",
+          "mesh": 5,
+          "translation": [0, "0.003 + 0.01 * water", 0],
+          "scale": [1, "max(0.001, 0.02 * water)", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "standpipe",
+          "translation": ["-hl + 0.3", "h", "-hd + 0.25"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10, 11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "pipe", "mesh": 6 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "tap", "mesh": 7, "translation": [0.08, 0.75, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "wheel", "mesh": 8, "translation": [0, 0.94, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stack_{i}",
+          "repeat": { "count": "nstk", "index": "i" },
+          "translation": ["-hl + 1.1 + i * 0.95", "h", "0.5 + 0.08 * hash(i, seed)"],
+          "euler": [0, "(hash(i, 1, seed) - 0.5) * 12", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "box_{j}",
+          "repeat": { "count": "min(4, boxes - i * 4)", "index": "j" },
+          "translation": ["(hash(i, j, 2) - 0.5) * 0.05", "0.11 + j * 0.23", 0],
+          "euler": [0, "(hash(i, j, 3) - 0.5) * 8", 0]
+        }
+      },
+      "children": [14, 15, 16]
+    },
+    { "extensions": { "JIG_recipe": { "name": "box", "mesh": 9 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "fish", "mesh": 10, "translation": [0, 0.1, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ice",
+          "mesh": 11,
+          "repeat": { "count": "j == min(4, boxes - i * 4) - 1", "index": "q" },
+          "translation": [0, 0.115, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "canopy",
+          "repeat": { "count": "canopy", "index": "c" },
+          "translation": [0, "h", "-hd + 0.25"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18, 20, 21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{p}",
+          "mesh": 12,
+          "repeat": { "count": "nposts", "index": "p" },
+          "translation": ["-hl + 0.2 + p * (length - 0.4) / (nposts - 1)", 0, 0]
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spandrel",
+          "mesh": 15,
+          "translation": [0, "ch - 0.75", 0.05],
+          "euler": [0, -90, 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "beam", "mesh": 14, "translation": [0, "ch - 0.05", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "mesh": 13,
+          "translation": [0, "ch + 0.12", "depth * 0.3 - 0.3"],
+          "euler": [6, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fish_deck",
+          "translation": [0, "h", 0],
+          "support": { "size": ["length", "depth - 0.5"] }
+        }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fish_load",
+          "translation": [0, "h", "hd - 0.6"],
+          "use": { "role": "load", "pose": "stand", "group": "dock" }
+        }
+      },
+      "children": [28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wash_down",
+          "translation": ["-hl + 0.3", "h", "-hd + 0.75"],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "siding_edge",
+          "translation": [0, "h + 1", "hd + 0.5"],
+          "clearance": { "size": ["length", 2, 1], "purpose": "use" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_fish_deck",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_fish_load",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_wash_down",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_siding_edge",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

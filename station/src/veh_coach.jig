@@ -1,0 +1,707 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 9.1,
+          "min": 8,
+          "max": 12,
+          "unit": "m",
+          "doc": "Along z; window bays and seat rows follow it.",
+          "group": "Size"
+        },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "unit": "deg",
+          "live": true,
+          "doc": "Wheel turn.",
+          "group": "State"
+        },
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "Head and tail lamps, destination glass.",
+          "group": "State"
+        },
+        "glow": {
+          "default": 0.1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Saloon lights.",
+          "unit": "%",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.62, 0.55, 0.38, 1],
+          "doc": "Cream body.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.1, 0.22, 0.4, 1],
+          "doc": "The side flash and roof.",
+          "group": "Make"
+        },
+        "letter": { "type": "color", "default": [0.8, 0.6, 0.2, 1], "group": "Make" },
+        "wheel": { "type": "color", "default": [0.1, 0.22, 0.4, 1], "group": "Make" },
+        "wear": { "default": 0.1, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.88, 0.65, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a half-cab-less full-fronted touring coach (1930-1960, rounded front and back, roof lights, rear boot) on y = 0, centred on its length, driven toward +z; door on the nearside (+x) behind the front wheel; floor at fy",
+        "hl": "length / 2",
+        "zf": "hl - 1.8",
+        "zr": "-hl + 2.6",
+        "fy": 0.95,
+        "nw": "max(4, floor((length - 2.3) / 1.2))",
+        "nr": "max(6, floor((length - 2.6) / 0.8))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 hull": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": {
+                  "center": ["-(length) / 2 + 0.15", "0.32 + 0.15"],
+                  "radius": 0.15,
+                  "from": 180,
+                  "to": 270
+                }
+              },
+              ["(zr) - 0.62", 0.32],
+              { "arc": { "center": ["zr", 0.5], "radius": 0.62, "from": 180, "to": 0 } },
+              ["(zr) + 0.62", 0.32],
+              ["(zf) - 0.62", 0.32],
+              { "arc": { "center": ["zf", 0.5], "radius": 0.62, "from": 180, "to": 0 } },
+              ["(zf) + 0.62", 0.32],
+              {
+                "arc": {
+                  "center": ["(length) / 2 - 0.15", "0.32 + 0.15"],
+                  "radius": 0.15,
+                  "from": 270,
+                  "to": 360
+                }
+              },
+              {
+                "arc": {
+                  "center": ["(length) / 2 - 1", "3 - 1"],
+                  "radius": 1,
+                  "from": 0,
+                  "to": 90
+                }
+              },
+              {
+                "arc": {
+                  "center": ["-(length) / 2 + 1.1", "3 - 1.1"],
+                  "radius": 1.1,
+                  "from": 90,
+                  "to": 180
+                }
+              }
+            ],
+            "depth": 2.5,
+            "bevel": 0.12
+          },
+          "material": 0
+        },
+        {
+          "// 1 window_glass": "",
+          "box": { "size": [0.02, 0.85, "(hl - 1.6) - (-hl + 0.7)"], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 2 window_pillar": "",
+          "box": { "size": [0.03, "0.85 + 0.02", 0.07], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 3 coach_head_rim": "",
+          "cylinder": { "radius": "0.11 + 0.015", "height": 0.04, "sides": 20 },
+          "material": 6
+        },
+        {
+          "// 4 coach_head_lens": "",
+          "cylinder": { "radius": 0.11, "height": 0.02, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// 5 coach_tail": "",
+          "box": { "size": [0.12, 0.16, 0.03], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 6 flash": "",
+          "extrude": {
+            "outline": [
+              ["-hl + 0.2", 0],
+              ["hl - 0.3", 0.12],
+              ["hl - 0.3", 0.24],
+              ["-hl + 0.2", 0.12]
+            ],
+            "depth": 2.53,
+            "bevel": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// 7 roof_light": "",
+          "box": { "size": [0.02, 0.22, 0.9], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 8 screen": "",
+          "box": { "size": [1, 0.7, 0.04], "radius": 0.06 },
+          "material": 1
+        },
+        {
+          "// 9 dest": "",
+          "box": { "size": [1.2, 0.2, 0.03], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// 10 dest_text": "",
+          "text": { "text": "CANWELL TOURS", "size": 0.1, "depth": 0.004, "stroke": 0.016 },
+          "material": 5
+        },
+        {
+          "// 11 grille": "",
+          "box": { "size": [1, 0.45, 0.04], "radius": 0.04 },
+          "material": 6
+        },
+        {
+          "// 12 grille_bar": "",
+          "box": { "size": [0.9, 0.025, 0.02], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 13 door": "",
+          "box": { "size": [0.03, 1.85, 0.8], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 14 boot": "",
+          "box": { "size": [1.5, 0.75, 0.03], "radius": 0.05 },
+          "material": 0
+        },
+        {
+          "// 15 handle": "",
+          "box": { "size": [0.2, 0.04, 0.04], "radius": 0.015 },
+          "material": 6
+        },
+        {
+          "// 16 bumper": "",
+          "box": { "size": [2.4, 0.16, 0.1], "radius": 0.06 },
+          "material": 6
+        },
+        {
+          "// 17 fleet": "",
+          "text": { "text": "CANWELL COACHES", "size": 0.16, "depth": 0.006, "stroke": 0.024 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        },
+        {
+          "// plan use coach_seat_r": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan use coach_driver": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["coach", "road_vehicle"] },
+      "physics": { "motion": "kinematic", "mass": 7000 },
+      "clips": { "run": { "length": 2, "loop": true, "values": { "roll": "360 * u" } } },
+      "models": [{ "uri": "part_road_wheel.jig" }],
+      "baked_values": {
+        "length": 9.1,
+        "roll": 0,
+        "lit": true,
+        "glow": 0.1,
+        "paint": [0.62, 0.55, 0.38, 1],
+        "trim": [0.1, 0.22, 0.4, 1],
+        "letter": [0.8, 0.6, 0.2, 1],
+        "wheel": [0.1, 0.22, 0.4, 1],
+        "wear": 0.1,
+        "light_color": [1, 0.88, 0.65, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.22, 0.2, 0.18, 1), wear * 0.4)", "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.04, 0.045, 0.05, 1],
+            "glow": "glow * 1.1",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.7, 0.7, 0.66, 1), vec4(0.5, 0.45, 0.3, 1), lit)",
+            "light_color": "vec4(1, 0.92, 0.75, 1)",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "tail glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.5, 0.03, 0.02, 1],
+            "light_color": "vec4(1, 0.1, 0.05, 1)",
+            "glow": "lit * 1.2"
+          }
+        }
+      }
+    },
+    {
+      "name": "blind",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.05, 0.05, 0.05, 1],
+            "light_color": "vec4(1, 0.95, 0.8, 1)",
+            "glow": "0.3 + lit * 0.7"
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.025, 0.025, 0.028, 1], "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "chrome",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": [0.8, 0.8, 0.82, 1] }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "letter", "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "trim", "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "coach" } },
+      "children": [1, 24, 25, 26, 29]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "body", "visible": "plan == 0", "project": true } },
+      "children": [2, 3, 4, 7, 9, 11, 12, 14, 16, 17, 19, 20, 23]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "hull", "euler": [0, -90, 0], "mesh": 0 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "flash", "translation": [0, 1.2, 0], "euler": [0, -90, 0], "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      },
+      "children": [5, 6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_glass_{s}",
+          "translation": ["2.5 / 2 - 0.004", 1.85, "((-hl + 0.7) + (hl - 1.6)) / 2"],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_pillar_{s}.{k}",
+          "repeat": { "count": "(nw) + 1", "index": "k" },
+          "translation": ["2.5 / 2 + 0.004", 1.85, "(-hl + 0.7) + k * ((hl - 1.6) - (-hl + 0.7)) / (nw)"],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_lights",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_light_{s}.{k}",
+          "repeat": { "count": "nw - 1", "index": "k" },
+          "translation": [1.17, 2.58, "-hl + 1.4 + k * 1.15"],
+          "euler": [0, 0, -35],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fleet_side",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fleet_{s}",
+          "translation": [1.262, 0.95, -0.6],
+          "euler": [0, 90, 0],
+          "scale": ["2 * s - 1", 1, 1],
+          "mesh": 17
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "screen_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.55", 1.6, "hl - 0.005"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dest",
+          "translation": [0, 2.6, "hl - 0.22"],
+          "euler": [-35, 0, 0],
+          "mesh": 9
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "dest_text", "translation": [0, 0, 0.018], "mesh": 10 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "grille", "translation": [0, 0.85, "hl"], "mesh": 11 } },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grille_bar_{k}",
+          "repeat": { "count": 5, "index": "k" },
+          "translation": [0, "-0.16 + k * 0.08", 0.025],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "door", "translation": [1.255, 1.35, "zf - 1.15"], "mesh": 13 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "boot", "translation": [0, 1, "-hl - 0.005"], "mesh": 14 }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "boot_handle", "translation": [0, 0.2, -0.03], "mesh": 15 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bumper_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0.42, "(2 * e - 1) * (hl + 0.03)"],
+          "mesh": 16
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_head_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.82", 0.75, "(hl + 0.01)"],
+          "euler": [90, 0, 0]
+        }
+      },
+      "children": [21, 22]
+    },
+    { "extensions": { "JIG_recipe": { "name": "coach_head_rim_{h}", "mesh": 3 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass_coach_{h}",
+          "translation": [0, 0.015, 0],
+          "mesh": 4,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "headlamp" },
+            "/color": "vec4(1, 0.92, 0.75, 1)",
+            "/intensity": "10 * lit"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_tail_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.82", 0.8, "-(hl + 0.01)"],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_wheel_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 1", 0.5, "(zr) + floor(q / 2) * ((zf) - (zr))"],
+          "euler": ["roll", 0, 0],
+          "joint": { "hinge": { "axis": "x" } },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_seat_{r}",
+          "repeat": { "count": "4 * nr", "index": "r" },
+          "translation": [
+            "(mod(r, 4) - 1.5) * 0.5 + (mod(r, 4) > 1.5) * 0.1 - (mod(r, 4) < 1.5) * 0.1",
+            "fy",
+            "-hl + 0.7 + floor(r / 4) * 0.8"
+          ],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "inside",
+            "seat": {
+              "back": [0, 0.45, -0.3],
+              "knee": [0, 0.45, 0.1],
+              "foot": [0, 0, 0.3],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_driver",
+          "translation": [-0.6, "fy", "hl - 1.1"],
+          "use": {
+            "role": "drive",
+            "pose": "sit",
+            "seat": {
+              "back": [0, 0.45, -0.3],
+              "knee": [0, 0.45, 0.1],
+              "foot": [0, 0, 0.3],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coach_wheel_{q}_mirror", "scale": ["2 * mod(q, 2) - 1", 1, 1] }
+      },
+      "children": [28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_road_wheel_{q}",
+          "model": 0,
+          "values": { "kind": "modern", "radius": 0.5, "width": 0.28, "wheel": "wheel" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_coach_seat_r",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_coach_driver",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

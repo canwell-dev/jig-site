@@ -1,0 +1,739 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "depth": {
+          "default": 0.9,
+          "min": 0.6,
+          "max": 1.6,
+          "unit": "m",
+          "doc": "Front to back: more sections, more radiators it can feed.",
+          "group": "Size"
+        },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "unit": "deg",
+          "live": true,
+          "doc": "Fire door, to stoke.",
+          "group": "State"
+        },
+        "glow": {
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The fire: shows at the peep hole, and through the open door.",
+          "track": false,
+          "unit": "%",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.03, 0.08, 0.05, 1],
+          "doc": "Enamelled jacket.",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [0.04, 0.04, 0.045, 1],
+          "doc": "Doors, flue and pipes (black lead).",
+          "group": "Make"
+        },
+        "light_color": { "type": "color", "default": [1, 0.45, 0.15, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "maroon": { "paint": [0.18, 0.025, 0.02, 1] },
+        "grey": { "paint": [0.2, 0.21, 0.22, 1] }
+      },
+      "vars": {
+        "// layout": "jacket 0.72 wide on a 0.1 m plinth, front +z; the flue rises from the back and turns into the wall 0.4 m behind",
+        "w": 0.72,
+        "hd": "depth / 2",
+        "top": 1.18,
+        "ns": "max(3, floor(depth / 0.15))",
+        "wall_z": "-hd - 0.4"
+      },
+      "meshes": [
+        {
+          "// plinth": "concrete base",
+          "box": { "size": ["w + 0.16", 0.1, "depth + 0.16"], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// jacket": "",
+          "box": { "size": ["w", "top - 0.1", "depth"], "radius": 0.05 },
+          "material": 0
+        },
+        {
+          "// section_band": "a section joint showing through the jacket",
+          "box": { "size": ["w + 0.014", "top - 0.14", 0.022], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// cap": "",
+          "box": { "size": ["w + 0.03", 0.05, "depth + 0.03"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// front_plate": "",
+          "box": { "size": ["w - 0.06", 0.86, 0.03], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// fire_mouth": "",
+          "box": { "size": [0.3, 0.2, 0.01], "radius": 0.004 },
+          "material": 6
+        },
+        {
+          "// fire_door": "",
+          "extrude": {
+            "outline": [[0, -0.13], [0.36, -0.13], [0.36, 0.13], [0, 0.13]],
+            "holes": [{ "circle": 0.022, "center": [0.25, 0.04] }],
+            "depth": 0.03,
+            "bevel": 0.008
+          },
+          "material": 1
+        },
+        {
+          "// door_bead": "",
+          "box": { "size": [0.3, 0.02, 0.012], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// latch": "",
+          "box": { "size": [0.09, 0.022, 0.03], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// hinge_pin": "",
+          "cylinder": { "radius": 0.012, "height": 0.3, "sides": 10 },
+          "material": 1
+        },
+        {
+          "// ash_door": "",
+          "box": { "size": [0.36, 0.16, 0.03], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// draught": "draught regulator disc",
+          "cylinder": { "radius": 0.045, "height": 0.012, "sides": 20 },
+          "material": 3
+        },
+        {
+          "// gauge_case": "",
+          "cylinder": { "radius": 0.055, "height": 0.03, "sides": 24 },
+          "material": 3
+        },
+        {
+          "// gauge_dial": "",
+          "cylinder": { "radius": 0.046, "height": 0.004, "sides": 24 },
+          "material": 4
+        },
+        { "// needle": "", "box": { "size": [0.004, 0.038, 0.002] }, "material": 5 },
+        {
+          "// gauge_stem": "",
+          "cylinder": { "radius": 0.008, "height": 0.06, "sides": 8 },
+          "material": 3
+        },
+        {
+          "// plate": "",
+          "box": { "size": [0.2, 0.06, 0.006], "radius": 0.004 },
+          "material": 3
+        },
+        {
+          "// plate_text": "",
+          "text": { "text": "NO 4", "size": 0.03, "depth": 0.003, "stroke": 0.005 },
+          "material": 5
+        },
+        {
+          "// flue": "smoke pipe into the chimney breast",
+          "loft": {
+            "path": [
+              [0, "top", "-hd + 0.18"],
+              [0, 2.3, "-hd + 0.18", { "radius": 0.2 }],
+              [0, 2.3, "wall_z"]
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.09 } }],
+            "sides": 24,
+            "steps": 32,
+            "caps": "none"
+          },
+          "material": 1
+        },
+        {
+          "// collar": "",
+          "cylinder": { "radius": 0.105, "height": 0.05, "sides": 24 },
+          "material": 1
+        },
+        {
+          "// damper": "damper spindle across the flue",
+          "cylinder": { "radius": 0.008, "height": 0.24, "sides": 8 },
+          "material": 3
+        },
+        {
+          "// flow": "flow main",
+          "loft": {
+            "path": [[0, "top", 0.05], [0, 2.05, 0.05, { "radius": 0.08 }], [0, 2.05, "wall_z"]],
+            "sections": [{ "t": 0, "points": { "circle": 0.032 } }],
+            "sides": 14,
+            "steps": 24,
+            "caps": "none"
+          },
+          "material": 1
+        },
+        {
+          "// ret": "return",
+          "loft": {
+            "path": [
+              ["w / 2", 0.35, "-hd + 0.12"],
+              ["w / 2 + 0.12", 0.35, "-hd + 0.12", { "radius": 0.06 }],
+              ["w / 2 + 0.12", 0.35, "wall_z"]
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.032 } }],
+            "sides": 14,
+            "steps": 20,
+            "caps": "none"
+          },
+          "material": 1
+        },
+        {
+          "// fitting": "",
+          "cylinder": { "radius": 0.045, "height": 0.06, "sides": 6 },
+          "material": 1
+        },
+        {
+          "// blade": "",
+          "box": { "size": [0.24, 0.012, 0.28], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// handle": "",
+          "cylinder": { "radius": 0.016, "height": 0.7, "sides": 10 },
+          "material": 8
+        },
+        { "// lump": "", "sphere": { "radius": "ls", "sides": 8 }, "material": 7 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        },
+        {
+          "// plan use boiler_stoke": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan access boiler_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0.4, "mounts": ["floor"], "tags": ["boiler", "heating_plant"] },
+      "physics": {},
+      "clips": {
+        "flicker": {
+          "length": 2,
+          "loop": true,
+          "values": { "glow": "0.8 + 0.12 * sin(TAU * 3 * u) * sin(TAU * 5 * u)" }
+        },
+        "stoke": {
+          "length": 4,
+          "values": { "door_open": "95 * smoothstep(0, 0.2, u) * (1 - smoothstep(0.8, 1, u))" }
+        }
+      },
+      "baked_values": {
+        "depth": 0.9,
+        "door_open": 0,
+        "glow": 0.8,
+        "paint": [0.03, 0.08, 0.05, 1],
+        "iron": [0.04, 0.04, 0.045, 1],
+        "light_color": [1, 0.45, 0.15, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "materials": [
+    {
+      "name": "jacket",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.2, 0.17, 0.12, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.16, 0.08, 0.04, 1), wear * 0.4)" }
+        }
+      }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.35, 0.33, 0.3, 1], "density": 2300 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "dial",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.9, 0.88, 0.8, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.02, 0.025, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "fire",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": { "paint": [1, 0.55, 0.2, 1], "light_color": "light_color", "glow": "4 * glow" }
+        }
+      }
+    },
+    {
+      "name": "coal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.02, 0.02, 1], "density": 1400 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.3, 0.18, 0.08, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "boiler" } },
+      "children": [1, 2, 3, 4, 5, 22, 25, 27, 28, 31, 32, 33, 34, 35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "mesh": 0,
+          "translation": [0, 0.05, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "jacket",
+          "mesh": 1,
+          "translation": [0, "(top + 0.1) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "section {k}",
+          "mesh": 2,
+          "repeat": { "count": "ns - 1", "index": "k" },
+          "translation": [0, "(top + 0.1) / 2", "-hd + (k + 1) * depth / ns"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cap",
+          "mesh": 3,
+          "translation": [0, "top", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front",
+          "translation": [0, 0, "hd"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6, 7, 8, 12, 13, 15, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "front plate", "mesh": 4, "translation": [0, 0.6, 0.012] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fire mouth", "mesh": 5, "translation": [0, 0.72, 0.03] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fire_door",
+          "translation": [-0.18, 0.72, 0.047],
+          "euler": [0, "-door_open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-100, 0] } }
+        }
+      },
+      "children": [9, 10, 11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "door", "mesh": 6 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door bead {b}",
+          "mesh": 7,
+          "repeat": { "count": 2, "index": "b" },
+          "translation": [0.18, "(2 * b - 1) * 0.1", 0.017]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "latch", "mesh": 8, "translation": [0.31, -0.04, 0.025] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hinge pin", "mesh": 9, "translation": [-0.18, 0.72, 0.047] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "ash door", "mesh": 10, "translation": [0, 0.26, 0.04] } },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "draught",
+          "mesh": 11,
+          "translation": [0, 0, 0.018],
+          "euler": [90, "seed * 23", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gauge {gg}",
+          "repeat": { "count": 2, "index": "gg" },
+          "translation": ["(2 * gg - 1) * 0.15", 1.04, 0.05]
+        }
+      },
+      "children": [16, 17, 18, 19]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "stem", "mesh": 15, "translation": [0, -0.06, -0.02] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "case", "mesh": 12, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "dial", "mesh": 13, "translation": [0, 0, 0.016], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "needle",
+          "mesh": 14,
+          "translation": [0, 0, 0.02],
+          "euler": [0, 0, "40 - 80 * glow - 10 * gg"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "maker plate", "mesh": 16, "translation": [0, 0.46, 0.03] }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "maker text", "mesh": 17, "translation": [0, 0, 0.004] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "flue", "mesh": 18, "visible": "plan == 0", "project": true }
+      },
+      "children": [23, 24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "collar", "mesh": 19, "translation": [0, "top + 0.05", "-hd + 0.18"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "damper",
+          "mesh": 20,
+          "translation": [0, 1.7, "-hd + 0.18"],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "flow main", "mesh": 21, "visible": "plan == 0", "project": true }
+      },
+      "children": [26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "flow fitting", "mesh": 23, "translation": [0, "top + 0.04", 0.05] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "return", "mesh": 22, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shovel",
+          "translation": ["w / 2 + 0.2", 0, "hd - 0.05"],
+          "euler": [0, -20, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [29, 30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "blade", "mesh": 24, "translation": [0, 0.02, 0.1], "euler": [8, 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shaft",
+          "mesh": 25,
+          "translation": [0, 0.36, -0.05],
+          "euler": [-22, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coal {q}",
+          "mesh": 26,
+          "repeat": {
+            "count": 9,
+            "index": "q",
+            "vars": { "ls": "0.025 + 0.02 * hash(q, seed, 1)" }
+          },
+          "translation": [
+            "w / 2 + 0.2 + 0.14 * (hash(q, seed, 2) - 0.5)",
+            "ls * 0.7 + 0.03 * (q > 5)",
+            "hd + 0.04 + 0.16 * hash(q, seed, 3)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boiler_stoke",
+          "translation": [0, 0, "hd + 0.75"],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [36]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boiler_front",
+          "translation": [0, 1, "hd + 0.6"],
+          "clearance": { "size": [1.2, 2, 1.2], "purpose": "access" }
+        }
+      },
+      "children": [37]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boiler_fire_light",
+          "translation": [0, 0.72, "hd + 0.15"],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "fire" },
+            "/intensity": "(3 + 0.12 * door_open) * glow"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_boiler_stoke",
+          "mesh": 28,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_boiler_front",
+          "mesh": 29,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

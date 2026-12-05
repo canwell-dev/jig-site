@@ -1,0 +1,680 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "reach": {
+          "default": 4.2,
+          "min": 3,
+          "max": 6,
+          "unit": "m",
+          "doc": "Jib radius: from the post to the hook, over the wagon beside it.",
+          "group": "Size"
+        },
+        "height": {
+          "default": 5.4,
+          "min": 4.2,
+          "max": 7,
+          "unit": "m",
+          "doc": "Height of the jib head pulley.",
+          "group": "Size"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.25, 0.16, 0.09, 1],
+          "doc": "Timber jib.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.06, 0.12, 0.07, 1], "group": "Make" },
+        "trim": {
+          "type": "color",
+          "default": [0.55, 0.08, 0.05, 1],
+          "doc": "Gear wheels and crank bosses, picked out in red.",
+          "group": "Make"
+        },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "turn": {
+          "default": 0,
+          "min": -180,
+          "max": 180,
+          "unit": "deg",
+          "live": true,
+          "doc": "Slew: the jib turned about the post, 0 along +x.",
+          "group": "State"
+        },
+        "hoist": {
+          "default": 0.3,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Hook height, 0 at the ground, 1 just under the jib head.",
+          "unit": "%",
+          "group": "State"
+        },
+        "crank": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "unit": "deg",
+          "live": true,
+          "doc": "Crank handles turned.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a hand-worked yard crane on y = 0: a stone pedestal at the origin, the post and everything on it turning by `turn`; jib foot at (jx, jy), head pulley at (reach, height); the winch between two cast side frames behind the post, cranked at z = +-0.55, the chain over the head pulley to the hook",
+        "jx": 0.25,
+        "jy": 0.75,
+        "pt": 2.6,
+        "jdx": "reach - jx",
+        "jdy": "height - jy",
+        "jl": "sqrt(jdx * jdx + jdy * jdy)",
+        "ja": "degrees(atan(jdy / jdx))",
+        "tdx": "reach + 0.05",
+        "tdy": "height - pt - 0.57",
+        "tl": "sqrt(tdx * tdx + tdy * tdy)",
+        "ta": "degrees(atan(tdy / tdx))",
+        "hy": "mix(0.5, height - 0.9, hoist)",
+        "drop": "height - 0.15 - hy - 0.2"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// pedestal": "",
+          "box": { "size": [1.3, 0.45, 1.3], "radius": 0.05 },
+          "material": 0
+        },
+        {
+          "// base_ring": "",
+          "cylinder": { "radius": 0.5, "height": 0.12, "sides": 24 },
+          "material": 1
+        },
+        {
+          "// post": "",
+          "lathe": {
+            "profile": [
+              [0.24, 0],
+              [0.24, 0.1],
+              [0.17, 0.2],
+              [0.13, "pt - 0.25"],
+              [0.17, "pt - 0.12"],
+              [0.17, "pt"],
+              [0, "pt"]
+            ],
+            "sides": 16
+          },
+          "material": 1
+        },
+        { "// cap": "", "sphere": { "radius": 0.12, "sides": 12 }, "material": 1 },
+        {
+          "// frame": "",
+          "extrude": {
+            "outline": [[-1.05, 0], [0.35, 0], [0.12, 1.45], [-0.3, 1.6], [-0.7, 1.45]],
+            "holes": [{ "circle": 0.22, "center": [-0.38, 0.6] }],
+            "depth": 0.05,
+            "bevel": 0.012
+          },
+          "material": 1
+        },
+        {
+          "// drum": "",
+          "cylinder": { "radius": 0.13, "height": 0.62, "sides": 16 },
+          "material": 1
+        },
+        {
+          "// gear": "",
+          "cylinder": { "radius": 0.36, "height": 0.04, "sides": 32 },
+          "material": 2
+        },
+        {
+          "// pinion": "",
+          "cylinder": { "radius": 0.09, "height": 0.06, "sides": 12 },
+          "material": 2
+        },
+        {
+          "// shaft": "",
+          "cylinder": { "radius": 0.025, "height": 1.25, "sides": 8 },
+          "material": 4
+        },
+        {
+          "// crank_arm": "",
+          "box": { "size": [0.05, 0.4, 0.03], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// crank_grip": "",
+          "capsule": { "radius": 0.025, "height": 0.26, "sides": 8 },
+          "material": 3
+        },
+        {
+          "// weight": "",
+          "box": { "size": [0.55, 0.5, 0.75], "radius": 0.04 },
+          "material": 1
+        },
+        {
+          "// jib": "",
+          "box": { "size": ["jl", 0.24, 0.18], "radius": 0.025 },
+          "material": 3
+        },
+        {
+          "// strap": "",
+          "box": { "size": [0.3, 0.27, 0.21], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// tie": "",
+          "cylinder": { "radius": 0.022, "height": "tl", "sides": 8 },
+          "material": 1
+        },
+        {
+          "// sheave": "",
+          "cylinder": { "radius": 0.16, "height": 0.05, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// head_plate": "",
+          "box": { "size": [0.42, 0.42, 0.04], "radius": 0.02 },
+          "material": 1
+        },
+        { "// chain": "", "box": { "size": [0.025, 1, 0.025] }, "material": 4 },
+        {
+          "// block": "",
+          "box": { "size": [0.14, 0.2, 0.1], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// hook": "",
+          "lathe": { "profile": [[0, 0], [0.05, 0.03], [0.03, 0.14], [0, 0.16]], "sides": 10 },
+          "material": 4
+        },
+        {
+          "// hook_curl": "",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0, -0.12, 0, { "radius": 0.045 }],
+              [0.1, -0.12, 0, { "radius": 0.045 }],
+              [0.1, -0.02, 0]
+            ],
+            "sides": 8,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.02 } }]
+          },
+          "material": 4
+        },
+        {
+          "// plate": "",
+          "text": { "text": "CANWELL  30 CWT", "size": 0.06, "depth": 0.01, "stroke": 0.012 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use crane_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan access crane_access": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 2.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 2.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 2.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, 2.4 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 2.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, 2.4 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "reach": 4.2,
+        "height": 5.4,
+        "wood": [0.25, 0.16, 0.09, 1],
+        "iron": [0.06, 0.12, 0.07, 1],
+        "trim": [0.55, 0.08, 0.05, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "wear": 0.4,
+        "seed": 0,
+        "turn": 0,
+        "hoist": 0.3,
+        "crank": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["yard_crane", "goods"] },
+      "physics": {},
+      "clips": {
+        "lift": {
+          "length": 8,
+          "values": {
+            "hoist": "0.3 + 0.6 * smoothstep(0, 0.4, u) - 0.6 * smoothstep(0.6, 1, u)",
+            "crank": "1440 * u",
+            "turn": "90 * smoothstep(0.35, 0.65, u)"
+          }
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.2, 0.17, 0.14, 1), wear * 0.35)" }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(trim, vec4(0.25, 0.15, 0.12, 1), wear * 0.35)" }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.32, 0.3, 0.27, 1), wear * 0.4)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" }, "values": {} }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "yard_crane" } },
+      "children": [1, 2, 30, 31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pedestal",
+          "mesh": 0,
+          "translation": [0, 0.225, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "slew", "translation": [0, 0.45, 0], "euler": [0, "turn", 0] }
+      },
+      "children": [3, 4, 5, 6, 7, 8, 11, 17, 18, 19, 20, 21, 25, 29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "base_ring",
+          "mesh": 1,
+          "translation": [0, 0.06, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post",
+          "mesh": 2,
+          "translation": [0, 0.12, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_cap",
+          "mesh": 3,
+          "translation": [0, "pt + 0.14", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_frame_{s}",
+          "mesh": 4,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0.12, "(2 * s - 1) * 0.33"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counterweight",
+          "mesh": 11,
+          "translation": [-0.85, 0.37, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "barrel",
+          "translation": [-0.38, 0.72, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10]
+    },
+    { "extensions": { "JIG_recipe": { "name": "drum", "mesh": 5 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "gear", "mesh": 6, "translation": [0, 0.22, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crank_shaft",
+          "translation": [-0.75, 1.05, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13, 14]
+    },
+    { "extensions": { "JIG_recipe": { "name": "shaft", "mesh": 8 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "pinion", "mesh": 7, "translation": [0, -0.22, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crank_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "(2 * s - 1) * 0.6", 0],
+          "euler": [0, "crank + s * 180", 0]
+        }
+      },
+      "children": [15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "arm", "mesh": 9, "translation": [0.17, 0, 0], "euler": [0, 0, 90] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "grip", "mesh": 10, "translation": [0.34, "(2 * s - 1) * 0.14", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "maker_plate",
+          "mesh": 21,
+          "translation": [-0.4, 1.15, 0.365],
+          "euler": [0, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "jib",
+          "mesh": 12,
+          "translation": ["jx + jdx / 2", "jy - 0.45 + jdy / 2", 0],
+          "euler": [0, 0, "ja"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "jib_foot",
+          "mesh": 13,
+          "translation": ["jx", "jy - 0.45", 0],
+          "euler": [0, 0, "ja"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tie_{s}",
+          "mesh": 14,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(reach - 0.05) / 2", "pt + 0.12 + tdy / 2", "(2 * s - 1) * 0.11"],
+          "euler": [0, 0, "ta - 90"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head",
+          "translation": ["reach", "height - 0.45", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22, 23, 24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head_plate_{s}",
+          "mesh": 16,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0, "(2 * s - 1) * 0.12"]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sheave", "mesh": 15, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chain",
+          "mesh": 17,
+          "translation": [0.14, "-0.15 - drop / 2", 0],
+          "scale": [1, "drop", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hook_block",
+          "translation": ["reach + 0.14", "hy - 0.45", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [26, 27, 28]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "block", "mesh": 18, "translation": [0, 0.1, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "shank", "mesh": 19, "translation": [0, -0.16, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "hook", "mesh": 20, "translation": [0, -0.12, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crane_operate",
+          "translation": [-0.75, -0.45, 1.05],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crane_access",
+          "translation": [-0.4, 1, 0],
+          "clearance": { "size": [2.2, 2, 2.4], "purpose": "access" }
+        }
+      },
+      "children": [33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_crane_operate",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_crane_access",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,238 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "view": {
+          "type": "choice",
+          "options": ["full", "room", "blueprint"],
+          "default": "full",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a goods yard: the siding along x at z = -3.6 runs through the goods shed (-x) on to the cattle dock; the yard crane beside the siding over a wagon; the cart yard to +z with the milk stand (churns on its deck) and the weighbridge",
+        "// views": "full: everything; room: the build view, vehicles left out (no model here takes cut); blueprint: every placed model as its own plan on blueprint ground, vehicles left out, as scn_station",
+        "bp": "view == 2",
+        "on": "lit * (view != 2)",
+        "bp_ground": "vec4(0.0065, 0.042, 0.107, 1)",
+        "earth": "mix(vec4(0.06, 0.05, 0.04, 1), bp_ground, bp)"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "bld_goods_shed.jig" },
+        { "uri": "kit_track.jig" },
+        { "uri": "veh_wagon.jig" },
+        { "uri": "prop_yard_crane.jig" },
+        { "uri": "kit_cattle_dock.jig" },
+        { "uri": "kit_milk_platform.jig" },
+        { "uri": "prop_churn.jig" },
+        { "uri": "kit_weighbridge.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 ground": "the plinth, top at y = 0, open over the pits",
+          "extrude": { "outline": [[-24, -12], [30, -12], [30, 12], [-24, 12]], "depth": 0.3 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        }
+      ],
+      "baked_values": { "lit": true, "view": "full", "plan": false }
+    }
+  },
+  "materials": [
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "earth" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "scn_goods_yard_scene",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, -0.15, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "goods_shed",
+          "model": 0,
+          "translation": [-12, 0, 0],
+          "values": { "glow": "0.8 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "siding",
+          "model": 1,
+          "translation": [12.85, 0, -3.6],
+          "values": { "length": 30, "sleepers": 40, "seed": 3, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wagon",
+          "model": 2,
+          "translation": [6, 0.505, -3.6],
+          "euler": [0, 90, 0],
+          "values": { "kind": "open", "seed": 4, "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "yard_crane",
+          "model": 3,
+          "translation": [6, 0, -7.8],
+          "values": { "turn": -90, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cattle_dock",
+          "model": 4,
+          "translation": [20, 0, -7.1],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "milk_platform",
+          "model": 5,
+          "translation": [6, 0, 5],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "churn_0",
+          "model": 6,
+          "translation": [4.9, 2, 5.1],
+          "values": { "seed": 1, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true,
+          "drop": { "of": "milk_platform", "direction": [0, -1, 0] }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "churn_1",
+          "model": 6,
+          "translation": [5.5, 2, 4.8],
+          "values": { "seed": 2, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true,
+          "drop": { "of": "milk_platform", "direction": [0, -1, 0] }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "churn_2",
+          "model": 6,
+          "translation": [6.2, 2, 5.2],
+          "values": { "seed": 3, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true,
+          "drop": { "of": "milk_platform", "direction": [0, -1, 0] }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "weighbridge",
+          "model": 7,
+          "translation": [17, 0, 6],
+          "values": { "glow": "0.8 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "plan_outline",
+      "extensions": {
+        "JIG_recipe": { "mesh": 1, "translation": [0, 0.005, 0], "visible": "plan", "project": false }
+      }
+    }
+  ]
+}

@@ -1,0 +1,630 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["paddle", "screw"],
+          "default": "paddle",
+          "doc": "Railway paddle steamer with paddle boxes and one tall funnel (1840), or a twin-funnel screw steamer (1900).",
+          "group": "Make"
+        },
+        "length": {
+          "default": 60,
+          "min": 40,
+          "max": 100,
+          "unit": "m",
+          "doc": "Hull length, bow at +z.",
+          "group": "Size"
+        },
+        "hull": { "type": "color", "default": [0.04, 0.04, 0.045, 1], "group": "Make" },
+        "boot": {
+          "type": "color",
+          "default": [0.5, 0.08, 0.05, 1],
+          "doc": "Below the waterline.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.92, 0.9, 0.84, 1],
+          "doc": "Deckhouse and paddle boxes.",
+          "group": "Make"
+        },
+        "funnel": {
+          "type": "color",
+          "default": [0.72, 0.5, 0.22, 1],
+          "doc": "Funnel colour; the top is black.",
+          "group": "Make"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.6, 0.45, 0.28, 1],
+          "doc": "Deck planking.",
+          "group": "Make"
+        },
+        "letter": { "type": "color", "default": [0.8, 0.6, 0.2, 1], "group": "Make" },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "unit": "deg",
+          "doc": "Paddle-wheel turn.",
+          "group": "State"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a cross-channel railway steamer, origin on the waterline at mid-length, bow to +z: a black hull (red below the waterline) with a sheer, a planked deck, a white deckhouse with windows and a bridge, lifeboats, raked funnels and masts; paddle kind: two paddle wheels in arched boxes amidships",
+        "hl": "length / 2",
+        "bm": "length * 0.13",
+        "hb": "bm / 2",
+        "fb": "length * 0.045",
+        "dr": "length * 0.04",
+        "pad": "kind == 0",
+        "scr": "kind == 1",
+        "nf": "1 + scr",
+        "dh": "length * 0.45",
+        "pr": "length * 0.06",
+        "nw": "floor(dh / 1.6)"
+      },
+      "floor": 0,
+      "models": [],
+      "meshes": [
+        {
+          "// hull": "",
+          "loft": {
+            "path": [[0, 0, "-hl"], [0, 0, "hl"]],
+            "blend": "smooth",
+            "sections": [
+              {
+                "t": 0,
+                "points": {
+                  "squircle": ["hb * 0.7", "(fb + dr) / 2", 4],
+                  "center": [0, "(fb - dr) / 2 + 0.3"]
+                }
+              },
+              {
+                "t": 0.2,
+                "points": { "squircle": ["hb", "(fb + dr) / 2", 5], "center": [0, "(fb - dr) / 2"] }
+              },
+              {
+                "t": 0.65,
+                "points": { "squircle": ["hb", "(fb + dr) / 2", 5], "center": [0, "(fb - dr) / 2"] }
+              },
+              {
+                "t": 1,
+                "points": {
+                  "squircle": [0.15, "(fb + dr) / 2 + 0.4", 2],
+                  "center": [0, "(fb - dr) / 2 + 0.6"]
+                }
+              }
+            ],
+            "sides": 32,
+            "steps": 40
+          },
+          "material": 0
+        },
+        {
+          "// boot": "",
+          "loft": {
+            "path": [[0, 0, "-hl * 0.995"], [0, 0, "hl * 0.99"]],
+            "blend": "smooth",
+            "sections": [
+              {
+                "t": 0,
+                "points": { "squircle": ["hb * 0.7 + 0.03", "dr / 2", 4], "center": [0, "-dr / 2"] }
+              },
+              {
+                "t": 0.2,
+                "points": { "squircle": ["hb + 0.03", "dr / 2", 5], "center": [0, "-dr / 2"] }
+              },
+              {
+                "t": 0.65,
+                "points": { "squircle": ["hb + 0.03", "dr / 2", 5], "center": [0, "-dr / 2"] }
+              },
+              {
+                "t": 1,
+                "points": { "squircle": [0.18, "dr / 2", 2], "center": [0, "-dr / 2"] }
+              }
+            ],
+            "sides": 32,
+            "steps": 40
+          },
+          "material": 1
+        },
+        {
+          "// deck": "",
+          "box": { "size": ["bm * 0.9", 0.1, "length * 0.8"], "radius": 0.05 },
+          "material": 2
+        },
+        {
+          "// deckhouse": "",
+          "box": { "size": ["bm * 0.6", 2.4, "dh"], "radius": 0.1 },
+          "material": 3
+        },
+        {
+          "// window": "",
+          "box": { "size": [0.06, 0.7, 0.9], "radius": 0.05 },
+          "material": 4
+        },
+        {
+          "// bridge": "",
+          "box": { "size": ["bm + pad * 2 * pr * 0.9", 0.3, 2], "radius": 0.05 },
+          "material": 3
+        },
+        {
+          "// bridge cab": "",
+          "box": { "size": [4, 2.2, 2], "radius": 0.08 },
+          "material": 3
+        },
+        {
+          "// funnel": "",
+          "cone": {
+            "radius": ["length * 0.022", "length * 0.02"],
+            "height": "length * 0.17",
+            "sides": 24
+          },
+          "material": 5
+        },
+        {
+          "// funnel top": "",
+          "cylinder": { "radius": "length * 0.0205", "height": "length * 0.025", "sides": 24 },
+          "material": 6
+        },
+        {
+          "// mast": "",
+          "cone": { "radius": [0.18, 0.07], "height": "length * 0.3", "sides": 12 },
+          "material": 2
+        },
+        {
+          "// lifeboat": "",
+          "capsule": { "radius": 0.9, "height": 7, "sides": 16 },
+          "material": 3
+        },
+        {
+          "// davit": "",
+          "box": { "size": [0.12, 2.2, 0.12], "radius": 0.03 },
+          "material": 6
+        },
+        {
+          "// paddle box": "",
+          "extrude": {
+            "outline": [{ "arc": { "center": [0, 0], "radius": "pr + 0.3", "from": 0, "to": 180 } }],
+            "depth": 2.2,
+            "bevel": 0.05
+          },
+          "material": 3
+        },
+        {
+          "// paddle hub": "",
+          "cylinder": { "radius": 0.5, "height": 2, "sides": 16 },
+          "material": 6
+        },
+        {
+          "// float": "",
+          "box": { "size": [1.9, 0.12, "pr * 0.5"], "radius": 0.03 },
+          "material": 2
+        },
+        {
+          "// spoke": "",
+          "box": { "size": [0.15, "pr * 1.9", 0.15], "radius": 0.03 },
+          "material": 6
+        },
+        {
+          "// name": "",
+          "text": { "text": "RAILWAY STEAMER", "size": 0.5, "depth": 0.006, "stroke": 0.08 },
+          "material": 7
+        },
+        {
+          "// rail": "",
+          "box": { "size": [0.05, 0.05, "length * 0.78"], "radius": 0.02 },
+          "material": 6
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use gangway_s": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "baked_values": {
+        "kind": "paddle",
+        "length": 60,
+        "hull": [0.04, 0.04, 0.045, 1],
+        "boot": [0.5, 0.08, 0.05, 1],
+        "paint": [0.92, 0.9, 0.84, 1],
+        "funnel": [0.72, 0.5, 0.22, 1],
+        "wood": [0.6, 0.45, 0.28, 1],
+        "letter": [0.8, 0.6, 0.2, 1],
+        "roll": 0,
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["ferry", "vessel"] },
+      "physics": { "motion": "kinematic", "mass": 800000 },
+      "clips": { "run": { "length": 3, "loop": true, "values": { "roll": "360 * u" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "hull",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(hull, vec4(0.2, 0.18, 0.15, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "boot",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "boot", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.4, 0.38, 0.35, 1), wear * 0.4)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.6, 0.58, 0.52, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.2, 0.25, 0.28, 1)", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "funnel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "funnel", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "vec4(0.03, 0.03, 0.03, 1)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "letter", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "ferry" } },
+      "children": [1, 2, 3, 4, 5, 7, 9, 11, 12, 13, 14, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hull", "mesh": 0, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "boot_top", "mesh": 1, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck",
+          "translation": [0, "fb", 0],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck_rail_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * hb * 0.92", "fb + 1", 0],
+          "mesh": 17,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deckhouse",
+          "translation": [0, "fb + 1.25", "-length * 0.05"],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_{w}",
+          "repeat": { "count": "2 * nw", "index": "w", "vars": { "ws": "floor(w / nw)" } },
+          "translation": ["(2 * ws - 1) * bm * 0.3", 0.2, "-dh / 2 + (w - ws * nw + 0.5) * dh / nw"],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bridge",
+          "translation": [0, "fb + 2.6", "length * 0.17"],
+          "mesh": 5,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "bridge_cab", "translation": [0, 1.25, 0], "mesh": 6 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "funnel_{f}",
+          "repeat": { "count": "nf", "index": "f" },
+          "translation": [
+            0,
+            "fb + 2.4 + length * 0.085",
+            "-length * 0.02 - f * length * 0.12 + scr * length * 0.05"
+          ],
+          "euler": [-6, 0, 0],
+          "mesh": 7,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "funnel_top_{f}", "translation": [0, "length * 0.073", 0], "mesh": 8 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mast_{m}",
+          "repeat": { "count": 2, "index": "m" },
+          "translation": [0, "fb + length * 0.15", "(2 * m - 1) * length * 0.33"],
+          "euler": [-5, 0, 0],
+          "mesh": 9,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lifeboat_{b}",
+          "repeat": { "count": 4, "index": "b", "vars": { "bs": "b - floor(b / 2) * 2" } },
+          "translation": [
+            "(2 * bs - 1) * (bm * 0.3 - 0.5)",
+            "fb + 3.4",
+            "-length * 0.05 + (floor(b / 2) - 0.5) * dh * 0.55"
+          ],
+          "euler": [90, 0, 0],
+          "scale": [1, 1, 0.75],
+          "mesh": 10,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hb + 0.05)", "fb - 1", "length * 0.3"],
+          "euler": [0, "90 - 180 * s", 0],
+          "mesh": 16,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "paddles",
+          "repeat": { "count": "pad", "index": "kp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "paddle_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hb + 1.15)", "pr * 0.55", 0]
+        }
+      },
+      "children": [16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "paddle_box_{s}",
+          "translation": [0, 0, 0],
+          "euler": [0, 90, 0],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "wheel_{s}", "euler": ["roll", 0, 0] } },
+      "children": [18, 19, 20]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "hub_{s}", "euler": [0, 0, 90], "mesh": 13 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{s}.{k}",
+          "repeat": { "count": 4, "index": "k" },
+          "euler": ["k * 45", 0, 0],
+          "mesh": 15
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "float_{s}.{k}",
+          "repeat": { "count": 8, "index": "k" },
+          "euler": ["k * 45", 0, 0]
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "float_blade_{s}.{k}",
+          "translation": [0, "pr * 0.9", 0],
+          "euler": [90, 0, 0],
+          "mesh": 14
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gangway_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * hb * 0.85", "fb + 0.05", "length * 0.12"],
+          "euler": [0, "90 - 180 * s", 0],
+          "use": { "role": "ride", "pose": "stand", "group": "gangway" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_gangway_s",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

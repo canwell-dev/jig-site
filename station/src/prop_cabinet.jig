@@ -1,0 +1,526 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["first_aid", "medicine"],
+          "default": "first_aid",
+          "doc": "first_aid: painted door with a red cross, bandages and bottles inside; medicine: glazed door, bottles on shelves.",
+          "group": "Make"
+        },
+        "width": { "default": 0.55, "min": 0.35, "max": 1, "unit": "m", "group": "Size" },
+        "height": { "default": 0.7, "min": 0.45, "max": 1.1, "unit": "m", "group": "Size" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 110,
+          "unit": "deg",
+          "live": true,
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.78, 0.76, 0.68, 1],
+          "doc": "Body paint (cream enamel).",
+          "group": "Make"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.2, 0.08, 0.03, 1],
+          "doc": "The medicine kind is varnished wood.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "open": { "door_open": 100 }, "green": { "paint": [0.05, 0.16, 0.09, 1] } },
+      "vars": {
+        "// layout": "hung on a wall, back at z = 0, origin at the middle; 0.2 m deep; shelves 0.2 m apart; door hinged on the left",
+        "hw": "width / 2",
+        "hh": "height / 2",
+        "dep": 0.2,
+        "ns": "max(1, round((height - 0.08) / 0.2))",
+        "sp": "(height - 0.06) / ns",
+        "nb": "max(2, floor((width - 0.06) / 0.07))",
+        "body": "mix(paint, wood, kind == 'medicine')"
+      },
+      "floor": 0,
+      "meshes": [
+        { "// 0 back": "", "box": { "size": ["width", "height", 0.012] }, "material": 7 },
+        {
+          "// 1 side": "",
+          "box": { "size": [0.018, "height", "dep"], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// 2 top": "",
+          "box": { "size": ["width + 0.04", 0.03, "dep + 0.025"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 3 bottom": "",
+          "box": { "size": ["width + 0.02", 0.025, "dep + 0.015"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 4 shelf": "",
+          "box": { "size": ["width - 0.04", 0.012, "dep - 0.04"] },
+          "material": 7
+        },
+        {
+          "// 5 door_frame": "",
+          "extrude": {
+            "depth": 0.02,
+            "bevel": 0.004,
+            "outline": [
+              [0, "-hh + 0.02"],
+              ["width - 0.002", "-hh + 0.02"],
+              ["width - 0.002", "hh - 0.02"],
+              [0, "hh - 0.02"]
+            ],
+            "holes": [
+              [
+                [0.05, "-hh + 0.07"],
+                ["width - 0.052", "-hh + 0.07"],
+                ["width - 0.052", "hh - 0.07"],
+                [0.05, "hh - 0.07"]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 6 pane": "",
+          "box": { "size": ["width - 0.09", "height - 0.13", 0.004] },
+          "material": 2
+        },
+        {
+          "// 7 panel": "",
+          "box": { "size": ["width - 0.09", "height - 0.13", 0.012] },
+          "material": 0
+        },
+        {
+          "// 8 cross_bar": "",
+          "box": { "size": ["min(width, height) * 0.4", "min(width, height) * 0.13", 0.004] },
+          "material": 1
+        },
+        {
+          "// 9 label": "",
+          "text": {
+            "text": "FIRST AID",
+            "size": "min(0.035, width * 0.06)",
+            "depth": 0.003,
+            "stroke": 0.005
+          },
+          "material": 1
+        },
+        {
+          "// 10 knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.007, 0], [0.005, 0.01], [0.01, 0.018, 0, 0.005], [0, 0.024]],
+            "sides": 12
+          },
+          "material": 6
+        },
+        {
+          "// 11 bottle": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.022, 0],
+              [0.024, 0.006],
+              ["0.024", "0.07 + 0.04 * hash(b, r, 7)"],
+              [0.01, "0.09 + 0.04 * hash(b, r, 7)", 0, 0.01],
+              [0.008, "0.105 + 0.04 * hash(b, r, 7)"],
+              [0, "0.105 + 0.04 * hash(b, r, 7)"]
+            ],
+            "sides": 14
+          },
+          "material": 3
+        },
+        {
+          "// 12 stopper": "",
+          "cylinder": { "radius": 0.009, "height": 0.018, "sides": 10 },
+          "material": 5
+        },
+        {
+          "// 13 roll": "bandage roll",
+          "cylinder": { "radius": 0.03, "height": 0.07, "sides": 16 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use cabinet_use": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["cabinet", "first_aid"] },
+      "physics": {},
+      "clips": {
+        "open": { "length": 1.2, "values": { "door_open": "100 * smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "kind": "first_aid",
+        "width": 0.55,
+        "height": 0.7,
+        "door_open": 0,
+        "paint": [0.78, 0.76, 0.68, 1],
+        "wood": [0.2, 0.08, 0.03, 1],
+        "seed": 0,
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(body, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "red",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.03, 0.03, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.9, 1, 0.95, 1], "clear": 0.9 }
+        }
+      }
+    },
+    {
+      "name": "bottle",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(mix(vec4(0.45, 0.2, 0.03, 1), vec4(0.05, 0.12, 0.45, 1), step(0.55, hash(b, r, seed))), vec4(0.1, 0.35, 0.12, 1), step(0.85, hash(b, r, seed)))",
+            "clear": 0.4
+          }
+        }
+      }
+    },
+    {
+      "name": "linen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.92, 0.9, 0.84, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "cork",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.4, 0.25, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 240
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "inside",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(body * 0.85, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "cabinet" } },
+      "children": [1, 2, 3, 4, 5, 9, 10, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back",
+          "translation": [0, 0, 0.006],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hw - 0.009)", 0, "dep / 2"],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "top",
+          "translation": [0, "hh + 0.015", "dep / 2 + 0.0025"],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bottom",
+          "translation": [0, "-hh - 0.0125", "dep / 2 + 0.0025"],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_{r}",
+          "repeat": { "count": "ns", "index": "r" },
+          "translation": [0, "-hh + 0.01 + r * sp", "dep / 2 - 0.01"],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bottle_{r}_{b}",
+          "repeat": { "count": "nb - 2 * (kind == 'first_aid') * (r == 0)", "index": "b" },
+          "visible": "hash(b, r, seed + 3) < 0.8",
+          "translation": [
+            "-hw + 0.06 + b * (width - 0.12) / max(1, nb - 1)",
+            0.006,
+            "0.02 * (hash(b, r, 9) - 0.5)"
+          ]
+        }
+      },
+      "children": [7, 8]
+    },
+    { "extensions": { "JIG_recipe": { "name": "glass", "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stopper",
+          "translation": [0, "0.11 + 0.04 * hash(b, r, 7)", 0],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bandages_{bd}",
+          "repeat": { "count": "2 * (kind == 'first_aid')", "index": "bd" },
+          "translation": ["hw - 0.06 - bd * 0.07", "-hh + 0.05", "dep / 2 - 0.01"],
+          "euler": [90, 0, 0],
+          "mesh": 13,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door",
+          "translation": ["-hw", 0, "dep + 0.01"],
+          "euler": [0, "-door_open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-110, 0] } },
+          "body": { "mass": 3 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13, 16]
+    },
+    { "extensions": { "JIG_recipe": { "name": "door_frame", "mesh": 5 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pane",
+          "repeat": { "count": "kind == 'medicine'", "index": "pn" },
+          "translation": ["hw", 0, -0.004],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel",
+          "repeat": { "count": "kind == 'first_aid'", "index": "pl" },
+          "translation": ["hw", 0, -0.002],
+          "mesh": 7
+        }
+      },
+      "children": [14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cross_{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "translation": [0, 0.03, "0.008 + c * 0.0015"],
+          "euler": [0, 0, "c * 90"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "label", "translation": [0, "-height / 2 + 0.11", 0.008], "mesh": 9 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "knob",
+          "translation": ["width - 0.03", 0, 0.01],
+          "euler": [90, 0, 0],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cabinet_use",
+          "translation": [0, -1.5, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cabinet_use",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

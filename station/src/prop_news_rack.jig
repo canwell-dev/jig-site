@@ -1,0 +1,451 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1, "min": 0.6, "max": 1.6, "unit": "m", "group": "Size" },
+        "tiers": {
+          "type": "int",
+          "default": 4,
+          "min": 3,
+          "max": 5,
+          "doc": "Sloping tiers, stepping up and back; the top one holds the illustrated magazines.",
+          "group": "Size"
+        },
+        "stock": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "How many papers are left.",
+          "unit": "%",
+          "group": "State"
+        },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.02, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "green": { "wood": [0.03, 0.1, 0.05, 1] } },
+      "vars": {
+        "// layout": "two side frames carry sloping tiers that step up toward the back; folded papers fanned on each tier, a LATEST NEWS placard on posts at the top; origin bottom centre, back to -z",
+        "hw": "width / 2",
+        "ht": "0.5 + tiers * 0.2 + 0.03",
+        "np": "max(2, floor((width - 0.06) / 0.25))",
+        "pw": "(width - 0.06) / np"
+      },
+      "meshes": [
+        {
+          "// 0 side": "u toward the back, v up; an oval light cut through",
+          "extrude": {
+            "outline": [
+              [-0.29, 0],
+              [0.26, 0],
+              [0.26, "ht"],
+              ["-0.24 + tiers * 0.07", "ht"],
+              [-0.29, 0.42]
+            ],
+            "holes": [
+              {
+                "squircle": [0.12, "0.1 + tiers * 0.04", 3],
+                "center": [0.03, "0.2 + tiers * 0.08"]
+              }
+            ],
+            "depth": 0.03,
+            "bevel": 0.008
+          },
+          "material": 0
+        },
+        {
+          "// 1 tier board": "",
+          "box": { "size": ["width - 0.04", 0.016, 0.26], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// 2 tier lip": "",
+          "box": { "size": ["width - 0.04", 0.04, 0.016], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 3 folded paper": "a short pile, its top sheet",
+          "box": { "size": ["pw - 0.03", "0.006 + 0.014 * hash(i, p, seed)", 0.23] },
+          "material": 1
+        },
+        {
+          "// 4 masthead": "",
+          "box": { "size": ["pw - 0.06", 0.002, 0.03] },
+          "material": 2
+        },
+        { "// 5 column rule": "", "box": { "size": [0.003, 0.002, 0.15] }, "material": 2 },
+        {
+          "// 6 placard post": "",
+          "box": { "size": [0.03, 0.5, 0.03], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 7 placard frame": "",
+          "extrude": {
+            "outline": [["-hw + 0.02", 0], ["hw - 0.02", 0], ["hw - 0.02", 0.3], ["-hw + 0.02", 0.3]],
+            "holes": [
+              [
+                ["-hw + 0.05", 0.03],
+                ["hw - 0.05", 0.03],
+                ["hw - 0.05", 0.27],
+                ["-hw + 0.05", 0.27]
+              ]
+            ],
+            "depth": 0.025,
+            "bevel": 0.006
+          },
+          "material": 0
+        },
+        {
+          "// 8 placard bill": "",
+          "box": { "size": ["width - 0.09", 0.25, 0.006] },
+          "material": 3
+        },
+        {
+          "// 9 LATEST": "",
+          "text": { "text": "LATEST", "size": "min(0.07, (width - 0.16) / 6.5)", "depth": 0.002 },
+          "material": 2
+        },
+        {
+          "// 10 NEWS": "",
+          "text": { "text": "NEWS", "size": "min(0.07, (width - 0.16) / 6.5)", "depth": 0.002 },
+          "material": 4
+        },
+        {
+          "// 11 rail": "stretcher between the sides, low at the back",
+          "box": { "size": ["width - 0.04", 0.05, 0.022], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use news_browse": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan use news_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "baked_values": {
+        "width": 1,
+        "tiers": 4,
+        "stock": 1,
+        "wood": [0.16, 0.05, 0.02, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["news_rack", "shop"] },
+      "physics": {},
+      "clips": { "sell_out": { "length": 10, "values": { "stock": "1 - u" } } }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "news_rack",
+      "children": [1, 2, 3, 4, 5, 13, 14, 15],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side {s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 0,
+          "translation": ["(2 * s - 1) * (hw - 0.015)", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": [0, 0.12, -0.235],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "children": [6, 7],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tier {i}",
+          "repeat": { "count": "tiers", "index": "i" },
+          "translation": [0, "0.5 + i * 0.2", "0.15 - i * 0.07"],
+          "euler": [25, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "placard post {s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 6,
+          "translation": ["(2 * s - 1) * (hw - 0.015)", "ht + 0.2", -0.24],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "placard",
+      "children": [10, 11, 12],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, "ht + 0.12", -0.24],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    { "name": "board", "extensions": { "JIG_recipe": { "mesh": 1 } } },
+    {
+      "children": [8, 9],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "paper {i}.{p}",
+          "repeat": { "count": "np", "index": "p" },
+          "mesh": 3,
+          "translation": [
+            "-hw + 0.03 + (p + 0.5) * pw + 0.01 * (hash(i, p, seed + 1) - 0.5)",
+            0.012,
+            0.005
+          ],
+          "euler": [0, "4 * (hash(i, p, seed + 2) - 0.5)", 0],
+          "visible": "hash(i, p, seed + 3) < stock * 1.001"
+        }
+      }
+    },
+    {
+      "name": "masthead",
+      "extensions": {
+        "JIG_recipe": { "mesh": 4, "translation": [0, "0.004 + 0.007 * hash(i, p, seed)", -0.085] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rule {r}",
+          "repeat": { "count": 3, "index": "r" },
+          "mesh": 5,
+          "translation": ["(r - 1) * (pw - 0.03) / 4", "0.004 + 0.007 * hash(i, p, seed)", 0.025]
+        }
+      }
+    },
+    {
+      "name": "bill",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.15, 0.004] } }
+    },
+    {
+      "name": "latest",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0.2, 0.008] } }
+    },
+    {
+      "name": "news",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 0.09, 0.008] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "news_browse",
+          "translation": [0, 0, 0.75],
+          "euler": [0, 180, 0],
+          "use": { "role": "browse", "pose": "stand" }
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "news_front",
+          "translation": [0, 1, 0.65],
+          "clearance": { "size": ["width", 2, 0.7], "purpose": "use" }
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_news_browse",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_news_front",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "newsprint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(vec4(0.82, 0.8, 0.72, 1), vec4(0.9, 0.75, 0.65, 1), step(0.75, hash(i, p, seed + 4))), mix(vec4(0.55, 0.12, 0.08, 1), vec4(0.12, 0.25, 0.45, 1), step(0.5, hash(p, seed + 5))), i == tiers - 1)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.02, 0.025, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "paper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.88, 0.85, 0.75, 1), vec4(0.78, 0.68, 0.45, 1), wear * 0.5)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "red ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.6, 0.03, 0.02, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

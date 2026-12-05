@@ -1,0 +1,664 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["horse_bus", "bus", "tram", "modern"],
+          "default": "horse_bus",
+          "doc": "Timber post with an OMNIBUS board (1835), iron post with a BUS STOP flag (1905), or a tram stop plate on a fluted iron pole (1890). Modern: a slim steel pole with a rectangular flag, a roundel, and a timetable case (1990s on).",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.03, 0.1, 0.05, 1],
+          "doc": "The post.",
+          "group": "Make"
+        },
+        "board": {
+          "type": "color",
+          "default": [0.85, 0.82, 0.72, 1],
+          "doc": "The board, flag or plate.",
+          "group": "Make"
+        },
+        "letter": {
+          "type": "color",
+          "default": [0.4, 0.03, 0.02, 1],
+          "doc": "Lettering and rims.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a stop post on the floor at the origin, its sign facing +z (the kerb side is -z: place it on the footway with its back to the road); people wait in front of it",
+        "hb": "kind == 'horse_bus'",
+        "bs": "kind == 'bus'",
+        "tr": "kind == 'tram'"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 timber post": "square, chamfered",
+          "box": { "size": [0.12, 2.5, 0.12], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 1 post cap": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.09, 0],
+              [0.09, 0.03],
+              [0.05, 0.08, 0, 0.02],
+              [0.02, 0.13],
+              [0, 0.15]
+            ],
+            "sides": 12
+          },
+          "material": 0
+        },
+        {
+          "// 2 omnibus board": "painted board, rounded top",
+          "extrude": {
+            "outline": [
+              [-0.36, -0.2],
+              [0.36, -0.2],
+              [0.36, 0.12],
+              {
+                "arc": { "center": [0, 0.12], "radius": [0.36, 0.1], "from": 0, "to": 180 }
+              }
+            ],
+            "depth": 0.025,
+            "bevel": 0.008
+          },
+          "material": 2
+        },
+        {
+          "// 3 OMNIBUS": "",
+          "text": { "text": "OMNIBUS", "size": 0.09, "depth": 0.004, "stroke": 0.014 },
+          "material": 3
+        },
+        {
+          "// 4 STOPS HERE": "",
+          "text": { "text": "STOPS HERE", "size": 0.06, "depth": 0.004, "stroke": 0.01 },
+          "material": 3
+        },
+        {
+          "// 5 iron post": "cast-iron post",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.09, 0],
+              [0.09, 0.05],
+              [0.065, 0.1, 0, 0.03],
+              [0.045, 0.3],
+              [0.038, 2.5],
+              [0.05, 2.53],
+              [0.05, 2.57],
+              [0.03, 2.6],
+              [0, 2.62]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 6 flag": "BUS STOP flag, a disc with a rim",
+          "cylinder": { "radius": 0.24, "height": 0.02, "sides": 32 },
+          "material": 2
+        },
+        {
+          "// 7 flag rim": "",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.24,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "ellipse": [0.018, 0.016] } }],
+            "sides": 8,
+            "steps": 40
+          },
+          "material": 5
+        },
+        {
+          "// 8 BUS": "",
+          "text": { "text": "BUS", "size": 0.1, "depth": 0.004, "stroke": 0.016 },
+          "material": 3
+        },
+        {
+          "// 9 STOP": "",
+          "text": { "text": "STOP", "size": 0.08, "depth": 0.004, "stroke": 0.013 },
+          "material": 3
+        },
+        {
+          "// 10 bar": "flag bar",
+          "box": { "size": [0.42, 0.06, 0.012], "radius": 0.006 },
+          "material": 5
+        },
+        {
+          "// 11 tram pole": "fluted iron pole, tall",
+          "loft": {
+            "path": [[0, 0.3, 0], [0, 3.2, 0]],
+            "blend": "smooth",
+            "sections": [
+              {
+                "t": 0,
+                "points": { "flutes": { "count": 12, "r": 0.075, "depth": 0.008 } }
+              },
+              {
+                "t": 1,
+                "points": { "flutes": { "count": 12, "r": 0.06, "depth": 0.006 } }
+              }
+            ],
+            "sides": 120,
+            "steps": 4
+          },
+          "material": 1
+        },
+        {
+          "// 12 tram base": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.17, 0],
+              [0.17, 0.06],
+              [0.13, 0.12, 0, 0.04],
+              [0.1, 0.28],
+              [0.08, 0.32],
+              [0, 0.32]
+            ],
+            "sides": 24
+          },
+          "material": 1
+        },
+        {
+          "// 13 tram finial": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.07, 0],
+              [0.07, 0.03],
+              [0.04, 0.06],
+              [0.05, 0.12, 0, 0.03],
+              [0, 0.2]
+            ],
+            "sides": 16
+          },
+          "material": 1
+        },
+        {
+          "// 14 stop plate": "enamel plate",
+          "box": { "size": [0.5, 0.32, 0.015], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 15 CARS": "",
+          "text": { "text": "CARS", "size": 0.08, "depth": 0.004, "stroke": 0.013 },
+          "material": 3
+        },
+        {
+          "// 16 STOP HERE": "",
+          "text": { "text": "STOP HERE", "size": 0.055, "depth": 0.004, "stroke": 0.009 },
+          "material": 3
+        },
+        {
+          "// 17 bracket": "",
+          "box": { "size": [0.04, 0.04, 0.12], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 18 plinth": "stone setting at the foot",
+          "box": { "size": [0.34, 0.08, 0.34], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use stop_wait": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use stop_queue": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// 22 modern pole": "",
+          "cylinder": { "radius": 0.038, "height": 2.9, "sides": 16 },
+          "material": 1
+        },
+        {
+          "// 23 modern flag": "",
+          "box": { "size": [0.46, 0.34, 0.02], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 24 roundel": "",
+          "cylinder": { "radius": 0.1, "height": 0.006, "sides": 28 },
+          "material": 3
+        },
+        {
+          "// 25 BUS STOP (modern)": "",
+          "text": { "text": "BUS STOP", "size": 0.045, "depth": 0.003, "stroke": 0.008 },
+          "material": 3
+        },
+        {
+          "// 26 timetable case": "",
+          "box": { "size": [0.34, 0.46, 0.045], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 27 timetable sheet": "",
+          "box": { "size": [0.28, 0.38, 0.004] },
+          "material": 2
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["bus_stop", "road_vehicle"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "horse_bus",
+        "paint": [0.03, 0.1, 0.05, 1],
+        "board": [0.85, 0.82, 0.72, 1],
+        "letter": [0.4, 0.03, 0.02, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "post",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(paint, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(board, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(letter, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.32, 0.3, 0.27, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "rim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(letter, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "bus_stop" } },
+      "children": [1, 2, 3, 38, 26, 27, 28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "horse_bus_stop",
+          "repeat": { "count": "hb", "index": "k_hb" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5, 6, 7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bus_stop_post",
+          "repeat": { "count": "bs", "index": "k_bs" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10, 11, 12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tram_stop",
+          "repeat": { "count": "tr", "index": "k_tr" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19, 20, 21, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "timber_plinth", "mesh": 18, "translation": [0, 0.04, 0] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "timber_post", "mesh": 0, "translation": [0, 1.25, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "post_cap", "mesh": 1, "translation": [0, 2.5, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "omnibus_board", "mesh": 2, "translation": [0, 2.15, 0.075] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "omnibus_word", "mesh": 3, "translation": [0, 2.2, 0.09] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "stops_here", "mesh": 4, "translation": [0, 2.06, 0.09] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "iron_post", "mesh": 5 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "flag_bar", "mesh": 10, "translation": [0.2, 2.42, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "flag", "translation": [0.32, 2.62, 0] } },
+      "children": [13, 14, 15, 16, 17, 18]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "flag_disc", "mesh": 6, "euler": [90, 0, 0] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "flag_rim", "mesh": 7 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "bus_word", "mesh": 8, "translation": [0, 0.06, 0.013] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "stop_word", "mesh": 9, "translation": [0, -0.07, 0.013] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bus_word_back",
+          "mesh": 8,
+          "translation": [0, 0.06, -0.013],
+          "euler": [0, 180, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stop_word_back",
+          "mesh": 9,
+          "translation": [0, -0.07, -0.013],
+          "euler": [0, 180, 0]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "pole_base", "mesh": 12 } } },
+    { "extensions": { "JIG_recipe": { "name": "pole", "mesh": 11 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "pole_finial", "mesh": 13, "translation": [0, 3.2, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "plate_bracket", "mesh": 17, "translation": [0, 2.3, 0.1] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "stop_plate", "mesh": 14, "translation": [0, 2.3, 0.165] }
+      },
+      "children": [24, 25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cars_word", "mesh": 15, "translation": [0, 0.06, 0.01] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "stop_here_word", "mesh": 16, "translation": [0, -0.07, 0.01] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stop_wait",
+          "translation": [0.5, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "wait", "pose": "stand", "group": "stop" }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stop_queue",
+          "translation": [0, 1, 0.9],
+          "clearance": { "size": [1.6, 2, 1], "purpose": "use" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stop_wait",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stop_queue",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "modern_flag_board", "mesh": 23 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roundel_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 24,
+          "translation": [0, 0.06, "(2 * s - 1) * 0.012"],
+          "euler": ["(2 * s - 1) * 90", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "modern_word_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 25,
+          "translation": [0, -0.1, "(2 * s - 1) * 0.011"],
+          "euler": [0, "180 * (1 - s)", 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "modern_flag", "translation": [0.27, 2.62, 0] } },
+      "children": [31, 32, 33]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "modern_pole", "mesh": 22, "translation": [0, 1.45, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "timetable_sheet", "mesh": 27, "translation": [0, 0, 0.024] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "timetable", "mesh": 26, "translation": [0, 1.5, 0.065] }
+      },
+      "children": [36]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "modern_stop",
+          "if": "kind == 3",
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [35, 34, 37]
+    }
+  ]
+}

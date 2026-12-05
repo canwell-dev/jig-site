@@ -1,0 +1,509 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 0.8, "min": 0.5, "max": 1.4, "unit": "m", "group": "Size" },
+        "stock": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "How full it is: cakes and sandwich plates go as they are sold.",
+          "unit": "%",
+          "group": "State"
+        },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.02, 1], "group": "Make" },
+        "china": { "type": "color", "default": [0.85, 0.85, 0.82, 1], "group": "Make" },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a glazed mahogany case on a counter top (origin on the top): cakes on stands below, plates of sandwiches and buns on a glass shelf; sliding panes at the back (staff side)",
+        "hw": "width / 2",
+        "dp": 0.4,
+        "hc": 0.42,
+        "nslot": "max(2, floor((width - 0.06) / 0.2))",
+        "sw": "(width - 0.06) / nslot"
+      },
+      "meshes": [
+        {
+          "// 0 base": "",
+          "box": { "size": ["width + 0.02", 0.045, "dp + 0.02"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 1 corner post": "",
+          "box": { "size": [0.022, "hc - 0.07", 0.022], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// 2 top frame": "",
+          "extrude": {
+            "outline": [
+              ["-hw - 0.01", "-dp / 2 - 0.01"],
+              ["hw + 0.01", "-dp / 2 - 0.01"],
+              ["hw + 0.01", "dp / 2 + 0.01"],
+              ["-hw - 0.01", "dp / 2 + 0.01"]
+            ],
+            "holes": [
+              [
+                ["-hw + 0.03", "-dp / 2 + 0.03"],
+                ["hw - 0.03", "-dp / 2 + 0.03"],
+                ["hw - 0.03", "dp / 2 - 0.03"],
+                ["-hw + 0.03", "dp / 2 - 0.03"]
+              ]
+            ],
+            "depth": 0.028,
+            "bevel": 0.008
+          },
+          "material": 0
+        },
+        {
+          "// 3 front glass": "",
+          "box": { "size": ["width - 0.02", "hc - 0.07", 0.004] },
+          "material": 1
+        },
+        {
+          "// 4 side glass": "",
+          "box": { "size": [0.004, "hc - 0.07", "dp - 0.02"] },
+          "material": 1
+        },
+        {
+          "// 5 back pane": "sliding, half the width and a bit",
+          "box": { "size": ["hw + 0.01", "hc - 0.08", 0.004] },
+          "material": 1
+        },
+        {
+          "// 6 shelf": "",
+          "box": { "size": ["width - 0.04", 0.006, "dp - 0.04"] },
+          "material": 1
+        },
+        {
+          "// 7 cake stand": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.045, 0],
+              [0.04, 0.006],
+              [0.012, 0.012],
+              [0.01, 0.05],
+              [0.02, 0.058],
+              [0.08, 0.06],
+              [0.082, 0.066],
+              [0, 0.064]
+            ],
+            "sides": 32
+          },
+          "material": 2
+        },
+        {
+          "// 8 cake": "",
+          "cylinder": { "radius": "0.06 + 0.01 * hash(k, 1, seed)", "height": 0.055, "sides": 32 },
+          "material": 3
+        },
+        {
+          "// 9 icing": "",
+          "cylinder": { "radius": "0.063 + 0.01 * hash(k, 1, seed)", "height": 0.01, "sides": 32 },
+          "material": 4
+        },
+        { "// 10 cherry": "", "sphere": { "radius": 0.009, "sides": 10 }, "material": 5 },
+        {
+          "// 11 plate": "",
+          "lathe": {
+            "profile": [[0, 0], [0.05, 0], [0.07, 0.008], [0.072, 0.012], [0.05, 0.005], [0, 0.005]],
+            "sides": 32
+          },
+          "material": 2
+        },
+        {
+          "// 12 sandwich": "a triangle of bread and filling",
+          "extrude": {
+            "outline": [[-0.04, -0.025], [0.04, -0.025], [0, 0.04]],
+            "depth": 0.032,
+            "bevel": 0.004
+          },
+          "material": 6
+        },
+        {
+          "// 13 bun": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.03, 0],
+              [0.034, 0.012, 0, 0.008],
+              [0.02, 0.03, -0.012, 0.004],
+              [0, 0.034]
+            ],
+            "sides": 20
+          },
+          "material": 7
+        },
+        {
+          "// 14 knob": "brass pull on a back pane",
+          "cylinder": { "radius": 0.007, "height": 0.012, "sides": 10 },
+          "material": 8
+        },
+        {
+          "// 15 foot": "",
+          "lathe": {
+            "profile": [[0, 0], [0.018, 0], [0.02, 0.008, 0, 0.004], [0.012, 0.014], [0, 0.015]],
+            "sides": 14
+          },
+          "material": 0
+        },
+        {
+          "// 16 top glass": "",
+          "box": { "size": ["width - 0.04", 0.004, "dp - 0.04"] },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        }
+      ],
+      "baked_values": {
+        "width": 0.8,
+        "stock": 1,
+        "wood": [0.16, 0.05, 0.02, 1],
+        "china": [0.85, 0.85, 0.82, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["surface"], "tags": ["display_case", "tea_bar"] },
+      "physics": {},
+      "clips": { "sell_out": { "length": 10, "values": { "stock": "1 - u" } } }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "display_case",
+      "children": [1, 2, 3, 4, 20, 5, 6, 7, 8, 9, 10, 21],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot {f}",
+          "repeat": { "count": 4, "index": "f" },
+          "mesh": 15,
+          "translation": [
+            "(2 * mod(f, 2) - 1) * (hw - 0.02)",
+            0,
+            "(2 * floor(f / 2) - 1) * (dp / 2 - 0.02)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "base",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.0375, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "corner post {c}",
+          "repeat": { "count": 4, "index": "c" },
+          "mesh": 1,
+          "translation": [
+            "(2 * mod(c, 2) - 1) * (hw - 0.011)",
+            "0.06 + (hc - 0.07) / 2",
+            "(2 * floor(c / 2) - 1) * (dp / 2 - 0.011)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "hc + 0.004", 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "front glass",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "0.06 + (hc - 0.07) / 2", "dp / 2 - 0.006"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side glass {s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 4,
+          "translation": ["(2 * s - 1) * (hw - 0.006)", "0.06 + (hc - 0.07) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back pane {s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 5,
+          "translation": [
+            "(2 * s - 1) * (hw / 2 - 0.012)",
+            "0.065 + (hc - 0.08) / 2",
+            "-dp / 2 + 0.006 + 0.007 * s"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11]
+    },
+    {
+      "name": "shelf",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, 0.25, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "children": [12, 13, 14],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cake {k}",
+          "repeat": { "count": "nslot", "index": "k" },
+          "translation": ["-hw + 0.03 + (k + 0.5) * sw", 0.06, "0.02 * (hash(k, 2, seed) - 0.5)"],
+          "visible": "(hash(k, 3, seed) < stock * 1.01) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "children": [15, 16],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf plate {k}",
+          "repeat": { "count": "nslot", "index": "k" },
+          "translation": ["-hw + 0.03 + (k + 0.5) * sw", 0.253, "0.03 * (hash(k, 4, seed) - 0.5)"],
+          "euler": [0, "360 * hash(k, 5, seed)", 0],
+          "visible": "(hash(k, 6, seed) < stock * 1.01) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "knob",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 14,
+          "translation": ["(1 - 2 * s) * (hw / 2 - 0.04)", 0, -0.006],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    { "name": "stand", "extensions": { "JIG_recipe": { "mesh": 7 } } },
+    {
+      "name": "cake",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.0935, 0] } }
+    },
+    {
+      "name": "icing",
+      "children": [17],
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0.124, 0] } }
+    },
+    { "name": "plate", "extensions": { "JIG_recipe": { "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "food {q}",
+          "repeat": { "count": 3, "index": "q" },
+          "translation": ["0.03 * cos(radians(120 * q))", 0.005, "0.03 * sin(radians(120 * q))"],
+          "euler": [0, "-120 * q", 0]
+        }
+      },
+      "children": [18, 19]
+    },
+    {
+      "name": "cherry",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 0.009, 0] } }
+    },
+    {
+      "name": "sandwich",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "hash(k, 7, seed) < 0.5", "index": "f0" },
+          "mesh": 12,
+          "translation": [0, 0.016, 0],
+          "euler": [-90, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "bun",
+      "extensions": {
+        "JIG_recipe": { "repeat": { "count": "hash(k, 7, seed) >= 0.5", "index": "f1" }, "mesh": 13 }
+      }
+    },
+    {
+      "name": "top glass",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 16,
+          "translation": [0, "hc + 0.004", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [1, 1, 1, 1], "clear": 0.95 }
+        }
+      }
+    },
+    {
+      "name": "china",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": { "paint": "china", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "sponge",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.5, 0.22, 1), vec4(0.3, 0.12, 0.05, 1), step(0.5, hash(k, 8, seed)))",
+            "density": 400
+          }
+        }
+      }
+    },
+    {
+      "name": "icing",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.95, 0.92, 0.85, 1), vec4(0.9, 0.6, 0.65, 1), step(0.6, hash(k, 9, seed)))",
+            "density": 1500
+          }
+        }
+      }
+    },
+    {
+      "name": "cherry",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.6, 0.02, 0.03, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "bread",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.88, 0.8, 0.6, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "bun",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.6, 0.33, 0.1, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

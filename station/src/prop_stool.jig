@@ -1,0 +1,350 @@
+{
+  "asset": { "version": "2.0" },
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": {
+          "default": 0.76,
+          "min": 0.45,
+          "max": 0.82,
+          "unit": "m",
+          "doc": "Seat top: 0.76 at a refreshment bar, 0.45 a low stool.",
+          "group": "Size"
+        },
+        "cushion": {
+          "type": "bool",
+          "default": true,
+          "doc": "A stuffed round cushion on the seat.",
+          "group": "Make"
+        },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.02, 1], "group": "Make" },
+        "fabric": { "type": "color", "default": [0.22, 0.015, 0.03, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "oak": { "wood": [0.35, 0.2, 0.08, 1] },
+        "green_seat": { "fabric": [0.03, 0.12, 0.05, 1] }
+      },
+      "vars": {
+        "// layout": "a round seat on four splayed turned legs (feet 0.21 m out, tops 0.125 m), rungs between them, two rows on a tall stool",
+        "h": "height - 0.035 - 0.035 * cushion",
+        "nrow": "1 + (height > 0.6)"
+      },
+      "meshes": [
+        {
+          "// 0 seat": "round, moulded rim, slightly dished",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.16, 0],
+              [0.172, 0.012, 0, 0.008],
+              [0.168, 0.03],
+              [0.155, 0.035],
+              [0, 0.03]
+            ],
+            "sides": 40
+          },
+          "material": 0
+        },
+        {
+          "// 1 leg": "turned, from the foot up to the seat",
+          "loft": {
+            "path": [[0.21, 0, 0], [0.125, "h", 0]],
+            "blend": "smooth",
+            "sections": [
+              { "t": 0, "points": { "circle": 0.015 } },
+              { "t": 0.05, "points": { "circle": 0.019 } },
+              { "t": 0.12, "points": { "circle": 0.015 } },
+              { "t": 0.45, "points": { "circle": 0.019 } },
+              { "t": 0.8, "points": { "circle": 0.016 } },
+              { "t": 0.9, "points": { "circle": 0.021 } },
+              { "t": 1, "points": { "circle": 0.02 } }
+            ],
+            "sides": 14,
+            "steps": 40
+          },
+          "material": 0
+        },
+        {
+          "// 2 rung": "between two neighbouring legs",
+          "loft": {
+            "path": [["rr", 0, 0], [0, 0, "-rr"]],
+            "blend": "smooth",
+            "sections": [
+              { "t": 0, "points": { "circle": 0.009 } },
+              { "t": 0.5, "points": { "circle": 0.013 } },
+              { "t": 1, "points": { "circle": 0.009 } }
+            ],
+            "sides": 10,
+            "steps": 8
+          },
+          "material": 0
+        },
+        {
+          "// 3 cushion": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.155, 0],
+              [0.165, 0.02, 0, 0.012],
+              [0.12, 0.045, -0.03, 0.004],
+              [0, 0.05]
+            ],
+            "sides": 40
+          },
+          "material": 1
+        },
+        {
+          "// 4 button": "",
+          "lathe": {
+            "profile": [[0, 0], [0.012, 0], [0.011, 0.004, -0.003, 0.002], [0, 0.007]],
+            "sides": 12
+          },
+          "material": 2
+        },
+        {
+          "// 5 piping": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.158,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sections": [{ "t": 0, "points": { "circle": 0.006 } }],
+            "sides": 8,
+            "steps": 64
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan use stool_seat": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 4
+        }
+      ],
+      "baked_values": {
+        "height": 0.76,
+        "cushion": true,
+        "wood": [0.16, 0.05, 0.02, 1],
+        "fabric": [0.22, 0.015, 0.03, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["stool", "seating"] },
+      "physics": { "motion": "dynamic", "mass": 4 }
+    }
+  },
+  "extensionsUsed": ["JIG_recipe"],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "stool",
+      "children": [1, 2, 3, 4, 7, 8],
+      "extensions": { "JIG_recipe": { "euler": ["wear * 1.2 * (hash(seed, 2) - 0.5)", 0, 0] } }
+    },
+    {
+      "name": "seat",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "translation": [0, "h", 0], "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg {i}",
+          "repeat": { "count": 4, "index": "i" },
+          "mesh": 1,
+          "euler": [0, "45 + 90 * i", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rung {j}.{i}",
+          "repeat": {
+            "count": "4 * nrow",
+            "index": "q",
+            "vars": {
+              "j": "floor(q / 4)",
+              "i": "mod(q, 4)",
+              "ry": "h * (0.28 + 0.3 * j)",
+              "rr": "0.21 - 0.085 * ry / h"
+            }
+          },
+          "mesh": 2,
+          "translation": [0, "ry", 0],
+          "euler": [0, "45 + 90 * i", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cushion",
+      "children": [5, 6],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "cushion", "index": "cu" },
+          "mesh": 3,
+          "translation": [0, "h + 0.03", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "button",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0.047, 0] } }
+    },
+    {
+      "name": "piping",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0.012, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stool_seat",
+          "translation": [0, 0, 0.3],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "seat": {
+              "back": [0, "height + 0.55", -0.32],
+              "knee": [0, "height", -0.2],
+              "foot": [0, "max(0, height - 0.48)", -0.05],
+              "angle": 95
+            }
+          }
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stool_seat",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(wood, wood * 0.75, (floor(hash(seed, 3) * 3) / 2)), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "fabric",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(fabric, vec4(0.32, 0.27, 0.22, 1), wear * 0.3)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "buttons and piping",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "fabric * vec4(0.55, 0.55, 0.55, 1)", "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

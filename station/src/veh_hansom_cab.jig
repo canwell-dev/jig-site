@@ -1,0 +1,626 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "body": { "type": "color", "default": [0.03, 0.02, 0.025, 1], "group": "Make" },
+        "panel": { "type": "color", "default": [0.16, 0.02, 0.025, 1], "group": "Make" },
+        "wheel": { "type": "color", "default": [0.45, 0.06, 0.03, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.72, 0.3, 1], "group": "Make" },
+        "reins": {
+          "type": "bool",
+          "default": false,
+          "doc": "Reins from the driver's perch to a horse (prop_horse) placed at z = 2.85.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "out": { "lit": false },
+        "green": { "panel": [0.02, 0.1, 0.05, 1] },
+        "yellow_wheels": { "wheel": [0.75, 0.5, 0.08, 1] }
+      },
+      "vars": {
+        "// layout": "two-wheeled cab on the ground, axle on x = 0, z = 0; the shafts run forward to +z for the horse (horse.gltf, its chest near z = 3.5), the driver perch is high at the back",
+        "r": 0.8,
+        "hw": 0.62,
+        "wx": "hw + 0.14",
+        "nsp": 14
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 body": "the cab shell, lofted across its width with rolled side edges",
+          "loft": {
+            "path": [["-hw", 0, 0], ["hw", 0, 0]],
+            "blend": "smooth",
+            "steps": 12,
+            "sides": 48,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [-0.4275, 0.6565],
+                  [-0.475, 1.16],
+                  [-0.608, 1.92],
+                  [0, 2.0435, 0.304, 0],
+                  [0.57, 1.92, 0.095, -0.095],
+                  [0.684, 1.2075, 0, -0.304],
+                  [0.475, 0.6565]
+                ]
+              },
+              {
+                "t": 0.05,
+                "points": [
+                  [-0.45, 0.62],
+                  [-0.5, 1.15],
+                  [-0.64, 1.95],
+                  [0, 2.08, 0.32, 0],
+                  [0.6, 1.95, 0.1, -0.1],
+                  [0.72, 1.2, 0, -0.32],
+                  [0.5, 0.62]
+                ]
+              },
+              {
+                "t": 0.95,
+                "points": [
+                  [-0.45, 0.62],
+                  [-0.5, 1.15],
+                  [-0.64, 1.95],
+                  [0, 2.08, 0.32, 0],
+                  [0.6, 1.95, 0.1, -0.1],
+                  [0.72, 1.2, 0, -0.32],
+                  [0.5, 0.62]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  [-0.4275, 0.6565],
+                  [-0.475, 1.16],
+                  [-0.608, 1.92],
+                  [0, 2.0435, 0.304, 0],
+                  [0.57, 1.92, 0.095, -0.095],
+                  [0.684, 1.2075, 0, -0.304],
+                  [0.475, 0.6565]
+                ]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 tyre": "iron-shod felloe, a closed loft round the axle",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "r - 0.03",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "ellipse": [0.035, 0.03] } }],
+            "sides": 12
+          },
+          "material": 1
+        },
+        {
+          "// 2 spoke": "tapered, hub to felloe",
+          "loft": {
+            "path": [[0, 0.09, 0], [0, "r - 0.05", 0]],
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.022, 0.03] } },
+              { "t": 1, "points": { "ellipse": [0.014, 0.018] } }
+            ],
+            "sides": 10,
+            "steps": 1
+          },
+          "material": 1
+        },
+        {
+          "// 3 hub": "turned nave, axis along x",
+          "lathe": {
+            "profile": [
+              [0.03, -0.13],
+              [0.06, -0.11],
+              [0.1, -0.04, 0, 0.03],
+              [0.1, 0.04],
+              [0.07, 0.09],
+              [0.045, 0.14],
+              [0, 0.15]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 4 shaft": "from under the floor forward to the horse, curling up at the tip",
+          "loft": {
+            "path": [
+              [-0.5, 0.6, -0.45],
+              [-0.52, 0.6, 0.35],
+              [-0.48, 0.92, 1.3],
+              [-0.42, 1.02, 2.5],
+              [-0.38, 0.98, 3.4],
+              [-0.38, 1.06, 3.62]
+            ],
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.03, 0.04] } },
+              { "t": 0.75, "points": { "ellipse": [0.026, 0.034] } },
+              { "t": 1, "points": { "circle": 0.018 } }
+            ],
+            "caps": { "start": "flat", "end": "dome" },
+            "sides": 12,
+            "steps": 60
+          },
+          "material": 1
+        },
+        {
+          "// 5 axle": "",
+          "loft": {
+            "path": [["-wx - 0.1", 0, 0], ["wx + 0.1", 0, 0]],
+            "sections": [{ "t": 0, "points": { "circle": 0.03 } }],
+            "sides": 12,
+            "steps": 1
+          },
+          "material": 2
+        },
+        {
+          "// 6 front door": "low folding doors across the front",
+          "box": { "size": ["2 * hw - 0.08", 0.5, 0.04], "radius": 0.012 },
+          "material": 3
+        },
+        {
+          "// 7 front glass": "",
+          "box": { "size": ["2 * hw - 0.16", 0.68, 0.02], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// 8 side window": "oval quarter light",
+          "extrude": { "depth": 0.02, "outline": { "ellipse": [0.2, 0.25] } },
+          "material": 4
+        },
+        {
+          "// 9 side panel": "lined panel on the lower side",
+          "extrude": {
+            "depth": 0.015,
+            "bevel": 0.005,
+            "outline": [
+              [-0.42, -0.22],
+              [0.36, -0.22],
+              [0.42, 0.24],
+              [-0.38, 0.24],
+              [-0.52, 0, 0, -0.15]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 10 perch seat": "",
+          "box": { "size": [0.55, 0.1, 0.38], "radius": 0.04 },
+          "material": 5
+        },
+        {
+          "// 11 perch back": "",
+          "box": { "size": [0.55, 0.32, 0.06], "radius": 0.03 },
+          "material": 5
+        },
+        {
+          "// 12 perch stay": "",
+          "box": { "size": [0.06, 0.4, 0.06], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// 13 splashboard": "curved dash in front of the doors",
+          "loft": {
+            "path": [["-hw + 0.06", 0, 0], ["hw - 0.06", 0, 0]],
+            "sections": [
+              {
+                "t": 0,
+                "points": [[0, 0], [-0.03, 0], [-0.12, 0.35, 0, 0.12], [-0.09, 0.36], [0, 0]]
+              }
+            ],
+            "steps": 1,
+            "sides": 16
+          },
+          "material": 0
+        },
+        {
+          "// 14 step": "",
+          "box": { "size": [0.22, 0.02, 0.16], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// 15 spring": "half-elliptic leaf spring under the floor",
+          "loft": {
+            "path": [[0, 0, -0.4], [0, -0.07, 0], [0, 0, 0.4]],
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.03, 0.012] } },
+              { "t": 0.5, "points": { "ellipse": [0.03, 0.03] } },
+              { "t": 1, "points": { "ellipse": [0.03, 0.012] } }
+            ],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 16
+          },
+          "material": 2
+        },
+        {
+          "// rein": "from the perch over the roof, through the horse's terrets, to the bit",
+          "loft": {
+            "path": [
+              [0.1, 2.38, -0.32],
+              [0.13, 2.22, 0.5],
+              [0.2, 1.95, 2],
+              [0.17, 1.72, 2.98],
+              [0.25, 1.86, 3.45],
+              [0.09, 1.72, 4.02]
+            ],
+            "blend": "smooth",
+            "sides": 6,
+            "steps": 96,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.006, 0.012] } }]
+          },
+          "material": 5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 22,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        }
+      ],
+      "baked_values": {
+        "roll": 0,
+        "lit": true,
+        "body": [0.03, 0.02, 0.025, 1],
+        "panel": [0.16, 0.02, 0.025, 1],
+        "wheel": [0.45, 0.06, 0.03, 1],
+        "light_color": [1, 0.72, 0.3, 1],
+        "reins": false,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["cab", "road_vehicle"] },
+      "physics": { "motion": "kinematic", "mass": 400 },
+      "models": [{ "uri": "part_carriage_lamp.jig" }]
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(body, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "wheel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wheel, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.035, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "panel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(panel, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.04, 0.05, 0.06, 1] }
+        }
+      }
+    },
+    {
+      "name": "leather",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.05, 0.025, 0.015, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 900
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [22] }],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0, -0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "body"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "mesh": 5, "translation": [0, "r", 0], "visible": "plan == 0", "project": true }
+      },
+      "name": "axle"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "translation": ["(2 * w - 1) * wx", "r", 0],
+          "euler": ["roll", 0, 0],
+          "joint": { "hinge": { "axis": "x" } },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shaft_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 4,
+          "scale": ["1 - 2 * s", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, 0.88, 0.45],
+          "euler": [5, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "front_door"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, 1.53, 0.53],
+          "euler": [8.5, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "front_glass"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 1.97, -0.5], "visible": "plan == 0", "project": true }
+      },
+      "name": "perch",
+      "children": [16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 13,
+          "translation": [0, 0.6, 0.6],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "splashboard"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hw + 0.1)", 1.35, 0.42],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spring_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 15,
+          "translation": ["(2 * s - 1) * 0.4", 0.56, -0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "tyre_{w}", "mesh": 1 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "hub_{w}", "mesh": 3, "euler": [0, 0, -90] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{w}.{k}",
+          "repeat": { "count": "nsp", "index": "k" },
+          "mesh": 2,
+          "euler": ["360 * k / nsp", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_window_{s}",
+          "mesh": 8,
+          "translation": ["hw + 0.005", 1.62, -0.25],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_panel_{s}",
+          "mesh": 9,
+          "translation": ["hw + 0.005", 0.92, -0.05],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 0.32, -0.08] } },
+      "name": "perch_seat"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "mesh": 11, "translation": [0, 0.5, -0.3], "euler": [-12, 0, 0] }
+      },
+      "name": "perch_back"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "perch_stay_{p}",
+          "repeat": { "count": 2, "index": "p" },
+          "mesh": 12,
+          "translation": ["(2 * p - 1) * 0.2", 0.14, -0.08]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_body_{s}",
+          "model": 0,
+          "values": { "lit": "lit", "light_color": "light_color", "iron": [0.03, 0.03, 0.035, 1] }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "step_{s}", "mesh": 14, "translation": [0, -0.85, 0.05] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rein_{rn}",
+          "repeat": { "count": "2 * reins", "index": "rn" },
+          "mesh": 16,
+          "scale": ["2 * rn - 1", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "hansom_cab",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21, 24],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "wheel_{w}_mirror", "scale": ["2 * w - 1", 1, 1] } },
+      "children": [11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

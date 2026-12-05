@@ -1,0 +1,1074 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": { "default": 1.7, "min": 1, "max": 1.9, "unit": "m", "group": "Size" },
+        "outfit": {
+          "type": "choice",
+          "options": ["coat", "dress"],
+          "default": "coat",
+          "group": "Make"
+        },
+        "hat": {
+          "type": "choice",
+          "options": ["none", "top_hat", "cap", "bonnet", "shako", "bowler", "helmet", "toque"],
+          "default": "top_hat",
+          "group": "Make"
+        },
+        "prop": {
+          "type": "choice",
+          "options": [
+            "none",
+            "bag",
+            "newspaper",
+            "suitcase",
+            "camera",
+            "lamp",
+            "flag",
+            "broom",
+            "tray",
+            "whip"
+          ],
+          "default": "none",
+          "group": "Make"
+        },
+        "pose": {
+          "type": "choice",
+          "options": ["stand", "sit"],
+          "default": "stand",
+          "group": "Make"
+        },
+        "coat": { "type": "color", "default": [0.04, 0.05, 0.12, 1], "group": "Make" },
+        "trousers": { "type": "color", "default": [0.07, 0.07, 0.08, 1], "group": "Make" },
+        "skin": { "type": "color", "default": [0.8, 0.55, 0.42, 1], "group": "Make" },
+        "hair": { "type": "color", "default": [0.15, 0.08, 0.03, 1], "group": "Make" },
+        "hat_color": { "type": "color", "default": [0.02, 0.02, 0.02, 1], "group": "Make" },
+        "era": {
+          "type": "choice",
+          "options": ["victorian", "edwardian", "interwar", "postwar", "modern"],
+          "default": "victorian",
+          "doc": "Costume: 1830–1900 frock coat and floor-length dress, 1900–1920, 1920–1945, 1945–1970, today (a short jacket).",
+          "group": "Make"
+        },
+        "age": {
+          "type": "choice",
+          "options": ["adult", "elderly", "child"],
+          "default": "adult",
+          "doc": "Elderly: stooped, with a stick. Child: about 0.62 of height, a bigger head.",
+          "group": "Make"
+        },
+        "class": {
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 3,
+          "doc": "Travel class: 1 a brass watch chain, 3 a neckerchief for the white collar.",
+          "group": "Make"
+        },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "doc": "Varies the face (the bakker's sliders by hash) and the moustache.",
+          "track": false,
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "gentleman": { "outfit": "coat", "hat": "top_hat" },
+        "lady": {
+          "outfit": "dress",
+          "hat": "bonnet",
+          "coat": [0.3, 0.05, 0.12, 1],
+          "hat_color": [0.75, 0.65, 0.45, 1]
+        },
+        "porter": {
+          "hat": "cap",
+          "prop": "bag",
+          "coat": [0.03, 0.04, 0.08, 1],
+          "hat_color": [0.03, 0.04, 0.08, 1]
+        },
+        "soldier": {
+          "hat": "shako",
+          "coat": [0.5, 0.03, 0.02, 1],
+          "trousers": [0.02, 0.02, 0.05, 1],
+          "hat_color": [0.02, 0.02, 0.03, 1]
+        },
+        "boy": {
+          "hat": "cap",
+          "coat": [0.2, 0.12, 0.06, 1],
+          "hat_color": [0.15, 0.13, 0.1, 1],
+          "age": "child"
+        },
+        "girl": {
+          "outfit": "dress",
+          "hat": "bonnet",
+          "coat": [0.1, 0.25, 0.35, 1],
+          "hat_color": [0.85, 0.8, 0.7, 1],
+          "age": "child"
+        },
+        "seated": { "pose": "sit" },
+        "reader": { "pose": "sit", "prop": "newspaper" },
+        "commuter": { "era": "edwardian", "hat": "bowler", "prop": "newspaper", "class": 2 },
+        "traveller": { "prop": "suitcase", "class": 1 },
+        "tourist": {
+          "era": "modern",
+          "hat": "none",
+          "prop": "camera",
+          "coat": [0.25, 0.3, 0.2, 1],
+          "class": 2
+        },
+        "elderly": { "age": "elderly", "hair": [0.6, 0.58, 0.55, 1] },
+        "third_class": {
+          "class": 3,
+          "hat": "cap",
+          "coat": [0.22, 0.16, 0.1, 1],
+          "hat_color": [0.15, 0.13, 0.1, 1]
+        },
+        "modern": { "era": "modern", "hat": "none", "coat": [0.12, 0.14, 0.18, 1] }
+      },
+      "vars": {
+        "// layout": "a stylised Victorian passenger standing on the origin, facing +z, feet on y = 0; sitting, the seat is at y = 0.47 * height / 1.7 and the knees reach z = 0.43 * height / 1.7, so place the figure that far forward of a bench back. Shorter figures get a bigger head",
+        "sit": "pose == 1",
+        "hy": "0.9 - 0.43 * sit",
+        "ah": "pick(age, 1, 0.97, 0.62)",
+        "s": "height * ah / 1.7",
+        "hk": "1 + (1.7 - height * ah) * 0.5",
+        "elbow": "max(max(75 * (prop == 2), 50 * sit), 85 * (prop == 8))",
+        "stoop": "14 * (age == 1)",
+        "tails": "pick(era, 1, 0.85, 0.6, 0.5, 0.25)",
+        "hem": "pick(era, 1, 1, 0.8, 0.72, 0.62)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 torso": "hip to shoulders, a round chest",
+          "loft": {
+            "path": [[0, -0.05, 0], [0, 0.5, 0]],
+            "blend": "smooth",
+            "sides": 24,
+            "steps": 16,
+            "caps": { "start": "flat", "end": "dome" },
+            "cap_depth": 0.35,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.16, 0.11] } },
+              { "t": 0.3, "points": { "ellipse": [0.145, 0.1] } },
+              { "t": 0.7, "points": { "ellipse": [0.18, 0.115] } },
+              { "t": 1, "points": { "ellipse": [0.17, 0.1] } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 coat skirt": "frock-coat tails, flaring to the knee",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.5, 0]],
+            "blend": "smooth",
+            "sides": 24,
+            "steps": 8,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.16, 0.11] } },
+              { "t": 1, "points": { "ellipse": [0.22, 0.16] } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 dress skirt": "a bell from the waist to the floor, unit height (the node scales it)",
+          "lathe": {
+            "profile": [[0.15, 0], [0.2, -0.35, 0.02, -0.15], [0.38, -0.96], [0.37, -1], [0, -1]],
+            "sides": 32
+          },
+          "material": 0
+        },
+        {
+          "// 3 button": "",
+          "lathe": {
+            "profile": [{ "arc": { "center": [0, 0], "radius": 0.012, "from": -90, "to": 90 } }],
+            "sides": 10
+          },
+          "material": 6
+        },
+        {
+          "// 4 collar": "",
+          "box": { "size": [0.13, 0.06, 0.05], "radius": 0.02 },
+          "material": "pick(class == 3, 'white', 'kerchief')"
+        },
+        {
+          "// 5 neck": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.12, 0]],
+            "sections": [{ "t": 0, "points": { "circle": 0.045 } }],
+            "sides": 12,
+            "steps": 1
+          },
+          "material": 2
+        },
+        {
+          "// 6 top hat": "",
+          "lathe": {
+            "profile": [
+              [0, 0.06],
+              [0.16, 0.06],
+              [0.17, 0.075],
+              [0.095, 0.08],
+              [0.088, 0.2],
+              [0.1, 0.32],
+              [0, 0.32]
+            ],
+            "sides": 28
+          },
+          "material": 3
+        },
+        {
+          "// 7 cap crown": "",
+          "lathe": {
+            "profile": [[0, 0.15, 0.06, 0], [0.115, 0.11], [0.11, 0.06], [0, 0.06]],
+            "sides": 24
+          },
+          "material": 3
+        },
+        {
+          "// 8 peak": "cap and shako",
+          "box": { "size": [0.15, 0.012, 0.08], "radius": 0.005 },
+          "material": 3
+        },
+        {
+          "// 9 bonnet": "a hood from the nape over the crown, framing the face",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.122,
+                  "from": -100,
+                  "to": 35,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "ellipse": [0.12, 0.022] } }],
+            "sides": 20,
+            "steps": 16
+          },
+          "material": 3
+        },
+        {
+          "// 10 shako": "",
+          "material": 3,
+          "cone": { "radius": [0.098, 0.112], "height": 0.22, "sides": 24 }
+        },
+        {
+          "// 11 pompom": "",
+          "lathe": {
+            "profile": [{ "arc": { "center": [0, 0], "radius": 0.03, "from": -90, "to": 90 } }],
+            "sides": 12
+          },
+          "material": 7
+        },
+        {
+          "// 12 thigh": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.43, 0]],
+            "caps": { "start": "dome", "end": "flat" },
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.075, 0.08] } },
+              { "t": 1, "points": { "ellipse": [0.055, 0.06] } }
+            ],
+            "sides": 14,
+            "steps": 4
+          },
+          "material": 1
+        },
+        {
+          "// 13 shin": "",
+          "loft": {
+            "path": [[0, 0.03, 0], [0, -0.41, 0]],
+            "caps": { "start": "dome", "end": "flat" },
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.055, 0.06] } },
+              { "t": 1, "points": { "ellipse": [0.04, 0.045] } }
+            ],
+            "sides": 14,
+            "steps": 4
+          },
+          "material": 1
+        },
+        {
+          "// 14 shoe": "",
+          "loft": {
+            "path": [[0, 0, -0.05], [0, 0, 0.13]],
+            "caps": { "start": "flat", "end": "dome" },
+            "cap_depth": 0.8,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.045, 0.04] } }],
+            "sides": 14,
+            "steps": 2
+          },
+          "material": 5
+        },
+        {
+          "// 15 upper arm": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.3, 0]],
+            "caps": { "start": "dome", "end": "flat" },
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.05, 0.055] } },
+              { "t": 1, "points": { "ellipse": [0.042, 0.045] } }
+            ],
+            "sides": 14,
+            "steps": 4
+          },
+          "material": 0
+        },
+        {
+          "// 16 forearm": "",
+          "loft": {
+            "path": [[0, 0.02, 0], [0, -0.25, 0]],
+            "caps": { "start": "dome", "end": "flat" },
+            "sections": [
+              { "t": 0, "points": { "circle": 0.042 } },
+              { "t": 1, "points": { "circle": 0.034 } }
+            ],
+            "sides": 14,
+            "steps": 4
+          },
+          "material": 0
+        },
+        {
+          "// 17 hand": "",
+          "lathe": {
+            "profile": [{ "arc": { "center": [0, 0], "radius": 0.045, "from": -90, "to": 90 } }],
+            "sides": 14
+          },
+          "material": 2
+        },
+        { "// 18 newspaper": "", "box": { "size": [0.42, 0.3, 0.008] }, "material": 7 },
+        {
+          "// 19 bag": "carpet bag",
+          "box": { "size": [0.12, 0.2, 0.28], "radius": 0.04 },
+          "material": 8
+        },
+        {
+          "// 20 bag handle": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.06,
+                  "from": -90,
+                  "to": 90,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.01 } }],
+            "sides": 8,
+            "steps": 12
+          },
+          "material": 5
+        },
+        {
+          "// 22": "bowler",
+          "lathe": {
+            "profile": [
+              [0, 0.06],
+              [0.15, 0.06],
+              [0.16, 0.072],
+              [0.105, 0.075],
+              [0.11, 0.13],
+              [0.09, 0.18],
+              [0.05, 0.2],
+              [0, 0.205]
+            ],
+            "sides": 24
+          },
+          "material": 3
+        },
+        {
+          "// 23": "custodian helmet",
+          "lathe": {
+            "profile": [
+              [0, 0.03],
+              [0.14, 0.03],
+              [0.13, 0.05],
+              [0.12, 0.15],
+              [0.09, 0.25],
+              [0.04, 0.3],
+              [0, 0.31]
+            ],
+            "sides": 24
+          },
+          "material": 3
+        },
+        {
+          "// 24": "cook's toque",
+          "lathe": {
+            "profile": [[0, 0.05], [0.105, 0.05], [0.12, 0.2], [0.14, 0.27], [0.1, 0.31], [0, 0.31]],
+            "sides": 24
+          },
+          "material": 7
+        },
+        {
+          "// 25": "watch chain across the waistcoat",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0.07, 0],
+                  "radius": 0.07,
+                  "from": 200,
+                  "to": 340,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.006 } }],
+            "sides": 6,
+            "steps": 12
+          },
+          "material": 6
+        },
+        {
+          "// 26": "walking stick, hand to floor",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.78, 0]],
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }],
+            "sides": 8,
+            "steps": 1
+          },
+          "material": 10
+        },
+        {
+          "// 27": "suitcase",
+          "box": { "size": [0.12, 0.34, 0.48], "radius": 0.015 },
+          "material": 8
+        },
+        {
+          "// 28": "camera",
+          "box": { "size": [0.13, 0.08, 0.07], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 29": "hand lamp",
+          "box": { "size": [0.1, 0.15, 0.1], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 30": "hand lamp lens",
+          "cylinder": { "radius": 0.035, "height": 0.01, "sides": 16 },
+          "material": 12
+        },
+        {
+          "// 31": "flag and broom pole",
+          "loft": {
+            "path": [[0, 0, 0], [0, 1, 0]],
+            "sections": [{ "t": 0, "points": { "circle": 0.011 } }],
+            "sides": 8,
+            "steps": 1
+          },
+          "material": 10
+        },
+        { "// 32": "flag", "box": { "size": [0.004, 0.25, 0.32] }, "material": 11 },
+        {
+          "// 33": "broom head",
+          "box": { "size": [0.3, 0.07, 0.07], "radius": 0.01 },
+          "material": 10
+        },
+        {
+          "// 34": "tray",
+          "cylinder": { "radius": 0.17, "height": 0.015, "sides": 24 },
+          "material": 6
+        },
+        {
+          "// 35": "whip",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.6, 0.15], [0, 1.1, 0.45]],
+            "blend": "smooth",
+            "sections": [
+              { "t": 0, "points": { "circle": 0.01 } },
+              { "t": 1, "points": { "circle": 0.003 } }
+            ],
+            "sides": 6,
+            "steps": 8
+          },
+          "material": 5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 13
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["person"] },
+      "physics": { "motion": "kinematic" },
+      "models": [{ "uri": "part_head.jig" }],
+      "baked_values": {
+        "height": 1.7,
+        "outfit": "coat",
+        "hat": "top_hat",
+        "prop": "none",
+        "pose": "stand",
+        "coat": [0.04, 0.05, 0.12, 1],
+        "trousers": [0.07, 0.07, 0.08, 1],
+        "skin": [0.8, 0.55, 0.42, 1],
+        "hair": [0.15, 0.08, 0.03, 1],
+        "hat_color": [0.02, 0.02, 0.02, 1],
+        "plan": false,
+        "era": "victorian",
+        "age": "adult",
+        "class": 2,
+        "seed": 0,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "coat",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(coat, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "trousers",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(trousers, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "skin",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(skin, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "hat",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(hat_color, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "hair",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(hair, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)", "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.015, 0.012, 0.01, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "white",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.83, 0.78, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "carpet",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.35, 0.1, 0.08, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 400
+          }
+        }
+      }
+    },
+    {
+      "name": "kerchief",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.45, 0.08, 0.05, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.2, 0.09, 0.04, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "flag",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.05, 0.03, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(1, 0.8, 0.45, 1)",
+            "light_color": "vec4(1, 0.75, 0.35, 1)",
+            "glow": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "figure",
+      "extensions": { "JIG_recipe": { "scale": ["s", "s", "s"] } },
+      "children": [1, 46]
+    },
+    {
+      "name": "pelvis",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "hy", 0],
+          "euler": ["stoop", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 34, 35]
+    },
+    { "name": "torso", "extensions": { "JIG_recipe": { "mesh": 0 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coat_skirt",
+          "repeat": { "count": "outfit == 0", "index": "cs" },
+          "mesh": 1,
+          "translation": [0, 0.08, 0],
+          "scale": [1, "(1 - 0.6 * sit) * tails", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dress_skirt",
+          "repeat": { "count": "outfit == 1", "index": "ds" },
+          "mesh": 2,
+          "translation": [0, 0.1, 0],
+          "scale": [1, "(hy + 0.1) * hem", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "button_{k}",
+          "repeat": { "count": "3 * (outfit == 0)", "index": "k" },
+          "mesh": 3,
+          "translation": [0, "0.12 + 0.1 * k", 0.112]
+        }
+      }
+    },
+    {
+      "name": "collar",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0.47, 0.085] } }
+    },
+    {
+      "name": "neck",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0.47, 0] } }
+    },
+    {
+      "name": "head",
+      "extensions": { "JIG_recipe": { "translation": [0, 0.675, 0], "scale": ["hk", "hk", "hk"] } },
+      "children": [30, 12, 13, 14, 15, 31, 32, 33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_{side}",
+          "repeat": { "count": 2, "index": "side" },
+          "translation": ["(2 * side - 1) * 0.09", 0, 0],
+          "scale": ["2 * side - 1", 1, 1],
+          "euler": ["-90 * sit - stoop", 0, 0]
+        }
+      },
+      "children": [16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm_{side}",
+          "repeat": { "count": 2, "index": "side" },
+          "translation": ["(2 * side - 1) * 0.2", 0.46, 0],
+          "scale": ["2 * side - 1", 1, 1],
+          "euler": [0, 0, "(2 * side - 1) * 6"]
+        }
+      },
+      "children": [18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "newspaper",
+          "repeat": { "count": "prop == 2", "index": "np" },
+          "mesh": 18,
+          "translation": [0, 0.28, 0.3],
+          "euler": [-15, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "top_hat", "repeat": { "count": "hat == 1", "index": "h1" }, "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cap", "repeat": { "count": "hat == 2", "index": "h2" }, "mesh": 7 }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bonnet", "repeat": { "count": "hat == 3", "index": "h3" }, "mesh": 9 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shako",
+          "repeat": { "count": "hat == 4", "index": "h4" },
+          "mesh": 10,
+          "translation": [0, 0.16, 0]
+        }
+      },
+      "children": [21, 22]
+    },
+    { "extensions": { "JIG_recipe": { "name": "thigh_{side}", "mesh": 12 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "knee_{side}",
+          "translation": [0, -0.43, 0],
+          "euler": ["90 * sit", 0, 0]
+        }
+      },
+      "children": [23, 24]
+    },
+    { "extensions": { "JIG_recipe": { "name": "upper_arm_{side}", "mesh": 15 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "elbow_{side}", "translation": [0, -0.3, 0], "euler": ["-elbow", 0, 0] }
+      },
+      "children": [25, 26]
+    },
+    {
+      "name": "cap_peak",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.065, 0.1] } }
+    },
+    {
+      "name": "shako_peak",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.06, 0.1], "euler": [15, 0, 0] } }
+    },
+    {
+      "name": "pompom",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0, 0.3, 0.05] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "shin_{side}", "mesh": 13 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "shoe_{side}", "mesh": 14, "translation": [0, -0.43, 0] }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "forearm_{side}", "mesh": 16 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "hand_{side}", "translation": [0, -0.28, 0] } },
+      "children": [27, 28, 36, 37, 39, 41, 43, 44, 45]
+    },
+    { "extensions": { "JIG_recipe": { "name": "hand_shape_{side}", "mesh": 17 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bag",
+          "repeat": { "count": "(prop == 1) * side", "index": "bg" },
+          "mesh": 19,
+          "translation": [0, -0.14, 0]
+        }
+      },
+      "children": [29]
+    },
+    {
+      "name": "bag_handle",
+      "extensions": { "JIG_recipe": { "mesh": 20, "translation": [0, 0.08, 0] } }
+    },
+    {
+      "name": "face",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 0,
+          "values": {
+            "skin": "skin",
+            "hair": "hair",
+            "snor": "(outfit == 0) * (age != 2) * (hash(seed, 11) > 0.35) * (0.6 + 0.8 * hash(seed, 12))",
+            "kapsel": "pick(outfit, pick(age == 1, 'kort', 'zij'), 'knot')",
+            "hoek": "2.3 + 1.2 * hash(seed, 1)",
+            "kruin": "0.8 + 0.25 * hash(seed, 2)",
+            "kaak": "0.9 + 0.4 * hash(seed, 3)",
+            "neus": "0.8 + 0.7 * hash(seed, 4)",
+            "punt": "0 + 0.6 * hash(seed, 5)",
+            "oog": "0.85 + 0.35 * hash(seed, 6)",
+            "afstand": "0.26 + 0.1 * hash(seed, 7)",
+            "brauw": "-0.3 + 0.8 * hash(seed, 8)",
+            "lach": "-0.1 + 0.9 * hash(seed, 9)",
+            "lip": "0.7 + 0.6 * hash(seed, 10)"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bowler",
+          "repeat": { "count": "hat == 5", "index": "q_bowler" },
+          "mesh": 21
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "helmet",
+          "repeat": { "count": "hat == 6", "index": "q_helmet" },
+          "mesh": 22
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "toque",
+          "repeat": { "count": "hat == 7", "index": "q_toque" },
+          "mesh": 23
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "watch_chain",
+          "repeat": { "count": "(class == 1) * (outfit == 0)", "index": "q_watch_chain" },
+          "mesh": 24,
+          "translation": [0, 0.2, 0.115]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "camera",
+          "repeat": { "count": "prop == 4", "index": "q_camera" },
+          "mesh": 27,
+          "translation": [0, 0.3, 0.14]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stick",
+          "repeat": { "count": "(age == 1) * (1 - side)", "index": "q_stick" },
+          "mesh": 25
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "suitcase",
+          "repeat": { "count": "(prop == 3) * side", "index": "q_suitcase" },
+          "mesh": 26,
+          "translation": [0, -0.19, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_lens",
+          "mesh": 29,
+          "translation": [0, 0, 0.05],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp",
+          "repeat": { "count": "(prop == 5) * side", "index": "q_lamp" },
+          "mesh": 28,
+          "translation": [0, -0.1, 0]
+        }
+      },
+      "children": [38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flag_cloth",
+          "mesh": 31,
+          "translation": [0, 0.8, 0.17],
+          "scale": [1, 1.6667, 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flag",
+          "repeat": { "count": "(prop == 6) * (1 - side)", "index": "q_flag" },
+          "mesh": 30,
+          "translation": [0, -0.1, 0],
+          "scale": [1, 0.6, 1]
+        }
+      },
+      "children": [40]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "broom_head", "mesh": 32, "translation": [0, 1, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "broom",
+          "repeat": { "count": "(prop == 7) * (1 - side)", "index": "q_broom" },
+          "mesh": 30,
+          "translation": [0, 0.2, 0],
+          "scale": [1, -1, 1]
+        }
+      },
+      "children": [42]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tray",
+          "repeat": { "count": "(prop == 8) * side", "index": "q_tray" },
+          "mesh": 33,
+          "translation": [0, -0.05, 0],
+          "euler": ["elbow", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "whip",
+          "repeat": { "count": "(prop == 9) * side", "index": "q_whip" },
+          "mesh": 34
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 35,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

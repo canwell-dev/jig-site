@@ -1,0 +1,753 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "stalls": {
+          "type": "int",
+          "default": 4,
+          "min": 2,
+          "max": 12,
+          "doc": "Stalls in a row, a stable door each, 1.8 m apart; the length follows.",
+          "group": "Size"
+        },
+        "depth": { "default": 5.5, "min": 4.5, "max": 7, "unit": "m", "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "open": {
+          "default": 0,
+          "min": 0,
+          "max": 110,
+          "unit": "deg",
+          "live": true,
+          "doc": "The upper leaves of the stable doors swing out.",
+          "group": "State"
+        },
+        "glow": {
+          "default": 0.3,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Lamplight behind the fanlights.",
+          "unit": "%",
+          "group": "State"
+        },
+        "brick": { "type": "color", "default": [0.34, 0.1, 0.055, 1], "group": "Make" },
+        "blue_brick": { "type": "color", "default": [0.05, 0.05, 0.07, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.5, 0.42, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.03, 0.1, 0.05, 1],
+          "doc": "Doors, frames and the ridge ventilator.",
+          "group": "Make"
+        },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a single-storey brick stable block centred on the origin, the row of stalls along x, stable doors in the front wall facing +z; a slated gable roof (kit_roof) on walls 3 m high, a louvred ventilator on the ridge",
+        "sp": 1.8,
+        "len": "stalls * sp + 0.6",
+        "hl": "len / 2",
+        "hd": "depth / 2",
+        "wt": 0.3,
+        "eh": 3,
+        "dh": 2.2,
+        "dw": 1.2,
+        "fz": "hd - wt / 2",
+        "rise": "hd * tan(radians(40))"
+      },
+      "floor": 0,
+      "models": [{ "uri": "kit_roof.jig" }],
+      "meshes": [
+        {
+          "// 0 pier": "brick between the doors",
+          "box": { "size": [0.6, "eh", "wt"] },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 1 head": "brick over a door",
+          "box": { "size": ["dw", "eh - dh", "wt"] },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 2 back wall": "",
+          "box": { "size": ["len", "eh", "wt"] },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 3 end wall": "",
+          "box": { "size": ["wt", "eh + 0.12", "depth - 2 * wt"] },
+          "material": 12,
+          "uv": "meters"
+        },
+        {
+          "// 4 lintel": "stone lintel over a door",
+          "box": { "size": ["dw + 0.24", 0.16, "wt + 0.03"], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 5 plinth": "blue-brick plinth at the foot of a pier",
+          "box": { "size": [0.62, 0.3, "wt + 0.03"], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 6 interior": "the dark of the stalls behind the doors",
+          "box": { "size": ["len - 2 * wt", "eh - 0.05", "depth - 2 * wt - 0.25"] },
+          "material": 8
+        },
+        {
+          "// 7 lower leaf": "boarded lower door",
+          "box": { "size": ["dw - 0.03", 1.15, 0.05], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 8 upper leaf": "",
+          "box": { "size": ["dw - 0.03", 1, 0.05], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 9 ledge": "",
+          "box": { "size": ["dw - 0.15", 0.1, 0.03], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// 10 brace": "",
+          "box": { "size": [1.2, 0.08, 0.03], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// 11 strap hinge": "",
+          "box": { "size": [0.55, 0.04, 0.012], "radius": 0.005 },
+          "material": 5
+        },
+        {
+          "// 12 fanlight frame": "",
+          "box": { "size": [0.74, 0.42, 0.04], "radius": 0.012 },
+          "material": 3
+        },
+        {
+          "// 13 fanlight glass": "",
+          "box": { "size": [0.62, 0.3, 0.02] },
+          "material": 6
+        },
+        {
+          "// 14 tie ring": "iron ring to tie a horse",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.045,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.008 } }],
+            "sides": 8,
+            "steps": 24
+          },
+          "material": 5
+        },
+        {
+          "// 15 ring eye": "",
+          "cylinder": { "radius": 0.018, "height": 0.04, "sides": 10 },
+          "material": 5
+        },
+        {
+          "// 16 ventilator": "louvred ridge ventilator",
+          "box": { "size": [1.4, 0.5, 0.7], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 17 ventilator roof": "",
+          "extrude": {
+            "outline": [
+              [-0.5, -0.01],
+              [0, 0.3],
+              [0.5, -0.01],
+              [0.5, -0.06],
+              [0, 0.24],
+              [-0.5, -0.06]
+            ],
+            "depth": 1.6,
+            "bevel": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// 18 louvre": "",
+          "box": { "size": [1.3, 0.05, 0.03], "radius": 0.006 },
+          "material": 4
+        },
+        {
+          "// 19 sill": "stone sill under a fanlight",
+          "box": { "size": [0.84, 0.06, 0.08], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        },
+        {
+          "// plan use stall_use_b": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan movement door_clear_b": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (dw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (dw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (dw) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (dw) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["stables", "horse"] },
+      "physics": {},
+      "clips": { "open": { "length": 1.5, "values": { "open": "110 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "stalls": 4,
+        "depth": 5.5,
+        "seed": 0,
+        "open": 0,
+        "glow": 0.3,
+        "brick": [0.34, 0.1, 0.055, 1],
+        "blue_brick": [0.05, 0.05, 0.07, 1],
+        "stone": [0.55, 0.5, 0.42, 1],
+        "paint": [0.03, 0.1, 0.05, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "brick" },
+          "values": {
+            "paint": "mix(brick * 1.25, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900,
+            "tile": 0.9
+          }
+        }
+      }
+    },
+    {
+      "name": "blue_brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(blue_brick, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "board",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(paint * 0.7, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.035, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.04, 0.04, 0.045, 1],
+            "glow": "glow * 1.2",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(slate, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2800
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.015, 0.01, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "brick end",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "brick" },
+          "values": {
+            "paint": "mix(brick * 1.25, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900,
+            "tile": 0.9,
+            "turn": 90
+          }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "stables",
+      "children": [1, 2, 3, 4, 5, 6, 7, 28, 29, 30],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pier_{k}",
+          "repeat": { "count": "stalls + 1", "index": "k" },
+          "mesh": 0,
+          "translation": ["-hl + 0.3 + k * sp", "eh / 2", "fz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stall_{b}",
+          "repeat": { "count": "stalls", "index": "b" },
+          "translation": ["-hl + 1.2 + b * sp", 0, "fz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10, 11, 12, 13, 14, 15]
+    },
+    {
+      "name": "back_wall",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "eh / 2", "-hd + wt / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 3,
+          "translation": ["(2 * e - 1) * (hl - wt / 2)", "eh / 2 + 0.06", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "interior",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, "eh / 2", -0.125],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 0,
+          "translation": [0, "eh", 0],
+          "euler": [0, 90, 0],
+          "values": {
+            "span": "depth",
+            "length": "len",
+            "gables": 2,
+            "cresting": 0,
+            "seed": "seed",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "stone",
+            "trim": "paint"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "ventilator",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 16,
+          "translation": [0, "eh + rise + 0.3", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "plinth_{k}", "mesh": 5, "translation": [0, "0.15 - eh / 2", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tie_ring_{k}",
+          "repeat": { "count": "(k > 0) * (k < stalls)", "index": "tr" },
+          "translation": [0, "1.4 - eh / 2", "wt / 2 + 0.02"]
+        }
+      },
+      "children": [18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "head_{b}", "mesh": 1, "translation": [0, "(dh + eh) / 2", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lintel_{b}", "mesh": 4, "translation": [0, "dh + 0.08", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fanlight_{b}", "translation": [0, "dh + 0.45", "wt / 2"] }
+      },
+      "children": [20, 21, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lower_leaf_{b}", "mesh": 7, "translation": [0, 0.6, 0.06] }
+      },
+      "children": [23, 24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_hinge_{b}",
+          "translation": ["-dw / 2 + 0.015", 1.71, 0.06],
+          "euler": [0, "-open", 0]
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "strap_{b}.{h}",
+          "repeat": { "count": 4, "index": "h" },
+          "mesh": 11,
+          "translation": ["-dw / 2 + 0.29", "0.25 + mod(h, 2) * 0.7 + floor(h / 2) * 1.08", 0.092]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "vent_louvre_{f}",
+          "repeat": { "count": 2, "index": "f" },
+          "euler": [0, "180 * f", 0]
+        }
+      },
+      "children": [26]
+    },
+    {
+      "name": "ventilator_roof",
+      "extensions": { "JIG_recipe": { "mesh": 17, "translation": [0, 0.27, 0], "euler": [0, 90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "ring_{k}", "mesh": 14, "translation": [0, -0.05, 0.01] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ring_eye_{k}",
+          "mesh": 15,
+          "translation": [0, 0, 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fanlight_frame_{b}", "mesh": 12, "translation": [0, 0, 0.005] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fanlight_glass_{b}", "mesh": 13, "translation": [0, 0, 0.02] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fanlight_sill_{b}", "mesh": 19, "translation": [0, -0.23, 0.03] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lower_ledge_{b}.{l}",
+          "repeat": { "count": 2, "index": "l" },
+          "mesh": 9,
+          "translation": [0, "(2 * l - 1) * 0.42", 0.035]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lower_brace_{b}",
+          "mesh": 10,
+          "translation": [0, 0, 0.035],
+          "euler": [0, 0, 33]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "upper_leaf_{b}", "mesh": 8, "translation": ["dw / 2 - 0.015", 0, 0] }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "louvre_{f}.{l}",
+          "repeat": { "count": 5, "index": "l" },
+          "mesh": 18,
+          "translation": [0, "-0.18 + l * 0.085", 0.35],
+          "euler": [-35, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_ledge_{b}.{l}",
+          "repeat": { "count": 2, "index": "l" },
+          "mesh": 9,
+          "translation": [0, "(2 * l - 1) * 0.36", 0.035]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stall_use_{b}",
+          "repeat": { "count": "stalls", "index": "b" },
+          "translation": ["-hl + 1.2 + b * sp", 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "stable", "pose": "stand", "group": "stalls" }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_clear_{b}",
+          "repeat": { "count": "stalls", "index": "b" },
+          "translation": ["-hl + 1.2 + b * sp", 1.1, "hd + 0.8"],
+          "clearance": { "size": ["dw", 2.2, 1.6], "purpose": "movement" }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stall_use_b",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_door_clear_b",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,750 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "wood": { "type": "color", "default": [0.03, 0.012, 0.008, 1], "group": "Make" },
+        "lid_open": {
+          "default": 0,
+          "min": 0,
+          "max": 80,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "candles_lit": { "type": "bool", "default": true, "group": "Make" },
+        "stool_height": { "default": 0.5, "min": 0.42, "max": 0.62, "unit": "m", "group": "Size" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "rosewood": { "wood": [0.12, 0.03, 0.015, 1] },
+        "walnut": { "wood": [0.22, 0.11, 0.05, 1] }
+      },
+      "vars": {
+        "// keys": "52 white keys, 23 mm each; black keys follow the 2-3 pattern",
+        "kw": 0.0232,
+        "kn": 52,
+        "key_y": 0.72,
+        "case_w": 1.42
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 case body": "",
+          "box": { "size": ["case_w", 1.25, 0.32], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 1 top lid": "",
+          "box": { "size": ["case_w + 0.04", 0.025, 0.36], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 2 key bed": "the shelf the keys sit on, with cheeks",
+          "box": { "size": ["case_w", 0.07, 0.3], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 3 cheek": "",
+          "box": { "size": [0.05, 0.13, 0.32], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 4 white key": "",
+          "box": { "size": ["kw - 0.0016", 0.022, 0.15] },
+          "material": 1
+        },
+        { "// 5 black key": "", "box": { "size": [0.012, 0.014, 0.09] }, "material": 2 },
+        {
+          "// 6 fall board": "folds up over the keys",
+          "box": { "size": ["kn * kw + 0.01", 0.13, 0.015], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 7 front leg": "carved, a turned column under each cheek",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.028, 0],
+              [0.032, 0.03, 0, 0.012],
+              [0.022, 0.07],
+              [0.034, 0.2, 0, 0.06],
+              [0.028, 0.42],
+              [0.04, 0.47, 0, 0.012],
+              [0.03, 0.5],
+              [0.035, 0.52],
+              [0, 0.52]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 8 front panel": "upper panel with a fretwork-like raised frame",
+          "extrude": {
+            "depth": 0.02,
+            "outline": [
+              [-0.62, 0],
+              [0.62, 0],
+              [0.62, 0.36],
+              [0.4, 0.4, -0.1, 0.01],
+              [0, 0.42, -0.2, 0],
+              [-0.4, 0.4, -0.1, -0.01],
+              [-0.62, 0.36]
+            ],
+            "holes": [
+              [[-0.55, 0.06], [-0.05, 0.06], [-0.05, 0.32], [-0.55, 0.32]],
+              [[0.05, 0.06], [0.55, 0.06], [0.55, 0.32], [0.05, 0.32]]
+            ],
+            "bevel": 0.006
+          },
+          "material": 0
+        },
+        {
+          "// 9 panel silk": "pleated silk behind the frame",
+          "box": { "size": [1.15, 0.3, 0.004] },
+          "material": 3
+        },
+        {
+          "// 10 sconce arm": "swings out from the case front",
+          "loft": {
+            "path": [[0, 0, 0], [0.06, 0.01, 0.04], [0.1, 0.04, 0.09]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.006 } }]
+          },
+          "material": 4
+        },
+        {
+          "// 11 sconce cup": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.012, 0],
+              [0.03, 0.012, 0, 0.004],
+              [0.032, 0.016],
+              [0.012, 0.018],
+              [0.012, 0.035],
+              [0, 0.035]
+            ],
+            "sides": 20
+          },
+          "material": 4
+        },
+        {
+          "// 12 candle": "",
+          "lathe": {
+            "profile": [[0, 0], [0.01, 0], [0.01, 0.11], [0.008, 0.114], [0, 0.114]],
+            "sides": 14
+          },
+          "material": 5
+        },
+        {
+          "// 13 flame": "",
+          "lathe": { "profile": [[0, 0], [0.005, 0.008, 0, 0.005], [0, 0.026]], "sides": 10 },
+          "material": 6
+        },
+        {
+          "// 14 plinth": "",
+          "box": { "size": ["case_w + 0.02", 0.08, 0.34], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 15 pedal": "",
+          "box": { "size": [0.025, 0.012, 0.07], "radius": 0.004 },
+          "material": 4
+        },
+        {
+          "// 16 stool seat": "round, buttoned top",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.17, 0],
+              [0.18, 0.02, 0, 0.012],
+              [0.16, 0.05, -0.04, 0.008],
+              [0, 0.06]
+            ],
+            "sides": 40
+          },
+          "material": 3
+        },
+        {
+          "// 17 stool apron": "",
+          "lathe": {
+            "profile": [[0.17, -0.04], [0.172, -0.035], [0.172, 0], [0, 0], [0, -0.04]],
+            "sides": 40
+          },
+          "material": 0
+        },
+        {
+          "// 18 stool leg": "splayed, turned",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0.04, "-(stool_height - 0.08) / 2", 0],
+              [0.08, "-(stool_height - 0.08)", 0]
+            ],
+            "blend": "smooth",
+            "sides": 14,
+            "steps": 24,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.022 } },
+              { "t": 0.3, "points": { "circle": 0.016 } },
+              { "t": 0.55, "points": { "circle": 0.024 } },
+              { "t": 0.8, "points": { "circle": 0.014 } },
+              { "t": 1, "points": { "circle": 0.016 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 19 music desk": "",
+          "box": { "size": [0.6, 0.18, 0.012], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 24,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use piano_seat": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan use piano_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan support piano_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.42 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.32 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.42 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.32 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.42 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.32 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.42 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.32 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "baked_values": {
+        "wood": [0.03, 0.012, 0.008, 1],
+        "lid_open": 0,
+        "candles_lit": true,
+        "stool_height": 0.5,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["piano", "music"] },
+      "physics": {},
+      "clips": {
+        "open_lid": { "length": 1.2, "values": { "lid_open": "80 * smoothstep(0, 1, u)" } }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "case",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "ivory",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.82, 0.72, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1800
+          }
+        }
+      }
+    },
+    {
+      "name": "ebony",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(vec4(0.01, 0.01, 0.01, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1100
+          }
+        }
+      }
+    },
+    {
+      "name": "silk",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.3, 0.04, 0.06, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "wax",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.87, 0.78, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 900
+          }
+        }
+      }
+    },
+    {
+      "name": "flame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": { "paint": [1, 0.7, 0.3, 1], "light_color": [1, 0.6, 0.2, 1], "glow": 6 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [24] }],
+  "nodes": [
+    {
+      "name": "case",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.665, -0.13],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "lid",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 1.29, -0.29],
+          "euler": ["-lid_open", 0, 0],
+          "joint": { "hinge": { "axis": "x", "limits": [-80, 0] } },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12]
+    },
+    {
+      "name": "key_bed",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "key_y - 0.035", 0.13],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cheek_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 3,
+          "translation": ["(s * 2 - 1) * (case_w / 2 - 0.025)", "key_y + 0.01", 0.14],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "white_key_{i}",
+          "repeat": { "count": "kn", "index": "i" },
+          "mesh": 4,
+          "translation": ["(i - (kn - 1) / 2) * kw", "key_y + 0.011", 0.2],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "octave_{o}",
+          "// keys": "white key 0 is A0; octave o starts at C (white key 2 + 7o); A#0 is the extra one below",
+          "repeat": { "count": 7, "index": "o" },
+          "translation": ["(2 + 7 * o - (kn - 1) / 2) * kw", "key_y + 0.026", 0.165],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22]
+    },
+    {
+      "name": "fall_board",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, "key_y + 0.09", 0.045],
+          "euler": [-12, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_leg_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 7,
+          "translation": ["(s * 2 - 1) * (case_w / 2 - 0.035)", 0.08, 0.24],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "front_panel",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": [0, 0.84, 0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sconce_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(s * 2 - 1) * 0.58", 1, 0.035],
+          "scale": ["s * 2 - 1", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14]
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 14,
+          "translation": [0, 0.04, -0.12],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15]
+    },
+    {
+      "name": "stool",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "stool_height - 0.06", 0.65],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16, 17, 18]
+    },
+    {
+      "name": "lid_board",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, 0, 0.16] } }
+    },
+    {
+      "name": "silk",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0.19, -0.006] } }
+    },
+    {
+      "name": "sconce_arm",
+      "extensions": { "JIG_recipe": { "mesh": 10 } },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pedal_{p}",
+          "repeat": { "count": 2, "index": "p" },
+          "mesh": 15,
+          "translation": ["(p * 2 - 1) * 0.06", 0.02, 0.2]
+        }
+      }
+    },
+    { "name": "seat", "extensions": { "JIG_recipe": { "mesh": 16 } } },
+    { "name": "apron", "extensions": { "JIG_recipe": { "mesh": 17 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stool_leg_{l}",
+          "repeat": { "count": 4, "index": "l" },
+          "mesh": 18,
+          "translation": [0, -0.02, 0],
+          "euler": [0, "45 + 90 * l", 0]
+        }
+      }
+    },
+    {
+      "name": "cup",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0.1, 0.035, 0.09] } },
+      "children": [20]
+    },
+    {
+      "name": "candle",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 0.02, 0] } },
+      "children": [21]
+    },
+    {
+      "name": "flame",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "candles_lit", "index": "lit" },
+          "mesh": 13,
+          "translation": [0, 0.116, 0],
+          "light": { "from": { "uri": "mat_station.jig", "light": "candle" } }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "black_key_{o}_{k}",
+          "repeat": {
+            "each": [{ "bx": 0.5 }, { "bx": 1.5 }, { "bx": 3.5 }, { "bx": 4.5 }, { "bx": 5.5 }],
+            "index": "k"
+          },
+          "mesh": 5,
+          "translation": ["bx * kw", 0, 0]
+        }
+      }
+    },
+    {
+      "name": "black_key_a0",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": ["(0.5 - (kn - 1) / 2) * kw", "key_y + 0.026", 0.165],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "piano",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23, 25, 26, 27, 28],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "piano_seat",
+          "translation": [0, 0, 0.4],
+          "euler": [0, 180, 0],
+          "use": {
+            "role": "play",
+            "pose": "sit",
+            "seat": {
+              "back": [0, "stool_height + 0.5", -0.35],
+              "knee": [0, "stool_height", -0.07],
+              "foot": [0, 0, 0],
+              "angle": 95
+            }
+          }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "piano_front",
+          "translation": [0, 0.6, 0.8],
+          "clearance": { "size": [1, 1.2, 0.7], "purpose": "use" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "piano_top",
+          "translation": [0, 1.29, -0.13],
+          "support": { "size": [1.42, 0.32] }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_piano_seat",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_piano_front",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_piano_top",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

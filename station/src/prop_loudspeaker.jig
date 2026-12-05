@@ -1,0 +1,450 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["horn", "box"],
+          "default": "horn",
+          "doc": "horn: a flared re-entrant horn on its driver (1930); box: a cabinet speaker with a grille (1960).",
+          "group": "Make"
+        },
+        "mount_height": {
+          "default": 2.8,
+          "min": 2.2,
+          "max": 4,
+          "unit": "m",
+          "doc": "Height of the bracket above the floor.",
+          "group": "Size"
+        },
+        "aim": {
+          "default": 18,
+          "min": 0,
+          "max": 45,
+          "unit": "deg",
+          "doc": "Tilted down toward the platform.",
+          "group": "Make"
+        },
+        "paint": { "type": "color", "default": [0.22, 0.25, 0.24, 1], "group": "Make" },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "cream": { "paint": [0.6, 0.55, 0.42, 1] },
+        "green": { "paint": [0.04, 0.12, 0.07, 1] }
+      },
+      "vars": {
+        "// layout": "origin at the wall plate (mount_height up), back at z 0; the unit hangs from a pivot 0.3 m out",
+        "horn": "kind == 0",
+        "box": "kind == 1"
+      },
+      "meshes": [
+        {
+          "// plate": "",
+          "box": { "size": [0.14, 0.2, 0.012], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// bolt": "",
+          "cylinder": { "radius": 0.008, "height": 0.01, "sides": 8 },
+          "material": 1
+        },
+        {
+          "// arm": "",
+          "box": { "size": [0.035, 0.05, 0.32], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// stay": "",
+          "loft": {
+            "path": [[0, -0.08, 0.012], [0, 0.02, 0.24]],
+            "sections": [{ "t": 0, "points": { "squircle": [0.012, 0.006, 4] } }],
+            "sides": 10,
+            "steps": 1
+          },
+          "material": 1
+        },
+        {
+          "// drop": "",
+          "box": { "size": [0.03, 0.08, 0.03], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// pivot": "",
+          "cylinder": { "radius": 0.014, "height": 0.05, "sides": 10 },
+          "material": 1
+        },
+        {
+          "// horn": "exponential flare, throat at y 0",
+          "lathe": {
+            "profile": [
+              [0.032, 0],
+              [0.036, 0.12, 0, 0.04],
+              [0.06, 0.26, 0.012, 0.04],
+              [0.12, 0.36, 0.04, 0.02],
+              [0.2, 0.41]
+            ],
+            "sides": 32,
+            "caps": "none",
+            "thickness": 0.004
+          },
+          "material": 0
+        },
+        {
+          "// horn_rim": "",
+          "lathe": {
+            "profile": [[0.192, -0.008, 0, 0], [0.208, -0.006], [0.21, 0.004], [0.19, 0.006]],
+            "sides": 32
+          },
+          "material": 0
+        },
+        {
+          "// throat": "",
+          "cylinder": { "radius": 0.03, "height": 0.004, "sides": 16 },
+          "material": 3
+        },
+        {
+          "// driver": "driver unit behind the throat",
+          "lathe": {
+            "profile": [
+              [0, -0.12],
+              [0.03, -0.12, 0.02, 0],
+              [0.065, -0.08, 0, 0.02],
+              [0.065, -0.02],
+              [0.04, 0],
+              [0.034, 0.02]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// clamp": "",
+          "lathe": {
+            "profile": [[0.066, -0.075], [0.072, -0.075], [0.072, -0.045], [0.066, -0.045]],
+            "sides": 24,
+            "caps": "none",
+            "thickness": 0.003
+          },
+          "material": 1
+        },
+        {
+          "// strap": "",
+          "box": { "size": [0.012, 0.09, 0.025], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// cabinet": "",
+          "box": { "size": [0.32, 0.22, 0.16], "radius": 0.022 },
+          "material": 0
+        },
+        {
+          "// grille": "",
+          "box": { "size": [0.28, 0.18, 0.006], "radius": 0.01 },
+          "material": 2
+        },
+        { "// grille_bar": "", "box": { "size": [0.27, 0.006, 0.004] }, "material": 0 },
+        { "// badge": "", "box": { "size": [0.06, 0.016, 0.003] }, "material": 4 },
+        {
+          "// yoke": "U-yoke round the cabinet",
+          "extrude": {
+            "outline": [
+              [-0.19, 0.02],
+              [0.19, 0.02],
+              [0.19, -0.13],
+              [0.17, -0.13],
+              [0.17, 0],
+              [-0.17, 0],
+              [-0.17, -0.13],
+              [-0.19, -0.13]
+            ],
+            "depth": 0.03,
+            "bevel": 0.006
+          },
+          "material": 1
+        },
+        {
+          "// yoke_bolt": "",
+          "cylinder": { "radius": 0.016, "height": 0.008, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// conduit": "",
+          "cylinder": { "radius": 0.01, "height": 0.4, "sides": 10 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        }
+      ],
+      "floor": "-mount_height",
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["loudspeaker", "information"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "horn",
+        "mount_height": 2.8,
+        "aim": 18,
+        "paint": [0.22, 0.25, 0.24, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(paint, vec4(0.3, 0.24, 0.18, 1), wear * 0.35)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.05, 0.05, 0.055, 1), vec4(0.2, 0.1, 0.05, 1), wear * 0.4)"
+          }
+        }
+      }
+    },
+    {
+      "name": "grille",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.05, 0.05, 0.055, 1], "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "inside",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.02, 0.02, 1], "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "badge",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": [0.7, 0.7, 0.72, 1] }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "loudspeaker" } },
+      "children": [1, 3, 4, 5, 6, 7, 24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall plate",
+          "mesh": 0,
+          "translation": [0, 0, 0.006],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bolt {b}",
+          "mesh": 1,
+          "repeat": { "count": 2, "index": "b" },
+          "translation": [0, "0.075 - 0.15 * b", 0.008],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "conduit",
+          "mesh": 18,
+          "translation": [0, 0.3, 0.02],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm",
+          "mesh": 2,
+          "translation": [0, 0.05, 0.16],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "stay", "mesh": 3, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drop",
+          "mesh": 4,
+          "translation": [0, -0.01, 0.3],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pivot",
+          "translation": [0, -0.06, 0.3],
+          "euler": ["aim", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 17]
+    },
+    { "extensions": { "JIG_recipe": { "name": "pin", "mesh": 5, "euler": [0, 0, 90] } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "horn unit",
+          "repeat": { "count": "horn", "index": "hu" },
+          "translation": [0, -0.075, 0]
+        }
+      },
+      "children": [10, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "strap {s}",
+          "mesh": 11,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.03", 0.035, -0.06],
+          "euler": [0, 0, "(2 * s - 1) * 30"]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "turned", "euler": [90, 0, 0] } },
+      "children": [12, 13, 14, 15, 16]
+    },
+    { "extensions": { "JIG_recipe": { "name": "driver", "mesh": 9 } } },
+    { "extensions": { "JIG_recipe": { "name": "clamp", "mesh": 10 } } },
+    { "extensions": { "JIG_recipe": { "name": "horn", "mesh": 6 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "horn rim", "mesh": 7, "translation": [0, 0.41, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "throat", "mesh": 8, "translation": [0, 0.006, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "box unit", "repeat": { "count": "box", "index": "bu" } }
+      },
+      "children": [18, 19, 20]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "yoke", "mesh": 16, "translation": [0, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "yoke bolt {yb}",
+          "mesh": 17,
+          "repeat": { "count": 2, "index": "yb" },
+          "translation": ["(2 * yb - 1) * 0.195", -0.1, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cabinet", "mesh": 12, "translation": [0, -0.115, 0.02] }
+      },
+      "children": [21, 22, 23]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "grille", "mesh": 13, "translation": [0, 0, 0.08] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grille bar {gb}",
+          "mesh": 14,
+          "repeat": { "count": 7, "index": "gb" },
+          "translation": [0, "-0.075 + gb * 0.025", 0.084]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "badge", "mesh": 15, "translation": [0.09, -0.07, 0.087] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

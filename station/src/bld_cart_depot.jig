@@ -1,0 +1,709 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 10.8,
+          "min": 3.6,
+          "max": 25,
+          "unit": "m",
+          "doc": "Along x; one cart bay per ~3.6 m.",
+          "group": "Size"
+        },
+        "depth": { "default": 6.1, "min": 5, "max": 8, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["cart", "motor"],
+          "default": "cart",
+          "doc": "Open-fronted horse-cart shed (1850) or road-motor garage with folding doors and a petrol pump (1920).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "brick": { "type": "color", "default": [0.34, 0.1, 0.055, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.5, 0.42, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.2, 0.06, 0.025, 1],
+          "doc": "Beam, doors and lettering board.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.03, 0.08, 0.04, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "gilt": { "type": "color", "default": [0.8, 0.6, 0.2, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a railway cartage depot centred on the origin: bays along x, open to +z under a timber beam on cast-iron columns, brick back and end walls, a slated gable roof (kit_roof) spanning the depth",
+        "nb": "max(1, round(length / 3.6))",
+        "bw": "length / nb",
+        "hl": "length / 2",
+        "hd": "depth / 2",
+        "wt": 0.3,
+        "eh": 3.9,
+        "bh": 0.4,
+        "ft": 0.35,
+        "ch": "eh - ft - bh",
+        "motor": "kind == 'motor'",
+        "dw": "bw / 2 - 0.12",
+        "dh": "ch - 0.08"
+      },
+      "floor": 0,
+      "models": [{ "uri": "kit_roof.jig" }],
+      "meshes": [
+        {
+          "// 0 back wall": "",
+          "box": { "size": ["length", "eh", "wt"] },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 1 end wall": "",
+          "box": { "size": ["wt", "eh + 0.12", "depth - wt"] },
+          "material": 14,
+          "uv": "meters"
+        },
+        {
+          "// 2 beam": "timber bressumer over the open front",
+          "box": { "size": ["length + 0.02", "bh", 0.32], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 3 column": "cast-iron column with base and cap",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.16, 0],
+              [0.16, 0.06],
+              [0.12, 0.1, 0, 0.03],
+              [0.09, 0.2],
+              [0.075, 0.3],
+              [0.065, "ch - 0.35"],
+              [0.08, "ch - 0.28", 0, 0.03],
+              [0.07, "ch - 0.2"],
+              [0.14, "ch - 0.08", 0.02, 0.03],
+              [0.16, "ch"],
+              [0, "ch"]
+            ],
+            "sides": 24
+          },
+          "material": 3
+        },
+        {
+          "// 4 pad": "stone pad under a column",
+          "box": { "size": [0.42, 0.12, 0.42], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 5 floor": "sett floor",
+          "box": { "size": ["length - 2 * wt", 0.06, "depth - wt"], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// 6 board": "lettering board on the beam",
+          "box": { "size": ["min(length - 0.6, 6.2)", 0.3, 0.03], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 7 cart letters": "",
+          "text": {
+            "text": "CANWELL RAILWAY CARTAGE",
+            "size": "min(0.15, (length - 0.8) / 22)",
+            "depth": 0.006,
+            "stroke": "min(0.02, (length - 0.8) / 160)"
+          },
+          "material": 6
+        },
+        {
+          "// 8 motor letters": "",
+          "text": {
+            "text": "CANWELL RAILWAY ROAD MOTOR DEPOT",
+            "size": "min(0.11, (length - 0.8) / 32)",
+            "depth": 0.006,
+            "stroke": "min(0.016, (length - 0.8) / 220)"
+          },
+          "material": 6
+        },
+        {
+          "// 9 door leaf": "boarded folding door leaf",
+          "box": { "size": ["dw", "dh", 0.06], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// 10 door pane": "",
+          "box": { "size": ["dw / 3 - 0.08", 0.4, 0.02] },
+          "material": 7
+        },
+        {
+          "// 11 door rail": "",
+          "box": { "size": ["dw - 0.08", 0.1, 0.025], "radius": 0.008 },
+          "material": 5
+        },
+        {
+          "// 12 pump base": "petrol pump pillar",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.22, 0],
+              [0.22, 0.08],
+              [0.17, 0.12],
+              [0.16, 1.5],
+              [0.19, 1.56],
+              [0.19, 1.64],
+              [0.08, 1.7],
+              [0, 1.7]
+            ],
+            "sides": 24
+          },
+          "material": 8
+        },
+        {
+          "// 13 pump globe": "",
+          "sphere": { "radius": 0.17, "sides": 20 },
+          "material": 9
+        },
+        {
+          "// 14 pump dial": "",
+          "cylinder": { "radius": 0.12, "height": 0.02, "sides": 20 },
+          "material": 9
+        },
+        {
+          "// 15 hose": "",
+          "loft": {
+            "path": [[0.17, 1.2, 0], [0.32, 0.9, 0.05], [0.3, 0.5, 0.08], [0.2, 0.35, 0.1]],
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 24
+          },
+          "material": 10
+        },
+        {
+          "// 16 frieze": "brick over the beam, under the eaves",
+          "box": { "size": ["length", "ft", "wt"] },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 11
+        },
+        {
+          "// plan movement bay_clear_b": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (bw - 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (bw - 0.4) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (bw - 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 4 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (bw - 0.4) / 2 - 0.0125)",
+                "max(0.013500000000000002, 4 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 12
+        },
+        {
+          "// plan support depot_floor": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length - 2 * wt) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth - wt) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 2 * wt) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth - wt) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 2 * wt) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth - wt) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length - 2 * wt) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth - wt) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 13
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["cart_depot", "road_vehicle"] },
+      "physics": {},
+      "baked_values": {
+        "length": 10.8,
+        "depth": 6.1,
+        "kind": "cart",
+        "seed": 0,
+        "brick": [0.34, 0.1, 0.055, 1],
+        "stone": [0.55, 0.5, 0.42, 1],
+        "paint": [0.2, 0.06, 0.025, 1],
+        "iron": [0.03, 0.08, 0.04, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "gilt": [0.8, 0.6, 0.2, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "brick" },
+          "values": {
+            "paint": "mix(brick * 1.25, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900,
+            "tile": 0.9
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "setts",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone * 0.3, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(paint * 0.55, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(gilt, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.05, 0.06, 0.07, 1] }
+        }
+      }
+    },
+    {
+      "name": "pump",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.06, 0.03, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "pump glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.85, 0.82, 0.7, 1] }
+        }
+      }
+    },
+    {
+      "name": "hose",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "brick end",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "brick" },
+          "values": {
+            "paint": "mix(brick * 1.25, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900,
+            "tile": 0.9,
+            "turn": 90
+          }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "cart_depot",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 21, 22, 23, 24],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "back_wall",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "eh / 2", "-hd + wt / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 1,
+          "translation": ["(2 * e - 1) * (hl - wt / 2)", "eh / 2 + 0.06", "wt / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "floor",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0, 0.03, "wt / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "beam",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "eh - ft - bh / 2", "hd - 0.16"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{k}",
+          "repeat": { "count": "nb - 1", "index": "k" },
+          "translation": ["(k + 1) * bw - hl", 0, "hd - 0.2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13]
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 0,
+          "translation": [0, "eh", 0],
+          "euler": [0, 90, 0],
+          "values": {
+            "span": "depth",
+            "length": "length",
+            "gables": 2,
+            "cresting": 0,
+            "seed": "seed",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "stone",
+            "trim": "paint"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "doors_{b}",
+          "repeat": { "count": "nb * motor", "index": "b" },
+          "translation": ["(b + 0.5) * bw - hl", "dh / 2 + 0.02", "hd - 0.22"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14]
+    },
+    {
+      "name": "petrol_pump",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "motor", "index": "pp" },
+          "translation": ["hl + 0.7", 0, "hd - 0.4"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16, 17, 18]
+    },
+    {
+      "name": "cart_letters",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, "eh - ft - bh / 2", "hd + 0.032"],
+          "visible": "(1 - motor) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "motor_letters",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": [0, "eh - ft - bh / 2", "hd + 0.032"],
+          "visible": "(motor) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "lettering_board",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0, 0.17] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "column_shaft_{k}", "mesh": 3, "translation": [0, 0.12, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "column_pad_{k}", "mesh": 4, "translation": [0, 0.06, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leaf_{b}.{l}",
+          "repeat": { "count": 2, "index": "l" },
+          "mesh": 9,
+          "translation": ["(2 * l - 1) * (dw / 2 + 0.02)", 0, 0],
+          "euler": [0, "(2 * l - 1) * 2", 0]
+        }
+      },
+      "children": [19, 20]
+    },
+    { "name": "pump_body", "extensions": { "JIG_recipe": { "mesh": 12 } } },
+    {
+      "name": "pump_globe",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, 1.85, 0] } }
+    },
+    {
+      "name": "pump_dial",
+      "extensions": {
+        "JIG_recipe": { "mesh": 14, "translation": [0, 1.3, 0.165], "euler": [90, 0, 0] }
+      }
+    },
+    { "name": "pump_hose", "extensions": { "JIG_recipe": { "mesh": 15 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pane_{b}.{l}.{p}",
+          "repeat": { "count": 3, "index": "p" },
+          "mesh": 10,
+          "translation": ["(p - 1) * dw / 3", "dh / 2 - 0.45", 0.03]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{b}.{l}.{r}",
+          "repeat": { "count": 2, "index": "r" },
+          "mesh": 11,
+          "translation": [0, "(r - 0.5) * 1.2 - 0.3", 0.035]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_clear_{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "translation": ["(b + 0.5) * bw - hl", 1.5, "hd + 2"],
+          "clearance": { "size": ["bw - 0.4", 3, 4], "purpose": "movement" }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "depot_floor",
+          "translation": [0, 0.06, "wt / 2"],
+          "support": { "size": ["length - 2 * wt", "depth - wt"] }
+        }
+      },
+      "children": [26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "frieze",
+          "translation": [0, "eh - ft / 2", "hd - wt / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bay_clear_b",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_depot_floor",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

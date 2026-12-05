@@ -1,0 +1,355 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 0.6, "min": 0.35, "max": 1.5, "unit": "m", "group": "Size" },
+        "height": { "default": 0.8, "min": 0.45, "max": 1.4, "unit": "m", "group": "Size" },
+        "arched": {
+          "type": "bool",
+          "default": true,
+          "doc": "A round-headed frame.",
+          "group": "Make"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.5, 0.33, 0.08, 1],
+          "doc": "Frame colour (gold paint by default).",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "mahogany": { "frame": [0.16, 0.05, 0.02, 1] },
+        "black": { "frame": [0.02, 0.02, 0.02, 1] }
+      },
+      "vars": {
+        "// layout": "hung on a wall, back at z = 0, origin at the middle; frame 0.06 m wide, a gilt slip inside, bevelled glass",
+        "hw": "width / 2",
+        "hh": "height / 2",
+        "fw": 0.06,
+        "ar": "min(hw, height * 0.45)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 frame_sq": "",
+          "extrude": {
+            "depth": 0.035,
+            "bevel": 0.012,
+            "outline": [
+              ["-hw + (0)", "-hh + (0)"],
+              ["hw - (0)", "-hh + (0)"],
+              ["hw - (0)", "hh - (0)"],
+              ["-hw + (0)", "hh - (0)"]
+            ],
+            "holes": [
+              [
+                ["-hw + (fw)", "-hh + (fw)"],
+                ["hw - (fw)", "-hh + (fw)"],
+                ["hw - (fw)", "hh - (fw)"],
+                ["-hw + (fw)", "hh - (fw)"]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 slip_sq": "",
+          "extrude": {
+            "depth": 0.012,
+            "bevel": 0.004,
+            "outline": [
+              ["-hw + (fw - 0.008)", "-hh + (fw - 0.008)"],
+              ["hw - (fw - 0.008)", "-hh + (fw - 0.008)"],
+              ["hw - (fw - 0.008)", "hh - (fw - 0.008)"],
+              ["-hw + (fw - 0.008)", "hh - (fw - 0.008)"]
+            ],
+            "holes": [
+              [
+                ["-hw + (fw + 0.012)", "-hh + (fw + 0.012)"],
+                ["hw - (fw + 0.012)", "-hh + (fw + 0.012)"],
+                ["hw - (fw + 0.012)", "hh - (fw + 0.012)"],
+                ["-hw + (fw + 0.012)", "hh - (fw + 0.012)"]
+              ]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 2 glass_sq": "",
+          "extrude": {
+            "depth": 0.006,
+            "bevel": 0.002,
+            "outline": [
+              ["-hw + (fw - 0.01)", "-hh + (fw - 0.01)"],
+              ["hw - (fw - 0.01)", "-hh + (fw - 0.01)"],
+              ["hw - (fw - 0.01)", "hh - (fw - 0.01)"],
+              ["-hw + (fw - 0.01)", "hh - (fw - 0.01)"]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 3 frame_ar": "",
+          "extrude": {
+            "depth": 0.035,
+            "bevel": 0.012,
+            "outline": [
+              ["-hw + (0)", "-hh + (0)"],
+              ["hw - (0)", "-hh + (0)"],
+              {
+                "arc": {
+                  "center": [0, "hh - ar"],
+                  "radius": ["hw - (0)", "ar - (0)"],
+                  "from": 0,
+                  "to": 180
+                }
+              }
+            ],
+            "holes": [
+              [
+                ["-hw + (fw)", "-hh + (fw)"],
+                ["hw - (fw)", "-hh + (fw)"],
+                {
+                  "arc": {
+                    "center": [0, "hh - ar"],
+                    "radius": ["hw - (fw)", "ar - (fw)"],
+                    "from": 0,
+                    "to": 180
+                  }
+                }
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 4 slip_ar": "",
+          "extrude": {
+            "depth": 0.012,
+            "bevel": 0.004,
+            "outline": [
+              ["-hw + (fw - 0.008)", "-hh + (fw - 0.008)"],
+              ["hw - (fw - 0.008)", "-hh + (fw - 0.008)"],
+              {
+                "arc": {
+                  "center": [0, "hh - ar"],
+                  "radius": ["hw - (fw - 0.008)", "ar - (fw - 0.008)"],
+                  "from": 0,
+                  "to": 180
+                }
+              }
+            ],
+            "holes": [
+              [
+                ["-hw + (fw + 0.012)", "-hh + (fw + 0.012)"],
+                ["hw - (fw + 0.012)", "-hh + (fw + 0.012)"],
+                {
+                  "arc": {
+                    "center": [0, "hh - ar"],
+                    "radius": ["hw - (fw + 0.012)", "ar - (fw + 0.012)"],
+                    "from": 0,
+                    "to": 180
+                  }
+                }
+              ]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 5 glass_ar": "",
+          "extrude": {
+            "depth": 0.006,
+            "bevel": 0.002,
+            "outline": [
+              ["-hw + (fw - 0.01)", "-hh + (fw - 0.01)"],
+              ["hw - (fw - 0.01)", "-hh + (fw - 0.01)"],
+              {
+                "arc": {
+                  "center": [0, "hh - ar"],
+                  "radius": ["hw - (fw - 0.01)", "ar - (fw - 0.01)"],
+                  "from": 0,
+                  "to": 180
+                }
+              }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 6 rosette": "",
+          "lathe": {
+            "profile": [[0, 0.012], [0.012, 0.01, 0.004, -0.002], [0.018, 0]],
+            "sides": 16
+          },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["mirror", "lavatory"] },
+      "physics": {},
+      "baked_values": {
+        "width": 0.6,
+        "height": 0.8,
+        "arched": true,
+        "frame": [0.5, 0.33, 0.08, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(frame, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "mirror",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "mirror" },
+          "values": { "paint": [0.92, 0.93, 0.95, 1], "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "extensions": { "JIG_recipe": { "name": "mirror" } }, "children": [1, 6, 11] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "square",
+          "repeat": { "count": "1 - arched", "index": "sq" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "frame", "translation": [0, 0, 0.0175], "mesh": 0 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "slip", "translation": [0, 0, 0.026], "mesh": 1 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "glass", "translation": [0, 0, 0.016], "mesh": 2 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rosette_{r}",
+          "repeat": { "count": 4, "index": "r" },
+          "translation": [
+            "(2 * mod(r, 2) - 1) * (hw - fw / 2)",
+            "(2 * floor(r / 2) - 1) * (hh - fw / 2)",
+            0.035
+          ],
+          "euler": [90, 0, 0],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arched",
+          "repeat": { "count": "arched", "index": "ac" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 9, 10]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "frame", "translation": [0, 0, 0.0175], "mesh": 3 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "slip", "translation": [0, 0, 0.026], "mesh": 4 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "glass", "translation": [0, 0, 0.016], "mesh": 5 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "keystone",
+          "translation": [0, "hh - fw / 2", 0.035],
+          "euler": [90, 0, 0],
+          "scale": [1.4, 1, 1.4],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

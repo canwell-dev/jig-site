@@ -1,0 +1,349 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 4.2,
+          "min": 1.1,
+          "max": 30,
+          "unit": "m",
+          "doc": "Area the array covers, along x.",
+          "group": "Size"
+        },
+        "length": {
+          "default": 5,
+          "min": 1.8,
+          "max": 30,
+          "unit": "m",
+          "doc": "Area the array covers, along z.",
+          "group": "Size"
+        },
+        "tilt": {
+          "default": 15,
+          "min": 5,
+          "max": 35,
+          "unit": "deg",
+          "doc": "Panels lean back this far, facing +z.",
+          "group": "Make"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.72, 0.74, 0.76, 1],
+          "doc": "Anodised aluminium frames and racking.",
+          "group": "Make"
+        },
+        "cells": {
+          "type": "color",
+          "default": [0.03, 0.05, 0.13, 1],
+          "doc": "Silicon cells.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a ballasted photovoltaic array on a flat roof whose surface is y = 0, centred: rows of portrait panels along x, rows one behind another along z, each panel leaning back by tilt, facing +z",
+        "pw": 1.04,
+        "pl": 1.7,
+        "t": "radians(tilt)",
+        "nc": "max(1, floor(width / pw))",
+        "// rows": "far enough apart that a row does not shade the one behind it",
+        "rd": "pl * cos(t)",
+        "rp": "rd + 0.5 + pl * sin(t) * 1.4",
+        "nr": "max(1, floor((length - rd) / rp) + 1)",
+        "z0": "(nr - 1) * rp / 2 + rd / 2",
+        "yf": 0.28,
+        "// legs": "a frame under every second panel joint",
+        "nl": "max(2, floor(nc / 2) + 1)",
+        "lx": "(nc * pw - 0.2) / (nl - 1)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// panel_frame": "the panel's aluminium frame",
+          "extrude": {
+            "depth": 0.04,
+            "bevel": 0.006,
+            "outline": [[-0.51, -0.84], [0.51, -0.84], [0.51, 0.84], [-0.51, 0.84]],
+            "holes": [[[-0.48, -0.81], [0.48, -0.81], [0.48, 0.81], [-0.48, 0.81]]]
+          },
+          "material": 0
+        },
+        {
+          "// panel_cells": "the cell sheet under the glass",
+          "box": { "size": [0.97, 1.63, 0.012] },
+          "material": 1
+        },
+        {
+          "// cell_line": "gap between cell rows",
+          "box": { "size": [0.96, 0.006, 0.004] },
+          "material": 2
+        },
+        {
+          "// busbar": "busbar down the cells",
+          "box": { "size": [0.005, 1.6, 0.003] },
+          "material": 0
+        },
+        {
+          "// rail": "mounting rail along a row",
+          "box": { "size": ["nc * pw", 0.04, 0.04], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// leg_front": "",
+          "box": { "size": [0.04, "yf", 0.04], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// leg_back": "",
+          "box": { "size": [0.04, "yf + pl * sin(t) - 0.05", 0.04], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// brace": "diagonal brace from the back leg foot",
+          "box": {
+            "size": [0.03, 0.03, "sqrt((rd - 0.2) * (rd - 0.2) + 0.0529)"],
+            "radius": 0.005
+          },
+          "material": 0
+        },
+        {
+          "// ballast": "concrete ballast tray",
+          "box": { "size": [0.3, 0.1, "rd + 0.3"], "radius": 0.015 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        }
+      ],
+      "physics": {},
+      "baked_values": {
+        "width": 4.2,
+        "length": 5,
+        "tilt": 15,
+        "frame": [0.72, 0.74, 0.76, 1],
+        "cells": [0.03, 0.05, 0.13, 1],
+        "seed": 0,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["roof"], "tags": ["solar_panels", "roof", "power"] }
+    }
+  },
+  "materials": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(frame, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "cells",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(cells, cells * vec4(1.3, 1.3, 1.2, 1), (floor(hash(r, c, seed) * 3) / 2)), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "backsheet",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.76, 0.78, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1400
+          }
+        }
+      }
+    },
+    {
+      "name": "ballast",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(vec4(0.5, 0.49, 0.46, 1), vec4(0.42, 0.41, 0.39, 1), (floor(hash(r, l, seed) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "extensions": { "JIG_recipe": { "name": "solar_panels" } }, "children": [1, 14] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "row_{r}",
+          "repeat": { "count": "nr", "index": "r" },
+          "translation": [0, 0, "z0 - r * rp"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "frame_{r}.{l}",
+          "repeat": { "count": "nl", "index": "l" },
+          "translation": ["-nc * pw / 2 + 0.1 + l * lx", 0, 0]
+        }
+      },
+      "children": [3, 4, 5, 6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "ballast_{r}.{l}", "mesh": 8, "translation": [0, 0.05, "-rd / 2"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_front_{r}.{l}",
+          "mesh": 5,
+          "translation": [0, "0.05 + yf / 2", -0.1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_back_{r}.{l}",
+          "mesh": 6,
+          "translation": [0, "0.05 + (yf + pl * sin(t) - 0.05) / 2", "-rd + 0.1"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brace_{r}.{l}",
+          "mesh": 7,
+          "translation": [0, 0.215, "-rd / 2"],
+          "euler": ["-degrees(atan(0.23, rd - 0.2))", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tilt_{r}",
+          "translation": [0, "yf + 0.05", 0],
+          "euler": ["tilt", 0, 0]
+        }
+      },
+      "children": [8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{r}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 4,
+          "translation": [0, -0.04, "-pl * (0.25 + 0.5 * k)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{r}.{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "translation": ["(c - (nc - 1) / 2) * pw", 0, "-pl / 2"],
+          "euler": [-90, 0, 0]
+        }
+      },
+      "children": [10, 11, 12, 13]
+    },
+    { "extensions": { "JIG_recipe": { "name": "panel_frame_{r}.{c}", "mesh": 0 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "panel_cells_{r}.{c}", "mesh": 1, "translation": [0, 0, 0.008] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cell_line_{r}.{c}.{q}",
+          "repeat": { "count": 9, "index": "q" },
+          "mesh": 2,
+          "translation": [0, "-0.815 + (q + 1) * 1.63 / 10", 0.0155]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "busbar_{r}.{c}.{q}",
+          "repeat": { "count": 3, "index": "q" },
+          "mesh": 3,
+          "translation": ["(q - 1) * 0.32", 0, 0.0155]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

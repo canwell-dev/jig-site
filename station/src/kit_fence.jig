@@ -1,0 +1,329 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 3.05, "min": 0.6, "max": 12.2, "unit": "m", "group": "Size" },
+        "height": { "default": 1.2, "min": 0.9, "max": 1.8, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["railings", "paling"],
+          "default": "railings",
+          "doc": "Cast iron railings with spear tops on a stone kerb, or a timber paling of pointed pales on arris rails.",
+          "group": "Make"
+        },
+        "ends": {
+          "type": "int",
+          "default": 3,
+          "min": 0,
+          "max": 3,
+          "doc": "Posts at the ends: 0 none, 1 the -x end, 2 the +x end, 3 both (a run of fences: one shared post at each joint).",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.012, 0.04, 0.022, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.15, 0.1, 0.06, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "the fence runs along x from -length/2 to length/2 on the floor, its line at z = 0, front +z; posts at most 2.4 m apart",
+        "hl": "length / 2",
+        "is_rail": "kind == 0",
+        "is_pale": "kind == 1",
+        "ns": "max(1, ceil(length / 2.4 - 0.01))",
+        "sp": "length / ns",
+        "skip0": "1 - mod(ends, 2)",
+        "nposts": "ns + 1 - skip0 - (ends < 2)",
+        "// railings": "bars about 0.125 m apart from the kerb top kh to the spear tops at height",
+        "kh": 0.22,
+        "nb": "max(2, floor(length / 0.125))",
+        "bl": "height - 0.1 - kh",
+        "// paling": "pales about 0.11 m apart on two arris rails",
+        "npl": "max(2, floor(length / 0.11))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 kerb": "",
+          "box": { "size": ["length", "kh", 0.3], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 1 flat rail": "",
+          "box": { "size": ["length", 0.045, 0.018], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 2 bar": "",
+          "cylinder": { "radius": 0.0095, "height": "bl", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// 3 spear head": "a collar, then a leaf-shaped point",
+          "lathe": {
+            "profile": [
+              [0.0095, 0],
+              [0.019, 0.008],
+              [0.019, 0.016],
+              [0.011, 0.024],
+              [0.022, 0.05, 0, 0.012],
+              [0, 0.1]
+            ],
+            "sides": 12
+          },
+          "material": 0,
+          "reduce": 0.35
+        },
+        {
+          "// 4 iron post": "",
+          "box": { "size": [0.07, "height - kh - 0.05", 0.07], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 5 post finial": "collar, neck and ball",
+          "lathe": {
+            "profile": [[0.048, 0], [0.048, 0.02], [0.02, 0.032], [0.04, 0.07, 0, 0.025], [0, 0.112]],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 6 timber post": "",
+          "box": { "size": [0.1, "height + 0.05", 0.1], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// 7 arris rail": "",
+          "box": { "size": ["length", 0.075, 0.05], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 8 pale": "pointed top",
+          "extrude": {
+            "outline": [
+              [-0.037, 0],
+              [0.037, 0],
+              [0.037, "ph - 0.06"],
+              [0, "ph"],
+              [-0.037, "ph - 0.06"]
+            ],
+            "depth": 0.02,
+            "bevel": 0.003
+          },
+          "material": 2
+        },
+        {
+          "// 9 post cap": "weathered top on a timber post",
+          "extrude": {
+            "outline": [[-0.055, 0], [0.055, 0], [0, 0.04]],
+            "depth": 0.11,
+            "bevel": 0.004
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["fence", "boundary"] },
+      "physics": {},
+      "baked_values": {
+        "length": 3.05,
+        "height": 1.2,
+        "kind": "railings",
+        "ends": 3,
+        "iron": [0.012, 0.04, 0.022, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "wood": [0.15, 0.1, 0.06, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(stone, vec4(0.3, 0.3, 0.28, 1), wear * 0.3)", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(wood, vec4(0.42, 0.4, 0.36, 1), wear * 0.5)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "name": "fence", "children": [1, 2, 13], "extensions": { "JIG_recipe": {} } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "railings",
+          "repeat": { "count": "is_rail", "index": "kr" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3, 4, 5, 6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "paling",
+          "repeat": { "count": "is_pale", "index": "kp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 9]
+    },
+    {
+      "name": "kerb",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, "kh / 2", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{r}",
+          "repeat": { "each": [{ "ry": "kh + 0.1" }, { "ry": "height - 0.2" }], "index": "r" },
+          "mesh": 1,
+          "translation": [0, "ry", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{i}",
+          "repeat": { "count": "nb", "index": "i" },
+          "mesh": 2,
+          "translation": ["-hl + (i + 0.5) * length / nb", "kh + bl / 2", 0],
+          "euler": [0, 0, "wear * 1.2 * (hash(i, 1, seed) - 0.5)"]
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{p}",
+          "repeat": { "count": "nposts", "index": "p" },
+          "mesh": 4,
+          "translation": ["-hl + (p + skip0) * sp", "kh + (height - kh - 0.05) / 2", 0]
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{p}",
+          "repeat": { "count": "nposts", "index": "p" },
+          "mesh": 6,
+          "translation": ["-hl + (p + skip0) * sp", "(height + 0.05) / 2", -0.085]
+        }
+      },
+      "children": [12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arris_rail_{r}",
+          "repeat": { "each": [{ "ry": 0.3 }, { "ry": "height - 0.35" }], "index": "r" },
+          "mesh": 7,
+          "translation": [0, "ry", -0.035]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pale_{i}",
+          "repeat": {
+            "count": "npl",
+            "index": "i",
+            "vars": { "ph": "height - 0.08 + 0.04 * wear * (hash(i, 2, seed) - 0.5)" }
+          },
+          "mesh": 8,
+          "translation": ["-hl + (i + 0.5) * length / npl", 0.05, 0],
+          "euler": [0, 0, "wear * 2 * (hash(i, 3, seed) - 0.5)"]
+        }
+      }
+    },
+    {
+      "name": "spear",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, "bl / 2", 0] } }
+    },
+    {
+      "name": "finial",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, "(height - kh - 0.05) / 2", 0] } }
+    },
+    {
+      "name": "cap",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, "(height + 0.05) / 2", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

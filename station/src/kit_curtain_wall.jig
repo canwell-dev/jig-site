@@ -1,0 +1,381 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 6.1, "min": 1.2, "max": 40, "unit": "m", "group": "Size" },
+        "height": { "default": 3.6, "min": 2.4, "max": 12, "unit": "m", "group": "Size" },
+        "module": {
+          "default": 1.5,
+          "min": 0.9,
+          "max": 2.4,
+          "unit": "m",
+          "doc": "Wanted mullion spacing: the wall takes the whole number of bays nearest length / module.",
+          "group": "Size"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.42, 0.44, 0.47, 1],
+          "doc": "Powder-coated aluminium mullions, transoms and caps.",
+          "group": "Make"
+        },
+        "glass": {
+          "type": "color",
+          "default": [0.42, 0.55, 0.58, 1],
+          "doc": "Tinted solar-control glass.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Light from inside behind the glass.",
+          "unit": "%",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [1, 0.93, 0.8, 1], "group": "Make" },
+        "cut": {
+          "default": 0,
+          "min": 0,
+          "max": 12,
+          "unit": "m",
+          "doc": "Room view: cut the model off at this height above its origin (0: whole).",
+          "group": "View"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a stick curtain wall on the floor from x = -length/2 to length/2, its glass plane at z = 0, outside +z: a base sill, mullions at every bay, transoms at every row, pressure caps outside, a coping on top",
+        "hl": "length / 2",
+        "nm": "max(1, round(length / module))",
+        "mw": "length / nm",
+        "// rows": "glass rows above a 0.15 m sill, about 1.5 m tall",
+        "yb": 0.15,
+        "nr": "max(1, round((height - yb) / 1.5))",
+        "rh": "(height - yb) / nr",
+        "// cut": "room view: the wall stops at wh, rows above it are left out and the row it runs through is cut short",
+        "cw": "(cut > 0) * (cut < height)",
+        "wh": "mix(height, cut, cw)",
+        "nrc": "min(nr, ceil((wh - yb) / rh - 0.001))",
+        "ntc": "min(nr + 1, floor((wh - yb) / rh + 0.001) + 1)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// sill": "dark plinth the frame stands on",
+          "box": { "size": ["length", "yb", 0.26], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// mullion": "box-section upright inside the glass",
+          "box": { "size": [0.06, "wh - yb", 0.16], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// cap": "pressure cap over a mullion, outside",
+          "box": { "size": [0.055, "wh - yb", 0.035], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// transom": "horizontal box section, mullion to mullion",
+          "box": { "size": ["mw - 0.06", 0.06, 0.13], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// transom_cap": "pressure cap over a transom, outside",
+          "box": { "size": ["mw - 0.055", 0.05, 0.03], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// pane": "one double-glazed unit between mullions and transoms",
+          "box": { "size": ["mw - 0.06", "max(0.01, ph - 0.05)", 0.028] },
+          "material": 1
+        },
+        {
+          "// gasket": "black seal round each pane",
+          "extrude": {
+            "depth": 0.034,
+            "outline": [["-gx", "-gy"], ["gx", "-gy"], ["gx", "gy"], ["-gx", "gy"]],
+            "holes": [
+              [
+                ["0.02 - gx", "0.02 - gy"],
+                ["gx - 0.02", "0.02 - gy"],
+                ["gx - 0.02", "gy - 0.02"],
+                ["0.02 - gx", "gy - 0.02"]
+              ]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// coping": "pressed metal flashing over the head",
+          "box": { "size": ["length + 0.04", 0.08, 0.3], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// plan glazing": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.16 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.16 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.16 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.16 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// plan mullion": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [[-0.025, -0.12], [0.025, -0.12], [0.025, 0.12], [-0.025, 0.12]]
+          },
+          "material": 4
+        }
+      ],
+      "baked_values": {
+        "length": 6.1,
+        "height": 3.6,
+        "module": 1.5,
+        "frame": [0.42, 0.44, 0.47, 1],
+        "glass": [0.42, 0.55, 0.58, 1],
+        "seed": 0,
+        "glow": 0,
+        "light_color": [1, 0.93, 0.8, 1],
+        "cut": 0,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["wall", "curtain_wall"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(frame, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(glass, glass * vec4(0.8, 0.85, 0.85, 1), (floor(hash(b, j, seed) * 3) / 2))",
+            "clear": 0.55,
+            "glow": "glow",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "sill",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.2, 0.2, 0.21, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "gasket",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "curtain_wall" } },
+      "children": [1, 2, 5, 9, 13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sill",
+          "mesh": 0,
+          "translation": [0, "yb / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mullion_{i}",
+          "repeat": { "count": "nm + 1", "index": "i" },
+          "translation": ["-hl + i * mw + 0.03 - 0.06 * i / nm", "yb + (wh - yb) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "mullion_core_{i}", "mesh": 1, "translation": [0, 0, -0.04] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "mullion_cap_{i}", "mesh": 2, "translation": [0, 0, 0.055] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "transom_{t}",
+          "repeat": { "count": "ntc", "index": "t" },
+          "translation": [0, "yb + t * rh - 0.03 * (t == nr) + 0.03 * (t == 0)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "transom_{t}.{b}",
+          "repeat": { "count": "nm", "index": "b" },
+          "translation": ["-hl + (b + 0.5) * mw", 0, 0]
+        }
+      },
+      "children": [7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "transom_core_{t}.{b}", "mesh": 3, "translation": [0, 0, -0.025] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "transom_cap_{t}.{b}", "mesh": 4, "translation": [0, 0, 0.055] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "row_{j}",
+          "repeat": {
+            "count": "nrc",
+            "index": "j",
+            "vars": {
+              "y0": "yb + j * rh",
+              "ph": "max(0.12, min(rh, wh - yb - j * rh))",
+              "gx": "(mw - 0.05) / 2",
+              "gy": "(ph - 0.04) / 2"
+            }
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{j}.{b}",
+          "repeat": { "count": "nm", "index": "b" },
+          "translation": ["-hl + (b + 0.5) * mw", "y0 + ph / 2", 0]
+        }
+      },
+      "children": [11, 12]
+    },
+    { "extensions": { "JIG_recipe": { "name": "pane_{j}.{b}", "mesh": 5 } } },
+    { "extensions": { "JIG_recipe": { "name": "gasket_{j}.{b}", "mesh": 6 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coping_{cp}",
+          "mesh": 7,
+          "translation": [0, "height + 0.04", 0],
+          "repeat": { "count": "1 - cw", "index": "cp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_glazing",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_mullion_{sy_mul}",
+          "mesh": 9,
+          "repeat": { "count": "nm + 1", "index": "sy_mul" },
+          "floor": true,
+          "translation": ["-hl + sy_mul * mw + 0.03 - 0.06 * sy_mul / nm", 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,495 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "houses": {
+          "type": "int",
+          "default": 4,
+          "min": 2,
+          "max": 10,
+          "doc": "Houses in the row; doors come in pairs, each house the mirror of the next.",
+          "group": "Size"
+        },
+        "house_width": {
+          "default": 4.6,
+          "min": 4.2,
+          "max": 6,
+          "unit": "m",
+          "doc": "Frontage of one house: a door bay and a window bay.",
+          "group": "Size"
+        },
+        "depth": { "default": 7, "min": 5.5, "max": 9, "unit": "m", "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "glow": {
+          "default": 0.6,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "group": "State"
+        },
+        "brick": { "type": "color", "default": [0.33, 0.1, 0.05, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.09, 0.035, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.75, 0.68, 0.5, 1], "group": "Make" },
+        "curtain": { "type": "color", "default": [0.3, 0.03, 0.04, 1], "group": "Make" },
+        "leaf": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "two-storey railway workers' houses in a row along x, centred, front +z: every bay a kit_wall_section (quoins only at the row's ends) with a kit_window or kit_door; doors paired (bays 1, 2 of every 4); plain gable ends, one kit_roof, chimney stacks on the party walls",
+        "sh": 3,
+        "length": "houses * house_width",
+        "nb": "2 * houses",
+        "bw": "house_width / 2",
+        "hd": "depth / 2",
+        "zf": "hd - 0.17",
+        "span": "depth - 0.34",
+        "rise": "span / 2 * tan(radians(38))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 number plate": "",
+          "box": { "size": [0.2, 0.15, 0.015], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 1 house number": "",
+          "text": { "text": "{h + 1}", "size": 0.08, "depth": 0.004, "stroke": 0.012 },
+          "material": 1
+        },
+        {
+          "// 2 door step": "",
+          "box": { "size": [1.3, 0.16, 0.36], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// 3 boot scraper": "",
+          "box": { "size": [0.3, 0.12, 0.14], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan movement terrace_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "models": [
+        { "uri": "kit_wall_section.jig" },
+        { "uri": "kit_window.jig" },
+        { "uri": "kit_door.jig" },
+        { "uri": "kit_wall.jig" },
+        { "uri": "kit_roof.jig" },
+        { "uri": "kit_chimney.jig" }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["houses", "building"] },
+      "physics": {},
+      "baked_values": {
+        "houses": 4,
+        "house_width": 4.6,
+        "depth": 7,
+        "seed": 0,
+        "glow": 0.6,
+        "brick": [0.33, 0.1, 0.05, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "wood": [0.2, 0.09, 0.035, 1],
+        "frame": [0.75, 0.68, 0.5, 1],
+        "curtain": [0.3, 0.03, 0.04, 1],
+        "leaf": [0.03, 0.12, 0.06, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "terrace" } },
+      "children": [1, 8, 12, 14, 15, 16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "face_{fs}",
+          "repeat": { "count": 2, "index": "fs" },
+          "translation": [0, 0, "(1 - 2 * fs) * zf"],
+          "euler": [0, "180 * fs", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "storey_{fs}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "s * sh", 0]
+        }
+      },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{fs}.{s}.{b}",
+          "repeat": {
+            "count": "nb",
+            "index": "b",
+            "vars": { "d": "(s == 0) * ((mod(b, 4) == 1) + (mod(b, 4) == 2))" }
+          },
+          "translation": ["(b + 0.5) * bw - length / 2", 0, 0]
+        }
+      },
+      "children": [4, 5, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "section_{fs}.{s}.{b}",
+          "model": 0,
+          "values": {
+            "width": "bw",
+            "height": "sh",
+            "opening": "1 + d",
+            "corners": "(b == 0) + 2 * (b == nb - 1)",
+            "seed": "seed * 13 + b + 7 * s + 31 * fs",
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_{fs}.{s}.{b}",
+          "repeat": { "count": "1 - d", "index": "wi" },
+          "model": 1,
+          "values": {
+            "glow": "glow * step(0.35, hash(b, s, seed + fs))",
+            "frame": "frame",
+            "curtain": "curtain",
+            "light_color": "light_color",
+            "open": "0.3 + 0.6 * hash(b, s, seed + 5)",
+            "lod": "lod"
+          },
+          "translation": [0, 1.05, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{fs}.{s}.{b}",
+          "repeat": { "count": "d", "index": "di" },
+          "model": 2,
+          "values": {
+            "open": 0,
+            "glow": "0.6 * glow",
+            "frame": "frame",
+            "light_color": "light_color",
+            "leaf": "mix(mix(leaf, vec4(0.25, 0.02, 0.02, 1), step(0.45, hash(b, fs, seed))), vec4(0.02, 0.04, 0.13, 1), step(0.75, hash(b, fs, seed + 3)))",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "step_{fs}.{s}.{b}",
+          "repeat": { "count": "d", "index": "si" },
+          "mesh": 2,
+          "translation": [0, 0.08, 0.36]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "house_{h}",
+          "repeat": { "count": "houses", "index": "h" },
+          "translation": ["(h + 0.5) * house_width - length / 2", 1.75, "hd + 0.01"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 11]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "number_plate_{h}", "mesh": 0 } },
+      "children": [10]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "number_{h}", "mesh": 1, "translation": [0, 0, 0.009] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boot_scraper_{h}",
+          "mesh": 3,
+          "translation": ["(1 - 2 * mod(h, 2)) * (bw / 2 + 0.75)", -1.69, 0.08]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_end_{sd}",
+          "repeat": { "count": 2, "index": "sd" },
+          "translation": ["(2 * sd - 1) * (length / 2 - 0.17)", 0, 0],
+          "euler": [0, "(2 * sd - 1) * 90", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_wall_{sd}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "model": 3,
+          "values": {
+            "length": "span",
+            "height": "sh",
+            "blank": 20,
+            "seed": "seed + sd + 2 * s",
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "lod": "lod"
+          },
+          "translation": [0, "s * sh", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_{r}",
+          "repeat": { "count": "houses", "index": "r" },
+          "model": 4,
+          "values": {
+            "span": "span",
+            "length": "house_width",
+            "pitch": 38,
+            "gables": "(r == 0) + (r == houses - 1)",
+            "cresting": 0,
+            "seed": "seed + r",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "stone"
+          },
+          "translation": ["(r + 0.5) * house_width - length / 2", "2 * sh", 0],
+          "euler": [0, "mix(90, -90, r == 0)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney_{c}",
+          "repeat": { "count": "houses + 1", "index": "c" },
+          "model": 5,
+          "values": {
+            "pots": "mix(4, 2, (c == 0) + (c == houses))",
+            "height": 1.6,
+            "seed": "seed + c",
+            "brick": "brick",
+            "stone": "stone"
+          },
+          "translation": [
+            "clamp(c * house_width - length / 2, -length / 2 + 0.7, length / 2 - 0.7)",
+            "2 * sh + rise - 0.7",
+            0
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_front",
+          "translation": [0, 1.2, "hd + 0.8"],
+          "clearance": { "size": ["length", 2.4, 1.2], "purpose": "movement" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 4,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_terrace_front",
+          "mesh": 5,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.04, 0.14, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "lettering",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.84, 0.8, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.03, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

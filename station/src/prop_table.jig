@@ -1,0 +1,413 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 1.4, "min": 0.6, "max": 3, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["side", "dining", "standing", "staff"],
+          "default": "dining",
+          "doc": "side: narrow, turned legs, drawers; dining: deep, turned legs; standing: refreshment-room height, marble top on iron legs with a foot rail; staff: scrubbed deal, square tapered legs, drawers.",
+          "group": "Make"
+        },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.02, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.012, 0.04, 0.022, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "oak": { "wood": [0.35, 0.2, 0.08, 1] } },
+      "vars": {
+        "// layout": "top height and depth by kind; legs 0.08 m in from the ends, middle legs when the ends are over 1.8 m apart; an apron under the top",
+        "is_side": "kind == 'side'",
+        "is_dining": "kind == 'dining'",
+        "is_stand": "kind == 'standing'",
+        "is_staff": "kind == 'staff'",
+        "ht": "0.74 + 0.01 * is_side + 0.31 * is_stand + 0.02 * is_staff",
+        "dp": "0.45 * is_side + 0.9 * is_dining + 0.6 * is_stand + 0.75 * is_staff",
+        "tt": "0.03 - 0.005 * is_stand",
+        "lh": "ht - tt",
+        "lx": "length / 2 - 0.08",
+        "lz": "dp / 2 - 0.07",
+        "nlx": "ceil(2 * lx / 1.8) + 1",
+        "nd": "(is_side + is_staff) * max(1, floor(length / 0.7))"
+      },
+      "meshes": [
+        {
+          "// 0 top": "",
+          "box": { "size": ["length", "tt", "dp"], "radius": "0.012 - 0.006 * is_stand" },
+          "material": 0
+        },
+        {
+          "// 1 turned leg": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.022, 0],
+              [0.027, 0.02, 0, 0.01],
+              [0.019, 0.07],
+              [0.031, "lh * 0.35", 0, 0.06],
+              [0.02, "lh * 0.62"],
+              [0.028, "lh - 0.14"],
+              [0.03, "lh - 0.12"],
+              [0, "lh - 0.12"]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 2 leg block": "square where the apron meets the leg",
+          "box": { "size": [0.055, 0.12, 0.055], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 3 square tapered leg": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, "lh - 0.12", 0]],
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.017, 0.017, 6] } },
+              { "t": 1, "points": { "squircle": [0.027, 0.027, 6] } }
+            ],
+            "sides": 16,
+            "steps": 1
+          },
+          "material": 1
+        },
+        {
+          "// 4 iron leg": "cast, with a foot and collars",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.04, 0],
+              [0.04, 0.015],
+              [0.022, 0.05, 0, 0.02],
+              [0.014, 0.18],
+              [0.024, 0.21],
+              [0.013, 0.24],
+              [0.016, "lh * 0.6"],
+              [0.024, "lh - 0.04"],
+              [0.03, "lh"],
+              [0, "lh"]
+            ],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 5 apron long": "",
+          "box": { "size": ["2 * lx", 0.1, 0.022], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// 6 apron short": "",
+          "box": { "size": [0.022, 0.1, "2 * lz"], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// 7 drawer front": "",
+          "box": { "size": ["2 * lx / max(nd, 1) - 0.03", 0.075, 0.012], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// 8 knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.008, 0], [0.006, 0.012], [0.013, 0.02, 0, 0.006], [0, 0.03]],
+            "sides": 12
+          },
+          "material": 3
+        },
+        {
+          "// 9 foot rail": "brass, round the iron legs at foot height",
+          "loft": {
+            "path": [
+              ["-lx", 0, "lz", { "radius": 0.05 }],
+              ["lx", 0, "lz", { "radius": 0.05 }],
+              ["lx", 0, "-lz", { "radius": 0.05 }],
+              ["-lx", 0, "-lz", { "radius": 0.05 }]
+            ],
+            "closed": true,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }],
+            "sides": 12,
+            "steps": 120
+          },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan support table_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length - 0.04) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (dp - 0.04) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 0.04) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (dp - 0.04) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 0.04) / 2 - 0.0125)",
+                "max(0.013500000000000002, (dp - 0.04) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length - 0.04) / 2 - 0.0125)",
+                "max(0.013500000000000002, (dp - 0.04) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "length": 1.4,
+        "kind": "dining",
+        "wood": [0.16, 0.05, 0.02, 1],
+        "iron": [0.012, 0.04, 0.022, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["table"] },
+      "physics": { "motion": "dynamic", "mass": 30 }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "table",
+      "children": [1, 2, 3, 4, 5, 6, 13, 14],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "ht - tt / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "children": [7],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "legs {i}",
+          "repeat": { "count": "nlx", "index": "i" },
+          "translation": ["-lx + 2 * lx * i / (nlx - 1)", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "apron side {s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 5,
+          "translation": [0, "lh - 0.06", "(2 * s - 1) * lz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "apron end {s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 6,
+          "translation": ["(2 * s - 1) * lx", "lh - 0.06", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "children": [11],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drawer {d}",
+          "repeat": { "count": "nd", "index": "d" },
+          "mesh": 7,
+          "translation": ["-lx + (d + 0.5) * 2 * lx / max(nd, 1)", "lh - 0.06", "lz + 0.016"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "foot rail",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "is_stand", "index": "fr" },
+          "mesh": 9,
+          "translation": [0, 0.21, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "children": [8, 9, 10, 12],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg {i}.{z}",
+          "repeat": { "count": 2, "index": "z" },
+          "translation": [0, 0, "(2 * z - 1) * lz"]
+        }
+      }
+    },
+    {
+      "name": "turned leg",
+      "extensions": {
+        "JIG_recipe": { "repeat": { "count": "is_side + is_dining", "index": "k0" }, "mesh": 1 }
+      }
+    },
+    {
+      "name": "tapered leg",
+      "extensions": { "JIG_recipe": { "repeat": { "count": "is_staff", "index": "k1" }, "mesh": 3 } }
+    },
+    {
+      "name": "iron leg",
+      "extensions": { "JIG_recipe": { "repeat": { "count": "is_stand", "index": "k2" }, "mesh": 4 } }
+    },
+    {
+      "name": "knob",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0, 0.004], "euler": [90, 0, 0] } }
+    },
+    {
+      "name": "leg block",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "1 - is_stand", "index": "k3" },
+          "mesh": 2,
+          "translation": [0, "lh - 0.06", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "table_top",
+          "translation": [0, "ht", 0],
+          "support": { "size": ["length - 0.04", "dp - 0.04"] }
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_table_top",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(mix(wood, wood * 0.8, (floor(hash(seed, 1) * 3) / 2)), vec4(0.62, 0.5, 0.33, 1), is_staff), vec4(0.74, 0.73, 0.7, 1), is_stand) * (1 - wear * 0.1)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(mix(wood, wood * 0.8, (floor(hash(seed, 1) * 3) / 2)), vec4(0.55, 0.42, 0.26, 1), is_staff), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

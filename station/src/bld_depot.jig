@@ -1,0 +1,695 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 40, "min": 20, "max": 60, "unit": "m", "group": "Size" },
+        "roads": {
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 4,
+          "doc": "Tracks through the shed, along x, 5.5 m apart from z = 0 toward -z.",
+          "group": "Size"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["electric", "diesel"],
+          "default": "electric",
+          "doc": "electric: a multiple-unit shed with a contact wire over each road and a ridge lantern (1920); diesel: exhaust hoods and ducts over each road on the roof (1950).",
+          "group": "Make"
+        },
+        "track": {
+          "type": "bool",
+          "default": true,
+          "doc": "Lay kit_track in the roads.",
+          "group": "Make"
+        },
+        "brick": { "type": "color", "default": [0.36, 0.13, 0.08, 1], "group": "Make" },
+        "frame": {
+          "type": "color",
+          "default": [0.3, 0.36, 0.4, 1],
+          "doc": "Cladding and steelwork.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.75, 0.6, 0.12, 1],
+          "doc": "Door shutters.",
+          "group": "Make"
+        },
+        "open": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The roller shutters up, 0 shut to 1 open.",
+          "unit": "%",
+          "group": "State"
+        },
+        "glow": { "default": 0, "min": 0, "max": 1, "live": true, "unit": "%", "group": "State" },
+        "light_color": { "type": "color", "default": [0.95, 0.97, 1, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "steel-framed shed along x from -length/2 to length/2, roads at z = -r * 5.5, walls 2.75 m outside the outer roads; a shutter door on each road at both ends",
+        "rs": 5.5,
+        "z0": 2.75,
+        "z1": "-(roads - 1) * rs - 2.75",
+        "zc": "(z0 + z1) / 2",
+        "w": "z0 - z1",
+        "eh": 7.2,
+        "dh": 5.4,
+        "dw": 4.2,
+        "rise": "w / 2 * 0.18",
+        "nf": "max(2, round(length / 6))",
+        "fs": "length / nf"
+      },
+      "floor": 0,
+      "models": [{ "uri": "kit_track.jig" }],
+      "meshes": [
+        {
+          "// plinth": "brick dwarf wall",
+          "box": { "size": ["length", 1.2, 0.35], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// side": "profiled cladding",
+          "box": { "size": ["length", "eh - 1.2", 0.12] },
+          "material": 1
+        },
+        { "// rib": "", "box": { "size": [0.06, "eh - 1.2", 0.05] }, "material": 1 },
+        {
+          "// stanchion": "",
+          "box": { "size": [0.3, "eh", 0.3], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// window": "long strip window in the side",
+          "box": { "size": ["fs - 0.8", 1.2, 0.06] },
+          "material": 5
+        },
+        {
+          "// pier": "end wall pier between doors",
+          "box": { "size": [0.5, "eh", "rs - dw"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// end pier": "",
+          "box": { "size": [0.5, "eh", "z0 - dw / 2"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// header": "cladding over the doors",
+          "box": { "size": [0.25, "eh - dh", "w"] },
+          "material": 1
+        },
+        {
+          "// gable": "",
+          "extrude": { "depth": 0.25, "outline": [["-w / 2", 0], ["w / 2", 0], [0, "rise"]] },
+          "material": 1
+        },
+        {
+          "// shutter": "roller shutter, rolled up into its box",
+          "box": { "size": [0.08, "dh", "dw"] },
+          "material": 3
+        },
+        {
+          "// shutter box": "",
+          "box": { "size": [0.4, 0.45, "dw + 0.2"], "radius": 0.05 },
+          "material": 3
+        },
+        {
+          "// roof": "",
+          "box": {
+            "size": ["length + 0.6", 0.15, "sqrt(w * w / 4 + rise * rise) + 0.3"],
+            "radius": 0.02
+          },
+          "material": 4
+        },
+        { "// rooflight": "", "box": { "size": ["fs - 1", 0.05, 1.6] }, "material": 5 },
+        {
+          "// lantern": "ridge ventilating lantern",
+          "box": { "size": ["length * 0.8", 0.9, 1.6], "radius": 0.05 },
+          "material": 1
+        },
+        {
+          "// lantern roof": "",
+          "box": { "size": ["length * 0.8 + 0.3", 0.1, 2.1], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// contact wire": "",
+          "box": { "size": ["length", 0.014, 0.014], "radius": 0.006 },
+          "material": 6
+        },
+        { "// hanger": "", "box": { "size": [0.04, "eh - 5.2", 0.04] }, "material": 2 },
+        {
+          "// hood": "exhaust hood over a road",
+          "cone": { "radius": [0.9, 0.3], "height": 0.7, "sides": 16 },
+          "material": 4
+        },
+        {
+          "// duct": "",
+          "cylinder": { "radius": 0.3, "height": 3, "sides": 16 },
+          "material": 4
+        },
+        {
+          "// cowl": "",
+          "cylinder": { "radius": 0.45, "height": 0.1, "sides": 16 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use depot_work": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan movement depot_way_in": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (w) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (w) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 6 / 2 - 0.0125)",
+                "max(0.013500000000000002, (w) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 6 / 2 - 0.0125)",
+                "max(0.013500000000000002, (w) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["depot", "building"] },
+      "physics": {},
+      "clips": {
+        "open": { "length": 8, "fps": 4, "values": { "open": "1 * smoothstep(0, 1, u)" } },
+        "close": { "length": 8, "fps": 4, "values": { "open": "1 - 1 * smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "length": 40,
+        "roads": 2,
+        "kind": "electric",
+        "track": true,
+        "brick": [0.36, 0.13, 0.08, 1],
+        "frame": [0.3, 0.36, 0.4, 1],
+        "paint": [0.75, 0.6, 0.12, 1],
+        "open": 1,
+        "glow": 0,
+        "light_color": [0.95, 0.97, 1, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "depot",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 7, 15, 17, 20, 22, 26, 27, 28, 29, 30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0, "mix(z0, z1, s)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5, 6]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "plinth_{s}", "mesh": 0, "translation": [0, 0.6, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cladding_{s}", "mesh": 1, "translation": [0, "(eh + 1.2) / 2", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rib_{s}.{k}",
+          "mesh": 2,
+          "repeat": { "count": "floor(length / 0.5)", "index": "k" },
+          "translation": [
+            "(k + 0.5) * length / floor(length / 0.5) - length / 2",
+            "(eh + 1.2) / 2",
+            "(1 - 2 * s) * 0.08"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_{s}.{k}",
+          "mesh": 4,
+          "repeat": { "count": "nf", "index": "k" },
+          "translation": ["(k + 0.5) * fs - length / 2", 4.3, "(1 - 2 * s) * 0.11"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stanchion_{s}.{k}",
+          "mesh": 3,
+          "repeat": { "count": "nf + 1", "index": "k" },
+          "translation": ["k * fs - length / 2", "eh / 2", "(2 * s - 1) * 0.25"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": ["(2 * e - 1) * length / 2", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 11, 12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pier_{e}.{k}",
+          "mesh": 5,
+          "repeat": { "count": "roads - 1", "index": "k" },
+          "translation": [0, "eh / 2", "-(k + 0.5) * rs"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_pier_{e}.{s}",
+          "mesh": 6,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "eh / 2", "mix(z0 - (z0 - dw / 2) / 2, z1 + (z0 - dw / 2) / 2, s)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "header_{e}", "mesh": 7, "translation": [0, "(eh + dh) / 2", "zc"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_{e}",
+          "mesh": 8,
+          "translation": [0, "eh", "zc"],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{e}.{r}",
+          "repeat": { "count": "roads", "index": "r" },
+          "translation": [0, 0, "-r * rs"]
+        }
+      },
+      "children": [13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shutter_box_{e}.{r}",
+          "mesh": 10,
+          "translation": ["(2 * e - 1) * 0.3", "dh + 0.2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shutter_{e}.{r}",
+          "mesh": 9,
+          "translation": ["(2 * e - 1) * 0.2", "dh - dh * (1 - open) / 2", 0],
+          "scale": [1, "max(0.01, 1 - open)", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_{s}",
+          "mesh": 11,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "eh + rise / 2 + 0.08", "zc + (1 - 2 * s) * w / 4"],
+          "euler": ["(1 - 2 * s) * degrees(atan(rise, w / 2))", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rooflight_{s}.{k}",
+          "mesh": 12,
+          "repeat": { "count": "nf", "index": "k" },
+          "translation": ["(k + 0.5) * fs - length / 2", 0.08, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lantern",
+          "repeat": { "count": "kind == 'electric'", "index": "q" },
+          "translation": [0, "eh + rise", "zc"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18, 19]
+    },
+    {
+      "name": "lantern_body",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, 0.45, 0] } }
+    },
+    {
+      "name": "lantern_roof",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 0.95, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wire_{r}",
+          "mesh": 15,
+          "repeat": { "count": "roads * (kind == 'electric')", "index": "r" },
+          "translation": [0, 5.2, "-r * rs"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hanger_{r}.{k}",
+          "mesh": 16,
+          "repeat": { "count": "nf - 1", "index": "k" },
+          "translation": ["(k + 1) * fs - length / 2", "(eh - 5.2) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "exhaust_{r}.{k}",
+          "repeat": {
+            "count": "roads * (kind == 'diesel') * 2",
+            "index": "n",
+            "vars": { "r": "floor(n / 2)", "k": "mod(n, 2)" }
+          },
+          "translation": ["(2 * k - 1) * length / 4", 0, "-r * rs"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [23, 24, 25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hood_{r}.{k}", "mesh": 17, "translation": [0, "eh - 0.9", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "duct_{r}.{k}", "mesh": 18, "translation": [0, "eh + 1", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cowl_{r}.{k}", "mesh": 19, "translation": [0, "eh + 2.6", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "model": 0,
+          "values": {
+            "length": "length / 2",
+            "sleepers": "floor(length / 2 / 0.7)",
+            "kind": "mix(1, 3, kind == 'diesel')",
+            "welded": "kind == 'diesel'"
+          },
+          "name": "road_{r}.{h}",
+          "repeat": {
+            "count": "track * roads * 2",
+            "index": "n",
+            "vars": { "r": "floor(n / 2)", "h": "mod(n, 2)" }
+          },
+          "translation": ["(2 * h - 1) * length / 4", 0, "-r * rs"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "depot_work",
+          "translation": [0, 0, -2.2],
+          "euler": [0, 180, 0],
+          "use": { "role": "work", "pose": "stand" }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "depot_lamp",
+          "translation": [0, 6.5, "zc"],
+          "collider": false,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "electric" },
+            "/color": "light_color",
+            "/intensity": "40 * glow",
+            "/range": 30
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "depot_way_in",
+          "translation": ["length / 2 + 3", 2.5, "zc"],
+          "clearance": { "size": [6, 5, "w"], "purpose": "movement" }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_depot_work",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_depot_way_in",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(brick, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "clad",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(frame, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(frame * 0.7, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "shutter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(frame * 0.6, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "light",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.75, 0.8, 0.8, 1)",
+            "clear": 0.5,
+            "glow": "glow",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "wire",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "copper" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

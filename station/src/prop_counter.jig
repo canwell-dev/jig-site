@@ -1,0 +1,966 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 2.4, "min": 1.2, "max": 8, "unit": "m", "group": "Size" },
+        "window_count": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 4,
+          "doc": "Ticket windows: 0 = as many as fit, one per ~1.2 m of width.",
+          "group": "Make"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["booking", "modern"],
+          "default": "booking",
+          "doc": "booking: panelled booking-office counter with arched grilles (1835); modern: laminate travel-centre counter with a glazed screen, speech grilles and deal trays (1970).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wood": { "type": "color", "default": [0.16, 0.045, 0.02, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.62, 0.58, 0.5, 1],
+          "doc": "Laminate of the modern counter.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.5, 0.05, 0.03, 1],
+          "doc": "Accent band and header of the modern counter.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "oak": { "wood": [0.42, 0.24, 0.1, 1] },
+        "painted": { "wood": [0.12, 0.2, 0.15, 1] }
+      },
+      "vars": {
+        "// layout": "counter top at 1.05 m, 0.7 m deep; +z is the passengers' side",
+        "top_y": 1.05,
+        "nw": "mix(max(1, round(width / 1.2)), window_count, window_count > 0)",
+        "mw": "width / nw",
+        "hw": "min(0.2, mw / 2 - 0.08)",
+        "np": "max(1, round(width / 0.7))",
+        "pw": "width / np",
+        "sw": "min(mw - 0.16, 0.46)",
+        "// screen": "a lettered sign board over each arch; raised panels beside it where the bay is wide enough",
+        "spw": "mw / 2 - hw - 0.13",
+        "// modern": "same top height and depth; a glazed screen per window, a header with the window numbers"
+      },
+      "floor": 0,
+      "meshes": [
+        { "// 0 body": "", "box": { "size": ["width", 0.94, 0.56] }, "material": 0 },
+        {
+          "// 1 plinth": "",
+          "box": { "size": ["width + 0.04", 0.1, 0.6], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 2 dado moulding": "",
+          "box": { "size": ["width + 0.03", 0.045, 0.6], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 3 raised panel": "one per bay on the front",
+          "extrude": {
+            "outline": [
+              ["-pw / 2 + 0.07", -0.3],
+              ["pw / 2 - 0.07", -0.3],
+              ["pw / 2 - 0.07", 0.3],
+              ["-pw / 2 + 0.07", 0.3]
+            ],
+            "depth": 0.03,
+            "bevel": 0.012
+          },
+          "material": 0
+        },
+        {
+          "// 4 polished top": "",
+          "box": { "size": ["width + 0.08", 0.05, 0.7], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 5 screen bay": "one per window: a board with an arched ticket window",
+          "extrude": {
+            "depth": 0.04,
+            "bevel": 0.006,
+            "outline": [["-mw / 2", 0], ["mw / 2", 0], ["mw / 2", 0.85], ["-mw / 2", 0.85]],
+            "holes": [
+              [
+                ["-hw", 0.08],
+                ["hw", 0.08],
+                ["hw", 0.45, 0, "0.5523 * hw"],
+                [0, "0.45 + hw", "-0.5523 * hw", 0],
+                ["-hw", 0.45, 0, "-0.5523 * hw"]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 6 grille bar": "brass, cut to the arch",
+          "loft": {
+            "path": [[0, 0.08, 0], [0, "0.45 + sqrt(max(0, hw * hw - bx * bx)) - 0.005", 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.0055 } }]
+          },
+          "material": 2
+        },
+        {
+          "// 7 sill plate": "brass money tray under the window",
+          "box": { "size": ["2 * hw + 0.04", 0.008, 0.16], "radius": 0.003 },
+          "material": 2
+        },
+        {
+          "// 8 cornice": "",
+          "box": { "size": ["width + 0.06", 0.07, 0.1], "radius": 0.012 },
+          "material": 0
+        },
+        { "// 9 rack shelf": "", "box": { "size": [0.48, 0.012, 0.15] }, "material": 0 },
+        {
+          "// 10 rack divider": "",
+          "box": { "size": [0.012, 0.36, 0.15] },
+          "material": 0
+        },
+        { "// 11 rack back": "", "box": { "size": [0.48, 0.36, 0.012] }, "material": 0 },
+        {
+          "// 12 ticket stack": "a different height in every pigeonhole",
+          "box": { "size": [0.05, "0.012 + 0.04 * hash(c, rr, seed)", 0.09] },
+          "material": 3
+        },
+        {
+          "// 13 window arch trim": "brass bead round the arch",
+          "loft": {
+            "path": [
+              ["-hw", 0.08, 0],
+              ["-hw", 0.45, 0],
+              { "arc": { "center": [0, 0.45, 0], "radius": "hw", "from": 180, "to": 0 } },
+              ["hw", 0.08, 0]
+            ],
+            "sides": 8,
+            "steps": 96,
+            "sections": [{ "t": 0, "points": { "circle": 0.008 } }]
+          },
+          "material": 2
+        },
+        {
+          "// 14 sign board": "over the arch",
+          "box": { "size": ["sw", 0.13, 0.016], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 15 sign lettering": "",
+          "text": { "text": "TICKETS", "size": 0.05, "depth": 0.004, "stroke": 0.008 },
+          "material": 4
+        },
+        {
+          "// 16 side panel": "raised panel beside the arch",
+          "extrude": {
+            "outline": [
+              ["-spw / 2", -0.25],
+              ["spw / 2", -0.25],
+              ["spw / 2", 0.25],
+              ["-spw / 2", 0.25]
+            ],
+            "depth": 0.024,
+            "bevel": 0.009
+          },
+          "material": 0
+        },
+        {
+          "// modern body": "",
+          "box": { "size": ["width", 0.9, 0.6], "radius": 0.02 },
+          "material": 5
+        },
+        {
+          "// kick": "",
+          "box": { "size": ["width - 0.04", 0.1, 0.52], "radius": 0.01 },
+          "material": 8
+        },
+        {
+          "// band": "",
+          "box": { "size": ["width + 0.002", 0.05, 0.012], "radius": 0.004 },
+          "material": 7
+        },
+        {
+          "// worktop": "",
+          "box": { "size": ["width + 0.04", 0.04, 0.72], "radius": 0.018 },
+          "material": 6
+        },
+        {
+          "// post": "",
+          "box": { "size": [0.04, 0.9, 0.05], "radius": 0.006 },
+          "material": 9
+        },
+        { "// glass": "", "box": { "size": ["mw - 0.04", 0.78, 0.01] }, "material": 10 },
+        {
+          "// glass rail": "",
+          "box": { "size": ["mw - 0.04", 0.03, 0.04], "radius": 0.006 },
+          "material": 9
+        },
+        {
+          "// speech grille": "",
+          "cylinder": { "radius": 0.055, "height": 0.016, "sides": 24 },
+          "material": 9
+        },
+        {
+          "// grille hole": "",
+          "cylinder": { "radius": 0.004, "height": 0.018, "sides": 6 },
+          "material": 11
+        },
+        {
+          "// deal tray": "dished tray under the glass",
+          "box": { "size": [0.32, 0.03, 0.3], "radius": 0.012 },
+          "material": 9
+        },
+        {
+          "// tray well": "",
+          "box": { "size": [0.28, 0.008, 0.26], "radius": 0.01 },
+          "material": 11
+        },
+        {
+          "// header": "",
+          "box": { "size": ["width", 0.2, 0.16], "radius": 0.015 },
+          "material": 7
+        },
+        {
+          "// number box": "",
+          "box": { "size": [0.14, 0.12, 0.012], "radius": 0.006 },
+          "material": 11
+        },
+        {
+          "// number text": "",
+          "text": { "text": "{w + 1}", "size": 0.07, "depth": 0.003, "stroke": 0.012 },
+          "material": 12
+        },
+        {
+          "// header text": "",
+          "text": {
+            "text": "TRAVEL CENTRE",
+            "size": "min(0.08, max(0.03, (mw - 0.5) / 11))",
+            "depth": 0.004,
+            "stroke": 0.01
+          },
+          "material": 12
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 25,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 13
+        },
+        {
+          "// plan use counter_buy_w": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 14
+        },
+        {
+          "// plan use counter_serve_w": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 14
+        },
+        {
+          "// plan use counter_public": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 14
+        },
+        {
+          "// plan use counter_staff": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 14
+        },
+        {
+          "// plan support counter_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 15
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["counter", "ticket_office"] },
+      "physics": {},
+      "baked_values": {
+        "width": 2.4,
+        "window_count": 0,
+        "kind": "booking",
+        "seed": 0,
+        "wood": [0.16, 0.045, 0.02, 1],
+        "paint": [0.62, 0.58, 0.5, 1],
+        "trim": [0.5, 0.05, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "polished top",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(wood * vec4(0.65, 0.65, 0.65, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "tickets",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.62, 0.35, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "laminate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "worktop",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(paint * vec4(0.45, 0.45, 0.45, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "accent",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "kick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.04, 0.04, 0.045, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "aluminium",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.62, 0.62, 0.64, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "screen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.92, 0.96, 0.97, 1], "clear": 0.85 }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.02, 0.025, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "number",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": { "paint": [0.95, 0.95, 0.9, 1], "light_color": [1, 1, 0.95, 1], "glow": 1 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [25] }],
+  "nodes": [
+    {
+      "name": "body",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, 0.56, 0] } }
+    },
+    {
+      "name": "plinth",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, 0.05, 0] } }
+    },
+    {
+      "name": "dado",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.94, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{p}",
+          "repeat": { "count": "np", "index": "p" },
+          "mesh": 3,
+          "translation": ["-width / 2 + pw * (p + 0.5)", 0.52, 0.285]
+        }
+      }
+    },
+    {
+      "name": "top",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, "top_y", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_{w}",
+          "repeat": { "count": "nw", "index": "w" },
+          "translation": ["-width / 2 + mw * (w + 0.5)", "top_y + 0.025", 0]
+        }
+      },
+      "children": [7, 8, 9, 10, 11, 17, 19]
+    },
+    {
+      "name": "cornice",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, "top_y + 0.905", 0] } }
+    },
+    { "name": "screen", "extensions": { "JIG_recipe": { "mesh": 5 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{w}_{k}",
+          "repeat": {
+            "each": [
+              { "bx": "-hw * 6 / 7" },
+              { "bx": "-hw * 4 / 7" },
+              { "bx": "-hw * 2 / 7" },
+              { "bx": 0 },
+              { "bx": "hw * 2 / 7" },
+              { "bx": "hw * 4 / 7" },
+              { "bx": "hw * 6 / 7" }
+            ],
+            "index": "k"
+          },
+          "mesh": 6,
+          "translation": ["bx", 0, 0]
+        }
+      }
+    },
+    {
+      "name": "sill",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.004, 0.02] } }
+    },
+    {
+      "name": "rack",
+      "extensions": { "JIG_recipe": { "translation": [0, 0.18, -0.24] } },
+      "children": [12, 13, 14, 15]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "arch_trim", "mesh": 13, "translation": [0, 0, 0.022] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "rack_back", "mesh": 11, "translation": [0, 0, -0.07] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_{s}",
+          "repeat": { "count": 6, "index": "s" },
+          "mesh": 9,
+          "translation": [0, "-0.174 + s * 0.0696", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "divider_{v}",
+          "repeat": { "count": 7, "index": "v" },
+          "mesh": 10,
+          "translation": ["-0.234 + v * 0.078", 0, 0]
+        }
+      }
+    },
+    {
+      "children": [16],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tickets_{c}",
+          "repeat": { "count": 6, "index": "c" },
+          "translation": ["-0.195 + c * 0.078", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stack_{c}_{rr}",
+          "repeat": { "count": 5, "index": "rr" },
+          "mesh": 12,
+          "translation": [0, "-0.168 + rr * 0.0696 + (0.012 + 0.04 * hash(c, rr, seed)) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_{w}", "mesh": 14, "translation": [0, 0.75, 0.028] }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lettering_{w}", "mesh": 15, "translation": [0, 0, 0.009] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_panel_{w}_{sp}",
+          "repeat": { "count": "2 * (spw > 0.06)", "index": "sp" },
+          "mesh": 16,
+          "translation": ["(2 * sp - 1) * (hw + 0.065 + spw / 2)", 0.36, 0.026]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counter_buy_{w}",
+          "repeat": { "count": "nw", "index": "w" },
+          "translation": ["(w + 0.5) * mw - width / 2", 0, 0.75],
+          "euler": [0, 180, 0],
+          "use": { "role": "buy", "pose": "stand", "group": "window" }
+        }
+      },
+      "children": [45]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counter_serve_{w}",
+          "repeat": { "count": "nw", "index": "w" },
+          "translation": ["(w + 0.5) * mw - width / 2", 0, -0.7],
+          "use": { "role": "serve", "pose": "stand", "group": "staff" }
+        }
+      },
+      "children": [46]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counter_public",
+          "translation": [0, 1, 0.75],
+          "clearance": { "size": ["width", 2, 0.8], "purpose": "use" }
+        }
+      },
+      "children": [47]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counter_staff",
+          "translation": [0, 1, -0.7],
+          "euler": [0, 180, 0],
+          "clearance": { "size": ["width", 2, 0.7], "purpose": "use" }
+        }
+      },
+      "children": [48]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counter_top",
+          "translation": [0, 1.075, 0],
+          "support": { "size": ["width", 0.7] }
+        }
+      },
+      "children": [49]
+    },
+    {
+      "name": "counter",
+      "children": [26, 27, 20, 21, 22, 23, 24, 44],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booking",
+          "repeat": { "count": "kind == 0", "index": "bk" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [0, 1, 2, 3, 4, 5, 6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "modern",
+          "repeat": { "count": "kind == 1", "index": "mk" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [28, 29, 30, 31, 32, 33, 35]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "modern body", "mesh": 17, "translation": [0, 0.55, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "kick", "mesh": 18, "translation": [0, 0.05, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "band", "mesh": 19, "translation": [0, 0.88, 0.3] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "worktop", "mesh": 20, "translation": [0, "top_y - 0.02 + 0.025", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "screen post {sp}",
+          "mesh": 21,
+          "repeat": { "count": "nw + 1", "index": "sp" },
+          "translation": ["-width / 2 + 0.02 + sp * (width - 0.04) / nw", "top_y + 0.025 + 0.45", -0.05]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "header", "mesh": 28, "translation": [0, "top_y + 1.02", -0.04] }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "header text",
+          "mesh": 31,
+          "repeat": { "count": "mw >= 0.9", "index": "ht" },
+          "translation": ["-width / 2 + mw / 2 - 0.1", 0, 0.082]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay {w}",
+          "repeat": { "count": "nw", "index": "w" },
+          "translation": ["-width / 2 + mw * (w + 0.5)", "top_y + 0.025", -0.05]
+        }
+      },
+      "children": [36, 37, 38, 40, 42]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "glass", "mesh": 22, "translation": [0, 0.49, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "glass rail", "mesh": 23, "translation": [0, 0.085, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "speech grille",
+          "mesh": 24,
+          "translation": [0, 0.38, 0],
+          "euler": [90, 0, 0]
+        }
+      },
+      "children": [39]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hole {gh}",
+          "mesh": 25,
+          "repeat": { "count": 12, "index": "gh" },
+          "translation": ["0.034 * cos(gh * 30 * PI / 180)", 0, "0.034 * sin(gh * 30 * PI / 180)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "deal tray", "mesh": 26, "translation": [0, 0.006, 0.02] }
+      },
+      "children": [41]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tray well", "mesh": 27, "translation": [0, 0.012, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "number", "mesh": 29, "translation": ["mw / 2 - 0.12", 0.995, 0.1] }
+      },
+      "children": [43]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "window number", "mesh": 30, "translation": [0, 0, 0.007] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 32,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_counter_buy_w",
+          "mesh": 33,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_counter_serve_w",
+          "mesh": 34,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_counter_public",
+          "mesh": 35,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_counter_staff",
+          "mesh": 36,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_counter_top",
+          "mesh": 37,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

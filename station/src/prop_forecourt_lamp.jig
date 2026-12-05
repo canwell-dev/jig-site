@@ -1,0 +1,246 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": { "default": 3.4, "min": 2.4, "max": 4.2, "unit": "m", "group": "Size" },
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "pedestal": { "default": 0.9, "min": 0, "max": 1.6, "group": "Make" },
+        "iron": { "type": "color", "default": [0.012, 0.012, 0.014, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.72, 0.3, 1], "group": "Make" },
+        "fuel": {
+          "type": "choice",
+          "options": ["oil", "gas", "electric"],
+          "default": "gas",
+          "doc": "Passed to the lamp post.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "out": { "lit": false },
+        "kerb": { "pedestal": 0 },
+        "green": { "iron": [0.018, 0.055, 0.03, 1] }
+      },
+      "vars": {
+        "// layout": "the platform lamp post (lamp_post.gltf) stood on a stepped stone pedestal for the forecourt; pedestal is its height, 0 stands the post on the ground"
+      },
+      "floor": 0,
+      "models": [{ "uri": "prop_lamp_post.jig" }],
+      "meshes": [
+        {
+          "// 0 step": "",
+          "box": { "size": [0.9, 0.18, 0.9], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 1 die": "the pedestal block",
+          "box": { "size": [0.6, "max(pedestal - 0.36, 0.01)", 0.6], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 2 cap": "",
+          "box": { "size": [0.72, 0.18, 0.72], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 5,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        },
+        {
+          "// plan lamp_ring": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.2, "from": 0, "to": 360 } }]
+          },
+          "material": 1
+        },
+        {
+          "// plan lamp_cross": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "open": true,
+            "outline": [
+              [-0.14142135623730953, -0.14142135623730953],
+              [0.14142135623730953, 0.14142135623730953]
+            ]
+          },
+          "material": 1
+        }
+      ],
+      "baked_values": {
+        "height": 3.4,
+        "lit": true,
+        "pedestal": 0.9,
+        "iron": [0.012, 0.012, 0.014, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "light_color": [1, 0.72, 0.3, 1],
+        "plan": false,
+        "fuel": "gas",
+        "lod": 0,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["lamp", "light"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [5] }],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pedestal",
+          "repeat": { "count": "pedestal >= 0.4", "index": "pd" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "model": 0,
+          "values": {
+            "height": "height",
+            "lit": "lit",
+            "iron": "iron",
+            "light_color": "light_color",
+            "fuel": "fuel",
+            "lod": "lod"
+          },
+          "translation": [0, "pedestal * (pedestal >= 0.4)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "lamp_post"
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, 0.09, 0] } },
+      "name": "step"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "mesh": 1, "translation": [0, "0.18 + max(pedestal - 0.36, 0.01) / 2", 0] }
+      },
+      "name": "die"
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, "pedestal - 0.09", 0] } },
+      "name": "cap"
+    },
+    {
+      "name": "forecourt_lamp",
+      "children": [0, 1, 6, 7, 8],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 3,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_ring",
+          "mesh": 4,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_cross_{sy_cross}",
+          "mesh": 5,
+          "repeat": { "count": 2, "index": "sy_cross" },
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "scale": ["2 * sy_cross - 1", 1, 1],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

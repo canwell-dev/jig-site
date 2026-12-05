@@ -1,0 +1,411 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 1,
+          "min": 0.4,
+          "max": 2.4,
+          "unit": "m",
+          "doc": "Bins of 0.1 m, as many as fit.",
+          "group": "Size"
+        },
+        "height": { "default": 1.5, "min": 0.6, "max": 2.1, "unit": "m", "group": "Size" },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 999,
+          "track": false,
+          "group": "Make"
+        },
+        "wood": { "type": "color", "default": [0.2, 0.09, 0.035, 1], "group": "Make" },
+        "wear": { "default": 0, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "fill": {
+          "default": 0.75,
+          "min": 0,
+          "max": 1,
+          "unit": "%",
+          "live": true,
+          "doc": "Share of bins holding a bottle.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "full": { "fill": 1 }, "empty": { "fill": 0 } },
+      "vars": {
+        "// layout": "square bins 0.1 m on a 0.08 m plinth, under a 0.04 m top; 0.28 m deep, necks just out, a bottle lying in each, neck out",
+        "d": 0.28,
+        "cell": 0.1,
+        "nc": "max(2, floor((width - 0.05) / cell))",
+        "nr": "max(3, floor((height - 0.13) / cell))",
+        "gw": "nc * cell",
+        "gh": "nr * cell",
+        "x0": "-gw / 2",
+        "pitch": "(height - 0.135) / nr",
+        "tone": "mix(wood, vec4(0.3, 0.25, 0.2, 1), wear * 0.35)"
+      },
+      "meshes": [
+        {
+          "// 0 side": "",
+          "box": { "size": [0.025, "height - 0.08", "d"], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 1 plinth": "",
+          "box": { "size": ["gw + 0.07", 0.08, "d + 0.02"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 2 top": "",
+          "box": { "size": ["gw + 0.09", 0.035, "d + 0.04"], "radius": 0.012 },
+          "material": 0
+        },
+        { "// 3 shelf": "", "box": { "size": ["gw", 0.012, "d"] }, "material": 0 },
+        {
+          "// 4 divider": "",
+          "box": { "size": [0.012, "gh", "d - 0.01"] },
+          "material": 0
+        },
+        {
+          "// 5 bottle": "dark glass, up +y",
+          "lathe": {
+            "profile": [
+              [0, 0.004],
+              [0.034, 0],
+              [0.036, 0.19],
+              [0.03, 0.22, -0.006, 0.012],
+              [0.013, 0.25],
+              [0.013, 0.288],
+              [0.016, 0.292],
+              [0, 0.3]
+            ],
+            "sides": 20
+          },
+          "material": 1,
+          "reduce": 0.25
+        },
+        {
+          "// 6 foil": "",
+          "cylinder": { "radius": 0.0145, "height": 0.045, "sides": 16 },
+          "material": 2
+        },
+        {
+          "// 7 label plate": "brass bin label on the top",
+          "box": { "size": [0.16, 0.025, 0.004], "radius": 0.003 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use wine_fetch": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan access wine_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0.02, "mounts": ["floor"], "tags": ["wine_rack", "restaurant"] },
+      "physics": {},
+      "baked_values": {
+        "width": 1,
+        "height": 1.5,
+        "seed": 0,
+        "wood": [0.2, 0.09, 0.035, 1],
+        "wear": 0,
+        "fill": 0.75,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "tone", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "bottle glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.03, 0.12, 0.05, 1], "clear": 0.25 }
+        }
+      }
+    },
+    {
+      "name": "foil",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.04, 0.05, 1), vec4(0.75, 0.6, 0.25, 1), step(0.6, hash(r, c, seed + 1)))",
+            "density": 2700
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "wine_rack",
+      "children": [1, 2, 3, 4, 5, 6, 7, 10, 11, 12],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.04, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 0,
+          "translation": ["(s * 2 - 1) * (gw / 2 + 0.0185)", "0.08 + (height - 0.08) / 2 - 0.0175", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "height - 0.0175", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, "height - 0.0175", "d / 2 + 0.022"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_{r}",
+          "repeat": { "count": "nr + 1", "index": "r" },
+          "mesh": 3,
+          "translation": [0, "0.086 + r * pitch", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "divider_{c}",
+          "repeat": { "count": "nc - 1", "index": "c" },
+          "mesh": 4,
+          "translation": ["x0 + (c + 1) * cell", "0.086 + nr * pitch / 2", 0],
+          "scale": [1, "(height - 0.135) / gh", 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "row_{r}",
+          "repeat": { "count": "nr", "index": "r" },
+          "translation": [0, "0.092 + r * pitch", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bottle_{r}_{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "mesh": 5,
+          "translation": ["x0 + (c + 0.5) * cell", 0.037, "-d / 2 + 0.005"],
+          "euler": [90, "6 * (hash(c, r, seed) - 0.5)", 0],
+          "visible": "hash(c, r, seed + 2) < fill"
+        }
+      },
+      "children": [9]
+    },
+    {
+      "name": "foil",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0.272, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wine_fetch",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "serve", "pose": "stand" }
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wine_front",
+          "translation": [0, 1, 0.5],
+          "clearance": { "size": ["width", 2, 0.7], "purpose": "access" }
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_wine_fetch",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_wine_front",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

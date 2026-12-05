@@ -1,0 +1,649 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "road_width": {
+          "default": 5,
+          "min": 3,
+          "max": 8,
+          "unit": "m",
+          "doc": "Width of the road (along x) between the gate posts.",
+          "group": "Size"
+        },
+        "tracks": {
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 2,
+          "doc": "Tracks crossed: 1 on z = 0, or 2 at 4.5 m centres about z = 0 (as kit_track).",
+          "group": "Size"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["gates", "barriers"],
+          "default": "gates",
+          "doc": "Gates: four timber gates swung by hand across the road or the railway (1835). Barriers: automatic half barriers with flashing lights (1960).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "open": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "0: road closed (gates across the road, barriers down); 1: road open (gates across the railway, barriers up).",
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "paint": { "type": "color", "default": [0.8, 0.78, 0.72, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.13, 0.08, 1], "group": "Make" },
+        "surface": { "type": "color", "default": [0.2, 0.18, 0.15, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.15, 0.08, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a road along z crossing track along x (lay it over kit_track: rail tops at y = 0.505): a planked deck at rail height between ramps, check rails inside the running rails; gates or half barriers on both sides; x = 0 is the road's middle",
+        "rw": "road_width",
+        "hw": "rw / 2",
+        "dy": 0.48,
+        "hz": "(tracks - 1) * 2.25 + 1.9",
+        "zg": "hz + 0.9",
+        "ramp": 3,
+        "gl": "hw + 0.05",
+        "nb": "max(3, floor(gl / 0.32))",
+        "gates": "kind == 0"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 road over the tracks: ramps up to rail height": "",
+          "extrude": {
+            "depth": "rw + 0.6",
+            "outline": [["-zg - ramp", 0], ["-hz - 1.2", "dy"], ["hz + 1.2", "dy"], ["zg + ramp", 0]]
+          },
+          "material": 0
+        },
+        {
+          "// 1 deck plank": "",
+          "box": { "size": ["rw + 0.4", 0.06, 0.24], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 2 check rail": "",
+          "box": { "size": ["rw + 0.8", 0.1, 0.07], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// 3 gate rail": "",
+          "box": { "size": ["gl", 0.09, 0.07], "radius": 0.012 },
+          "material": 3
+        },
+        {
+          "// 4 gate stile": "",
+          "box": { "size": [0.1, 1.3, 0.08], "radius": 0.012 },
+          "material": 3
+        },
+        {
+          "// 5 gate bar": "",
+          "box": { "size": [0.045, 1.1, 0.04], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// 6 gate brace": "",
+          "box": { "size": ["sqrt(gl * gl + 1.1)", 0.08, 0.05], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 7 red target disc": "",
+          "cylinder": { "radius": 0.3, "height": 0.025, "sides": 32 },
+          "material": 4
+        },
+        {
+          "// 8 gate lamp case": "",
+          "box": { "size": [0.2, 0.26, 0.2], "radius": 0.02 },
+          "material": 5
+        },
+        {
+          "// 9 gate lamp lens": "",
+          "cylinder": { "radius": 0.06, "height": 0.215, "sides": 16 },
+          "material": 6
+        },
+        {
+          "// 10 gate post": "",
+          "box": { "size": [0.24, 1.8, 0.24], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 11 post cap": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.15, 0],
+              [0.15, 0.04],
+              [0.07, 0.12, 0, 0.03],
+              [0.02, 0.2],
+              [0, 0.22]
+            ],
+            "sides": 4
+          },
+          "material": 3
+        },
+        {
+          "// 12 barrier pedestal": "",
+          "box": { "size": [0.5, 1, 0.45], "radius": 0.03 },
+          "material": 8
+        },
+        {
+          "// 13 boom segment": "",
+          "box": { "size": ["(hw + 0.3) / 6", 0.12, 0.08], "radius": 0.02 },
+          "material": 9
+        },
+        {
+          "// 14 signal mast": "",
+          "cylinder": { "radius": 0.05, "height": 2.6, "sides": 12 },
+          "material": 8
+        },
+        {
+          "// 15 St Andrew's cross board": "",
+          "box": { "size": [1.1, 0.16, 0.03], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 16 flasher backboard": "",
+          "box": { "size": [1.1, 0.42, 0.03], "radius": 0.04 },
+          "material": 5
+        },
+        {
+          "// 17 flasher lamp": "",
+          "cylinder": { "radius": 0.1, "height": 0.12, "sides": 20 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 10
+        },
+        {
+          "// plan movement crossing_road": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (rw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (2 * hz) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (rw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (2 * hz) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (rw) / 2 - 0.0125)",
+                "max(0.013500000000000002, (2 * hz) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (rw) / 2 - 0.0125)",
+                "max(0.013500000000000002, (2 * hz) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["level_crossing", "track"] },
+      "physics": {},
+      "clips": {
+        "open": { "length": 6, "values": { "open": "1 * smoothstep(0, 1, u)" } },
+        "close": { "length": 6, "values": { "open": "1 - smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "road_width": 5,
+        "tracks": 1,
+        "kind": "gates",
+        "seed": 0,
+        "open": 0,
+        "lit": true,
+        "paint": [0.8, 0.78, 0.72, 1],
+        "wood": [0.2, 0.13, 0.08, 1],
+        "surface": [0.2, 0.18, 0.15, 1],
+        "light_color": [1, 0.15, 0.08, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "level_crossing" } },
+      "children": [1, 6, 21, 30, 31]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "deck", "visible": "plan == 0", "project": true } },
+      "children": [2, 3]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "road_hump", "mesh": 0, "euler": [0, 90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_{tk}",
+          "repeat": { "count": "tracks", "index": "tk" },
+          "translation": [0, 0, "(tk - (tracks - 1) / 2) * 4.5"]
+        }
+      },
+      "children": [4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plank_{tk}.{k}",
+          "repeat": { "count": 10, "index": "k" },
+          "mesh": 1,
+          "translation": [0, "dy + 0.002", "-1.3 + k * 0.29 + 0.1 * (k > 4)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "check_rail_{tk}.{cr}",
+          "repeat": { "count": 2, "index": "cr" },
+          "mesh": 2,
+          "translation": [0, 0.455, "(2 * cr - 1) * 0.67"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gates",
+          "repeat": { "count": "gates", "index": "gk" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_post_{g}",
+          "repeat": {
+            "count": 4,
+            "index": "g",
+            "vars": { "mx": "1 - 2 * mod(g, 2)", "zs": "1 - 2 * floor(g / 2)" }
+          },
+          "translation": ["-mx * (hw + 0.15)", "dy", "zs * zg"]
+        }
+      },
+      "children": [8, 10]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "post_{g}", "mesh": 10, "translation": [0, 0.9, 0] } },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_cap_{g}",
+          "mesh": 11,
+          "translation": [0, 0.9, 0],
+          "euler": [0, 45, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_{g}",
+          "translation": ["mx * 0.13", 0, 0],
+          "euler": [0, "90 * open * mx * zs", 0],
+          "scale": ["mx", 1, 1],
+          "joint": {
+            "hinge": { "axis": "y", "limits": ["min(0, 90 * mx * zs)", "max(0, 90 * mx * zs)"] }
+          }
+        }
+      },
+      "children": [11, 12, 13, 14, 15, 16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "top_rail_{g}", "mesh": 3, "translation": ["gl / 2", 1.3, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bottom_rail_{g}", "mesh": 3, "translation": ["gl / 2", 0.25, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hanging_stile_{g}", "mesh": 4, "translation": [0.05, 0.78, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "closing_stile_{g}", "mesh": 4, "translation": ["gl - 0.05", 0.78, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{g}.{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "mesh": 5,
+          "translation": ["(b + 1) * gl / (nb + 1)", 0.78, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brace_{g}",
+          "mesh": 6,
+          "translation": ["gl / 2", 0.78, 0.045],
+          "euler": [0, 0, "degrees(atan(1.05 / gl))"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "target_{g}.{tf}",
+          "repeat": { "count": 2, "index": "tf" },
+          "mesh": 7,
+          "translation": ["gl * 0.55", 0.8, "(2 * tf - 1) * 0.06"],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "gate_lamp_{g}", "translation": ["gl * 0.55", 1.5, 0] } },
+      "children": [19, 20]
+    },
+    { "extensions": { "JIG_recipe": { "name": "gate_lamp_case_{g}", "mesh": 8 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "gate_lamp_lens_{g}", "mesh": 9, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "barriers",
+          "repeat": { "count": "1 - gates", "index": "bk" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "barrier_{h}",
+          "repeat": { "count": 2, "index": "h", "vars": { "zs": "1 - 2 * h" } },
+          "translation": ["-zs * (hw + 0.5)", "dy", "zs * zg"],
+          "euler": [0, "180 * h", 0]
+        }
+      },
+      "children": [23, 24, 26]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "pedestal_{h}", "mesh": 12, "translation": [0, 0.5, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boom_{h}",
+          "translation": [0.2, 0.85, 0],
+          "euler": [0, 0, "85 * open"],
+          "joint": { "hinge": { "axis": "z", "limits": [0, 85] } }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boom_{h}.{bs}",
+          "repeat": { "count": 6, "index": "bs" },
+          "mesh": 13,
+          "translation": ["(bs + 0.5) * (hw + 0.3) / 6", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "mast_{h}", "mesh": 14, "translation": [-0.4, 1.3, 0.3] }
+      },
+      "children": [27, 28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cross_{h}.{xs}",
+          "repeat": { "count": 2, "index": "xs" },
+          "mesh": 15,
+          "translation": [0, 1.15, 0.06],
+          "euler": [0, 0, "(2 * xs - 1) * 35"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "flasher_board_{h}", "mesh": 16, "translation": [0, 0.55, 0.06] }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flasher_{h}.{fl}",
+          "repeat": { "count": 2, "index": "fl" },
+          "mesh": 17,
+          "translation": ["(2 * fl - 1) * 0.33", 0, 0.07],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crossing_road",
+          "translation": [0, "dy + 1.2", 0],
+          "clearance": { "size": ["rw", 2.4, "2 * hz"], "purpose": "movement" }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_crossing_road",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "surface",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(surface, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1800
+          }
+        }
+      }
+    },
+    {
+      "name": "planks",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(wood, wood * 0.8, (floor(hash(k, tk, seed) * 3) / 2))",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "rail",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "red",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.03, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.02, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.6, 0.05, 0.03, 1],
+            "glow": "4 * lit",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "flasher glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.5, 0.03, 0.02, 1],
+            "glow": "6 * lit * (1 - open)",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "grey",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.55, 0.52, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "boom",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(vec4(0.75, 0.75, 0.72, 1), vec4(0.6, 0.03, 0.02, 1), mod(bs, 2)), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

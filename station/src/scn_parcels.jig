@@ -1,0 +1,425 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "view": {
+          "type": "choice",
+          "options": ["full", "room", "blueprint"],
+          "default": "room",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "the parcels office: 2 x 2 tiles, floor top at y = 0, centred on the origin; the sorting table and shelving inside, the post box outside the front door (+z); the front wall is cut off at cut_h in room view",
+        "t2": 0.19,
+        "cut_h": 2,
+        "room": "view == 1",
+        "// views": "full: the whole room; room: walls, windows and doors cut off at cut_h, wall lamps left out; blueprint: every model as its own plan (the models' plan) on a blueprint floor with a tile grid, as scn_station",
+        "bp": "view == 2",
+        "on": "lit * (view != 2)",
+        "bp_floor": "vec4(0.012, 0.075, 0.175, 1)",
+        "bp_grid": "vec4(0.05, 0.22, 0.43, 1)",
+        "bp_pale": "vec4(0.35, 0.55, 0.79, 1)",
+        "bp_line": "vec4(0.81, 0.88, 1, 1)",
+        "// palette": "as scn_station",
+        "brick": "mix(vec4(0.27, 0.07, 0.037, 1), bp_line, bp)",
+        "trim": "mix(vec4(0.485, 0.392, 0.246, 1), bp_line, bp)",
+        "iron": "mix(vec4(0.042, 0.05, 0.058, 1), bp_pale, bp)",
+        "wood": "mix(vec4(0.144, 0.063, 0.03, 1), bp_pale, bp)",
+        "boards": "mix(vec4(0.2, 0.1, 0.05, 1), bp_floor, bp)",
+        "edge": "mix(vec4(0.584, 0.533, 0.42, 1), bp_line, bp)",
+        "claret": "mix(vec4(0.11, 0.016, 0.021, 1), bp_pale, bp)",
+        "gas": "vec4(0.87, 0.58, 0.16, 1)",
+        "lamp": "vec4(1, 0.69, 0.25, 1)"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "kit_floor.jig" },
+        { "uri": "kit_wall.jig" },
+        { "uri": "prop_shelving.jig" },
+        { "uri": "prop_sorting_table.jig" },
+        { "uri": "prop_platform_scale.jig" },
+        { "uri": "prop_trolley.jig" },
+        { "uri": "prop_mail_bag.jig" },
+        { "uri": "prop_post_box.jig" },
+        { "uri": "prop_lamp_ceiling.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 blueprint floor": "under the plans in blueprint view",
+          "box": { "size": [7.62, 0.1, 7.62] },
+          "material": 0
+        },
+        {
+          "// 1 grid x": "a blueprint tile line along z",
+          "box": { "size": [0.04, 0.004, 6.1] },
+          "material": 1
+        },
+        {
+          "// 2 grid z": "a blueprint tile line along x",
+          "box": { "size": [6.1, 0.004, 0.04] },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "baked_values": { "lit": true, "view": "room", "plan": false }
+    }
+  },
+  "materials": [
+    {
+      "name": "boards",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "boards" }
+        }
+      }
+    },
+    {
+      "name": "bp_grid",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "bp_grid" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "scn_parcels",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "blueprint_floor",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, -0.05, 0],
+          "visible": "(plan == 0) * bp",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "floor",
+          "model": 0,
+          "translation": [0, -0.032, 0],
+          "values": {
+            "width": 6.1,
+            "depth": 6.1,
+            "finish": 0,
+            "wood": "boards",
+            "seed": 0,
+            "plan": "bp"
+          },
+          "visible": "(plan == 0) * (bp == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_wall",
+          "model": 1,
+          "translation": [0, 0, -3.2399999999999998],
+          "euler": [0, 180, 0],
+          "values": {
+            "length": 6.1,
+            "seed": 1,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp",
+            "blank": 20
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_wall",
+          "model": 1,
+          "translation": [0, 0, 3.2399999999999998],
+          "values": {
+            "length": 6.1,
+            "seed": 2,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp",
+            "doors": 1
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "left_wall",
+          "model": 1,
+          "translation": [-3.2399999999999998, 0, 0],
+          "euler": [0, -90, 0],
+          "values": {
+            "length": 6.86,
+            "seed": 3,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "right_wall",
+          "model": 1,
+          "translation": [3.2399999999999998, 0, 0],
+          "euler": [0, 90, 0],
+          "values": {
+            "length": 6.86,
+            "seed": 4,
+            "brick": "brick",
+            "stone": "trim",
+            "wood": "wood",
+            "frame": "trim",
+            "curtain": "claret",
+            "leaf": "wood",
+            "light_color": "gas",
+            "glow": "on",
+            "cut": "cut_h * room",
+            "plan": "bp",
+            "blank": 20
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelving",
+          "model": 2,
+          "translation": [-0.6, 0, -2.8],
+          "values": { "length": 3, "kind": 1, "wood": "wood", "seed": 1, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sorting_table",
+          "model": 3,
+          "translation": [-0.6, 0, -0.4],
+          "values": { "length": 2.4, "wood": "wood", "seed": 2, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scale",
+          "model": 4,
+          "translation": [2.3499999999999996, 0, -1.6],
+          "values": { "width": 0.8, "iron": "iron", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trolley",
+          "model": 5,
+          "translation": [1.3, 0, 1.2],
+          "values": { "width": 1.35, "wood": "wood", "iron": "iron", "seed": 3, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mail_bag_0",
+          "model": 6,
+          "translation": [1.1, 1, 1.2],
+          "values": { "fill": 0.8, "seed": 1, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true,
+          "drop": { "of": "trolley", "direction": [0, -1, 0] }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mail_bag_1",
+          "model": 6,
+          "translation": [-2.65, 0, 0.9],
+          "values": { "fill": 0.6, "seed": 2, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mail_bag_2",
+          "model": 6,
+          "translation": [-2.5999999999999996, 0, 1.6],
+          "euler": [0, 40, 0],
+          "values": { "fill": 0.9, "seed": 3, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mail_bag_3",
+          "model": 6,
+          "translation": [-2.05, 0, 1.3],
+          "euler": [0, -30, 0],
+          "values": { "fill": 0.4, "seed": 4, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_box",
+          "model": 7,
+          "translation": [-1.6, 0, 3.88],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp",
+          "model": 8,
+          "translation": [-0.3, 3.6, -0.2],
+          "values": { "kind": 0, "lit": "on", "light_color": "lamp", "plan": "bp" },
+          "visible": "(room == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grid_x_{gx}",
+          "repeat": { "count": "3 * bp", "index": "gx" },
+          "mesh": 1,
+          "translation": ["-3.05 + gx * 3.05", 0.003, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grid_z_{gz}",
+          "repeat": { "count": "3 * bp", "index": "gz" },
+          "mesh": 2,
+          "translation": [0, 0.003, "-3.05 + gz * 3.05"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 3,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false
+        }
+      }
+    }
+  ]
+}

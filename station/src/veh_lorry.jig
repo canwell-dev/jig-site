@@ -1,0 +1,822 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 6,
+          "min": 5,
+          "max": 8,
+          "unit": "m",
+          "doc": "Overall, along z; the flatbed takes what the cab leaves.",
+          "group": "Size"
+        },
+        "load": {
+          "type": "choice",
+          "options": ["empty", "crates", "sacks"],
+          "default": "crates",
+          "doc": "What is on the bed.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "unit": "deg",
+          "live": true,
+          "doc": "Wheel turn.",
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": false, "live": true, "group": "State" },
+        "paint": {
+          "type": "color",
+          "default": [0.12, 0.05, 0.03, 1],
+          "doc": "Cab and dropsides (railway brown).",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.78, 0.72, 0.56, 1],
+          "doc": "Cream lining and lettering.",
+          "group": "Make"
+        },
+        "wheel": { "type": "color", "default": [0.4, 0.04, 0.03, 1], "group": "Make" },
+        "wood": {
+          "type": "color",
+          "default": [0.35, 0.22, 0.12, 1],
+          "doc": "Bed boards and crates.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "glow": { "default": 0, "min": 0, "max": 1, "live": true, "unit": "%", "group": "State" },
+        "light_color": { "type": "color", "default": [1, 0.9, 0.7, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a railway delivery lorry (1925-1955, bonneted cab, flatbed with dropsides) on y = 0, centred on its length, driven toward +z; bed from z = -hl to bz, deck top at dy",
+        "hl": "length / 2",
+        "zf": "hl - 1.0",
+        "zr": "-hl + 1.5",
+        "bz": "hl - 2.4",
+        "bl": "bz + hl",
+        "dy": 1.1,
+        "nc": "max(2, floor(bl / 0.7))",
+        "cp": "bl / nc"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 chassis": "",
+          "box": { "size": [0.12, 0.2, "length - 0.4"], "radius": 0.03 },
+          "material": 5
+        },
+        {
+          "// 1 bonnet": "",
+          "extrude": {
+            "outline": [[-0.45, 0], [0.45, 0], [0.45, 0.5], [0.3, 0.62], [-0.3, 0.62], [-0.45, 0.5]],
+            "depth": 1.1,
+            "bevel": 0.04
+          },
+          "material": 0
+        },
+        {
+          "// 2 radiator": "",
+          "box": { "size": [0.8, 0.75, 0.1], "radius": 0.04 },
+          "material": 6
+        },
+        {
+          "// 3 radiator_core": "",
+          "box": { "size": [0.66, 0.6, 0.02], "radius": 0 },
+          "material": 5
+        },
+        {
+          "// 4 cab": "",
+          "box": { "size": [1.9, 1.45, 1.15], "radius": 0.06 },
+          "material": 0
+        },
+        {
+          "// 5 cab_roof": "",
+          "box": { "size": [2, 0.07, 1.35], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 6 cab_screen": "",
+          "box": { "size": [1.6, 0.55, 0.03], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 7 cab_side": "",
+          "box": { "size": [0.03, 0.5, 0.6], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// 8 wing": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.53,
+                  "from": -110,
+                  "to": 110,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": [[-0.15, 0], [0.15, 0], [0.15, 0.025], [-0.15, 0.025]] }],
+            "sides": 8
+          },
+          "material": 10
+        },
+        {
+          "// 9 step": "",
+          "box": { "size": [0.3, 0.04, 0.5], "radius": 0.01 },
+          "material": 10
+        },
+        {
+          "// 10 deck": "",
+          "box": { "size": [2.1, 0.08, "bl"], "radius": 0.02 },
+          "material": 7
+        },
+        {
+          "// 11 side_board": "",
+          "box": { "size": [0.05, 0.45, "bl"], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 12 end_board": "",
+          "box": { "size": [2.1, 0.45, 0.05], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 13 head_board": "",
+          "box": { "size": [2.1, 0.9, 0.06], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 14 lining": "",
+          "box": { "size": [0.055, 0.04, "bl - 0.1"], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 15 name": "",
+          "text": { "text": "CANWELL RAILWAY", "size": 0.15, "depth": 0.006, "stroke": 0.024 },
+          "material": 1
+        },
+        {
+          "// 16 crate": "",
+          "box": { "size": [0.55, 0.45, 0.5], "radius": 0.03 },
+          "material": 8
+        },
+        {
+          "// 17 sack": "",
+          "capsule": { "radius": 0.2, "height": 0.8, "sides": 12 },
+          "material": 9
+        },
+        {
+          "// 18 lorry_head_rim": "",
+          "cylinder": { "radius": "0.1 + 0.015", "height": 0.04, "sides": 20 },
+          "material": 6
+        },
+        {
+          "// 19 lorry_head_lens": "",
+          "cylinder": { "radius": 0.1, "height": 0.02, "sides": 20 },
+          "material": 3
+        },
+        {
+          "// 20 lorry_tail": "",
+          "box": { "size": [0.12, 0.16, 0.03], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 11
+        },
+        {
+          "// plan use lorry_driver": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 12
+        },
+        {
+          "// plan use lorry_mate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 12
+        },
+        {
+          "// plan use lorry_load": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 12
+        },
+        {
+          "// plan support lorry_deck": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (bl) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (bl) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 2 / 2 - 0.0125)",
+                "max(0.013500000000000002, (bl) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)",
+                "max(0.013500000000000002, (bl) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 13
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["lorry", "road_vehicle"] },
+      "physics": { "motion": "kinematic", "mass": 3500 },
+      "clips": { "run": { "length": 2, "loop": true, "values": { "roll": "360 * u" } } },
+      "models": [{ "uri": "part_road_wheel.jig" }],
+      "baked_values": {
+        "length": 6,
+        "load": "crates",
+        "seed": 0,
+        "roll": 0,
+        "lit": false,
+        "paint": [0.12, 0.05, 0.03, 1],
+        "trim": [0.78, 0.72, 0.56, 1],
+        "wheel": [0.4, 0.04, 0.03, 1],
+        "wood": [0.35, 0.22, 0.12, 1],
+        "wear": 0.2,
+        "glow": 0,
+        "light_color": [1, 0.9, 0.7, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.22, 0.2, 0.18, 1), wear * 0.4)", "density": 500 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "trim", "density": 500 }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.04, 0.045, 0.05, 1],
+            "glow": "glow * 1.1",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.7, 0.7, 0.66, 1), vec4(0.5, 0.45, 0.3, 1), lit)",
+            "light_color": "vec4(1, 0.92, 0.75, 1)",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "tail glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.5, 0.03, 0.02, 1],
+            "light_color": "vec4(1, 0.1, 0.05, 1)",
+            "glow": "lit * 1.2"
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.025, 0.025, 0.028, 1], "density": 500 }
+        }
+      }
+    },
+    {
+      "name": "chrome",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": [0.8, 0.8, 0.82, 1] }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.25, 0.22, 0.2, 1), wear * 0.4)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "crate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(wood, wood * 1.4, hash(c, seed))", "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "sack",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.45, 0.38, 0.26, 1), vec4(0.55, 0.5, 0.4, 1), hash(c, seed + 7))",
+            "density": 600
+          }
+        }
+      }
+    },
+    {
+      "name": "wing",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": [0.02, 0.02, 0.02, 1], "density": 500 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "lorry" } },
+      "children": [1, 2, 3, 5, 9, 10, 11, 20, 23, 24, 25, 26, 27, 28, 31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chassis_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.42", 0.62, 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bonnet",
+          "translation": [0, 0.78, "hl - 0.65"],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "radiator",
+          "translation": [0, 1.1, "hl - 0.08"],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "radiator_core", "translation": [0, 0, 0.05], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cab",
+          "translation": [0, 1.5, "hl - 1.78"],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6, 7, 8]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cab_roof", "translation": [0, 0.76, 0.08], "mesh": 5 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cab_screen", "translation": [0, 0.35, 0.575], "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cab_side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.955", 0.35, 0.1],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wing_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 0.82", 0.45, "zr + floor(q / 2) * (zf - zr)"],
+          "mesh": 8,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "step_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.95", 0.55, "hl - 1.75"],
+          "mesh": 9,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bed",
+          "translation": [0, "dy", "(bz - hl) / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13, 16, 17, 18, 19]
+    },
+    { "extensions": { "JIG_recipe": { "name": "deck", "mesh": 10 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_board_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 1.03", 0.25, 0],
+          "mesh": 11
+        }
+      },
+      "children": [14, 15]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "lining_{s}", "translation": [0, 0.15, 0], "mesh": 14 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_{s}",
+          "translation": ["(2 * s - 1) * 0.03", -0.02, 0],
+          "euler": [0, "90 * (2 * s - 1)", 0],
+          "mesh": 15
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tail_board", "translation": [0, 0.25, "-bl / 2"], "mesh": 12 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "head_board", "translation": [0, 0.45, "bl / 2"], "mesh": 13 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crate_{c}",
+          "repeat": { "count": "(load == 'crates') * 2 * nc", "index": "c" },
+          "translation": ["(2 * mod(c, 2) - 1) * 0.45", 0.27, "-bl / 2 + (floor(c / 2) + 0.5) * cp"],
+          "euler": [0, "(hash(c, seed + 1) - 0.5) * 12", 0],
+          "mesh": 16
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sack_{c}",
+          "repeat": { "count": "(load == 'sacks') * 3 * nc", "index": "c" },
+          "translation": ["(mod(c, 3) - 1) * 0.6", 0.24, "-bl / 2 + (floor(c / 3) + 0.5) * cp"],
+          "euler": [90, "(hash(c, seed) - 0.5) * 20", 0],
+          "mesh": 17
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_head_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.72", 0.95, "(hl - 0.05)"],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21, 22]
+    },
+    { "extensions": { "JIG_recipe": { "name": "lorry_head_rim_{h}", "mesh": 18 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass_lorry_{h}",
+          "translation": [0, 0.015, 0],
+          "mesh": 19,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "headlamp" },
+            "/color": "vec4(1, 0.9, 0.7, 1)",
+            "/intensity": "8 * lit",
+            "/range": 15
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_tail_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["(2 * h - 1) * 0.72", 0.7, "-(hl - 0.05)"],
+          "mesh": 20,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_wheel_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": ["(2 * mod(q, 2) - 1) * 0.82", 0.45, "(zr) + floor(q / 2) * ((zf) - (zr))"],
+          "euler": ["roll", 0, 0],
+          "joint": { "hinge": { "axis": "x" } },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_driver",
+          "translation": [-0.45, 1.05, "hl - 1.9"],
+          "use": {
+            "role": "drive",
+            "pose": "sit",
+            "seat": {
+              "back": [0, 0.4, -0.3],
+              "knee": [0, 0.4, 0.15],
+              "foot": [0, -0.3, 0.45],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_mate",
+          "translation": [0.45, 1.05, "hl - 1.9"],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "cab",
+            "seat": {
+              "back": [0, 0.4, -0.3],
+              "knee": [0, 0.4, 0.15],
+              "foot": [0, -0.3, 0.45],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_load",
+          "translation": [0, 0, "-hl - 0.5"],
+          "use": { "role": "load", "pose": "stand" }
+        }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_deck",
+          "translation": [0, "dy + 0.04", "(bz - hl) / 2"],
+          "support": { "size": [2, "bl"], "clear_height": 1.2 }
+        }
+      },
+      "children": [35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lorry_wheel_{q}_mirror", "scale": ["2 * mod(q, 2) - 1", 1, 1] }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lorry_road_wheel_{q}",
+          "model": 0,
+          "values": { "kind": "modern", "radius": 0.45, "width": 0.22, "wheel": "wheel" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lorry_driver",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lorry_mate",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lorry_load",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lorry_deck",
+          "mesh": 25,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

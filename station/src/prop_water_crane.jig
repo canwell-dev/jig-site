@@ -1,0 +1,497 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "swing": {
+          "default": 25,
+          "min": -180,
+          "max": 180,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "reach": { "default": 1.7, "min": 1.2, "max": 2.4, "unit": "m", "group": "Size" },
+        "iron": { "type": "color", "default": [0.03, 0.03, 0.035, 1], "group": "Make" },
+        "brass": { "type": "color", "default": [0.75, 0.55, 0.2, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "black": { "iron": [0.03, 0.03, 0.035, 1] },
+        "green": { "iron": [0.03, 0.12, 0.06, 1] },
+        "maroon": { "iron": [0.2, 0.025, 0.03, 1] }
+      },
+      "vars": {
+        "// layout": "a column on a plinth; the arm swivels on its head at ay and turns down into a leather hose at reach",
+        "ay": 2.55,
+        "wr": 0.2,
+        "nspoke": 6
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 plinth": "stepped stone foot",
+          "lathe": {
+            "profile": [[0.36, 0], [0.36, 0.08], [0.3, 0.1], [0.3, 0.16], [0, 0.16]],
+            "sides": 8
+          },
+          "material": 3
+        },
+        {
+          "// 1 column": "a bulging base, a plain tapered shaft and a head collar",
+          "lathe": {
+            "profile": [
+              [0.24, 0.16],
+              [0.24, 0.22],
+              [0.2, 0.3, 0, 0.06],
+              [0.13, 0.6, -0.02, 0.15],
+              [0.105, 1.2],
+              [0.095, 2.3],
+              [0.12, 2.34, 0, 0.02],
+              [0.12, 2.42],
+              [0.1, 2.44],
+              [0, 2.44]
+            ],
+            "sides": 40
+          },
+          "material": 0
+        },
+        {
+          "// 2 base ring": "",
+          "lathe": {
+            "profile": [[0.205, -0.02], [0.225, 0, 0, 0.012], [0.205, 0.02]],
+            "sides": 40,
+            "caps": "none"
+          },
+          "material": 1
+        },
+        {
+          "// 3 swivel head": "",
+          "lathe": {
+            "profile": [
+              [0.11, -0.11],
+              [0.15, -0.09, 0, 0.012],
+              [0.15, -0.06],
+              [0.1, -0.04],
+              [0.1, 0.06],
+              [0.13, 0.08, 0, 0.012],
+              [0.11, 0.1],
+              [0, 0.1]
+            ],
+            "sides": 32
+          },
+          "material": 0
+        },
+        {
+          "// 4 arm": "the water pipe out to the gooseneck",
+          "loft": {
+            "path": [[-0.3, 0, 0], ["reach", 0.02, 0, { "radius": 0.22 }], ["reach", -0.4, 0]],
+            "steps": 96,
+            "sides": 24,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.07 } },
+              { "t": 1, "points": { "circle": 0.06 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 5 counterweight": "a ball balancing the arm",
+          "lathe": {
+            "profile": [[0, -0.13, 0.072, 0, 0, 0], [0.13, 0, 0, 0.072], [0, 0.13, 0, 0, 0.072, 0]],
+            "sides": 28
+          },
+          "material": 0
+        },
+        {
+          "// 6 king post": "",
+          "loft": {
+            "path": [[0, 0.08, 0], [0, 0.55, 0]],
+            "steps": 1,
+            "sides": 16,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.035 } },
+              { "t": 1, "points": { "circle": 0.028 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 7 tie rods": "from the post top out to the arm, and back to the weight",
+          "loft": {
+            "path": [[-0.3, 0.06, 0], [0, 0.52, 0, { "radius": 0.06 }], ["reach - 0.25", 0.07, 0]],
+            "steps": 64,
+            "sides": 8,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 8 finial": "",
+          "lathe": {
+            "profile": [
+              [0.035, 0],
+              [0.05, 0.04, 0, 0.025],
+              [0.015, 0.09],
+              [0.03, 0.12, 0, 0.015],
+              [0, 0.16]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 9 hose": "leather hose hanging from the gooseneck, curling at its end",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0.02, -0.35, 0.04],
+              [-0.06, -0.8, 0.12],
+              [-0.25, -1.1, 0.12],
+              [-0.42, -1.18, 0.05]
+            ],
+            "blend": "smooth",
+            "steps": 96,
+            "sides": 20,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.07 } },
+              { "t": 0.3, "points": { "circle": 0.062 } },
+              { "t": 0.97, "points": { "circle": 0.058 } },
+              { "t": 1, "points": { "circle": 0.045 } }
+            ],
+            "caps": { "start": "flat", "end": "none" }
+          },
+          "material": 2
+        },
+        {
+          "// 10 hose band": "brass collar",
+          "lathe": {
+            "profile": [[0.075, -0.03], [0.078, 0, 0, 0.02], [0.075, 0.03]],
+            "sides": 24,
+            "caps": "none"
+          },
+          "material": 1
+        },
+        {
+          "// 11 wheel rim": "the valve's balance wheel, ring about local y",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "wr",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 12,
+            "steps": 96,
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 12 wheel hub": "",
+          "lathe": {
+            "profile": [[0.03, -0.05], [0.045, -0.03, 0, 0.01], [0.045, 0.03], [0, 0.04]],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 13 wheel spoke": "S-curved spoke",
+          "loft": {
+            "path": [[0, 0, 0.03], [0.03, 0, "wr * 0.5"], [0, 0, "wr - 0.01"]],
+            "blend": "smooth",
+            "steps": 16,
+            "sides": 8,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.011 } },
+              { "t": 1, "points": { "circle": 0.008 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 14 valve spindle": "from the column out to the wheel",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, 0.2]],
+            "steps": 1,
+            "sides": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.03 } },
+              { "t": 1, "points": { "circle": 0.018 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 15 wheel knob": "a turning handle on the rim",
+          "lathe": {
+            "profile": [[0.012, 0], [0.02, 0.03, 0, 0.02], [0.016, 0.07], [0, 0.08]],
+            "sides": 12
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 20,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use crane_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "swing": 25,
+        "reach": 1.7,
+        "iron": [0.03, 0.03, 0.035, 1],
+        "brass": [0.75, 0.55, 0.2, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["water_crane", "track"] },
+      "physics": {},
+      "clips": { "swing": { "length": 4, "values": { "swing": "25 + 65 * smoothstep(0, 1, u)" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(brass, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "leather",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.13, 0.06, 0.025, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.38, 0.36, 0.33, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [20] }],
+  "nodes": [
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "euler": [0, 22.5, 0], "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "name": "column",
+      "extensions": { "JIG_recipe": { "mesh": 1, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "base_ring",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.24, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "arm",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "ay", 0],
+          "euler": [0, "swing", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-180, 180] } },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7, 8, 9, 10, 11]
+    },
+    {
+      "name": "valve",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0.95, 0.1], "visible": "plan == 0", "project": true }
+      },
+      "children": [13, 14]
+    },
+    { "name": "swivel", "extensions": { "JIG_recipe": { "mesh": 3 } } },
+    { "name": "pipe", "extensions": { "JIG_recipe": { "mesh": 4 } } },
+    {
+      "name": "counterweight",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [-0.42, 0, 0] } }
+    },
+    { "name": "king_post", "extensions": { "JIG_recipe": { "mesh": 6 } } },
+    { "name": "tie_rods", "extensions": { "JIG_recipe": { "mesh": 7 } } },
+    {
+      "name": "finial",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.54, 0] } }
+    },
+    {
+      "name": "hose",
+      "extensions": { "JIG_recipe": { "translation": ["reach", -0.4, 0] } },
+      "children": [12, 17]
+    },
+    {
+      "name": "hose_band",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, -0.02, 0] } }
+    },
+    { "name": "spindle", "extensions": { "JIG_recipe": { "mesh": 14 } } },
+    {
+      "name": "wheel",
+      "extensions": { "JIG_recipe": { "translation": [0, 0, 0.2], "euler": [90, 0, 0] } },
+      "children": [15, 16, 18, 19]
+    },
+    { "name": "rim", "extensions": { "JIG_recipe": { "mesh": 11 } } },
+    { "name": "hub", "extensions": { "JIG_recipe": { "mesh": 12 } } },
+    { "name": "hose_body", "extensions": { "JIG_recipe": { "mesh": 9 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{i}",
+          "repeat": { "count": "nspoke", "index": "i" },
+          "mesh": 13,
+          "euler": [0, "360 * i / nspoke", 0]
+        }
+      }
+    },
+    {
+      "name": "knob",
+      "extensions": {
+        "JIG_recipe": { "mesh": 15, "translation": [0, -0.02, "wr"], "euler": [180, 0, 0] }
+      }
+    },
+    {
+      "name": "water_crane",
+      "children": [0, 1, 2, 3, 4, 21, 22],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crane_operate",
+          "translation": [0, 0, 0.7],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_crane_operate",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

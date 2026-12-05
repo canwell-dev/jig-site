@@ -1,0 +1,601 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["tablet", "staff"],
+          "default": "tablet",
+          "doc": "tablet: Tyer's electric tablet instrument, a mahogany cabinet on a cast pedestal, tablets drawn from a slide at the foot; staff: an electric train staff instrument, a cast pillar with its staffs stacked in a slotted column.",
+          "group": "Make"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.3, 0.1, 0.06, 1],
+          "doc": "Mahogany case.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.5, 0.07, 0.05, 1],
+          "doc": "The staff instrument's painted pillar.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.08, 0.08, 0.08, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "slide": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "A token being drawn: the tablet slide pulled out (+z), or a staff lifted out of the column.",
+          "unit": "%",
+          "group": "State"
+        },
+        "needle": {
+          "default": 0,
+          "min": -1,
+          "max": 1,
+          "live": true,
+          "doc": "The galvanometer needle, swung by current from the next box.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a single-line token instrument on y = 0 in a signal box, back (-z) to the wall, the signalman at +z: tablet (kind 0) a cabinet on a pedestal, the slide at its foot; staff (kind 1) a pillar with a slotted column of staffs at its front",
+        "is_t": "kind == 0",
+        "is_s": "kind == 1"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// pedestal": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.24, 0],
+              [0.24, 0.05],
+              [0.16, 0.1],
+              [0.09, 0.2],
+              [0.07, 0.6],
+              [0.12, 0.66],
+              [0.12, 0.7],
+              [0, 0.7]
+            ],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// cabinet": "",
+          "box": { "size": [0.46, 0.62, 0.34], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// cornice": "",
+          "box": { "size": [0.52, 0.05, 0.4], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// base_moulding": "",
+          "box": { "size": [0.5, 0.06, 0.38], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// slide_box": "",
+          "box": { "size": [0.3, 0.07, 0.26], "radius": 0.01 },
+          "material": 3
+        },
+        { "// slide_knob": "", "sphere": { "radius": 0.025, "sides": 10 }, "material": 6 },
+        {
+          "// tablet": "",
+          "cylinder": { "radius": 0.06, "height": 0.012, "sides": 16 },
+          "material": 7
+        },
+        {
+          "// dial": "",
+          "cylinder": { "radius": 0.06, "height": 0.02, "sides": 20 },
+          "material": 4
+        },
+        {
+          "// bezel": "",
+          "lathe": {
+            "profile": [[0.06, 0], [0.072, 0], [0.072, 0.02], [0.06, 0.03]],
+            "sides": 20,
+            "caps": "none"
+          },
+          "material": 3
+        },
+        {
+          "// dial_glass": "",
+          "cylinder": { "radius": 0.06, "height": 0.004, "sides": 20 },
+          "material": 5
+        },
+        { "// needle": "", "box": { "size": [0.005, 0.004, 0.05] }, "material": 6 },
+        {
+          "// plunger": "",
+          "lathe": {
+            "profile": [[0, 0], [0.02, 0], [0.02, 0.04], [0.035, 0.05], [0.03, 0.07], [0, 0.075]],
+            "sides": 12
+          },
+          "material": 3
+        },
+        {
+          "// handle": "",
+          "box": { "size": [0.16, 0.025, 0.025], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// gong": "",
+          "lathe": {
+            "profile": [[0, 0.06], [0.05, 0.055], [0.075, 0.02], [0.08, 0]],
+            "sides": 20,
+            "caps": "none",
+            "thickness": 0.004
+          },
+          "material": 3
+        },
+        {
+          "// plate": "",
+          "text": { "text": "TYER", "size": 0.035, "depth": 0.004, "stroke": 0.006 },
+          "material": 3
+        },
+        {
+          "// pillar": "",
+          "box": { "size": [0.34, 1.05, 0.3], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// pillar_base": "",
+          "box": { "size": [0.46, 0.12, 0.4], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// pillar_head": "",
+          "lathe": {
+            "profile": [[0, 0], [0.22, 0], [0.22, 0.05], [0.19, 0.12], [0.12, 0.18], [0, 0.2]],
+            "sides": 4
+          },
+          "material": 1
+        },
+        {
+          "// column": "",
+          "box": { "size": [0.08, 0.64, 0.04], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// staff": "",
+          "capsule": { "radius": 0.018, "height": 0.58, "sides": 10 },
+          "material": 7
+        },
+        {
+          "// staff_ring": "",
+          "cylinder": { "radius": 0.03, "height": 0.03, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// drum": "",
+          "cylinder": { "radius": 0.07, "height": 0.24, "sides": 16 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use token_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use token_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "placement": {
+        "wall_gap": 0.05,
+        "mounts": ["floor"],
+        "tags": ["token_instrument", "signalling"]
+      },
+      "physics": {},
+      "clips": {
+        "issue": {
+          "length": 5,
+          "values": {
+            "needle": "sin(TAU * 2 * u) * (1 - smoothstep(0.3, 0.5, u))",
+            "slide": "smoothstep(0.5, 0.8, u)"
+          }
+        }
+      },
+      "baked_values": {
+        "kind": "tablet",
+        "wood": [0.3, 0.1, 0.06, 1],
+        "paint": [0.5, 0.07, 0.05, 1],
+        "iron": [0.08, 0.08, 0.08, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "slide": 0,
+        "needle": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "mix(wood, vec4(0.2, 0.12, 0.08, 1), wear * 0.3)", "density": 650 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.15, 0.12, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": {
+        "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" }, "values": {} }
+      }
+    },
+    {
+      "name": "face",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": { "paint": "vec4(0.95, 0.93, 0.86, 1)", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "clear": 0.9 }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "vec4(0.02, 0.02, 0.02, 1)", "density": 1200 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" }, "values": {} }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "token_instrument" } },
+      "children": [1, 21, 36, 37, 38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tablet_instrument",
+          "repeat": { "count": "is_t", "index": "it" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5, 6, 7, 11, 17, 18, 20]
+    },
+    { "extensions": { "JIG_recipe": { "name": "pedestal", "mesh": 0 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "base_moulding", "mesh": 3, "translation": [0, 0.73, 0] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cabinet", "mesh": 1, "translation": [0, 1.07, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cornice", "mesh": 2, "translation": [0, 1.4, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "gong", "mesh": 13, "translation": [0, 1.425, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "slide", "translation": [0, 0.82, "0.06 + 0.18 * slide"] }
+      },
+      "children": [8, 9, 10]
+    },
+    { "extensions": { "JIG_recipe": { "name": "slide_box", "mesh": 4 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "knob", "mesh": 5, "translation": [0, 0, 0.14] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tablet", "mesh": 6, "translation": [0, 0.04, 0.02] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dial_{d}",
+          "repeat": { "count": 2, "index": "d" },
+          "translation": ["(2 * d - 1) * 0.11", 1.24, 0.17],
+          "euler": [90, 0, 0]
+        }
+      },
+      "children": [12, 13, 14, 15]
+    },
+    { "extensions": { "JIG_recipe": { "name": "face", "mesh": 7 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "bezel", "mesh": 8, "translation": [0, -0.01, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "glass", "mesh": 9, "translation": [0, 0.018, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "needle", "translation": [0, 0.013, 0], "euler": [0, "needle * 40", 0] }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "pointer", "mesh": 10, "translation": [0, 0, -0.022] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plunger",
+          "mesh": 11,
+          "translation": [0, 1.06, 0.17],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "commutator",
+          "translation": [0.12, 0.97, 0.19],
+          "euler": [0, 0, "-30 + 60 * slide"]
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "handle", "mesh": 12, "translation": [0.06, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "maker_plate", "mesh": 14, "translation": [0, 1.36, 0.172] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "staff_instrument",
+          "repeat": { "count": "is_s", "index": "is" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22, 23, 24, 25, 26, 29, 30]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "base", "mesh": 16, "translation": [0, 0.06, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "pillar", "mesh": 15, "translation": [0, 0.645, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "head", "mesh": 17, "translation": [0, 1.17, 0], "euler": [0, 45, 0] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "column", "mesh": 18, "translation": [0, 0.53, 0.155] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "staff_{k}",
+          "repeat": { "count": 5, "index": "k" },
+          "translation": [0, "0.33 + k * 0.1 + mix(0, 0.75, slide) * (k == 4)", 0.19],
+          "euler": [0, 0, 90]
+        }
+      },
+      "children": [27, 28]
+    },
+    { "extensions": { "JIG_recipe": { "name": "rod", "mesh": 19 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ring",
+          "mesh": 20,
+          "translation": [0, "0.12 * (1 - 2 * mod(k, 2))", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "drum", "mesh": 21, "translation": [0, 1.1, 0.17], "euler": [0, 0, 90] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "dial", "translation": [0, 0.96, 0.155], "euler": [90, 0, 0] }
+      },
+      "children": [31, 32, 33, 34]
+    },
+    { "extensions": { "JIG_recipe": { "name": "face", "mesh": 7 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "bezel", "mesh": 8, "translation": [0, -0.01, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "glass", "mesh": 9, "translation": [0, 0.018, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "needle", "translation": [0, 0.013, 0], "euler": [0, "needle * 40", 0] }
+      },
+      "children": [35]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "pointer", "mesh": 10, "translation": [0, 0, -0.022] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "token_operate",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [39]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "token_front",
+          "translation": [0, 1, 0.55],
+          "clearance": { "size": [0.8, 2, 0.7], "purpose": "use" }
+        }
+      },
+      "children": [40]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_token_operate",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_token_front",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

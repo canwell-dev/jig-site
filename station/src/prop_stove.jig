@@ -1,0 +1,699 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "pipe_height": { "default": 1.4, "min": 0.4, "max": 3, "unit": "m", "group": "Size" },
+        "glow": {
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "iron": { "type": "color", "default": [0.06, 0.058, 0.062, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        },
+        "rust": {
+          "type": "bool",
+          "default": false,
+          "doc": "Rust scale on the iron (the rusty set): the iron textured, matte",
+          "track": false,
+          "group": "Make"
+        }
+      },
+      "sets": {
+        "cold": { "glow": 0 },
+        "blacked": { "iron": [0.008, 0.008, 0.009, 1] },
+        "rusty": { "iron": [0.13, 0.05, 0.022, 1], "glow": 0.3, "rust": true }
+      },
+      "vars": {
+        "// py": "height of the flue spigot on the back of the body",
+        "py": 0.72,
+        "pz": -0.47
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 plinth": "squircle sections: corners pushed out towards the diagonals",
+          "loft": {
+            "path": [[0, 0.11, 0], [0, 0.245, 0]],
+            "sides": 40,
+            "steps": 24,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.25, 0.25, 4.5] } },
+              { "t": 0.1481, "points": { "squircle": [0.275, 0.275, 4.5] } },
+              { "t": 0.3704, "points": { "squircle": [0.275, 0.275, 4.5] } },
+              { "t": 0.4815, "points": { "squircle": [0.255, 0.255, 4.5] } },
+              { "t": 0.7778, "points": { "squircle": [0.25, 0.25, 4.5] } },
+              { "t": 1, "points": { "squircle": [0.215, 0.215, 4.5] } }
+            ]
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 1 foot": "cabriole: out, in, out to a pad",
+          "loft": {
+            "path": [
+              [0, 0.13, 0],
+              [0.04, 0.095, 0],
+              [0.022, 0.045, 0],
+              [0.035, 0.016, 0],
+              [0.06, 0.008, 0]
+            ],
+            "blend": "smooth",
+            "sides": 20,
+            "steps": 40,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.04 } },
+              { "t": 0.5, "points": { "circle": 0.022 } },
+              { "t": 1, "points": { "circle": 0.02 } }
+            ]
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 2 body": "pot belly",
+          "loft": {
+            "path": [[0, 0.24, 0], [0, 0.99, 0]],
+            "blend": "smooth",
+            "sides": 48,
+            "steps": 40,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.215 } },
+              { "t": 0.02, "points": { "circle": 0.235 } },
+              { "t": 0.0467, "points": { "circle": 0.235 } },
+              { "t": 0.0733, "points": { "circle": 0.222 } },
+              { "t": 0.16, "points": { "circle": 0.262 } },
+              { "t": 0.2667, "points": { "circle": 0.295 } },
+              { "t": 0.3467, "points": { "circle": 0.302 } },
+              { "t": 0.44, "points": { "circle": 0.292 } },
+              { "t": 0.5467, "points": { "circle": 0.258 } },
+              { "t": 0.64, "points": { "circle": 0.215 } },
+              { "t": 0.72, "points": { "circle": 0.19 } },
+              { "t": 0.76, "points": { "circle": 0.188 } },
+              { "t": 0.7867, "points": { "circle": 0.212 } },
+              { "t": 0.8133, "points": { "circle": 0.212 } },
+              { "t": 0.84, "points": { "circle": 0.195 } },
+              { "t": 0.92, "points": { "circle": 0.205 } },
+              { "t": 0.98, "points": { "circle": 0.222 } },
+              { "t": 1, "points": { "circle": 0.222 } }
+            ]
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 3 door frame": "moulded: a bevelled ring round the door, its back sunk into the belly",
+          "extrude": {
+            "depth": 0.04,
+            "bevel": 0.004,
+            "outline": [
+              [-0.135, -0.11],
+              [0.135, -0.11],
+              [0.135, 0.045],
+              [0, 0.132, -0.088, 0],
+              [-0.135, 0.045]
+            ],
+            "holes": [
+              [
+                [-0.11, -0.085],
+                [0.11, -0.085],
+                [0.11, 0.04],
+                [0, 0.105, -0.07, 0],
+                [-0.11, 0.04]
+              ]
+            ]
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 4 glow plate": "",
+          "extrude": {
+            "depth": 0.004,
+            "outline": [
+              [-0.11, -0.085],
+              [0.11, -0.085],
+              [0.11, 0.04],
+              [0, 0.105, -0.07, 0],
+              [-0.11, 0.04]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 5 door": "grate slots and a round spy hole",
+          "extrude": {
+            "depth": 0.014,
+            "outline": [
+              [-0.108, -0.083],
+              [0.108, -0.083],
+              [0.108, 0.04],
+              [0, 0.103, -0.069, 0],
+              [-0.108, 0.04]
+            ],
+            "holes": [
+              [[-0.073, -0.055], [-0.055, -0.055], [-0.055, 0.03], [-0.073, 0.03]],
+              [[-0.041, -0.055], [-0.023, -0.055], [-0.023, 0.03], [-0.041, 0.03]],
+              [[-0.009, -0.055], [0.009, -0.055], [0.009, 0.03], [-0.009, 0.03]],
+              [[0.023, -0.055], [0.041, -0.055], [0.041, 0.03], [0.023, 0.03]],
+              [[0.055, -0.055], [0.073, -0.055], [0.073, 0.03], [0.055, 0.03]],
+              [
+                [0.018, 0.068, 0, 0.0099],
+                [0, 0.086, -0.0099, 0],
+                [-0.018, 0.068, 0, -0.0099],
+                [0, 0.05, 0.0099, 0]
+              ]
+            ],
+            "bevel": 0.003
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 6 hinge": "",
+          "box": { "size": [0.03, 0.03, 0.018], "radius": 0.005 },
+          "material": 2
+        },
+        {
+          "// 7 knob": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, 0.035]],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 16,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.006 } },
+              { "t": 0.3, "points": { "circle": 0.005 } },
+              { "t": 0.65, "points": { "circle": 0.014 } },
+              { "t": 1, "points": { "circle": 0.004 } }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 8 top plate": "",
+          "lathe": {
+            "profile": [
+              [0.2, 0.985],
+              [0.262, 0.993],
+              [0.268, 1.005, 0, 0.008],
+              [0.245, 1.025],
+              [0, 1.025]
+            ],
+            "sides": 48
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 9 dome": "",
+          "lathe": {
+            "profile": [[0.175, 1.024], [0.13, 1.06, -0.03, 0.012], [0.035, 1.085], [0, 1.085]],
+            "sides": 48
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 10 finial": "",
+          "lathe": {
+            "profile": [
+              [0.04, 1.08],
+              [0.016, 1.11],
+              [0.05, 1.15, 0, 0.015],
+              [0.016, 1.205, -0.01, 0.006],
+              [0.02, 1.225, 0, 0.008],
+              [0, 1.25]
+            ],
+            "sides": 24
+          },
+          "material": 2
+        },
+        {
+          "// 11 flue pipe": "out of the back, one round elbow, then up",
+          "loft": {
+            "path": [
+              [0, "py", -0.12],
+              [0, "py", "pz", { "radius": 0.1 }],
+              [0, "py + pipe_height", "pz"]
+            ],
+            "sides": 28,
+            "steps": "clamp(pipe_height * 140, 80, 600)",
+            "sections": [{ "t": 0, "points": { "circle": 0.065 } }]
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 12 pipe band": "",
+          "lathe": {
+            "profile": [[0.068, -0.015], [0.074, -0.008], [0.074, 0.008], [0.068, 0.015]],
+            "sides": 28
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 13 spigot collar": "along -z",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, -0.07]],
+            "blend": "smooth",
+            "sides": 28,
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.09 } },
+              { "t": 0.6, "points": { "circle": 0.085 } },
+              { "t": 0.8, "points": { "circle": 0.078 } },
+              { "t": 1, "points": { "circle": 0.072 } }
+            ]
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 14 damper rod": "",
+          "box": { "size": [0.2, 0.01, 0.01], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// 15 foot pad": "",
+          "lathe": {
+            "profile": [[0, 0], [0.03, 0], [0.032, 0.006, 0, 0.004], [0.018, 0.016], [0, 0.016]],
+            "sides": 20
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 16 ash-pit door": "",
+          "box": { "size": [0.15, 0.045, 0.03], "radius": 0.008 },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 17 maker's plate": "oval",
+          "extrude": {
+            "depth": 0.008,
+            "bevel": 0.003,
+            "outline": [
+              [0.045, 0, 0, 0.011],
+              [0, 0.02, -0.0249, 0],
+              [-0.045, 0, 0, -0.011],
+              [0, -0.02, 0.0249, 0]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 18 cast rib": "",
+          "lathe": {
+            "profile": [[0.286, 0.585], [0.296, 0.592, 0, 0.004], [0.286, 0.6]],
+            "sides": 48
+          },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan use stove_warm": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// plan access stove_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "pipe_height": 1.4,
+        "glow": 0.8,
+        "iron": [0.06, 0.058, 0.062, 1],
+        "plan": false,
+        "rust": false
+      },
+      "placement": { "wall_gap": 0.3, "mounts": ["floor"], "tags": ["stove", "heating"] },
+      "physics": {},
+      "clips": {
+        "flicker": {
+          "length": 2,
+          "loop": true,
+          "values": { "glow": "0.8 + 0.12 * sin(TAU * 3 * u) * sin(TAU * 5 * u)" }
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "cast iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "rust" },
+          "values": { "paint": "iron", "tile": "0.5 * rust" }
+        }
+      }
+    },
+    {
+      "name": "fire glow",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.25, 0.06, 0.01, 1],
+            "light_color": "vec4(1, 0.3 + glow * 0.15, 0.05, 1) * step(0.001, glow)",
+            "glow": "glow * 5"
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "stove",
+      "children": [1, 2, 3, 4, 5, 13, 16, 17, 18, 22, 23, 24, 15, 25, 26, 27, 28],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "plinth",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_{i}",
+          "repeat": { "count": 4, "index": "i" },
+          "mesh": 1,
+          "euler": [0, "45 + 90 * i", 0],
+          "translation": ["0.2 * cos(radians(45 + 90 * i))", 0, "-0.2 * sin(radians(45 + 90 * i))"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21]
+    },
+    {
+      "name": "body",
+      "extensions": { "JIG_recipe": { "mesh": 2, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "top_plate",
+      "extensions": { "JIG_recipe": { "mesh": 8, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "door",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0.47, 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [6, 7, 8, 9, 10]
+    },
+    {
+      "name": "door_frame",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0, 0.285] } }
+    },
+    {
+      "name": "grate_glow",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0, 0.3] } }
+    },
+    {
+      "name": "door_plate",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0, 0.306] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hinge_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "mesh": 6,
+          "translation": [-0.112, "-0.05 + 0.1 * h", 0.31]
+        }
+      }
+    },
+    {
+      "name": "latch_knob",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0.094, -0.02, 0.31] } }
+    },
+    { "name": "damper_rod", "extensions": { "JIG_recipe": { "mesh": 14 } } },
+    {
+      "name": "damper_knob",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0.1, 0, 0], "euler": [0, 90, 0] } }
+    },
+    {
+      "name": "dome",
+      "extensions": { "JIG_recipe": { "mesh": 9, "visible": "plan == 0", "project": true } },
+      "children": [14]
+    },
+    { "name": "finial", "extensions": { "JIG_recipe": { "mesh": 10 } } },
+    {
+      "name": "cast_rib",
+      "extensions": { "JIG_recipe": { "mesh": 18, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "flue",
+      "extensions": { "JIG_recipe": { "mesh": 11, "visible": "plan == 0", "project": true } },
+      "children": [19, 20]
+    },
+    {
+      "name": "spigot_collar",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 13,
+          "translation": [0, "py", -0.16],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pipe_cap",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, "py + pipe_height - 0.015", "pz"],
+          "scale": [1.08, 1.4, 1.08],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pipe_band_{b}",
+          "repeat": { "count": "floor((pipe_height - 0.2) / 0.45)", "index": "b" },
+          "mesh": 12,
+          "translation": [0, "py + 0.42 + 0.45 * b", "pz"]
+        }
+      }
+    },
+    {
+      "name": "damper",
+      "extensions": { "JIG_recipe": { "translation": [0, "py + 0.3", "pz"] } },
+      "children": [11, 12]
+    },
+    {
+      "name": "foot_pad",
+      "extensions": { "JIG_recipe": { "mesh": 15, "translation": [0.06, 0, 0] } }
+    },
+    {
+      "name": "ash_door",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 16,
+          "translation": [0, 0.318, 0.222],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "ash_knob",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, 0.318, 0.234],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "makers_plate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 17,
+          "translation": [0, 0.665, 0.252],
+          "euler": [-27, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stove_warm",
+          "translation": [0, 0, 1],
+          "euler": [0, 180, 0],
+          "use": { "role": "warm", "pose": "stand" }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stove_front",
+          "translation": [0, 0.6, 0.65],
+          "clearance": { "size": [0.9, 1.2, 0.6], "purpose": "access" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stove_fire_light",
+          "translation": [0, 0.48, 0.42],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "fire" },
+            "/intensity": "12 * glow"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stove_warm",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stove_front",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

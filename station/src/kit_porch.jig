@@ -1,0 +1,556 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 6.1, "min": 3, "max": 12.2, "unit": "m", "group": "Size" },
+        "depth": {
+          "default": 3.05,
+          "min": 2,
+          "max": 7,
+          "unit": "m",
+          "doc": "Out from the building wall (at -z) to the front columns' outer face.",
+          "group": "Size"
+        },
+        "height": {
+          "default": 4.5,
+          "min": 3.5,
+          "max": 6,
+          "unit": "m",
+          "doc": "Ground to the top of the entablature.",
+          "group": "Size"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["portico", "porte_cochere"],
+          "default": "portico",
+          "doc": "portico: a row of columns on a stepped plinth under a pediment; porte_cochere: paired columns at the front corners, open at the sides for carriages, a flat roof behind a balustrade (kit_parapet).",
+          "group": "Make"
+        },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.16, 0.17, 0.2, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "x from -width/2 to width/2, the building wall at z = -depth/2, the front at +z; columns stand ce in from the front and sides",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "is_portico": "kind == 0",
+        "is_coch": "kind == 1",
+        "ce": 0.35,
+        "yb": "0.3 * is_portico",
+        "ent": 0.6,
+        "ch": "height - ent - yb",
+        "// columns": "portico: an even row about 1.5-2 m apart; porte-cochere: a pair at each front corner",
+        "ncol": "mix(2 * max(1, round(width / 3.05)), 4, is_coch)",
+        "// pediment": "pitch 22 degrees over the cornice, half-span ph",
+        "ph": "hw + 0.2",
+        "pr": "0.4 * ph",
+        "pa": 21.8,
+        "rl": "sqrt(ph * ph + pr * pr) + 0.12"
+      },
+      "floor": 0,
+      "models": [{ "uri": "kit_parapet.jig" }],
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": ["width", 0.3, "depth"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 1 step": "",
+          "box": { "size": ["width - 0.6", 0.15, 0.4], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 2 column base": "square plinth block",
+          "box": { "size": [0.6, 0.15, 0.6], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 3 column": "torus base, shaft with entasis, necking, echinus",
+          "lathe": {
+            "profile": [
+              [0.26, 0],
+              [0.26, 0.05],
+              [0.23, 0.08],
+              [0.24, 0.12, 0, 0.02],
+              [0.205, 0.16],
+              [0.205, "ch * 0.35", 0, "ch * 0.15"],
+              [0.175, "ch - 0.42"],
+              [0.19, "ch - 0.4"],
+              [0.19, "ch - 0.37"],
+              [0.175, "ch - 0.36"],
+              [0.25, "ch - 0.27"],
+              [0.27, "ch - 0.25"],
+              [0, "ch - 0.25"]
+            ],
+            "sides": 32
+          },
+          "material": 1,
+          "reduce": 0.35
+        },
+        {
+          "// 4 abacus": "",
+          "box": { "size": [0.6, 0.1, 0.6], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 5 pilaster": "against the building wall, opposite a column",
+          "box": { "size": [0.44, "ch", 0.12], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 6 front entablature": "architrave and frieze",
+          "box": { "size": ["width", "ent", 0.5], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 7 side entablature": "",
+          "box": { "size": [0.5, "ent", "depth - ce"], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 8 architrave fascia": "",
+          "box": { "size": ["width + 0.02", 0.05, 0.04], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 9 cornice": "projecting slab over the entablature (portico)",
+          "box": { "size": ["width + 0.4", 0.16, "depth + 0.2"], "radius": 0.025 },
+          "material": 0
+        },
+        {
+          "// 10 pediment": "the gable's stone mass, front face the tympanum",
+          "extrude": { "outline": [["-ph", 0], ["ph", 0], [0, "pr"]], "depth": "depth + 0.2" },
+          "material": 0
+        },
+        {
+          "// 11 slate slope": "",
+          "box": { "size": ["rl", 0.05, "depth + 0.2"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 12 raking cornice": "",
+          "box": { "size": ["rl", 0.16, 0.3], "radius": 0.025 },
+          "material": 0
+        },
+        {
+          "// 13 oculus": "a round boss in the tympanum",
+          "lathe": {
+            "profile": [["or", 0], ["or", 0.04], ["or * 0.8", 0.07, 0, 0.02], [0, 0.08]],
+            "sides": 32
+          },
+          "material": 1
+        },
+        {
+          "// 14 roof slab": "flat roof and ceiling (porte-cochere)",
+          "box": { "size": ["width - 0.3", 0.25, "depth - 0.2"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan column": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.21, "from": 0, "to": 360 } }]
+          },
+          "material": 3
+        },
+        {
+          "// plan movement porch_way": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width - 0.6) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width - 0.6) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width - 0.6) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width - 0.6) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 4
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["porch", "entrance"] },
+      "physics": {},
+      "baked_values": {
+        "width": 6.1,
+        "depth": 3.05,
+        "height": 4.5,
+        "kind": "portico",
+        "stone": [0.62, 0.56, 0.45, 1],
+        "slate": [0.16, 0.17, 0.2, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.3)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "dressed_stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(stone * vec4(1.06, 1.05, 1.03, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.25)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "slate", "density": 2800 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "porch",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 22, 23, 24],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "repeat": { "count": "is_portico", "index": "pp" },
+          "mesh": 0,
+          "translation": [0, 0.15, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{c}",
+          "repeat": {
+            "count": "ncol",
+            "index": "c",
+            "vars": {
+              "cx": "mix(-hw + ce + c * (width - 2 * ce) / (ncol - 1), (2 * floor(c / 2) - 1) * (hw - ce - 0.65 * mod(c + floor(c / 2), 2)), is_coch)"
+            }
+          },
+          "translation": ["cx", "yb", "hd - ce"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pilaster_{c}",
+          "repeat": { "count": "mix(ncol, 2, is_coch)", "index": "c" },
+          "mesh": 5,
+          "translation": [
+            "mix(-hw + ce + c * (width - 2 * ce) / (ncol - 1), (2 * c - 1) * (hw - ce), is_coch)",
+            "yb + ch / 2",
+            "-hd + 0.06"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "front_entablature",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, "height - ent / 2", "hd - ce"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_entablature_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 7,
+          "translation": ["(2 * s - 1) * (hw - ce)", "height - ent / 2", "-ce / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pediment_roof",
+          "repeat": { "count": "is_portico", "index": "pr_i" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flat_roof",
+          "repeat": { "count": "is_coch", "index": "fr_i" },
+          "mesh": 14,
+          "translation": [0, "height - 0.125", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_balustrade",
+          "repeat": { "count": "is_coch", "index": "fb_i" },
+          "model": 0,
+          "translation": [0, "height", "hd - ce"],
+          "values": { "length": "width", "stone": "stone", "wear": "wear", "seed": "seed" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_balustrade_{s}",
+          "repeat": { "count": "2 * is_coch", "index": "s" },
+          "model": 0,
+          "translation": ["(2 * s - 1) * (hw - ce)", "height", "-hd + (depth - ce - 0.25) / 2"],
+          "euler": [0, "(2 * s - 1) * 90", 0],
+          "values": {
+            "length": "max(1.6, depth - ce - 0.25)",
+            "urns": 0,
+            "stone": "stone",
+            "wear": "wear",
+            "seed": "seed + 1 + s"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "step",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, -0.075, "hd + 0.2"] } }
+    },
+    {
+      "name": "column_base_{c}",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.075, 0] } }
+    },
+    {
+      "name": "shaft_{c}",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0.15, 0] } }
+    },
+    {
+      "name": "abacus_{c}",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, "ch - 0.05", 0] } }
+    },
+    {
+      "name": "fascia",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, -0.06, 0.25] } }
+    },
+    {
+      "name": "cornice",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, "height + 0.08", 0.1] } }
+    },
+    {
+      "name": "pediment",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, "height + 0.16", 0.1] } },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slope_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1],
+          "translation": [0, "height + 0.16", 0]
+        }
+      },
+      "children": [20, 21]
+    },
+    {
+      "name": "apex_acroterion",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "height + 0.2 + pr", "hd + 0.1"],
+          "scale": [0.6, 1.4, 0.6]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "oculus",
+          "repeat": { "each": [{ "or": "min(0.35, pr * 0.3)" }], "index": "oc" },
+          "mesh": 13,
+          "translation": [0, "pr * 0.38", "hd + 0.1"],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "slate_{s}",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": ["-ph / 2 - 0.03 * sin(radians(pa))", "pr / 2 + 0.06 * cos(radians(pa))", 0.1],
+          "euler": [0, 0, "pa"]
+        }
+      }
+    },
+    {
+      "name": "raking_cornice_{s}",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [
+            "-ph / 2 - 0.06 * sin(radians(pa))",
+            "pr / 2 + 0.06 * cos(radians(pa))",
+            "hd + 0.15"
+          ],
+          "euler": [0, 0, "pa"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "porch_way",
+          "translation": [0, 1.5, "depth / 2 + 0.6"],
+          "clearance": { "size": ["width - 0.6", 3, 1.2], "purpose": "movement" }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_column_{sy_col}",
+          "mesh": 16,
+          "repeat": { "count": "ncol", "index": "sy_col" },
+          "floor": true,
+          "translation": [
+            "mix(-hw + ce + sy_col * (width - 2 * ce) / (ncol - 1), (2 * floor(sy_col / 2) - 1) * (hw - ce - 0.65 * mod(sy_col + floor(sy_col / 2), 2)), is_coch)",
+            0.005,
+            "hd - ce"
+          ],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_porch_way",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

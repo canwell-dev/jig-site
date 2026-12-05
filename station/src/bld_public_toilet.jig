@@ -1,0 +1,553 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 3,
+          "min": 1.8,
+          "max": 6,
+          "unit": "m",
+          "doc": "Length of the enclosure along x; a stall every 0.75 m along the back.",
+          "group": "Size"
+        },
+        "depth": { "default": 1.7, "min": 1.4, "max": 2.4, "unit": "m", "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "iron": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.05, 0.055, 0.065, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.5, 0.47, 0.42, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.72, 0.3, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a cast-iron street urinal (1855) on y = 0: pierced iron panels on short feet round a slate-lined stall row along the back (-z), open to the sky; the way in at the +x end of the front, hidden by a screen; a frieze with GENTLEMEN, cresting, and a gas lantern over the way in",
+        "stalls": "max(2, floor(width / 0.75))",
+        "hd": "depth / 2",
+        "ph": 1.75,
+        "py": 0.22,
+        "ft": "py + ph"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 pierced panel": "",
+          "extrude": {
+            "depth": 0.02,
+            "bevel": 0.004,
+            "outline": [
+              ["-pw / 2 + 0.02", 0],
+              ["pw / 2 - 0.02", 0],
+              ["pw / 2 - 0.02", "ph"],
+              ["-pw / 2 + 0.02", "ph"]
+            ],
+            "holes": [
+              { "circle": "min(0.07, pw / 6)", "center": ["-pw / 4", "ph - 0.16"] },
+              { "circle": "min(0.07, pw / 6)", "center": ["pw / 4", "ph - 0.16"] },
+              { "squircle": ["pw / 2 - 0.1", 0.05, 4], "center": [0, "ph - 0.36"] }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 panel moulding": "",
+          "box": { "size": ["pw - 0.12", "ph - 0.62", 0.012], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 2 post": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.045, 0],
+              [0.045, 0.06],
+              [0.03, 0.1],
+              [0.028, "ft + 0.25"],
+              [0.042, "ft + 0.28", 0, 0.02],
+              [0.03, "ft + 0.34"],
+              [0.02, "ft + 0.4"],
+              {
+                "arc": { "center": [0, "ft + 0.44"], "radius": 0.04, "from": -60, "to": 90 }
+              }
+            ],
+            "sides": 12
+          },
+          "material": 0
+        },
+        {
+          "// 3 frieze": "",
+          "box": { "size": ["wl", 0.26, 0.04], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 4 cresting finial": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.05, 0],
+              [0.05, 0],
+              [0.015, 0.04],
+              { "arc": { "center": [0, 0.07], "radius": 0.035, "from": -25, "to": 205 } },
+              [-0.015, 0.04]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 5 GENTLEMEN": "",
+          "text": { "text": "GENTLEMEN", "size": 0.12, "depth": 0.006, "stroke": 0.018 },
+          "material": 3
+        },
+        {
+          "// 6 floor slab": "",
+          "box": { "size": ["width + 0.1", 0.08, "depth + 0.1"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 7 slate back": "",
+          "box": { "size": ["width - 0.1", 1.55, 0.04], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 8 stall division": "",
+          "box": { "size": [0.035, 1.45, 0.48], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 9 gutter channel": "",
+          "box": { "size": ["width - 0.1", 0.04, 0.16], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 10 lamp bracket": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.25, 0.05], [0, 0.45, 0.25], [0, 0.48, 0.42]],
+            "sides": 8,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 11 lantern glass": "",
+          "lathe": { "profile": [[0.06, 0], [0.11, 0.26], [0.11, 0.28], [0, 0.28]], "sides": 4 },
+          "material": 4
+        },
+        {
+          "// 12 lantern cap": "",
+          "lathe": {
+            "profile": [
+              [0.06, 0],
+              [0.13, 0],
+              [0.13, 0.03],
+              [0.04, 0.13],
+              [0.02, 0.2, 0, 0.02],
+              [0, 0.24]
+            ],
+            "sides": 4
+          },
+          "material": 0
+        },
+        {
+          "// 13 lantern base": "",
+          "material": 0,
+          "cone": { "radius": [0.03, 0.07], "height": 0.06, "sides": 4 }
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use urinal_stall_u": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan movement urinal_way_in": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["urinal", "lavatory"] },
+      "physics": {},
+      "baked_values": {
+        "width": 3,
+        "depth": 1.7,
+        "seed": 0,
+        "lit": true,
+        "iron": [0.03, 0.12, 0.06, 1],
+        "slate": [0.05, 0.055, 0.065, 1],
+        "stone": [0.5, 0.47, 0.42, 1],
+        "light_color": [1, 0.72, 0.3, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "public_toilet" } },
+      "children": [1, 6, 12, 13, 19, 20, 21]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "stalls", "visible": "plan == 0", "project": true } },
+      "children": [2, 3, 4, 5]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "floor_slab", "mesh": 6, "translation": [0, 0.04, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "slate_back", "mesh": 7, "translation": [0, 0.9, "-hd + 0.05"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "division_{d}",
+          "repeat": { "count": "stalls - 1", "index": "d" },
+          "mesh": 8,
+          "translation": ["-width / 2 + 0.05 + (d + 1) * (width - 0.1) / stalls", 0.9, "-hd + 0.3"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "channel", "mesh": 9, "translation": [0, 0.1, "-hd + 0.2"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "screen_{w}",
+          "repeat": {
+            "each": [
+              { "wx": -0.4, "wz": "hd", "wr": 0, "wl": "width - 0.8" },
+              { "wx": 0, "wz": "-hd", "wr": 180, "wl": "width" },
+              { "wx": "-width / 2", "wz": 0, "wr": -90, "wl": "depth" },
+              { "wx": "width / 2", "wz": 0, "wr": 90, "wl": "depth" },
+              { "wx": "width / 2 - 0.4", "wz": "hd + 0.75", "wr": 0, "wl": 1.3 }
+            ],
+            "index": "w",
+            "vars": { "np": "max(1, round(wl / 0.6))", "pw": "wl / np" }
+          },
+          "translation": ["wx", 0, "wz"],
+          "euler": [0, "wr", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 9, 10, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{w}.{p}",
+          "repeat": { "count": "np", "index": "p" },
+          "mesh": 0,
+          "translation": ["-wl / 2 + (p + 0.5) * pw", "py", 0]
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "moulding_{w}.{p}.{m}",
+          "repeat": { "count": 2, "index": "m" },
+          "mesh": 1,
+          "translation": [0, "ph / 2 - 0.28", "(2 * m - 1) * 0.014"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{w}.{q}",
+          "repeat": { "count": "np + 1", "index": "q" },
+          "mesh": 2,
+          "translation": ["-wl / 2 + q * pw", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "frieze_{w}", "mesh": 3, "translation": [0, "ft + 0.13", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crest_{w}.{c}",
+          "repeat": { "count": "floor(wl / 0.22)", "index": "c" },
+          "mesh": 4,
+          "translation": ["-wl / 2 + (c + 0.5) * wl / floor(wl / 0.22)", "ft + 0.26", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign",
+          "mesh": 5,
+          "translation": ["-0.4", "ft + 0.13", "hd + 0.024"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lantern",
+          "translation": ["width / 2 - 0.4", "ft + 0.3", "hd"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14, 15]
+    },
+    { "extensions": { "JIG_recipe": { "name": "lamp_bracket", "mesh": 10 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "lamp_head", "translation": [0, 0.54, 0.42] } },
+      "children": [16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lantern_base",
+          "mesh": 13,
+          "euler": [0, 45, 0],
+          "translation": [0, -0.03, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass",
+          "mesh": 11,
+          "euler": [0, 45, 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "gas_mantle" },
+            "/color": "light_color",
+            "/intensity": "4 * lit",
+            "/range": 8
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lantern_cap",
+          "mesh": 12,
+          "translation": [0, 0.28, 0],
+          "euler": [0, 45, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "urinal_stall_{u}",
+          "repeat": { "count": "stalls", "index": "u" },
+          "translation": ["-width / 2 + 0.05 + (u + 0.5) * (width - 0.1) / stalls", 0, "-hd + 0.6"],
+          "euler": [0, 180, 0],
+          "use": { "role": "toilet", "pose": "stand", "group": "stalls" }
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "urinal_way_in",
+          "translation": ["width / 2 - 0.4", 1, "hd + 0.35"],
+          "clearance": { "size": [0.8, 2, 0.7], "purpose": "movement" }
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_urinal_stall_u",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_urinal_way_in",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(slate, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2800 }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.9, 0.85, 0.7, 1],
+            "glow": "3 * lit",
+            "light_color": "light_color",
+            "clear": 0.3
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

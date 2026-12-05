@@ -1,0 +1,176 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "iron": {
+          "type": "color",
+          "default": [0.03, 0.03, 0.035, 1],
+          "doc": "The lamp body.",
+          "group": "Make"
+        },
+        "light_color": {
+          "type": "color",
+          "default": [1, 0.62, 0.25, 1],
+          "doc": "The flame seen through the glass.",
+          "group": "Make"
+        },
+        "lit": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "The candle or oil lamp alight.",
+          "group": "State"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a horse-drawn vehicle's side lamp, upright, its body centred on the origin"
+      },
+      "meshes": [
+        {
+          "// 0 body": "",
+          "lathe": {
+            "profile": [
+              [0.03, -0.1],
+              [0.06, -0.05],
+              [0.065, 0.08],
+              [0.045, 0.11],
+              [0.02, 0.16],
+              [0, 0.17]
+            ],
+            "sides": 16
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 1 glass": "",
+          "cylinder": { "radius": 0.068, "height": 0.11, "sides": 16 },
+          "material": 1,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "baked_values": {
+        "iron": [0.03, 0.03, 0.035, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "lit": false,
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.6, 0.55, 1), vec4(0.2, 0.12, 0.05, 1), lit)",
+            "light_color": "light_color",
+            "glow": "lit * 1.5"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "children": [1, 2, 3], "extensions": { "JIG_recipe": { "name": "carriage_lamp" } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "body", "mesh": 0, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "glass",
+          "mesh": 1,
+          "translation": [0, 0.015, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 2,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

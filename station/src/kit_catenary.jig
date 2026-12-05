@@ -1,0 +1,553 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 60, "min": 10, "max": 200, "unit": "m", "group": "Size" },
+        "span": {
+          "default": 30,
+          "min": 15,
+          "max": 65,
+          "unit": "m",
+          "doc": "Mast spacing; the count follows the length (masts at both ends).",
+          "group": "Size"
+        },
+        "tracks": {
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 4,
+          "doc": "Tracks (or trolleybus lanes) wired; the first on z = 0, the others at -spacing each, as kit_foot_crossing.",
+          "group": "Size"
+        },
+        "spacing": { "default": 4, "min": 3.4, "max": 8, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["railway", "tram", "trolleybus"],
+          "default": "railway",
+          "doc": "railway: steel masts, a contact wire hung from a sagging messenger by droppers, cantilever or portal (1895-); tram: one contact wire on span wires between cast poles (1890s); trolleybus: two wires 0.6 m apart for the poles (1910s).",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [0.42, 0.44, 0.43, 1],
+          "doc": "Galvanised steelwork.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.08, 0.17, 0.11, 1],
+          "doc": "Tram and trolleybus poles.",
+          "group": "Make"
+        },
+        "masts": {
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 2,
+          "doc": "Masts at both ends (2) or only the -x end (1): a row of sections sets 1 on all but the last, so no joint has two.",
+          "group": "Size"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "wires along x from -length/2 to length/2 over tracks at z = 0, -spacing, ...; masts at z = za (+z side) and, for portals and street spans, at z = zb beyond the last track; heights from the floor (rail tops 0.505)",
+        "rw": "kind == 'railway'",
+        "sw": "1 - rw",
+        "nb": "max(1, round(length / span))",
+        "sp": "length / nb",
+        "za": "mix(3.6, 2.8, rw)",
+        "zb": "-(tracks - 1) * spacing - za",
+        "two": "min(1, (tracks > 1) + sw)",
+        "zend": "mix(-0.9, zb, tracks > 1)",
+        "cy": "mix(5.8, 5.4, rw)",
+        "hm": 6.6,
+        "sag": 0.8,
+        "gy": 7.6,
+        "mh": "mix(7.2, 7.9, rw)",
+        "nw": "1 + (kind == 'trolleybus')",
+        "stg": "0.2 * rw"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// mast": "H-section steel mast",
+          "extrude": {
+            "depth": "mh",
+            "bevel": 0.004,
+            "outline": [
+              [-0.1, -0.075],
+              [0.1, -0.075],
+              [0.1, -0.06],
+              [0.012, -0.06],
+              [0.012, 0.06],
+              [0.1, 0.06],
+              [0.1, 0.075],
+              [-0.1, 0.075],
+              [-0.1, 0.06],
+              [-0.012, 0.06],
+              [-0.012, -0.06],
+              [-0.1, -0.06]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// base": "concrete foundation block",
+          "box": { "size": [0.6, 0.25, 0.6], "radius": 0.03 },
+          "material": 4
+        },
+        {
+          "// base plate": "",
+          "box": { "size": [0.34, 0.03, 0.3], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// cap": "",
+          "box": { "size": [0.24, 0.03, 0.2], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// girder": "boom over the tracks (cantilever or portal)",
+          "box": { "size": [0.2, 0.3, "za - zend"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// drop": "drop tube from the boom",
+          "cylinder": { "radius": 0.03, "height": "gy - cy - 0.15", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// arm": "registration and support tubes",
+          "cylinder": { "radius": 0.025, "height": 0.9, "sides": 10 },
+          "material": 0
+        },
+        {
+          "// insulator": "ribbed insulator",
+          "lathe": {
+            "profile": [
+              [0.02, -0.15],
+              [0.05, -0.12],
+              [0.03, -0.1],
+              [0.05, -0.06],
+              [0.03, -0.04],
+              [0.05, 0],
+              [0.03, 0.02],
+              [0.05, 0.06],
+              [0.03, 0.08],
+              [0.05, 0.12],
+              [0.02, 0.15]
+            ],
+            "sides": 12
+          },
+          "material": 3
+        },
+        {
+          "// contact wire": "",
+          "box": { "size": ["sqrt(sp * sp + 4 * stg * stg)", 0.014, 0.014], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// messenger": "catenary messenger sagging between two masts",
+          "loft": {
+            "path": [
+              ["0 * sp", "hm - sag * (1 - (2 * 0 - 1) * (2 * 0 - 1))", 0],
+              ["0.125 * sp", "hm - sag * (1 - (2 * 0.125 - 1) * (2 * 0.125 - 1))", 0],
+              ["0.25 * sp", "hm - sag * (1 - (2 * 0.25 - 1) * (2 * 0.25 - 1))", 0],
+              ["0.375 * sp", "hm - sag * (1 - (2 * 0.375 - 1) * (2 * 0.375 - 1))", 0],
+              ["0.5 * sp", "hm - sag * (1 - (2 * 0.5 - 1) * (2 * 0.5 - 1))", 0],
+              ["0.625 * sp", "hm - sag * (1 - (2 * 0.625 - 1) * (2 * 0.625 - 1))", 0],
+              ["0.75 * sp", "hm - sag * (1 - (2 * 0.75 - 1) * (2 * 0.75 - 1))", 0],
+              ["0.875 * sp", "hm - sag * (1 - (2 * 0.875 - 1) * (2 * 0.875 - 1))", 0],
+              ["1 * sp", "hm - sag * (1 - (2 * 1 - 1) * (2 * 1 - 1))", 0]
+            ],
+            "sides": 6,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.008 } }]
+          },
+          "material": 2
+        },
+        {
+          "// dropper": "",
+          "box": {
+            "size": [0.006, "max(0.05, hm - sag * (1 - (2 * fd - 1) * (2 * fd - 1)) - cy)", 0.006]
+          },
+          "material": 2
+        },
+        {
+          "// pole": "tapered tubular street pole with a cast base",
+          "lathe": {
+            "profile": [
+              [0.2, 0],
+              [0.2, 0.5],
+              [0.16, 0.6, 0, 0.04],
+              [0.17, 0.75],
+              [0.13, 0.9],
+              [0.11, 1.1],
+              [0.09, "mh - 0.35"],
+              [0.12, "mh - 0.3"],
+              [0.12, "mh - 0.24"],
+              [0.09, "mh - 0.2"],
+              [0.07, "mh - 0.05"],
+              [0.04, "mh"],
+              [0.05, "mh + 0.05"],
+              [0, "mh + 0.14"]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// span wire": "",
+          "box": { "size": [0.012, 0.012, "za - zb - 0.3"] },
+          "material": 5
+        },
+        {
+          "// ear": "hanger clamping the wire to the span",
+          "box": { "size": [0.16, 0.25, 0.04], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["catenary", "track"] },
+      "physics": {},
+      "baked_values": {
+        "length": 60,
+        "span": 30,
+        "tracks": 1,
+        "spacing": 4,
+        "kind": "railway",
+        "iron": [0.42, 0.44, 0.43, 1],
+        "paint": [0.08, 0.17, 0.11, 1],
+        "plan": false,
+        "masts": 2,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "catenary",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 19, 20, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "structure_{p}",
+          "repeat": { "count": "nb + (masts == 2)", "index": "p" },
+          "translation": ["p * sp - length / 2", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "railway_{p}", "repeat": { "count": "rw", "index": "q" } }
+      },
+      "children": [3, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mast_{p}.{m}",
+          "repeat": { "count": "1 + two", "index": "m" },
+          "translation": [0, 0, "mix(za, zb, m)"]
+        }
+      },
+      "children": [4, 5, 6, 7]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "base_{p}.{m}", "mesh": 1, "translation": [0, 0.1, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "base_plate_{p}.{m}", "mesh": 2, "translation": [0, 0.24, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mast_post_{p}.{m}",
+          "mesh": 0,
+          "translation": [0, "0.25 + mh / 2", 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "mast_cap_{p}.{m}", "mesh": 3, "translation": [0, "0.27 + mh", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "boom_{p}", "mesh": 4, "translation": [0, "gy", "(za + zend) / 2"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hang_{p}.{t}",
+          "repeat": { "count": "tracks", "index": "t" },
+          "translation": [0, 0, "-t * spacing"]
+        }
+      },
+      "children": [10, 11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drop_{p}.{t}",
+          "mesh": 5,
+          "translation": [0, "(gy + cy + 0.15) / 2", 0.45]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "support_arm_{p}.{t}",
+          "mesh": 6,
+          "translation": [0, "hm", 0.05],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "register_arm_{p}.{t}",
+          "mesh": 6,
+          "translation": [0, "cy + 0.12", 0.05],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm_insulator_{p}.{t}.{k}",
+          "mesh": 7,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": [0, "mix(cy + 0.12, hm, k)", 0.32],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "street_{p}", "repeat": { "count": "sw", "index": "q" } }
+      },
+      "children": [15, 16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pole_{p}.{m}",
+          "mesh": 11,
+          "repeat": { "count": 2, "index": "m" },
+          "translation": [0, 0, "mix(za, zb, m)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "span_wire_{p}",
+          "mesh": 12,
+          "translation": [0, "cy + 0.3", "(za + zb) / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "span_insulator_{p}.{m}",
+          "mesh": 7,
+          "repeat": { "count": 2, "index": "m" },
+          "translation": [0, "cy + 0.3", "mix(za - 0.3, zb + 0.3, m)"],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ear_{p}.{t}.{w}",
+          "mesh": 13,
+          "repeat": {
+            "count": "tracks * nw",
+            "index": "tw",
+            "vars": { "t": "floor(tw / nw)", "w": "mod(tw, nw)" }
+          },
+          "translation": [0, "cy + 0.15", "-t * spacing + (nw - 1) * (w - 0.5) * 0.6"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wire_{t}.{w}.{p}",
+          "mesh": 8,
+          "repeat": {
+            "count": "tracks * nw * nb",
+            "index": "twp",
+            "vars": {
+              "t": "floor(twp / (nw * nb))",
+              "w": "mod(floor(twp / nb), nw)",
+              "p": "mod(twp, nb)"
+            }
+          },
+          "translation": [
+            "(p + 0.5) * sp - length / 2",
+            "cy",
+            "-t * spacing + (nw - 1) * (w - 0.5) * 0.6"
+          ],
+          "visible": "plan == 0",
+          "project": true,
+          "euler": [0, "degrees(atan(2 * stg, sp)) * (2 * mod(p, 2) - 1)", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "messenger_{b}.{t}",
+          "mesh": 9,
+          "repeat": {
+            "count": "rw * nb * tracks",
+            "index": "bt",
+            "vars": { "b": "floor(bt / tracks)", "t": "mod(bt, tracks)" }
+          },
+          "translation": ["b * sp - length / 2", 0, "-t * spacing"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dropper_{b}.{t}.{j}",
+          "mesh": 10,
+          "repeat": {
+            "count": "max(2, floor(sp / 5))",
+            "index": "j",
+            "vars": { "fd": "(j + 1) / (max(2, floor(sp / 5)) + 1)" }
+          },
+          "translation": ["fd * sp", "(hm - sag * (1 - (2 * fd - 1) * (2 * fd - 1)) + cy) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(iron, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "pole",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "wire",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "copper" } } }
+    },
+    {
+      "name": "insulator",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": {
+            "paint": "mix(vec4(0.4, 0.2, 0.1, 1), vec4(0.5, 0.45, 0.35, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.45, 0.44, 0.41, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "span",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,752 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 3.6,
+          "min": 2.4,
+          "max": 7.2,
+          "unit": "m",
+          "doc": "Along x; a bay of glazing every ~1.8 m.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 1.5,
+          "min": 1.2,
+          "max": 2.2,
+          "unit": "m",
+          "doc": "Back wall to front posts (z).",
+          "group": "Size"
+        },
+        "sign": {
+          "type": "bool",
+          "default": true,
+          "doc": "The tram stop pole (prop_bus_stop, kind tram) beside the shelter at +x.",
+          "group": "Make"
+        },
+        "lit": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "The electric lamp under the roof.",
+          "group": "State"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": { "default": 0.15, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.03, 0.12, 0.06, 1],
+          "doc": "Posts, frames and roof.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.78, 0.72, 0.56, 1],
+          "doc": "Fascia and lower panels.",
+          "group": "Make"
+        },
+        "letter": { "type": "color", "default": [0.8, 0.6, 0.2, 1], "group": "Make" },
+        "wood": {
+          "type": "color",
+          "default": [0.3, 0.17, 0.08, 1],
+          "doc": "The bench.",
+          "group": "Make"
+        },
+        "light_color": { "type": "color", "default": [1, 0.85, 0.55, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "an open-fronted tram shelter (1900-1935) on y = 0, centred on the origin: glazed timber back (z = -hd) and ends on cast-iron posts, curved iron roof overhanging the front (+z, the kerb side), a bench along the back; the stop pole stands beside it at +x",
+        "hl": "length / 2",
+        "hd": "depth / 2",
+        "nb": "max(1, round(length / 1.8))",
+        "bw": "length / nb",
+        "nd": "max(1, round(depth / 1.1))",
+        "dw": "depth / nd",
+        "rh": 2.4,
+        "ns": "max(2, floor((length - 0.4) / 0.55))",
+        "paint_w": "mix(paint, vec4(0.2, 0.2, 0.18, 1), wear * 0.4)"
+      },
+      "floor": 0,
+      "models": [{ "uri": "prop_bus_stop.jig" }],
+      "meshes": [
+        {
+          "// 0 post": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.08, 0],
+              [0.08, 0.06],
+              [0.055, 0.12, 0, 0.04],
+              [0.04, 0.3],
+              [0.035, "2.3"],
+              [0.05, 2.33],
+              [0.06, 2.4],
+              [0, 2.4]
+            ],
+            "sides": 16
+          },
+          "material": 0
+        },
+        {
+          "// 1 panel_x": "",
+          "box": { "size": ["bw - 0.06", 0.85, 0.04], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 2 panel_z": "",
+          "box": { "size": [0.04, 0.85, "dw - 0.06"], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 3 rail_x": "",
+          "box": { "size": ["length", 0.06, 0.07], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 4 rail_z": "",
+          "box": { "size": [0.07, 0.06, "depth"], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 5 glass_x": "",
+          "box": { "size": ["bw - 0.06", 1.38, 0.012], "radius": 0 },
+          "material": 2
+        },
+        {
+          "// 6 glass_z": "",
+          "box": { "size": [0.012, 1.38, "dw - 0.06"], "radius": 0 },
+          "material": 2
+        },
+        {
+          "// 7 bar_x": "",
+          "box": { "size": [0.03, 1.38, 0.04], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 8 roof": "",
+          "extrude": {
+            "outline": [
+              ["-hd - 0.12", 0],
+              ["hd + 0.45", 0],
+              ["hd + 0.45", 0.05],
+              [0.1, 0.24, "-(hd + 0.3) * 0.6", 0],
+              ["-hd - 0.12", 0.05]
+            ],
+            "depth": "length + 0.3",
+            "bevel": 0.02
+          },
+          "material": 0
+        },
+        {
+          "// 9 fascia": "",
+          "box": { "size": ["length + 0.3", 0.22, 0.04], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 10 fascia_text": "",
+          "text": {
+            "text": "CANWELL CORPORATION TRAMWAYS",
+            "size": 0.09,
+            "depth": 0.006,
+            "stroke": 0.014
+          },
+          "material": 4
+        },
+        {
+          "// 11 bracket": "",
+          "extrude": {
+            "outline": [
+              [0, 0],
+              [0.42, 0],
+              {
+                "arc": { "center": [0.42, -0.42], "radius": 0.42, "from": 90, "to": 180 }
+              }
+            ],
+            "depth": 0.025,
+            "bevel": 0.006
+          },
+          "material": 0
+        },
+        {
+          "// 12 slat": "",
+          "box": { "size": ["length - 0.3", 0.035, 0.1], "radius": 0.012 },
+          "material": 3
+        },
+        {
+          "// 13 bench_leg": "",
+          "box": { "size": [0.04, 0.44, 0.04], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 14 bench_arm": "",
+          "box": { "size": [0.04, 0.04, 0.38], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 15 lamp_shade": "",
+          "lathe": {
+            "profile": [
+              [0.02, 0.12],
+              [0.08, 0.05],
+              [0.16, 0],
+              [0.15, -0.01],
+              [0.07, 0.03],
+              [0, 0.05]
+            ],
+            "sides": 20
+          },
+          "material": 0
+        },
+        {
+          "// 16 lamp_globe": "",
+          "sphere": { "radius": 0.07, "sides": 16 },
+          "material": 5
+        },
+        {
+          "// 17 lamp_rod": "",
+          "cylinder": { "radius": 0.01, "height": 0.2, "sides": 8 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use shelter_seat_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use shelter_wait_w": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use shelter_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["tram_stop", "road_vehicle"] },
+      "physics": {},
+      "baked_values": {
+        "length": 3.6,
+        "depth": 1.5,
+        "sign": true,
+        "lit": false,
+        "seed": 0,
+        "wear": 0.15,
+        "paint": [0.03, 0.12, 0.06, 1],
+        "trim": [0.78, 0.72, 0.56, 1],
+        "letter": [0.8, 0.6, 0.2, 1],
+        "wood": [0.3, 0.17, 0.08, 1],
+        "light_color": [1, 0.85, 0.55, 1],
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "paint_w" }
+        }
+      }
+    },
+    {
+      "name": "panel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(trim, vec4(0.4, 0.38, 0.33, 1), wear * 0.3 * hash(seed, 3))",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.5, 0.55, 0.55, 1], "clear": 0.85 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "wood", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "letter", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.75, 0.7, 1), vec4(0.5, 0.42, 0.25, 1), lit)",
+            "light_color": "light_color",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "tram_stop" } },
+      "children": [1, 2, 3, 4, 10, 15, 16, 17, 18, 20, 24, 28, 29, 30, 31, 32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_post_{k}",
+          "repeat": { "count": "nb + 1", "index": "k" },
+          "translation": ["-hl + k * bw", 0, "-hd"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_post_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * hl", 0, "hd"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_post_{k}",
+          "repeat": { "count": "2 * (nd - 1)", "index": "k" },
+          "translation": ["(2 * mod(k, 2) - 1) * hl", 0, "-hd + (floor(k / 2) + 1) * dw"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "back_wall", "visible": "plan == 0", "project": true } },
+      "children": [5, 6, 7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_panel_{k}",
+          "repeat": { "count": "nb", "index": "k" },
+          "translation": ["-hl + (k + 0.5) * bw", 0.5, "-hd"],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_glass_{k}",
+          "repeat": { "count": "nb", "index": "k" },
+          "translation": ["-hl + (k + 0.5) * bw", 1.65, "-hd"],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_bar_{k}",
+          "repeat": { "count": "nb", "index": "k" },
+          "translation": ["-hl + (k + 0.5) * bw", 1.65, "-hd"],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "back_sill", "translation": [0, 0.95, "-hd"], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "back_head", "translation": [0, 2.35, "-hd"], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": ["(2 * e - 1) * hl", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_panel_{e}.{k}",
+          "repeat": { "count": "nd", "index": "k" },
+          "translation": [0, 0.5, "-hd + (k + 0.5) * dw"],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_glass_{e}.{k}",
+          "repeat": { "count": "nd", "index": "k" },
+          "translation": [0, 1.65, "-hd + (k + 0.5) * dw"],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "end_sill_{e}", "translation": [0, 0.95, 0], "mesh": 4 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "end_head_{e}", "translation": [0, 2.35, 0], "mesh": 4 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_head",
+          "translation": [0, 2.35, "hd"],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * hl", 2.32, "hd"],
+          "euler": [0, -90, 0],
+          "mesh": 11,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "translation": [0, "rh", 0],
+          "euler": [0, -90, 0],
+          "mesh": 8,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fascia",
+          "translation": [0, "rh - 0.03", "hd + 0.47"],
+          "mesh": 9,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fascia_text", "translation": [0, 0, 0.022], "mesh": 10 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench",
+          "translation": [0, 0, "-hd + 0.3"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_slat_{k}",
+          "repeat": { "count": 3, "index": "k" },
+          "translation": [0, 0.45, "(k - 1) * 0.12"],
+          "euler": [0, "(hash(k, seed) - 0.5) * 0.6", 0],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_leg_{k}",
+          "repeat": { "count": "max(2, floor(length / 1.6) + 1)", "index": "k" },
+          "translation": ["-hl + 0.3 + k * (length - 0.6) / max(1, floor(length / 1.6))", 0.22, 0],
+          "mesh": 13
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bench_arm_{k}", "translation": [0, 0.2, -0.04], "mesh": 14 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp",
+          "translation": [0, "rh + 0.02", "hd - 0.1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [25, 26, 27]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "lamp_rod", "translation": [0, -0.1, 0], "mesh": 17 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "lamp_shade", "translation": [0, -0.32, 0], "mesh": 15 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass",
+          "translation": [0, -0.37, 0],
+          "mesh": 16,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "gas_mantle" },
+            "/color": "light_color",
+            "/intensity": "4 * lit",
+            "/range": 6
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stop_pole",
+          "repeat": { "count": "sign", "index": "sg" },
+          "translation": ["hl + 0.5", 0, "hd + 0.1"],
+          "values": { "kind": 2 },
+          "model": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelter_seat_{p}",
+          "repeat": { "count": "ns", "index": "p" },
+          "translation": ["(p + 0.5) * (length - 0.4) / ns - hl + 0.2", 0, "-hd + 0.65"],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "shelter",
+            "seat": {
+              "back": [0, 0.7, -0.45],
+              "knee": [0, 0.46, -0.25],
+              "foot": [0, 0, 0],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelter_wait_{w}",
+          "repeat": { "count": "nb", "index": "w" },
+          "translation": ["-hl + (w + 0.5) * bw", 0, "hd - 0.1"],
+          "use": { "role": "wait", "pose": "stand", "group": "stop" }
+        }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelter_front",
+          "translation": [0, 1, "hd + 0.5"],
+          "clearance": { "size": ["length", 2, 1], "purpose": "use" }
+        }
+      },
+      "children": [35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelter_seat_p",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelter_wait_w",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelter_front",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

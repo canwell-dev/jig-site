@@ -1,0 +1,560 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 9.2, "min": 3.4, "max": 60, "unit": "m", "group": "Size" },
+        "height": {
+          "default": 2.6,
+          "min": 2.4,
+          "max": 3,
+          "unit": "m",
+          "doc": "Platform top to the top of the header.",
+          "group": "Size"
+        },
+        "bay": {
+          "default": 4.6,
+          "min": 3.4,
+          "max": 8,
+          "unit": "m",
+          "doc": "Spacing of the door pairs (the train door spacing); the count follows the length.",
+          "group": "Size"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.62, 0.64, 0.66, 1],
+          "doc": "Satin aluminium.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.12, 0.14, 0.18, 1],
+          "doc": "Header and posts.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.85, 0.65, 0.1, 1],
+          "doc": "Door edge strips and the warning band on the sill.",
+          "group": "Make"
+        },
+        "open": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The door leaves slid apart, 0 shut to 1 open.",
+          "unit": "%",
+          "group": "State"
+        },
+        "glow": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Header light strip; the door lamps light while the doors are open.",
+          "unit": "%",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [0.9, 0.95, 1, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "platform screen along x on a platform top (y = 0), its track face at z = 0, the platform behind at -z; a pair of sliding doors in the middle of each bay, fixed glass between, a header over all",
+        "nb": "max(1, round(length / bay))",
+        "bw": "length / nb",
+        "dw": 1.9,
+        "dh": 2.1,
+        "hy": "height - 0.36",
+        "pw": "max(0.1, (bw - dw) / 2 - 0.16)",
+        "lw": "dw / 2 + 0.03"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// sill": "the threshold track along the foot",
+          "box": { "size": ["length", 0.05, 0.3], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// band": "warning band on the sill",
+          "box": { "size": ["length", 0.006, 0.06] },
+          "material": 3
+        },
+        {
+          "// header": "box over the doors holding the door gear",
+          "box": { "size": ["length + 0.06", "height - hy", 0.34], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// light strip": "",
+          "box": { "size": ["length - 0.1", 0.04, 0.05], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// post": "post between bays",
+          "box": { "size": [0.12, "hy", 0.16], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// jamb": "",
+          "box": { "size": [0.08, "hy - 0.05", 0.12], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// panel frame": "fixed screen frame",
+          "extrude": {
+            "depth": 0.05,
+            "bevel": 0.01,
+            "outline": [
+              ["-pw / 2", 0],
+              ["pw / 2", 0],
+              ["pw / 2", "hy - 0.05"],
+              ["-pw / 2", "hy - 0.05"]
+            ],
+            "holes": [
+              [
+                ["-pw / 2 + 0.05", 0.1],
+                ["pw / 2 - 0.05", 0.1],
+                ["pw / 2 - 0.05", "hy - 0.1"],
+                ["-pw / 2 + 0.05", "hy - 0.1"]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// panel glass": "",
+          "box": { "size": ["pw - 0.08", "hy - 0.18", 0.012] },
+          "material": 2
+        },
+        {
+          "// leaf frame": "door leaf frame",
+          "extrude": {
+            "depth": 0.04,
+            "bevel": 0.008,
+            "outline": [["-lw / 2", 0], ["lw / 2", 0], ["lw / 2", "dh"], ["-lw / 2", "dh"]],
+            "holes": [
+              [
+                ["-lw / 2 + 0.05", 0.12],
+                ["lw / 2 - 0.05", 0.12],
+                ["lw / 2 - 0.05", "dh - 0.06"],
+                ["-lw / 2 + 0.05", "dh - 0.06"]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// leaf glass": "",
+          "box": { "size": ["lw - 0.08", "dh - 0.15", 0.01] },
+          "material": 2
+        },
+        {
+          "// leaf edge": "rubber meeting edge, yellow",
+          "box": { "size": [0.03, "dh - 0.02", 0.05], "radius": 0.012 },
+          "material": 3
+        },
+        {
+          "// transom": "glass over the door opening",
+          "box": { "size": ["dw + 0.04", "hy - dh - 0.14", 0.012] },
+          "material": 2
+        },
+        {
+          "// door head": "",
+          "box": { "size": ["dw + 0.16", 0.06, 0.12], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// door lamp": "door-open warning lamp",
+          "capsule": { "radius": 0.03, "height": 0.16, "sides": 12 },
+          "material": 5
+        },
+        {
+          "// number": "door number on the header",
+          "text": { "text": "{k + 1}", "size": 0.12, "depth": 0.006, "stroke": 0.015 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan movement screen_doors_wait": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.4 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["floor", "surface"],
+        "tags": ["screen_doors", "platform"]
+      },
+      "physics": {},
+      "clips": {
+        "open": { "length": 2, "values": { "open": "1 * smoothstep(0, 1, u)" } },
+        "close": { "length": 2, "values": { "open": "1 - 1 * smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "length": 9.2,
+        "height": 2.6,
+        "bay": 4.6,
+        "frame": [0.62, 0.64, 0.66, 1],
+        "paint": [0.12, 0.14, 0.18, 1],
+        "trim": [0.85, 0.65, 0.1, 1],
+        "open": 0,
+        "glow": 1,
+        "light_color": [0.9, 0.95, 1, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "screen_doors",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 5, 6, 19, 20]
+    },
+    {
+      "name": "sill",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.025, -0.15],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "warning_band",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.053, -0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "header",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "(height + hy) / 2", -0.08],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "name": "light_strip",
+      "extensions": {
+        "JIG_recipe": { "mesh": 3, "translation": [0, "-(height - hy) / 2 - 0.01", -0.12] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{p}",
+          "mesh": 4,
+          "repeat": { "count": "nb + 1", "index": "p" },
+          "translation": ["p * bw - length / 2", "hy / 2 + 0.05", -0.08],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{k}",
+          "repeat": { "count": "nb", "index": "k" },
+          "translation": ["(k + 0.5) * bw - length / 2", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 10, 11, 12, 13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{k}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (dw / 2 + 0.1 + pw / 2)", 0.05, -0.12]
+        }
+      },
+      "children": [8, 9]
+    },
+    { "extensions": { "JIG_recipe": { "name": "panel_frame_{k}.{s}", "mesh": 6 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "panel_glass_{k}.{s}", "mesh": 7, "translation": [0, "hy / 2", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "jamb_{k}.{s}",
+          "mesh": 5,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (dw / 2 + 0.06)", "hy / 2 + 0.025", -0.08]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "door_head_{k}", "mesh": 12, "translation": [0, "dh + 0.08", -0.06] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "transom_{k}",
+          "mesh": 11,
+          "translation": [0, "(dh + 0.11 + hy) / 2", -0.08]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_lamp_{k}",
+          "mesh": 13,
+          "translation": [0, "hy + 0.1", 0.1],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_number_{k}",
+          "mesh": 14,
+          "translation": [0.45, "(height + hy) / 2 - 0.06", 0.095]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leaf_{k}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (lw / 2 - 0.03 + open * (lw - 0.04))", 0.05, -0.02]
+        }
+      },
+      "children": [16, 17, 18]
+    },
+    { "extensions": { "JIG_recipe": { "name": "leaf_frame_{k}.{s}", "mesh": 8 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leaf_glass_{k}.{s}",
+          "mesh": 9,
+          "translation": [0, "dh / 2 + 0.03", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leaf_edge_{k}.{s}",
+          "mesh": 10,
+          "translation": ["(1 - 2 * s) * (lw / 2 - 0.015)", "dh / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "screen_doors_wait",
+          "translation": [0, 1, -0.9],
+          "clearance": { "size": ["length", 2, 1.4], "purpose": "movement" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_screen_doors_wait",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(frame, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.72, 0.8, 0.8, 1)", "clear": 0.85 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "strip",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.95, 0.97, 1, 1)",
+            "clear": 0,
+            "glow": "glow * 1.5",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.9, 0.6, 0.1, 1)",
+            "clear": 0,
+            "glow": "glow * open * 2",
+            "light_color": "vec4(1, 0.6, 0.15, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "sill",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.95, 0.95, 0.95, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

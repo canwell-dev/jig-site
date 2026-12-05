@@ -1,0 +1,451 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["gas_pendant", "chandelier", "fluorescent"],
+          "default": "gas_pendant",
+          "doc": "Gas pendant: inverted mantle in a globe under an opal shade. Chandelier (gasolier): arms round a turned stem, a tulip glass on each. Fluorescent: a batten with an opal diffuser (1950s on).",
+          "group": "Make"
+        },
+        "drop": {
+          "default": 0.6,
+          "min": 0.2,
+          "max": 1.5,
+          "unit": "m",
+          "doc": "Rod length from the ceiling rose.",
+          "group": "Size"
+        },
+        "arms": {
+          "type": "int",
+          "default": 5,
+          "min": 3,
+          "max": 8,
+          "doc": "Chandelier arms.",
+          "group": "Size"
+        },
+        "light_color": { "type": "color", "default": [1, 0.66, 0.3, 1], "group": "Make" },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "chandelier": { "kind": "chandelier", "drop": 0.5 }, "out": { "lit": false } },
+      "vars": {
+        "// origin": "at the ceiling, the lamp hangs down -y; the floor is taken 3.2 m below",
+        "ar": 0.3
+      },
+      "floor": -3.2,
+      "meshes": [
+        {
+          "// 0 ceiling rose": "",
+          "lathe": {
+            "profile": [
+              [0.09, 0],
+              [0.088, -0.012],
+              [0.06, -0.022],
+              [0.03, -0.04],
+              [0.012, -0.05],
+              [0, -0.05]
+            ],
+            "sides": 40,
+            "caps": { "start": "flat", "end": "none" }
+          },
+          "material": 0
+        },
+        {
+          "// 1 rod": "",
+          "cylinder": { "radius": 0.008, "height": "drop", "sides": 12 },
+          "material": 0
+        },
+        { "// 2 knop": "", "sphere": { "radius": 0.02, "sides": 16 }, "material": 0 },
+        {
+          "// 3 gallery": "brass cup the shade and globe hang from",
+          "lathe": {
+            "profile": [[0.014, 0.035], [0.02, 0.012], [0.05, 0], [0.058, -0.022], [0.054, -0.026]],
+            "sides": 32,
+            "caps": "none"
+          },
+          "material": 0
+        },
+        {
+          "// 4 opal shade": "flat coolie over the gallery",
+          "lathe": {
+            "profile": [[0.06, 0.01], [0.13, -0.025, 0.04, -0.01], [0.2, -0.06]],
+            "sides": 48,
+            "caps": "none",
+            "thickness": 0.003
+          },
+          "material": 2
+        },
+        {
+          "// 5 globe": "hangs open-mouthed under the gallery",
+          "lathe": {
+            "profile": [
+              [0.048, -0.022],
+              [0.072, -0.075, 0, -0.03],
+              [0.05, -0.15, -0.02, -0.012],
+              [0, -0.168]
+            ],
+            "sides": 40,
+            "caps": "none"
+          },
+          "material": 1
+        },
+        {
+          "// 6 mantle": "",
+          "capsule": { "radius": 0.017, "height": 0.06, "sides": 16 },
+          "material": 3
+        },
+        {
+          "// 7 stem": "turned, with a body the arms leave from",
+          "lathe": {
+            "profile": [
+              [0.012, 0.02],
+              [0.012, -0.02],
+              [0.03, -0.05, 0, -0.015],
+              [0.012, -0.08],
+              [0.015, -0.12],
+              [0.06, -0.15, 0, -0.02],
+              [0.07, -0.175],
+              [0.04, -0.21],
+              [0.015, -0.26],
+              [0.026, -0.3, 0, -0.015],
+              [0, -0.36]
+            ],
+            "sides": 32
+          },
+          "material": 0
+        },
+        {
+          "// 8 arm": "S-curve out from the body and up",
+          "loft": {
+            "path": [[0.05, -0.175, 0], [0.16, -0.22, 0], [0.26, -0.17, 0], ["ar", -0.06, 0]],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 32,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.011 } },
+              { "t": 1, "points": { "circle": 0.008 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 9 arm cup": "",
+          "lathe": {
+            "profile": [[0.008, -0.03], [0.012, -0.01], [0.032, 0], [0.035, 0.012]],
+            "sides": 24,
+            "caps": "none"
+          },
+          "material": 0
+        },
+        {
+          "// 10 tulip glass": "open both ends",
+          "lathe": {
+            "profile": [[0.022, 0.005], [0.05, 0.05, 0, 0.03], [0.062, 0.115], [0.068, 0.125]],
+            "sides": 36,
+            "caps": "none"
+          },
+          "material": 1
+        },
+        {
+          "// 11 flame": "",
+          "capsule": { "radius": 0.009, "height": 0.04, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// 12 drop finial": "",
+          "lathe": {
+            "profile": [[0, 0], [0.022, -0.02, 0, -0.012], [0.01, -0.05], [0.014, -0.06], [0, -0.08]],
+            "sides": 20
+          },
+          "material": 0
+        },
+        {
+          "// plan lamp_ring": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.2, "from": 0, "to": 360 } }]
+          },
+          "material": 4
+        },
+        {
+          "// plan lamp_cross": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "open": true,
+            "outline": [
+              [-0.14142135623730953, -0.14142135623730953],
+              [0.14142135623730953, 0.14142135623730953]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 15 batten housing": "",
+          "box": { "size": [1.25, 0.06, 0.16], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 16 diffuser": "",
+          "box": { "size": [1.2, 0.04, 0.13], "radius": 0.018 },
+          "material": 2
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["ceiling"], "tags": ["lamp", "light"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "gas_pendant",
+        "drop": 0.6,
+        "arms": 5,
+        "light_color": [1, 0.66, 0.3, 1],
+        "lit": true,
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [1, 0.96, 0.88, 1],
+            "clear": 0.35,
+            "light_color": "light_color",
+            "glow": "lit * 2.5"
+          }
+        }
+      }
+    },
+    {
+      "name": "opal shade",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.95, 0.94, 0.9, 1],
+            "clear": 0,
+            "light_color": "light_color",
+            "glow": "lit * 0.4"
+          }
+        }
+      }
+    },
+    {
+      "name": "mantle",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.9, 0.85, 0.7, 1],
+            "light_color": "light_color",
+            "glow": "lit * 6"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "housing",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.9, 0.88, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 2700
+          }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "lamp_ceiling",
+      "children": [1, 2, 3, 4, 5, 6, 22, 18, 19],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "rose",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "rod",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "-drop / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "knop",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, -0.07, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pendant",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "kind == 'gas_pendant'", "index": "pd" },
+          "translation": [0, "-drop", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 9, 10]
+    },
+    {
+      "name": "chandelier",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "kind == 'chandelier'", "index": "ch" },
+          "translation": [0, "-drop", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13]
+    },
+    {
+      "name": "lamp_light",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "-drop - 0.12", 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "gas_mantle" },
+            "/color": "pick(kind, light_color, light_color, vec4(0.95, 0.97, 1, 1))",
+            "/intensity": "8 * lit * (1 + kind)",
+            "/range": 10
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    { "name": "gallery", "extensions": { "JIG_recipe": { "mesh": 3 } } },
+    { "name": "shade", "extensions": { "JIG_recipe": { "mesh": 4 } } },
+    { "name": "globe", "extensions": { "JIG_recipe": { "mesh": 5 } } },
+    {
+      "name": "mantle",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, -0.065, 0] } }
+    },
+    { "name": "stem", "extensions": { "JIG_recipe": { "mesh": 7 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm_{a}",
+          "repeat": { "count": "arms", "index": "a" },
+          "euler": [0, "a * 360 / arms", 0]
+        }
+      },
+      "children": [14, 15, 16, 17]
+    },
+    {
+      "name": "drop_finial",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, -0.355, 0] } }
+    },
+    { "name": "arm", "extensions": { "JIG_recipe": { "mesh": 8 } } },
+    {
+      "name": "cup",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": ["ar", -0.06, 0] } }
+    },
+    {
+      "name": "tulip",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": ["ar", -0.05, 0] } }
+    },
+    {
+      "name": "flame",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": ["ar", -0.015, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_ring",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_cross_{sy_cross}",
+          "mesh": 14,
+          "repeat": { "count": 2, "index": "sy_cross" },
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "scale": ["2 * sy_cross - 1", 1, 1],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "batten", "mesh": 15 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "diffuser", "mesh": 16, "translation": [0, -0.04, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fluorescent",
+          "if": "kind == 'fluorescent'",
+          "translation": [0, "-drop - 0.03", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [20, 21]
+    }
+  ]
+}

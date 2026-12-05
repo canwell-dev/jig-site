@@ -1,0 +1,699 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "tower_height": { "default": 9, "min": 6, "max": 14, "unit": "m", "group": "Size" },
+        "hour": { "default": 10.1667, "min": 0, "max": 12, "live": true, "group": "State" },
+        "wind": { "default": 30, "min": 0, "max": 360, "unit": "deg", "group": "Make" },
+        "glow": {
+          "default": 0.3,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "brick": { "type": "color", "default": [0.36, 0.11, 0.06, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "gilt": { "type": "color", "default": [0.8, 0.58, 0.2, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "short": { "tower_height": 6.5 },
+        "tall": { "tower_height": 12 },
+        "noon": { "hour": 12 },
+        "green_roof": { "slate": [0.16, 0.36, 0.27, 1] }
+      },
+      "vars": {
+        "// layout": "a square tower on y = 0, centre on the origin, the door and a clock face to +z and a clock on each side; tower_height is the top of the cornice, the bell-cast roof and vane rise above it",
+        "tw": 2.4,
+        "hw": "tw / 2",
+        "k": 0.5523,
+        "st": "tower_height - 2.4",
+        "sh": "st - 0.6",
+        "qn": "floor(sh / 0.36)",
+        "qh": "sh / qn",
+        "sw": "hw + 0.08",
+        "cy": "tower_height - 1.35",
+        "rh": "2.6 + tw * 0.4",
+        "top": "tower_height + rh",
+        "// belfry": "louvred bell openings high on the shaft, when it is tall enough to clear the slit windows",
+        "by": "0.6 + sh * 0.78"
+      },
+      "floor": 0,
+      "models": [{ "uri": "prop_clock_wall.jig" }, { "uri": "kit_door.jig" }],
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": ["tw + 0.3", 0.6, "tw + 0.3"], "radius": 0.03 },
+          "material": 1
+        },
+        { "// 1 shaft": "", "box": { "size": ["tw", "sh", "tw"] }, "material": 0 },
+        {
+          "// 2 quoin": "alternate long and short each course",
+          "box": {
+            "size": ["0.28 + 0.16 * mod(q, 2)", "qh - 0.03", "0.44 - 0.16 * mod(q, 2)"],
+            "radius": 0.012
+          },
+          "material": 1
+        },
+        {
+          "// 3 string course": "",
+          "box": { "size": ["tw + 0.2", 0.2, "tw + 0.2"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 4 clock stage": "",
+          "box": { "size": ["2 * sw", "tower_height - st - 0.45", "2 * sw"] },
+          "material": 0
+        },
+        {
+          "// 5 clock surround": "stone panel behind each face",
+          "box": { "size": [1.7, 1.7, 0.08], "radius": 0.04 },
+          "material": 1
+        },
+        {
+          "// 6 cornice": "",
+          "box": { "size": ["tw + 0.5", 0.24, "tw + 0.5"], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 7 cornice bed": "",
+          "box": { "size": ["tw + 0.32", 0.14, "tw + 0.32"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 8 roof": "bell-cast pyramid",
+          "loft": {
+            "path": [[0, 0, 0], [0, "rh", 0]],
+            "blend": "smooth",
+            "steps": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["hw + 0.3", "-hw + 0.3"],
+                  ["hw + 0.3", "hw + 0.3"],
+                  ["-hw + 0.3", "hw + 0.3"],
+                  ["-hw + 0.3", "-hw + 0.3"]
+                ]
+              },
+              {
+                "t": 0.1,
+                "points": [
+                  ["hw + 0.02", "-hw + 0.02"],
+                  ["hw + 0.02", "hw + 0.02"],
+                  ["-hw + 0.02", "hw + 0.02"],
+                  ["-hw + 0.02", "-hw + 0.02"]
+                ]
+              },
+              {
+                "t": 0.45,
+                "points": [
+                  ["hw * 0.5", "-hw * 0.5"],
+                  ["hw * 0.5", "hw * 0.5"],
+                  ["-hw * 0.5", "hw * 0.5"],
+                  ["-hw * 0.5", "-hw * 0.5"]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [[0.03, "-0.03"], [0.03, 0.03], ["-0.03", 0.03], ["-0.03", "-0.03"]]
+              }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 9 finial ball": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.07, 0.01],
+              [0.05, 0.07],
+              [0.11, 0.18, 0, 0.06],
+              [0, 0.3, 0, 0, 0.06, 0]
+            ],
+            "sides": 20
+          },
+          "material": 3
+        },
+        {
+          "// 10 vane rod": "",
+          "lathe": { "profile": [[0.02, 0], [0.02, 1.1], [0, 1.15]], "sides": 10 },
+          "material": 4
+        },
+        { "// 11 compass arm": "", "box": { "size": [0.9, 0.025, 0.025] }, "material": 4 },
+        {
+          "// 12 compass letter": "a gilt plate standing for the letter",
+          "box": { "size": [0.1, 0.12, 0.015], "radius": 0.005 },
+          "material": 3
+        },
+        {
+          "// 13 arrow": "a gilt arrow with a swallow-tail fin",
+          "extrude": {
+            "depth": 0.02,
+            "bevel": 0.004,
+            "outline": [
+              [0.55, 0],
+              [0.38, 0.09],
+              [0.4, 0.025],
+              [-0.3, 0.025],
+              [-0.42, 0.16],
+              [-0.6, 0.16],
+              [-0.5, 0],
+              [-0.6, -0.16],
+              [-0.42, -0.16],
+              [-0.3, -0.025],
+              [0.4, -0.025],
+              [0.38, -0.09]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 14 door surround": "",
+          "extrude": {
+            "depth": 0.16,
+            "bevel": 0.02,
+            "outline": [
+              [-0.66, 0],
+              [-0.5, 0],
+              [-0.5, 1.6, 0, 0.276, 0, 0],
+              [0, 2.1, 0.276, 0],
+              [0.5, 1.6, 0, 0, 0, 0.276],
+              [0.5, 0],
+              [0.66, 0],
+              [0.66, 1.6, 0, 0.3645, 0, 0],
+              [0, 2.26, -0.3645, 0],
+              [-0.66, 1.6, 0, 0, 0, 0.3645]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 15 slit window": "",
+          "extrude": {
+            "depth": 0.04,
+            "outline": [
+              ["-0.16", 0],
+              [0.16, 0],
+              [0.16, 0.7, 0, "k * 0.16", 0, 0],
+              [0, "0.7 + 0.16", "-k * 0.16", 0],
+              ["-0.16", 0.7, 0, 0, 0, "k * 0.16"]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// 16 slit surround": "",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.01,
+            "outline": [
+              ["-0.25", 0],
+              [0.25, 0],
+              [0.25, 0.7, 0, "k * 0.25", 0, 0],
+              [0, "0.7 + 0.25", "-k * 0.25", 0],
+              ["-0.25", 0.7, 0, 0, 0, "k * 0.25"]
+            ],
+            "holes": [
+              [
+                [-0.16, 0.05],
+                [0.16, 0.05],
+                [0.16, 0.7, 0, "k * 0.16", 0, 0],
+                [0, 0.86, "-k * 0.16", 0],
+                [-0.16, 0.7, 0, 0, 0, "k * 0.16"]
+              ]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// belfry opening": "the dark bell chamber behind the louvres",
+          "extrude": {
+            "depth": 0.04,
+            "outline": [
+              ["-0.3", 0],
+              [0.3, 0],
+              [0.3, 0.75, 0, "k * 0.3", 0, 0],
+              [0, "0.75 + 0.3", "-k * 0.3", 0],
+              ["-0.3", 0.75, 0, 0, 0, "k * 0.3"]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// belfry surround": "",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.01,
+            "outline": [
+              ["-0.4", 0],
+              [0.4, 0],
+              [0.4, 0.75, 0, "k * 0.4", 0, 0],
+              [0, "0.75 + 0.4", "-k * 0.4", 0],
+              ["-0.4", 0.75, 0, 0, 0, "k * 0.4"]
+            ],
+            "holes": [
+              [
+                [-0.3, 0.05],
+                [0.3, 0.05],
+                [0.3, 0.75, 0, "k * 0.3", 0, 0],
+                [0, 1.05, "-k * 0.3", 0],
+                [-0.3, 0.75, 0, 0, 0, "k * 0.3"]
+              ]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// louvre slat": "tilted board, sheds rain outward",
+          "box": { "size": [0.6, 0.012, 0.13], "radius": 0.004 },
+          "material": 5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 27,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "tower_height": 9,
+        "hour": 10.1667,
+        "wind": 30,
+        "glow": 0.3,
+        "brick": [0.36, 0.11, 0.06, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "gilt": [0.8, 0.58, 0.2, 1],
+        "plan": false,
+        "wear": 0,
+        "lod": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["clock_tower", "building"] },
+      "physics": {},
+      "clips": { "run": { "length": 12, "fps": 4, "loop": true, "values": { "hour": "12 * u" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(brick, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(slate, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2800 }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(gilt, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.035, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "door",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.12, 0.06, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.05, 0.06, 0.07, 1), vec4(0.12, 0.07, 0.03, 1), glow)",
+            "light_color": "vec4(1, 0.62, 0.25, 1)",
+            "glow": "glow * 0.9"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [27] }],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "translation": [0, 0.3, 0], "visible": "plan == 0", "project": true }
+      },
+      "name": "plinth"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "0.6 + sh / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "shaft"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "corner_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "euler": [0, "90 * c", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "st + 0.1", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "string_course"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "st + 0.2 + (tower_height - st - 0.45) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "clock_stage"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{f}",
+          "repeat": { "count": 4, "index": "f" },
+          "euler": [0, "90 * f", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13, 14, 15, 16, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, "tower_height - 0.31", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "cornice_bed"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, "tower_height - 0.12", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "cornice"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": [0, "tower_height", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "roof"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": [0, "top - 0.05", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "finial"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "top + 0.22", 0], "visible": "plan == 0", "project": true }
+      },
+      "name": "vane",
+      "children": [17, 18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0.6, "hw"], "visible": "plan == 0", "project": true }
+      },
+      "name": "door",
+      "children": [20, 21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "quoin_{c}.{q}",
+          "repeat": { "count": "qn", "index": "q" },
+          "mesh": 2,
+          "translation": [
+            "hw - (0.28 + 0.16 * mod(q, 2)) / 2 + 0.02",
+            "0.6 + (q + 0.5) * qh",
+            "hw - (0.44 - 0.16 * mod(q, 2)) / 2 + 0.02"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "clock_surround_{f}", "mesh": 5, "translation": [0, "cy", "sw + 0.04"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "clock_{f}",
+          "model": 0,
+          "values": { "hour": "hour", "size": 2.9, "bracket": 0 },
+          "translation": [0, "cy", "sw + 0.08"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slit_{f}",
+          "mesh": 15,
+          "translation": [0, "0.6 + sh * 0.55", "hw + 0.01"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slit_surround_{f}",
+          "mesh": 16,
+          "translation": [0, "0.6 + sh * 0.55", "hw + 0.02"]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": 10 } }, "name": "vane_rod" },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "compass_{a}",
+          "repeat": { "count": 2, "index": "a" },
+          "mesh": 11,
+          "translation": [0, 0.45, 0],
+          "euler": [0, "90 * a", 0]
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "mesh": 13, "translation": [0, 0.85, 0], "euler": [0, "wind", 0] }
+      },
+      "name": "arrow"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0, 0.02],
+          "model": 1,
+          "values": {
+            "width": 1,
+            "spring": 1.6,
+            "open": 0,
+            "glow": "0.8 * glow",
+            "plan": "plan",
+            "leaf": "vec4(0.03, 0.12, 0.06, 1)",
+            "lod": "lod"
+          }
+        }
+      },
+      "name": "door_leaf"
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 0, 0.04] } },
+      "name": "door_surround"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "letter_{a}.{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 12,
+          "translation": ["(2 * e - 1) * 0.47", 0, 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "belfry_{f}",
+          "repeat": { "count": "sh > 4.5", "index": "bf" },
+          "translation": [0, "by", "hw"]
+        }
+      },
+      "children": [24, 25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "belfry_back_{f}", "mesh": 17, "translation": [0, 0, 0.01] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "belfry_surround_{f}", "mesh": 18, "translation": [0, 0, 0.02] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "louvre_{f}.{l}",
+          "repeat": { "count": 7, "index": "l" },
+          "mesh": 19,
+          "translation": [0, "0.12 + l * 0.12", 0.05],
+          "euler": [40, 0, 0]
+        }
+      }
+    },
+    {
+      "name": "clock_tower",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 28],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

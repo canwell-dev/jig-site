@@ -1,0 +1,328 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "axles": { "type": "int", "default": 2, "min": 2, "max": 3, "group": "Size" },
+        "wheelbase": {
+          "default": 2.6,
+          "min": 1.6,
+          "max": 3.2,
+          "unit": "m",
+          "doc": "Between axles.",
+          "group": "Size"
+        },
+        "radius": {
+          "default": 0.48,
+          "min": 0.35,
+          "max": 0.6,
+          "unit": "m",
+          "doc": "Of the wheels at the tread.",
+          "group": "Size"
+        },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "doc": "How far the train has rolled, as the vehicle's roll (degrees of a 0.95 m wheel).",
+          "unit": "deg",
+          "group": "State"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a modern bogie: frames, springs, transoms and wheelsets on 1435 mm gauge, centred on the origin, rail top at y = 0, along z",
+        "na": "axles",
+        "wb": "wheelbase",
+        "wr": "radius",
+        "fl": "wb * (na - 1) + 1.5"
+      },
+      "meshes": [
+        {
+          "// bogie frame": "side frame; local x along the bogie",
+          "extrude": {
+            "depth": 0.12,
+            "bevel": 0.025,
+            "outline": [
+              ["-fl / 2 + 0.12", 0.17],
+              ["fl / 2 - 0.12", 0.17],
+              ["fl / 2", 0.05],
+              ["fl / 2", -0.05],
+              ["fl / 2 - 0.12", -0.15],
+              ["-fl / 2 + 0.12", -0.15],
+              ["-fl / 2", -0.05],
+              ["-fl / 2", 0.05]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// axlebox": "",
+          "box": { "size": [0.24, 0.3, 0.32], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// axlebox cover": "",
+          "cylinder": { "radius": 0.11, "height": 0.05, "sides": 20 },
+          "material": 0
+        },
+        {
+          "// brake block": "",
+          "box": { "size": [0.1, 0.3, 0.09], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// coil spring": "secondary suspension",
+          "lathe": {
+            "sides": 16,
+            "profile": [
+              [0, 0],
+              [0.11, 0],
+              [0.13, 0.03, 0, 0.012],
+              [0.105, 0.06],
+              [0.13, 0.09, 0, 0.012],
+              [0.105, 0.12],
+              [0.13, 0.15, 0, 0.012],
+              [0.105, 0.18],
+              [0.13, 0.21, 0, 0.012],
+              [0.105, 0.24],
+              [0.13, 0.27, 0, 0.012],
+              [0.105, 0.3],
+              [0.13, 0.32999999999999996, 0, 0.012],
+              [0.105, 0.36],
+              [0.11, 0.38],
+              [0, 0.38]
+            ]
+          },
+          "material": 0,
+          "reduce": 0.3
+        },
+        {
+          "// transom": "",
+          "box": { "size": [2, 0.22, 0.3], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// wheel": "disc wheel, flange to +y",
+          "lathe": {
+            "profile": [
+              [0, -0.1],
+              [0.12, -0.1],
+              [0.14, -0.07],
+              [0.17, -0.03],
+              ["wr + -0.09", -0.035],
+              ["wr + -0.055", -0.07],
+              ["wr + 0", -0.07],
+              ["wr + 0", 0.04],
+              ["wr + 0.025", 0.045],
+              ["wr + 0.035", 0.062, 0, 0.008],
+              ["wr + 0.02", 0.075],
+              ["wr + -0.05", 0.075],
+              ["wr + -0.09", 0.03],
+              [0.17, 0.02],
+              [0.13, 0.065],
+              [0, 0.065]
+            ],
+            "sides": 36
+          },
+          "material": 0
+        },
+        {
+          "// axle": "",
+          "cylinder": { "radius": 0.085, "height": 1.56, "sides": 16 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "physics": {},
+      "baked_values": {
+        "axles": 2,
+        "wheelbase": 2.6,
+        "radius": 0.48,
+        "roll": 0,
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.025, 0.025, 0.028, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "extensions": { "JIG_recipe": { "name": "bogie" } }, "children": [1, 7, 8, 12] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 1.02", "wr + 0.2", 0],
+          "scale": ["2 * s - 1", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 5, 6]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "frame_{s}", "mesh": 0, "euler": [0, 90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axlebox_{a}.{s}",
+          "repeat": { "count": "na", "index": "a" },
+          "mesh": 1,
+          "translation": [0, "wr - (wr + 0.2)", "(a - (na - 1) / 2) * wb"]
+        }
+      },
+      "children": [4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axlebox_cover_{a}.{s}",
+          "mesh": 2,
+          "translation": [0.13, 0, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brake_block_{s}.{k}",
+          "repeat": { "count": "na * 2", "index": "k" },
+          "mesh": 3,
+          "translation": [
+            -0.28,
+            "wr - (wr + 0.2)",
+            "(floor(k / 2) - (na - 1) / 2) * wb + (2 * mod(k, 2) - 1) * (wr + 0.06)"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spring_{s}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 4,
+          "translation": [0, 0.17, "(2 * k - 1) * 0.32"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "transom_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 5,
+          "translation": [0, "wr + 0.2", "(2 * k - 1) * 0.45"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheelset_{a}",
+          "repeat": { "count": "na", "index": "a", "vars": { "za": "(a - (na - 1) / 2) * wb" } },
+          "translation": [0, "wr", "za"],
+          "euler": ["mod(roll * 0.95 / wr, 360)", 0, 0],
+          "joint": { "hinge": { "axis": "x" } },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{a}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "translation": ["(2 * w - 1) * 0.715", 0, 0],
+          "scale": ["2 * w - 1", 1, 1]
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "tyre_{a}.{w}", "mesh": 6, "euler": [0, 0, 90] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "axle_{a}", "mesh": 7, "euler": [0, 0, 90] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 8,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

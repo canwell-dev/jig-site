@@ -1,0 +1,831 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 24,
+          "min": 12,
+          "max": 60,
+          "unit": "m",
+          "doc": "Along x; one bay per ~4 m.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 20,
+          "min": 15,
+          "max": 30,
+          "unit": "m",
+          "doc": "Along z: building (coach), loading island and bays, and the drive lane in front.",
+          "group": "Size"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["bus", "coach"],
+          "default": "bus",
+          "doc": "Bus station (1925): an island with a concrete canopy on steel columns; coach station (1930): a rendered booking-hall block with a cantilevered canopy over the island.",
+          "group": "Make"
+        },
+        "concrete": { "type": "color", "default": [0.6, 0.58, 0.54, 1], "group": "Make" },
+        "tar": { "type": "color", "default": [0.07, 0.07, 0.075, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.08, 0.22, 0.14, 1],
+          "doc": "Columns, fascia and sign posts.",
+          "group": "Make"
+        },
+        "render": {
+          "type": "color",
+          "default": [0.86, 0.82, 0.7, 1],
+          "doc": "Coach station walls.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.86, 0.82, 0.7, 1],
+          "doc": "Fascia band and bay plates.",
+          "group": "Make"
+        },
+        "letter": { "type": "color", "default": [0.6, 0.06, 0.03, 1], "group": "Make" },
+        "glass": { "type": "color", "default": [0.3, 0.38, 0.4, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.15, 0.15, 0.15, 1], "group": "Make" },
+        "bench": {
+          "type": "bool",
+          "default": true,
+          "doc": "A prop_bench3 under the canopy in each bay.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a tarmac apron (origin at its centre, ground at y 0); at the back (-z) the coach booking hall (coach kind), then a kerbed loading island along x with a canopy, saw-tooth bays painted in front of it with a numbered post each, then the drive lane",
+        "hl": "length / 2",
+        "hd": "depth / 2",
+        "coach": "kind == 1",
+        "bus": "kind == 0",
+        "bk": "coach * clamp(depth - 15, 3, 8)",
+        "zi": "-hd + bk + 1.75",
+        "zf": "zi + 1.5",
+        "nb": "max(2, floor(length / 4))",
+        "pitch": "length / nb",
+        "ch": 3.6,
+        "bh": 7.5,
+        "nlane": "floor(length / 3)",
+        "zl": "zf + 7 + max(1.5, (hd - zf - 7) / 2)"
+      },
+      "floor": 0,
+      "models": [{ "uri": "prop_bench3.jig" }],
+      "meshes": [
+        {
+          "// apron": "",
+          "box": { "size": ["length", 0.05, "depth"], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// island": "",
+          "box": { "size": ["length", 0.15, 3], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// island kerb": "",
+          "box": { "size": ["length", 0.16, 0.2], "radius": 0.02 },
+          "material": 2
+        },
+        { "// bay line": "", "box": { "size": [0.12, 0.004, 7] }, "material": 3 },
+        { "// lane line": "", "box": { "size": [1.2, 0.004, 0.12] }, "material": 3 },
+        {
+          "// column": "",
+          "cylinder": { "radius": 0.13, "height": "ch", "sides": 20 },
+          "material": 4
+        },
+        {
+          "// column base": "",
+          "cylinder": { "radius": 0.2, "height": 0.15, "sides": 20 },
+          "material": 1
+        },
+        {
+          "// spine beam": "",
+          "box": { "size": ["length", 0.45, 0.3], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// canopy roof": "",
+          "box": { "size": ["length + 0.3", 0.16, "cw"], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// fascia": "",
+          "box": { "size": ["length + 0.4", 0.5, 0.08], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// fascia band": "",
+          "box": { "size": ["length + 0.42", 0.3, 0.02], "radius": 0.005 },
+          "material": 5
+        },
+        {
+          "// name bus": "",
+          "text": { "text": "BUS STATION", "size": 0.22, "depth": 0.006, "stroke": 0.035 },
+          "material": 6
+        },
+        {
+          "// name coach": "",
+          "text": { "text": "COACH STATION", "size": 0.22, "depth": 0.006, "stroke": 0.035 },
+          "material": 6
+        },
+        {
+          "// sign post": "",
+          "cylinder": { "radius": 0.035, "height": 2.6, "sides": 12 },
+          "material": 4
+        },
+        {
+          "// bay plate": "",
+          "cylinder": { "radius": 0.2, "height": 0.025, "sides": 28 },
+          "material": 5
+        },
+        {
+          "// bay number": "",
+          "text": { "text": "{b + 1}", "size": 0.18, "depth": 0.006, "stroke": 0.03 },
+          "material": 6
+        },
+        {
+          "// block": "",
+          "box": { "size": ["length", "bh", "max(0.5, bk)"], "radius": 0.04 },
+          "material": 7
+        },
+        {
+          "// block coping": "",
+          "box": { "size": ["length + 0.2", 0.2, "bk + 0.2"], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// window band": "",
+          "box": { "size": ["length - 2", 1.4, 0.06], "radius": 0.02 },
+          "material": 8
+        },
+        {
+          "// mullion": "",
+          "box": { "size": [0.06, 1.4, 0.08], "radius": 0.01 },
+          "material": 9
+        },
+        {
+          "// tower": "",
+          "box": { "size": [3, "bh + 3.5", "bk + 0.6"], "radius": 0.05 },
+          "material": 7
+        },
+        {
+          "// tower fin": "",
+          "box": { "size": [0.3, "bh + 2.5", 0.3], "radius": 0.04 },
+          "material": 7
+        },
+        {
+          "// tower glass": "",
+          "box": { "size": [0.5, "bh + 1", 0.06], "radius": 0.02 },
+          "material": 8
+        },
+        {
+          "// doors": "",
+          "box": { "size": [2.4, 2.3, 0.06], "radius": 0.02 },
+          "material": 8
+        },
+        {
+          "// door frame": "",
+          "box": { "size": [2.6, 2.45, 0.05], "radius": 0.02 },
+          "material": 9
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 10
+        },
+        {
+          "// plan use bay_wait_u": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use bay_space_u": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (pitch - 0.6) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 6.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (pitch - 0.6) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 6.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (pitch - 0.6) / 2 - 0.0125)",
+                "max(0.013500000000000002, 6.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (pitch - 0.6) / 2 - 0.0125)",
+                "max(0.013500000000000002, 6.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan movement drive_lane": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (max(1.5, hd - zf - 7)) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (max(1.5, hd - zf - 7)) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (max(1.5, hd - zf - 7)) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (max(1.5, hd - zf - 7)) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 12
+        }
+      ],
+      "baked_values": {
+        "length": 24,
+        "depth": 20,
+        "kind": "bus",
+        "concrete": [0.6, 0.58, 0.54, 1],
+        "tar": [0.07, 0.07, 0.075, 1],
+        "paint": [0.08, 0.22, 0.14, 1],
+        "render": [0.86, 0.82, 0.7, 1],
+        "trim": [0.86, 0.82, 0.7, 1],
+        "letter": [0.6, 0.06, 0.03, 1],
+        "glass": [0.3, 0.38, 0.4, 1],
+        "frame": [0.15, 0.15, 0.15, 1],
+        "bench": true,
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false,
+        "lod": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["bus_station", "road", "seating"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "tar",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(tar, vec4(0.2, 0.2, 0.2, 1), wear * 0.2)", "density": 2300 }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, vec4(0.4, 0.4, 0.38, 1), wear * 0.3)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "kerb",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.5, 0.49, 0.46, 1)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(vec4(0.92, 0.9, 0.8, 1), tar, wear * 0.4)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "paint", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "trim", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "letter", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "render",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(render, vec4(0.5, 0.48, 0.42, 1), wear * 0.25)",
+            "density": 1800
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "glass", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "frame", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "bus_station" } },
+      "children": [1, 2, 4, 10, 11, 21, 36, 37, 38, 39]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "apron",
+          "translation": [0, 0.025, 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "island",
+          "translation": [0, 0.075, "zi"],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kerb_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0.005, "(2 * s - 1) * 1.45"],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "translation": ["-hl + (b + 0.5) * pitch", 0, "zf"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_line_{b}",
+          "translation": ["pitch / 2 - 1", 0.052, 3.6],
+          "euler": [0, "degrees(atan(2 / 7))", 0],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_post_{b}",
+          "translation": ["-pitch / 2 + 0.5", 1.45, -0.25],
+          "mesh": 13
+        }
+      },
+      "children": [7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_plate_{b}",
+          "translation": [0, 1, 0.05],
+          "euler": [90, 0, 0],
+          "mesh": 14
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bay_number_{b}", "translation": [0, 1, 0.07], "mesh": 15 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_{b}",
+          "repeat": { "count": "bench", "index": "bn" },
+          "translation": [0.3, 0.15, -1.9],
+          "values": { "length": 1.8, "wear": "wear", "seed": "seed + b", "lod": "lod" },
+          "model": 0
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lane_mark_{m}",
+          "repeat": { "count": "nlane", "index": "m" },
+          "translation": ["-hl + (m + 0.5) * length / nlane", 0.052, "zl"],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bus_canopy",
+          "repeat": { "count": "bus", "index": "kb", "vars": { "cw": 7 } },
+          "translation": [0, 0, "zi"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 14, 16, 17, 18, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{c}",
+          "repeat": { "count": "nb - 1", "index": "c" },
+          "translation": ["-hl + (c + 1) * pitch", "0.15 + ch / 2", 0],
+          "mesh": 5
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "column_base_{c}", "translation": [0, "-ch / 2 + 0.075", 0], "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": ["(2 * e - 1) * (hl - 0.6)", "0.15 + ch / 2", 0],
+          "mesh": 5
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_end_base_{e}",
+          "translation": [0, "-ch / 2 + 0.075", 0],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "spine", "translation": [0, "ch - 0.05", 0], "mesh": 7 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "canopy_roof", "translation": [0, "ch + 0.25", 0], "mesh": 8 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fascia_{f}",
+          "repeat": { "count": 2, "index": "f" },
+          "translation": [0, "ch + 0.2", "(2 * f - 1) * 3.54"],
+          "mesh": 9
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fascia_band_{f}",
+          "translation": [0, 0.05, "(2 * f - 1) * 0.05"],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "name_bus", "translation": [0, "ch + 0.25", 3.65], "mesh": 11 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_hall",
+          "repeat": { "count": "coach", "index": "kc", "vars": { "cw": "zf - (-hd + bk) + 1" } },
+          "translation": [0, 0, "-hd + bk / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22, 23, 24, 26, 29, 31]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "block", "translation": [0, "bh / 2", 0], "mesh": 16 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coping", "translation": [0, "bh + 0.1", 0], "mesh": 17 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "upper_windows", "translation": [0, 5.3, "bk / 2 + 0.01"], "mesh": 18 }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_mullion_{m}",
+          "repeat": { "count": "floor((length - 2) / 1.5) + 1", "index": "m" },
+          "translation": ["-(length - 2) / 2 + m * (length - 2) / floor((length - 2) / 1.5)", 0, 0.01],
+          "mesh": 19
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tower", "translation": [0, "(bh + 3.5) / 2", 0.3], "mesh": 20 }
+      },
+      "children": [27, 28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tower_fin_{t}",
+          "repeat": { "count": 3, "index": "t" },
+          "translation": ["(t - 1) * 0.9", -0.5, "bk / 2 + 0.45"],
+          "mesh": 21
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tower_glass_{t}",
+          "repeat": { "count": 2, "index": "t" },
+          "translation": ["(t - 0.5) * 0.9", 0.2, "bk / 2 + 0.32"],
+          "mesh": 22
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "entrance_frame",
+          "translation": [3.2, 1.225, "bk / 2 + 0.02"],
+          "mesh": 24
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "entrance_doors", "translation": [0, -0.05, 0.02], "mesh": 23 }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "coach_canopy", "translation": [0, 0, "bk / 2"] } },
+      "children": [32, 33, 35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coach_canopy_roof",
+          "translation": [0, "ch + 0.25", "cw / 2"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coach_fascia", "translation": [0, "ch + 0.2", "cw + 0.04"], "mesh": 9 }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coach_fascia_band", "translation": [0, 0.05, 0.05], "mesh": 10 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "name_coach", "translation": [0, "ch + 0.25", "cw + 0.1"], "mesh": 12 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_wait_{u}",
+          "repeat": { "count": "nb", "index": "u" },
+          "translation": ["-hl + (u + 0.5) * pitch", 0.15, "zf - 0.6"],
+          "use": { "role": "wait", "pose": "stand", "group": "bays" }
+        }
+      },
+      "children": [40]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_space_{u}",
+          "repeat": { "count": "nb", "index": "u" },
+          "translation": ["-hl + (u + 0.5) * pitch", 1.5, "zf + 3.6"],
+          "clearance": { "size": ["pitch - 0.6", 3, 6.5], "purpose": "use" }
+        }
+      },
+      "children": [41]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drive_lane",
+          "translation": [0, 2, "zl"],
+          "clearance": { "size": ["length", 4, "max(1.5, hd - zf - 7)"], "purpose": "movement" }
+        }
+      },
+      "children": [42]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 25,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bay_wait_u",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bay_space_u",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_drive_lane",
+          "mesh": 28,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

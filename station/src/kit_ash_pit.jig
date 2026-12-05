@@ -1,0 +1,552 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 6.1,
+          "min": 3,
+          "max": 20,
+          "unit": "m",
+          "doc": "Length of the pit (and of the track over it), along x.",
+          "group": "Size"
+        },
+        "ashes": {
+          "default": 0.4,
+          "min": 0,
+          "max": 1,
+          "doc": "How much raked-out ash lies on the pit floor.",
+          "unit": "%",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "rail": { "type": "color", "default": [0.1, 0.085, 0.075, 1], "group": "Make" },
+        "sleeper": { "type": "color", "default": [0.075, 0.05, 0.035, 1], "group": "Make" },
+        "ballast": { "type": "color", "default": [0.15, 0.14, 0.12, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.05, 0.045, 0.04, 1], "group": "Make" },
+        "brick": { "type": "color", "default": [0.34, 0.1, 0.055, 1], "group": "Make" },
+        "blue_brick": { "type": "color", "default": [0.05, 0.05, 0.07, 1], "group": "Make" },
+        "ash": { "type": "color", "default": [0.16, 0.15, 0.14, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a length of kit_track (along x, centred on z = 0, rail tops y = rt as kit_track) over a brick-lined pit between the rails, its floor pd below the model floor (the ground needs a hole there); steps down at -x",
+        "g": 1.435,
+        "rx": "g / 2 + 0.035",
+        "bt": 0.25,
+        "sy": "bt + 0.02",
+        "ry": "sy + 0.095",
+        "rt": "ry + 0.14",
+        "pd": -0.62,
+        "wt": "ry - 0.15",
+        "wi": "rx - 0.225",
+        "wo": "rx + 0.225",
+        "nc": "max(2, floor(length / 0.6))",
+        "nsteps": 3,
+        "nh": "max(1, floor(length / 2.5))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// ballast": "the bed beside the pit, its section (out from the wall, up) along x",
+          "extrude": {
+            "depth": "length",
+            "outline": [["wo", 0], [2, 0], [1.42, "bt"], ["wo", "bt"]]
+          },
+          "material": 0
+        },
+        {
+          "// side wall": "brick wall under a rail, from the pit floor up to the baulk",
+          "box": { "size": ["length", "wt - pd", 0.45], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// pit floor": "blue-brick floor, falling to the drain in the middle",
+          "box": { "size": ["length - 0.02", 0.12, "2 * wi"], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// drain": "iron drain grating at the far end of the pit floor",
+          "box": { "size": [0.4, 0.02, 0.3], "radius": 0.005 },
+          "material": 5
+        },
+        {
+          "// end wall": "brick wall closing the pit at an end",
+          "box": { "size": [0.35, "wt - pd", "2 * wi + 0.9"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// step": "a brick step down into the pit",
+          "box": { "size": [0.3, "(nsteps - t) * rise", "2 * wi - 0.01"], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// baulk": "longitudinal timber the rail is bolted to",
+          "box": { "size": ["length", 0.15, 0.3], "radius": 0.012 },
+          "material": 4
+        },
+        {
+          "// rail": "bullhead rail along x",
+          "extrude": {
+            "depth": "length",
+            "bevel": 0.004,
+            "outline": [
+              [-0.03, 0],
+              [0.03, 0],
+              [0.03, 0.03],
+              [0.01, 0.045],
+              [0.01, 0.095],
+              [0.035, 0.11],
+              {
+                "arc": { "center": [0, 0.12], "radius": [0.035, 0.02], "from": 0, "to": 180 }
+              },
+              [-0.035, 0.11],
+              [-0.01, 0.095],
+              [-0.01, 0.045],
+              [-0.03, 0.03]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// running surface": "",
+          "box": { "size": [0.03, 0.004, "length"] },
+          "material": 6
+        },
+        {
+          "// clip": "iron clip and bolt holding the rail foot to the baulk",
+          "box": { "size": [0.08, 0.03, 0.06], "radius": 0.006 },
+          "material": 5
+        },
+        {
+          "// ash heap": "a raked-out heap of ash",
+          "sphere": { "radius": 0.5, "sides": 16 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan rail": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-length / 2", -0.035],
+              ["length / 2", -0.035],
+              ["length / 2", 0.035],
+              ["-length / 2", 0.035]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan opening pit": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (2 * wo) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (2 * wo) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (2 * wo) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (2 * wo) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use pit_rake": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["ash_pit", "track"] },
+      "physics": {},
+      "baked_values": {
+        "length": 6.1,
+        "ashes": 0.4,
+        "seed": 0,
+        "rail": [0.1, 0.085, 0.075, 1],
+        "sleeper": [0.075, 0.05, 0.035, 1],
+        "ballast": [0.15, 0.14, 0.12, 1],
+        "iron": [0.05, 0.045, 0.04, 1],
+        "brick": [0.34, 0.1, 0.055, 1],
+        "blue_brick": [0.05, 0.05, 0.07, 1],
+        "ash": [0.16, 0.15, 0.14, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "ash_pit" } },
+      "children": [1, 8, 14, 15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": [1, 1, "2 * s - 1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "ballast_{s}", "mesh": 0, "euler": [0, -90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "wall_{s}", "mesh": 1, "translation": [0, "(wt + pd) / 2", "rx"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "baulk_{s}", "mesh": 6, "translation": [0, "wt + 0.075", "rx"] }
+      },
+      "children": [5, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{s}",
+          "mesh": 7,
+          "translation": [0, "ry - wt - 0.075", 0],
+          "euler": [0, 90, 0]
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "running_surface_{s}", "mesh": 8, "translation": [0, 0.1385, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "clip_{s}.{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "mesh": 9,
+          "translation": ["(c + 0.5) * length / nc - length / 2", 0.09, "(2 * mod(c, 2) - 1) * 0.07"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pit",
+          "translation": [0, "pd / 2", 0],
+          "opening": { "size": ["length", "-pd", "2 * wo"], "floor": true }
+        }
+      },
+      "children": [9, 10, 11, 12, 13, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pit_floor",
+          "mesh": 2,
+          "translation": [0, "pd + 0.06", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drain",
+          "mesh": 3,
+          "translation": ["length / 2 - 0.6", "pd + 0.125", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_wall_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 4,
+          "translation": ["(2 * e - 1) * (length / 2 + 0.175)", "(wt + pd) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "step_{t}",
+          "repeat": {
+            "count": "nsteps",
+            "index": "t",
+            "vars": { "rise": "(wt - pd) / (nsteps + 1)" }
+          },
+          "mesh": 5,
+          "translation": ["-length / 2 + (t + 0.5) * 0.3", "pd + 0.12 + (nsteps - t) * rise / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ash_heap_{h}",
+          "repeat": {
+            "count": "(ashes > 0) * nh",
+            "index": "h",
+            "vars": { "hs": "ashes * (0.6 + 0.4 * hash(h, seed + 9))" }
+          },
+          "mesh": 10,
+          "translation": [
+            "-length / 2 + 1.4 + (h + 0.5) * (length - 1.6) / nh + (hash(h, seed + 2) - 0.5) * 0.6",
+            "pd + 0.12",
+            "(hash(h, seed + 3) - 0.5) * 0.3"
+          ],
+          "scale": ["1.1 * hs + 0.2", "0.6 * hs", "min(wi - 0.02, 0.5 * hs + 0.1) / 0.5"],
+          "euler": [0, "(hash(h, seed + 5) - 0.5) * 40", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pit_rake",
+          "translation": ["length / 2 - 1.2", "pd + 0.12", 0],
+          "euler": [0, -90, 0],
+          "use": { "role": "work", "pose": "stand" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rail_{sy_rail}",
+          "mesh": 12,
+          "repeat": { "count": 2, "index": "sy_rail" },
+          "floor": true,
+          "translation": [0, 0.005, "(2 * sy_rail - 1) * rx"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_pit",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_pit_rake",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "ballast",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(ballast, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1600
+          }
+        }
+      }
+    },
+    {
+      "name": "rail",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(rail, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(brick, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "blue_brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(blue_brick, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "baulk",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(sleeper, sleeper * 0.8, (floor(hash(s, seed) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "running surface",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "ash",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(ash, ash * 0.6, (floor(hash(h, seed + 4) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_opening",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.55, 0.6, 0.65, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

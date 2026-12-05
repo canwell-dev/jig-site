@@ -1,0 +1,523 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "rise": {
+          "default": 0.9,
+          "min": 0.15,
+          "max": 2,
+          "unit": "m",
+          "doc": "Height climbed at 1 in 12, from the floor (origin, front +z) to y = rise at the back (-z); a 1.5 m landing after every 0.5 m of rise.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 1.5,
+          "min": 1.2,
+          "max": 3,
+          "unit": "m",
+          "doc": "Clear width between the kerbs.",
+          "group": "Size"
+        },
+        "handrails": {
+          "type": "int",
+          "default": 2,
+          "min": 0,
+          "max": 2,
+          "doc": "Sides with a handrail (1: the -x side): two tube rails at 1.0 and 0.6 m on posts.",
+          "group": "Make"
+        },
+        "concrete": { "type": "color", "default": [0.55, 0.54, 0.5, 1], "group": "Make" },
+        "surface": {
+          "type": "color",
+          "default": [0.3, 0.3, 0.3, 1],
+          "doc": "Non-slip surfacing.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.62, 0.64, 0.64, 1],
+          "doc": "Galvanised (grey) or painted handrails.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a step-free concrete ramp (1980) at 1 in 12, centred, climbing from the front (+z, y 0) to the back (-z, y = rise) in flights of at most 0.5 m rise with 1.5 m landings between; upstand kerbs both sides and tubular steel handrails at two heights",
+        "nf": "max(1, ceil(rise / 0.5 - 0.001))",
+        "rf": "rise / nf",
+        "fl": "rf * 12",
+        "ll": 1.5,
+        "run": "nf * fl + (nf - 1) * ll",
+        "ang": "degrees(atan(1 / 12))",
+        "sl": "sqrt(fl * fl + rf * rf)",
+        "xs": "width / 2 + 0.06",
+        "npo": "max(1, ceil(fl / 1.6))"
+      },
+      "meshes": [
+        {
+          "// body": "concrete flight, solid to the floor",
+          "extrude": {
+            "depth": "width + 0.24",
+            "outline": [[0, "-yb - 0.05"], ["fl", "-yb - 0.05"], ["fl", "rf"], [0, 0]]
+          },
+          "material": 0
+        },
+        {
+          "// landing": "landing between flights",
+          "box": { "size": ["width + 0.24", "rf + yb + 0.05", "ll"] },
+          "material": 0
+        },
+        {
+          "// skin": "non-slip surfacing on a flight",
+          "box": { "size": ["width", 0.012, "sl"] },
+          "material": 1
+        },
+        {
+          "// landing_skin": "",
+          "box": { "size": ["width", 0.012, "ll"] },
+          "material": 1
+        },
+        {
+          "// kerb": "upstand kerb",
+          "box": { "size": [0.12, 0.1, "sl"], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// landing_kerb": "",
+          "box": { "size": [0.12, 0.1, "ll"], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// rail": "tube rail along a flight",
+          "box": { "size": [0.048, 0.048, "sl"], "radius": 0.023 },
+          "material": 3
+        },
+        {
+          "// landing_rail": "",
+          "box": { "size": [0.048, 0.048, "ll"], "radius": 0.023 },
+          "material": 3
+        },
+        {
+          "// post": "tube post",
+          "cylinder": { "radius": 0.024, "height": 1, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// end": "rail end: on 0.3 m past the ramp, turned down",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, -0.3, { "radius": 0.1 }], [0, -0.4, -0.3]],
+            "sections": [{ "t": 0, "points": { "circle": 0.024 } }],
+            "sides": 10,
+            "steps": 16
+          },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan walk_line": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.0125, "-run / 2 + 0.4"],
+              [0.0125, "-run / 2 + 0.4"],
+              [0.0125, "run / 2 - 0.1"],
+              [-0.0125, "run / 2 - 0.1"]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// plan walk_arrow": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [[0, "-run / 2 + 0.1"], [-0.12, "-run / 2 + 0.4"], [0.12, "-run / 2 + 0.4"]]
+          },
+          "material": 4
+        },
+        {
+          "// plan movement ramp_foot": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan movement ramp_head": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["ramp", "circulation"] },
+      "physics": {},
+      "baked_values": {
+        "rise": 0.9,
+        "width": 1.5,
+        "handrails": 2,
+        "concrete": [0.55, 0.54, 0.5, 1],
+        "surface": [0.3, 0.3, 0.3, 1],
+        "paint": [0.62, 0.64, 0.64, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "ramp" } },
+      "children": [1, 15, 16, 17, 18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flight_{f}",
+          "repeat": { "count": "nf", "index": "f", "vars": { "yb": "f * rf" } },
+          "translation": [0, "yb", "run / 2 - f * (fl + ll)"],
+          "euler": [0, 180, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 8, 9]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "body_{f}", "euler": [0, -90, 0], "mesh": 0 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "skin_{f}",
+          "translation": [0, "rf / 2 + 0.006", "fl / 2"],
+          "euler": ["-ang", 0, 0],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landing_{f}",
+          "repeat": { "count": "f < nf - 1", "index": "l" },
+          "translation": [0, 0, "fl + ll / 2"]
+        }
+      },
+      "children": [5, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landing_body_{f}",
+          "translation": [0, "(rf - yb - 0.05) / 2", 0],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landing_skin_{f}", "translation": [0, "rf + 0.006", 0], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landing_kerb_{f}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * xs", "rf + 0.05", 0],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kerb_{f}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * xs", "rf / 2 + 0.05", "fl / 2"],
+          "euler": ["-ang", 0, 0],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handrail_{f}.{s}",
+          "repeat": { "count": "handrails", "index": "s" },
+          "translation": ["(1 - 2 * s) * xs", 0.1, 0]
+        }
+      },
+      "children": [10, 11, 12, 13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{f}.{s}.{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": [0, "rf / 2 + mix(0.9, 0.5, h)", "fl / 2"],
+          "euler": ["-ang", 0, 0],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{f}.{s}.{k}",
+          "repeat": { "count": "npo + 1", "index": "k" },
+          "translation": [0, "k * rf / npo + 0.45", "k * fl / npo"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landing_rail_{f}.{s}.{h}",
+          "repeat": { "count": "2 * (f < nf - 1)", "index": "h" },
+          "translation": [0, "rf + mix(0.9, 0.5, h)", "fl + ll / 2"],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_end_{f}.{s}.{h}",
+          "repeat": { "count": "2 * (f == 0)", "index": "h" },
+          "translation": [0, "mix(0.9, 0.5, h)", 0],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head_end_{f}.{s}.{h}",
+          "repeat": { "count": "2 * (f == nf - 1)", "index": "h" },
+          "translation": [0, "rf + mix(0.9, 0.5, h)", "fl"],
+          "euler": [0, 180, 0],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ramp_foot",
+          "translation": [0, 1, "run / 2 + 0.75"],
+          "clearance": { "size": ["width", 2, 1.5], "purpose": "movement" }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ramp_head",
+          "translation": [0, "rise + 1", "-run / 2 - 0.75"],
+          "clearance": { "size": ["width", 2, 1.5], "purpose": "movement" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_line",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_arrow",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_ramp_foot",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_ramp_head",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, concrete * vec4(0.85, 0.85, 0.83, 1), (floor(hash(f, seed) * 3) / 2))",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "surface",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(surface, vec4(0.45, 0.44, 0.42, 1), wear * 0.4)",
+            "density": 2000
+          }
+        }
+      }
+    },
+    {
+      "name": "kerb",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "concrete * vec4(0.92, 0.92, 0.9, 1)", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "paint" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

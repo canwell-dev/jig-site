@@ -1,0 +1,592 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 1.2,
+          "min": 0.9,
+          "max": 2.1,
+          "unit": "m",
+          "doc": "Two doors; three from 1.5 m, the middle one mirrored.",
+          "group": "Size"
+        },
+        "height": { "default": 2.1, "min": 1.8, "max": 2.5, "unit": "m", "group": "Size" },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 999,
+          "track": false,
+          "group": "Make"
+        },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.022, 1], "group": "Make" },
+        "fabric": {
+          "type": "color",
+          "default": [0.12, 0.1, 0.09, 1],
+          "doc": "The clothes hanging inside.",
+          "group": "Make"
+        },
+        "wear": { "default": 0, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 110,
+          "unit": "deg",
+          "live": true,
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "open": { "door_open": 80 }, "walnut": { "wood": [0.22, 0.12, 0.06, 1] } },
+      "vars": {
+        "// layout": "0.6 deep, hollow above a row of drawers (0.12–0.44); doors 0.45 up to the frieze 0.15 under the top; clothes on a rail inside",
+        "d": 0.6,
+        "nd": "2 + (width >= 1.5)",
+        "bw": "(width - 0.06) / nd",
+        "dw": "bw - 0.01",
+        "dh": "height - 0.62",
+        "pa": "(dw - 0.14) / 2",
+        "yc": "dh / 2 - 0.07 - 0.5 * pa",
+        "ng": "floor((width - 0.12) / 0.15)",
+        "gp": "(width - 0.12) / ng",
+        "tone": "mix(wood, vec4(0.3, 0.24, 0.18, 1), wear * 0.35)"
+      },
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": ["width + 0.03", 0.12, "d + 0.02"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 1 side": "",
+          "box": { "size": [0.025, "height - 0.27", "d"], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 2 back": "",
+          "box": { "size": ["width - 0.04", "height - 0.27", 0.015] },
+          "material": 0
+        },
+        {
+          "// 3 deck": "inside floor and ceiling of the hanging space",
+          "box": { "size": ["width - 0.04", 0.025, "d - 0.02"] },
+          "material": 0
+        },
+        {
+          "// 4 drawer case": "",
+          "box": { "size": ["width - 0.04", 0.3, "d - 0.03"] },
+          "material": 0
+        },
+        {
+          "// 5 drawer front": "",
+          "box": { "size": ["bw - 0.02", 0.26, 0.022], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 6 knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.012, 0], [0.007, 0.012], [0.014, 0.024, 0, 0.007], [0, 0.032]],
+            "sides": 16
+          },
+          "material": 1
+        },
+        {
+          "// 7 door frame": "hinge edge at x 0, an arch-headed opening",
+          "extrude": {
+            "depth": 0.022,
+            "bevel": 0.005,
+            "outline": [[0, "-dh / 2"], ["dw", "-dh / 2"], ["dw", "dh / 2"], [0, "dh / 2"]],
+            "holes": [
+              [
+                [0.07, "-dh / 2 + 0.07"],
+                ["dw - 0.07", "-dh / 2 + 0.07"],
+                ["dw - 0.07", "yc"],
+                {
+                  "arc": {
+                    "center": ["dw / 2", "yc"],
+                    "radius": ["pa", "0.5 * pa"],
+                    "from": 0,
+                    "to": 180
+                  }
+                }
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 8 raised panel": "",
+          "extrude": {
+            "depth": 0.018,
+            "bevel": 0.008,
+            "outline": [
+              [0.071, "-dh / 2 + 0.071"],
+              ["dw - 0.071", "-dh / 2 + 0.071"],
+              ["dw - 0.071", "yc"],
+              {
+                "arc": {
+                  "center": ["dw / 2", "yc"],
+                  "radius": ["pa - 0.001", "0.5 * pa - 0.001"],
+                  "from": 0,
+                  "to": 180
+                }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 9 mirror": "fills the opening of the middle door",
+          "extrude": {
+            "depth": 0.006,
+            "outline": [
+              [0.068, "-dh / 2 + 0.068"],
+              ["dw - 0.068", "-dh / 2 + 0.068"],
+              ["dw - 0.068", "yc"],
+              {
+                "arc": {
+                  "center": ["dw / 2", "yc"],
+                  "radius": ["pa + 0.002", "0.5 * pa + 0.002"],
+                  "from": 0,
+                  "to": 180
+                }
+              }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 10 frieze": "",
+          "box": { "size": ["width + 0.01", 0.12, "d + 0.01"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 11 cornice": "",
+          "box": { "size": ["width + 0.08", 0.05, "d + 0.06"], "radius": 0.018 },
+          "material": 0
+        },
+        {
+          "// 12 pediment": "arched crest on the cornice",
+          "extrude": {
+            "depth": 0.03,
+            "bevel": 0.006,
+            "outline": [
+              ["-width * 0.3", 0],
+              ["width * 0.3", 0],
+              ["width * 0.3", 0.03],
+              {
+                "arc": {
+                  "center": [0, 0.03],
+                  "radius": ["width * 0.3", 0.11],
+                  "from": 0,
+                  "to": 180
+                }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 13 hanging rail": "",
+          "loft": {
+            "path": [["-width / 2 + 0.03", 0, 0], ["width / 2 - 0.03", 0, 0]],
+            "sides": 12,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.011 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 14 garment": "a coat on its hanger, flat across the rail",
+          "box": { "size": [0.05, 0.95, 0.44], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 15 hanger": "",
+          "loft": {
+            "path": [[0, -0.04, -0.2], [0, 0, 0], [0, -0.04, 0.2]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.006 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 16 keyhole escutcheon": "",
+          "box": { "size": [0.018, 0.04, 0.004], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan access wardrobe_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0.03, "mounts": ["floor"], "tags": ["wardrobe", "bedroom"] },
+      "physics": {},
+      "clips": { "open": { "length": 1.5, "values": { "door_open": "80 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "width": 1.2,
+        "height": 2.1,
+        "seed": 0,
+        "wood": [0.16, 0.05, 0.022, 1],
+        "fabric": [0.12, 0.1, 0.09, 1],
+        "wear": 0,
+        "door_open": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "tone", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "mirror",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "mirror" },
+          "values": { "paint": [0.8, 0.82, 0.85, 1], "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "fabric",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(fabric, vec4(0.2, 0.06, 0.05, 1), step(0.6, hash(g, seed)) * 0.7 + step(0.85, hash(g, seed + 1)) * 0.3)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "wardrobe",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 20, 21],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.06, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": ["(s * 2 - 1) * (width / 2 - 0.0125)", "0.12 + (height - 0.27) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "0.12 + (height - 0.27) / 2", "-d / 2 + 0.0075"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 3,
+          "translation": [0, "k * (height - 0.6) + 0.4325", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "drawer_case",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, 0.27, -0.005],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drawer_{b}",
+          "repeat": { "count": "nd", "index": "b" },
+          "mesh": 5,
+          "translation": ["-width / 2 + 0.03 + (b + 0.5) * bw", 0.285, "d / 2 - 0.006"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{i}",
+          "repeat": {
+            "count": "nd",
+            "index": "i",
+            "vars": { "hs": "i >= nd / 2", "mir": "(nd == 3) * (i == 1)" }
+          },
+          "translation": [
+            "-width / 2 + 0.03 + i * bw + 0.005 + hs * dw",
+            "0.45 + dh / 2",
+            "d / 2 + 0.011"
+          ],
+          "euler": [0, "(1 - 2 * hs) * -door_open", 0],
+          "scale": ["1 - 2 * hs", 1, 1],
+          "joint": {
+            "hinge": {
+              "axis": "y",
+              "limits": [
+                "min(0, (1 - 2 * (i >= nd / 2)) * -110)",
+                "max(0, (1 - 2 * (i >= nd / 2)) * -110)"
+              ]
+            }
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14, 15, 16, 17]
+    },
+    {
+      "name": "frieze",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": [0, "height - 0.11", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cornice",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": [0, "height - 0.025", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pediment",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, "height", "d / 2 + 0.01"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "hanging_rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 13,
+          "translation": [0, "height - 0.3", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "garment_{g}",
+          "repeat": { "count": "ng", "index": "g" },
+          "translation": [
+            "-width / 2 + 0.06 + (g + 0.5) * gp + 0.02 * (hash(g, seed + 2) - 0.5)",
+            "height - 0.3",
+            0
+          ],
+          "euler": [0, "8 * (hash(g, seed + 3) - 0.5)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drawer_knob_{n}",
+          "repeat": { "count": 2, "index": "n" },
+          "mesh": 6,
+          "translation": ["(n * 2 - 1) * bw / 4", 0, 0.011],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    { "name": "frame", "extensions": { "JIG_recipe": { "mesh": 7 } } },
+    {
+      "name": "panel",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "1 - mir", "index": "pn" },
+          "mesh": 8,
+          "translation": [0, 0, 0.004]
+        }
+      }
+    },
+    {
+      "name": "mirror",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "mir", "index": "mr" },
+          "mesh": 9,
+          "translation": [0, 0, 0.002]
+        }
+      }
+    },
+    {
+      "name": "escutcheon",
+      "extensions": { "JIG_recipe": { "mesh": 16, "translation": ["dw - 0.035", 0, 0.012] } }
+    },
+    {
+      "name": "garment",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, -0.5, 0] } }
+    },
+    {
+      "name": "hanger",
+      "extensions": { "JIG_recipe": { "mesh": 15, "translation": [0, -0.03, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wardrobe_front",
+          "translation": [0, 1, 0.65],
+          "clearance": { "size": ["width", 2, 0.7], "purpose": "access" }
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_wardrobe_front",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

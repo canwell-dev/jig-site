@@ -1,0 +1,807 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["k6", "kx100"],
+          "default": "k6",
+          "doc": "Cast-iron red kiosk with a domed roof, crowns and small panes (1936-1990s), or the steel and glass KX100 (1985-2010).",
+          "group": "Make"
+        },
+        "open": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The door, hinged at -x, swings out to 100 degrees.",
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "The TELEPHONE signs and the lamp inside.",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.62, 0.03, 0.02, 1],
+          "doc": "Kiosk red (K6); the KX100 frame is steel.",
+          "group": "Make"
+        },
+        "light_color": { "type": "color", "default": [1, 0.95, 0.85, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a public telephone kiosk on y = 0, centred on the origin, door at the front (+z) hinged at -x; the telephone on the back wall inside",
+        "k6": "kind == 'k6'",
+        "kx": "kind == 'kx100'",
+        "hw": 0.455
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": [1.03, 0.1, 1.03], "radius": 0.02 },
+          "material": 4
+        },
+        {
+          "// 1 post": "",
+          "box": { "size": [0.1, 2.2, 0.1], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 2 pane": "",
+          "box": { "size": [0.73, 1.45, 0.012], "radius": 0 },
+          "material": 1
+        },
+        {
+          "// 3 kick": "",
+          "box": { "size": [0.75, 0.5, 0.04], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 4 bar_v": "",
+          "box": { "size": [0.025, 1.45, 0.03], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 5 bar_h": "",
+          "box": { "size": [0.73, 0.025, 0.03], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 6 head": "",
+          "box": { "size": [0.97, 0.28, 0.97], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 7 sign": "",
+          "box": { "size": [0.7, 0.13, 0.012], "radius": 0.005 },
+          "material": 2
+        },
+        {
+          "// 8 sign_text": "",
+          "text": { "text": "TELEPHONE", "size": 0.065, "depth": 0.004, "stroke": 0.011 },
+          "material": 3
+        },
+        {
+          "// 9 vault_x": "",
+          "extrude": {
+            "outline": [
+              [-0.495, 0],
+              [0.495, 0],
+              [0.495, 0.12],
+              {
+                "arc": { "center": [0, 0.12], "radius": [0.495, 0.16], "from": 0, "to": 180 }
+              }
+            ],
+            "depth": 0.99,
+            "bevel": 0.02
+          },
+          "material": 0
+        },
+        {
+          "// 10 vault_z": "",
+          "extrude": {
+            "outline": [
+              [-0.495, 0],
+              [0.495, 0],
+              [0.495, 0.12],
+              {
+                "arc": { "center": [0, 0.12], "radius": [0.495, 0.16], "from": 0, "to": 180 }
+              }
+            ],
+            "depth": 0.99,
+            "bevel": 0.02
+          },
+          "material": 0
+        },
+        {
+          "// 11 crown": "",
+          "lathe": {
+            "profile": [[0, 0], [0.05, 0], [0.06, 0.04], [0.04, 0.07], [0.05, 0.1], [0, 0.12]],
+            "sides": 8
+          },
+          "material": 7
+        },
+        {
+          "// 12 flat_roof": "",
+          "box": { "size": [1.01, 0.1, 1.01], "radius": 0.03 },
+          "material": 6
+        },
+        {
+          "// 13 door_kick": "",
+          "box": { "size": [0.81, 0.5, 0.05], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 14 door_rail": "",
+          "box": { "size": [0.81, 0.14, 0.05], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 15 door_stile": "",
+          "box": { "size": [0.07, 2.1, 0.05], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 16 door_glass": "",
+          "box": { "size": [0.67, 1.45, 0.012], "radius": 0 },
+          "material": 1
+        },
+        {
+          "// 17 handle": "",
+          "box": { "size": [0.03, 0.25, 0.04], "radius": 0.012 },
+          "material": 6
+        },
+        {
+          "// 18 phone": "",
+          "box": { "size": [0.25, 0.35, 0.15], "radius": 0.03 },
+          "material": 5
+        },
+        {
+          "// 19 shelf": "",
+          "box": { "size": [0.6, 0.03, 0.3], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 20 lamp": "",
+          "box": { "size": [0.2, 0.04, 0.2], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use phone_call": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan movement phone_door": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["phone_box", "telephone"] },
+      "physics": {},
+      "clips": { "open": { "length": 1.5, "values": { "open": "1 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "kind": "k6",
+        "open": 0,
+        "lit": true,
+        "paint": [0.62, 0.03, 0.02, 1],
+        "light_color": [1, 0.95, 0.85, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(vec4(0.6, 0.62, 0.65, 1), paint, k6), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.6, 0.65, 0.65, 1],
+            "clear": 0.8,
+            "light_color": "light_color",
+            "glow": "lit * 0.15"
+          }
+        }
+      }
+    },
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.9, 0.9, 0.85, 1],
+            "light_color": "light_color",
+            "glow": "lit * 1.2"
+          }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.03, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.49, 0.46, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2300
+          }
+        }
+      }
+    },
+    {
+      "name": "phone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.04, 0.04, 0.04, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1200
+          }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.7, 0.7, 0.72, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "crown",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "phone_box" } },
+      "children": [1, 2, 3, 19, 20, 24, 27, 28, 36, 37, 38, 39, 40, 41]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "translation": [0, 0.05, 0],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{q}",
+          "repeat": { "count": 4, "index": "q" },
+          "translation": [
+            "(2 * mod(q, 2) - 1) * (hw - 0.03)",
+            1.2000000000000002,
+            "(2 * floor(q / 2) - 1) * (hw - 0.03)"
+          ],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "walls",
+          "translation": [0, 0.1, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 9, 14]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "side_0", "euler": [0, 180, 0] } },
+      "children": [5, 6, 7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_0_glass",
+          "translation": [0, 1.25, 0.41500000000000004],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_0_kick",
+          "translation": [0, 0.32, 0.42000000000000004],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_0_bar_v_{b}",
+          "repeat": { "count": "k6 * 2", "index": "b" },
+          "translation": ["(b - 0.5) * 0.2", 1.3, 0.42500000000000004],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_0_bar_h_{b}",
+          "repeat": { "count": "k6 * 7", "index": "b" },
+          "translation": [0, "0.6 + (b + 1) * 1.4 / 8", 0.42500000000000004],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "side_1", "euler": [0, 90, 0] } },
+      "children": [10, 11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_1_glass",
+          "translation": [0, 1.25, 0.41500000000000004],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_1_kick",
+          "translation": [0, 0.32, 0.42000000000000004],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_1_bar_v_{b}",
+          "repeat": { "count": "k6 * 2", "index": "b" },
+          "translation": ["(b - 0.5) * 0.2", 1.3, 0.42500000000000004],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_1_bar_h_{b}",
+          "repeat": { "count": "k6 * 7", "index": "b" },
+          "translation": [0, "0.6 + (b + 1) * 1.4 / 8", 0.42500000000000004],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "side_2", "euler": [0, -90, 0] } },
+      "children": [15, 16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_2_glass",
+          "translation": [0, 1.25, 0.41500000000000004],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_2_kick",
+          "translation": [0, 0.32, 0.42000000000000004],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_2_bar_v_{b}",
+          "repeat": { "count": "k6 * 2", "index": "b" },
+          "translation": ["(b - 0.5) * 0.2", 1.3, 0.42500000000000004],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_2_bar_h_{b}",
+          "repeat": { "count": "k6 * 7", "index": "b" },
+          "translation": [0, "0.6 + (b + 1) * 1.4 / 8", 0.42500000000000004],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head",
+          "translation": [0, 2.3200000000000003, 0],
+          "mesh": 6,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign_{k}",
+          "repeat": { "count": 4, "index": "k" },
+          "euler": [0, "90 * k", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [21, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign_glass_{k}",
+          "translation": [0, 2.3200000000000003, "hw + 0.037"],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign_text_{k}",
+          "translation": [0, 2.3200000000000003, "hw + 0.045"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crown_{k}",
+          "repeat": { "count": "k6", "index": "cr" },
+          "translation": [0, 2.5, "hw + 0.02"],
+          "euler": [90, 0, 0],
+          "mesh": 11
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_vault",
+          "repeat": { "count": "k6", "index": "rv" },
+          "translation": [0, 2.46, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [25, 26]
+    },
+    { "extensions": { "JIG_recipe": { "name": "vault_x", "mesh": 9 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "vault_z", "euler": [0, 90, 0], "mesh": 10 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_flat",
+          "repeat": { "count": "kx", "index": "rf" },
+          "translation": [0, 2.5100000000000002, 0],
+          "mesh": 12,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door",
+          "translation": ["-hw + 0.06", 0.15, "hw - 0.02"],
+          "euler": [0, "-100 * open", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [29, 30, 31, 32, 33, 34, 35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "door_kick", "translation": ["hw - 0.06", 0.25, 0], "mesh": 13 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_rail",
+          "translation": ["hw - 0.06", 2.0300000000000002, 0],
+          "mesh": 14
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_stile_{d}",
+          "repeat": { "count": 2, "index": "d" },
+          "translation": ["0.035 + d * (2 * hw - 0.19)", 1.05, 0],
+          "mesh": 15
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "door_glass", "translation": ["hw - 0.06", 1.25, 0], "mesh": 16 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_bar_v_{b}",
+          "repeat": { "count": "k6 * 2", "index": "b" },
+          "translation": ["hw - 0.06 + (b - 0.5) * 0.2", 1.25, 0.03],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_bar_h_{b}",
+          "repeat": { "count": "k6 * 7", "index": "b" },
+          "translation": ["hw - 0.06", "0.55 + (b + 1) * 1.4 / 8", 0.03],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_handle",
+          "translation": [0.6900000000000001, 1, 0.05],
+          "mesh": 17
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "phone",
+          "translation": [0.1, 1.45, "-hw + 0.13"],
+          "mesh": 18,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf",
+          "translation": [0, 1.05, "-hw + 0.2"],
+          "mesh": 19,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_glass",
+          "translation": [0, 2.2, 0],
+          "mesh": 20,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "electric" },
+            "/color": "light_color",
+            "/intensity": "2 * lit",
+            "/range": 4
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "phone_call",
+          "translation": [0, 0.1, 0.05],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [42]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "phone_door",
+          "translation": [0, 1, 0.95],
+          "clearance": { "size": [1, 2, 1], "purpose": "movement" }
+        }
+      },
+      "children": [43]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_phone_call",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_phone_door",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

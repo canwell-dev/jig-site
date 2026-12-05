@@ -1,0 +1,922 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "radius": {
+          "default": 60,
+          "min": 40,
+          "max": 200,
+          "unit": "m",
+          "doc": "Radius of the turnout road. Sets the length: the crossing lies 2 sqrt(radius x half gauge) from the toe, the points end 3.5 m past it.",
+          "group": "Size"
+        },
+        "hand": {
+          "type": "choice",
+          "options": ["right", "left"],
+          "default": "right",
+          "doc": "Which way the turnout road leaves, seen from the toe (-x) looking along +x; right is +z.",
+          "group": "Make"
+        },
+        "drive": {
+          "type": "choice",
+          "options": ["lever", "motor"],
+          "default": "lever",
+          "doc": "What throws the blades: a weighted ground lever worked by hand, or an electric point motor (1900) on the timbers, worked from the signal box.",
+          "group": "Make"
+        },
+        "thrown": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Blade setting: 0 for the straight road, 1 for the turnout; the lever goes over with it.",
+          "unit": "%",
+          "group": "State"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "rail": { "type": "color", "default": [0.1, 0.085, 0.075, 1], "group": "Make" },
+        "sleeper": { "type": "color", "default": [0.075, 0.05, 0.035, 1], "group": "Make" },
+        "ballast": { "type": "color", "default": [0.15, 0.14, 0.12, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.05, 0.045, 0.04, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.75, 0.72, 0.65, 1],
+          "doc": "The lever weight (whitened so it shows by night).",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "points along x, the toe at x = -tl/2, the straight road on z = 0 as kit_track (rail tops y = rt), the turnout road a circle of radius radius toward +z (hand right; mirrored for left), leaving at angle th at the far end x = tl/2, z = de. A kit_track joins the straight end, and one turned by th the turnout end.",
+        "g": 1.435,
+        "rx": "g / 2 + 0.035",
+        "bt": 0.25,
+        "sy": "bt + 0.02",
+        "ry": "sy + 0.095",
+        "rt": "ry + 0.14",
+        "mir": "1 - 2 * (hand == 'left')",
+        "lb": 4.5,
+        "xc": "2 * sqrt(radius * rx)",
+        "tl": "xc + 3.5",
+        "th": "degrees(asin(tl / radius))",
+        "thh": "degrees(asin(lb / radius))",
+        "thc": "degrees(asin(xc / radius))",
+        "de": "radius - sqrt(radius * radius - tl * tl)",
+        "hdl": "radius - sqrt(radius * radius - lb * lb) - rx",
+        "nt": "max(4, floor(tl / 0.65))",
+        "// blades": "toes 0.07 inside the stock rails when closed, thrown gap apart",
+        "gap": 0.11,
+        "rzt": "rx - 0.07 - gap * thrown",
+        "lzt": "-rx + 0.07 + gap * (1 - thrown)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// ballast curve": "the beds of both roads: one arc each, radius rr from angle a0 (rr 0: a straight from (cx, 0, cz) along +x), len long",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": ["cx", 0, "cz"],
+                  "radius": "rr",
+                  "from": "a0",
+                  "length": "-len",
+                  "plane": "zx"
+                }
+              }
+            ],
+            "steps": "mix(1, 24, rr > 0)",
+            "sides": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-2, 0], [2, 0], [1.42, "bt"], [0, "bt + 0.015", -0.6, 0], [-1.42, "bt"]]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// rail curve": "bullhead rail, one arc as the ballast's (rr 0: straight)",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": ["cx", 0, "cz"],
+                  "radius": "rr",
+                  "from": "a0",
+                  "length": "-len",
+                  "plane": "zx"
+                }
+              }
+            ],
+            "steps": "mix(1, 32, rr > 0)",
+            "sides": 32,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [-0.03, 0],
+                  [0.03, 0],
+                  [0.03, 0.03],
+                  [0.01, 0.045],
+                  [0.01, 0.095],
+                  [0.035, 0.11],
+                  {
+                    "arc": { "center": [0, 0.12], "radius": [0.035, 0.02], "from": 0, "to": 180 }
+                  },
+                  [-0.035, 0.11],
+                  [-0.01, 0.095],
+                  [-0.01, 0.045],
+                  [-0.03, 0.03]
+                ]
+              }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// running surface curve": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": ["cx", 0, "cz"],
+                  "radius": "rr",
+                  "from": "a0",
+                  "length": "-len",
+                  "plane": "zx"
+                }
+              }
+            ],
+            "steps": "mix(1, 32, rr > 0)",
+            "sides": 8,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-0.015, -0.002], [0.015, -0.002], [0.015, 0.002], [-0.015, 0.002]]
+              }
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// blade": "switch blade from its toe (x = -lb) to its heel, planed thin at the toe",
+          "loft": {
+            "path": [["-lb", 0, 0], [0, 0, 0]],
+            "steps": 12,
+            "sides": 32,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [-0.0135, 0],
+                  [0.0135, 0],
+                  [0.0135, 0.03],
+                  [0.0045, 0.045],
+                  [0.0045, 0.095],
+                  [0.01575, 0.11],
+                  {
+                    "arc": {
+                      "center": [0, 0.12],
+                      "radius": [0.01575, 0.02],
+                      "from": 0,
+                      "to": 180
+                    }
+                  },
+                  [-0.01575, 0.11],
+                  [-0.0045, 0.095],
+                  [-0.0045, 0.045],
+                  [-0.0135, 0.03]
+                ]
+              },
+              {
+                "t": 0.4,
+                "points": [
+                  [-0.03, 0],
+                  [0.03, 0],
+                  [0.03, 0.03],
+                  [0.01, 0.045],
+                  [0.01, 0.095],
+                  [0.035, 0.11],
+                  {
+                    "arc": { "center": [0, 0.12], "radius": [0.035, 0.02], "from": 0, "to": 180 }
+                  },
+                  [-0.035, 0.11],
+                  [-0.01, 0.095],
+                  [-0.01, 0.045],
+                  [-0.03, 0.03]
+                ]
+              }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// timber": "a long timber under both roads",
+          "box": { "size": [0.25, 0.13, "2.6 + d"], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// chair base": "",
+          "box": { "size": [0.18, 0.045, 0.32], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// jaw": "",
+          "box": { "size": [0.14, 0.078, 0.025], "radius": 0.005 },
+          "material": 4
+        },
+        {
+          "// key": "",
+          "box": { "size": [0.17, 0.055, 0.04], "radius": 0.006 },
+          "material": 5
+        },
+        {
+          "// check rail": "guards the wheel opposite the crossing nose",
+          "box": { "size": [3, 0.1, 0.06], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// crossing plate": "the cast plate under the crossing nose",
+          "box": { "size": [2.2, 0.03, 0.62], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// stretcher": "the bar tying the blade toes",
+          "box": { "size": [0.07, 0.025, "w"], "radius": 0.006 },
+          "material": 4
+        },
+        {
+          "// rod": "the rod from the lever to the stretcher",
+          "box": { "size": [0.03, 0.03, 0.95], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// lever timber": "timber the lever stand is spiked to",
+          "box": { "size": [0.34, 0.22, 0.9], "radius": 0.015 },
+          "material": 3
+        },
+        {
+          "// lever stand": "cast-iron stand with two cheeks",
+          "extrude": {
+            "depth": 0.2,
+            "bevel": 0.01,
+            "outline": [
+              [-0.2, 0],
+              [0.2, 0],
+              [0.16, 0.06],
+              [0.07, 0.07],
+              { "arc": { "center": [0, 0.13], "radius": 0.07, "from": 0, "to": 180 } },
+              [-0.07, 0.07],
+              [-0.16, 0.06]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// lever": "the lever arm",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.95, 0]],
+            "sides": 12,
+            "steps": 8,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.022, 0.016, 4] } },
+              { "t": 1, "points": { "squircle": [0.016, 0.014, 4] } }
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// weight": "the cast balance weight on the lever",
+          "lathe": {
+            "profile": [
+              [0, -0.07],
+              [0.07, -0.07, 0.03, 0],
+              [0.1, 0, 0, 0.04],
+              [0.07, 0.07, -0.03, 0],
+              [0, 0.07]
+            ],
+            "sides": 24
+          },
+          "material": 7
+        },
+        {
+          "// pivot pin": "",
+          "cylinder": { "radius": 0.025, "height": 0.24, "sides": 16 },
+          "material": 4
+        },
+        {
+          "// motor timber": "bearer timber under the motor",
+          "box": { "size": [0.3, 0.14, 1.1], "radius": 0.015 },
+          "material": 3
+        },
+        {
+          "// motor base": "cast base plate bolted down",
+          "box": { "size": [0.78, 0.04, 0.5], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// motor case": "the motor and gearbox housing",
+          "box": { "size": [0.66, 0.3, 0.4], "radius": 0.05 },
+          "material": 8
+        },
+        {
+          "// motor lid": "hinged cover",
+          "box": { "size": [0.7, 0.05, 0.44], "radius": 0.022 },
+          "material": 8
+        },
+        {
+          "// motor boss": "hand-crank socket on the end",
+          "cylinder": { "radius": 0.05, "height": 0.1, "sides": 16 },
+          "material": 4
+        },
+        {
+          "// motor bolt": "",
+          "cylinder": { "radius": 0.014, "height": 0.04, "sides": 8 },
+          "material": 4
+        },
+        {
+          "// conduit": "cable conduit to the trough",
+          "cylinder": { "radius": 0.025, "height": 0.6, "sides": 12 },
+          "material": 4
+        },
+        {
+          "// detector rod": "detection rod beside the drive rod",
+          "box": { "size": [0.02, 0.02, 0.95], "radius": 0.006 },
+          "material": 4
+        },
+        {
+          "// plan rail": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [[0, -0.035], ["tl", -0.035], ["tl", 0.035], [0, 0.035]]
+          },
+          "material": 9
+        },
+        {
+          "// plan rail_curve": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.07,
+            "open": true,
+            "outline": [
+              {
+                "arc": {
+                  "center": [0, "radius"],
+                  "radius": "radius + (2 * sy_curve - 1) * rx",
+                  "from": -90,
+                  "to": "-90 + th"
+                }
+              }
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan lever": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.15, "from": 0, "to": 360 } }]
+          },
+          "material": 9
+        },
+        {
+          "// plan use points_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["points", "track"] },
+      "physics": {},
+      "clips": { "throw": { "length": 2, "values": { "thrown": "1 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "radius": 60,
+        "hand": "right",
+        "drive": "lever",
+        "thrown": 0,
+        "seed": 0,
+        "rail": [0.1, 0.085, 0.075, 1],
+        "sleeper": [0.075, 0.05, 0.035, 1],
+        "ballast": [0.15, 0.14, 0.12, 1],
+        "iron": [0.05, 0.045, 0.04, 1],
+        "paint": [0.75, 0.72, 0.65, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "points", "scale": [1, 1, "mir"] } },
+      "children": [1, 25, 35, 36, 37]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "turnout",
+          "translation": ["-tl / 2", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 8, 10, 12, 14, 16, 17, 26, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ballast_{q}",
+          "mesh": 0,
+          "repeat": {
+            "each": [
+              { "cx": 0, "cz": 0, "rr": 0, "a0": 180, "len": "tl" },
+              {
+                "cx": 0,
+                "cz": "radius",
+                "rr": "radius",
+                "a0": 180,
+                "len": "radius * radians(th)"
+              }
+            ],
+            "index": "q"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "timber_{i}",
+          "repeat": {
+            "count": "nt",
+            "index": "i",
+            "vars": {
+              "x": "(i + 0.5) * tl / nt + (hash(i, seed) - 0.5) * 0.05",
+              "d": "radius - sqrt(radius * radius - x * x)"
+            }
+          },
+          "mesh": 4,
+          "translation": ["x", "sy", "d / 2"],
+          "euler": [0, "(hash(i, seed, 1) - 0.5) * 3", 0]
+        }
+      },
+      "children": [4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chair_{i}.{c}",
+          "repeat": {
+            "each": [
+              { "cz": "-rx", "s": -1 },
+              { "cz": "rx", "s": 1 },
+              { "cz": "d + rx", "s": 1 },
+              { "cz": "d - rx", "s": -1 }
+            ],
+            "index": "c"
+          },
+          "mesh": 5,
+          "translation": [0, 0.0875, "cz - d / 2"],
+          "scale": [1, 1, "s"]
+        }
+      },
+      "children": [5, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "jaw_in_{i}.{c}", "mesh": 6, "translation": [0, 0.061, -0.0425] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "key_{i}.{c}", "mesh": 7, "translation": [0, 0.07, 0.05] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "jaw_out_{i}.{c}", "mesh": 6, "translation": [0, 0.061, 0.0825] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{q}",
+          "repeat": {
+            "each": [
+              { "cx": 0, "cz": "-rx", "rr": 0, "a0": 180, "len": "tl" },
+              { "cx": "lb", "cz": "rx", "rr": 0, "a0": 180, "len": "tl - lb" },
+              {
+                "cx": 0,
+                "cz": "radius",
+                "rr": "radius - rx",
+                "a0": 180,
+                "len": "(radius - rx) * radians(th)"
+              },
+              {
+                "cx": 0,
+                "cz": "radius",
+                "rr": "radius + rx",
+                "a0": "180 - thh",
+                "len": "(radius + rx) * radians(th - thh)"
+              }
+            ],
+            "index": "q"
+          },
+          "mesh": 1,
+          "translation": [0, "ry", 0]
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "running_surface_{q}", "mesh": 2, "translation": [0, 0.1385, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "blade_straight",
+          "translation": ["lb", "ry", "rx"],
+          "euler": [0, "degrees(atan((rzt - rx) / lb))", 0]
+        }
+      },
+      "children": [11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "blade_straight_rail", "mesh": 3 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "blade_turnout",
+          "translation": ["lb", "ry", "hdl"],
+          "euler": [0, "degrees(atan((lzt - hdl) / lb))", 0]
+        }
+      },
+      "children": [13]
+    },
+    { "extensions": { "JIG_recipe": { "name": "blade_turnout_rail", "mesh": 3 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stretcher",
+          "repeat": { "count": 1, "index": "q", "vars": { "w": "2 * rx - 0.14 - gap" } },
+          "mesh": 10,
+          "translation": [0.3, "ry + 0.03", "(rzt + lzt) / 2"]
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rod", "mesh": 11, "translation": [0, 0, "-w / 2 - 0.475"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "check_rail_{q}",
+          "repeat": {
+            "each": [
+              { "cz": "-rx + 0.055", "yaw": 0, "cx": "xc" },
+              {
+                "cz": "radius - (radius - rx - 0.055) * cos(radians(thc))",
+                "yaw": "-thc",
+                "cx": "(radius - rx - 0.055) * sin(radians(thc))"
+              }
+            ],
+            "index": "q"
+          },
+          "mesh": 8,
+          "translation": ["cx", "ry + 0.07", "cz"],
+          "euler": [0, "yaw", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crossing",
+          "mesh": 9,
+          "translation": ["xc", "sy + 0.08", "rx"],
+          "euler": [0, "-thc / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_lever",
+          "translation": [0.3, 0, "-rx - 1.45"],
+          "visible": "drive == 'lever'"
+        }
+      },
+      "children": [19, 20, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lever_timber", "mesh": 12, "translation": [0, 0.11, 0.1] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lever_stand",
+          "mesh": 13,
+          "translation": [0, 0.22, 0],
+          "euler": [0, 90, 0]
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "pivot", "mesh": 16, "translation": [0, 0.13, 0], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lever",
+          "translation": [0, 0.35, 0],
+          "euler": ["55 - 110 * thrown", 0, 0],
+          "joint": { "hinge": { "axis": "x", "limits": [-55, 55] } }
+        }
+      },
+      "children": [23, 24]
+    },
+    { "extensions": { "JIG_recipe": { "name": "lever_arm", "mesh": 14 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lever_weight",
+          "mesh": 15,
+          "translation": [0, 0.62, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "points_operate",
+          "translation": ["-tl / 2 + 0.3", 0, "-rx - 2.2"],
+          "use": { "role": "operate", "pose": "stand" },
+          "if": "drive == 'lever'"
+        }
+      },
+      "children": [38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "point_motor",
+          "repeat": { "count": "drive == 'motor'", "index": "pm" },
+          "translation": [0.3, 0, "-rx - 1.55"]
+        }
+      },
+      "children": [27, 28, 29, 30, 33, 34]
+    },
+    {
+      "name": "motor_timber",
+      "extensions": { "JIG_recipe": { "mesh": 17, "translation": [0, 0.07, 0] } }
+    },
+    {
+      "name": "motor_base",
+      "extensions": { "JIG_recipe": { "mesh": 18, "translation": [0, 0.16, 0], "euler": [0, 90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "motor_bolt_{b}",
+          "mesh": 22,
+          "repeat": { "count": 4, "index": "b" },
+          "translation": ["(2 * mod(b, 2) - 1) * 0.2", 0.19, "(2 * floor(b / 2) - 1) * 0.35"]
+        }
+      }
+    },
+    {
+      "name": "motor_case",
+      "extensions": { "JIG_recipe": { "mesh": 19, "translation": [0, 0.33, 0], "euler": [0, 90, 0] } },
+      "children": [31, 32]
+    },
+    {
+      "name": "motor_lid",
+      "extensions": { "JIG_recipe": { "mesh": 20, "translation": [0, 0.16, 0] } }
+    },
+    {
+      "name": "motor_crank",
+      "extensions": {
+        "JIG_recipe": { "mesh": 21, "translation": [0, -0.02, -0.36], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "motor_conduit",
+      "extensions": {
+        "JIG_recipe": { "mesh": 23, "translation": [0, 0.2, -0.65], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "detector_rod",
+      "extensions": { "JIG_recipe": { "mesh": 24, "translation": [0.09, 0.27, 0.62] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rail_{sy_rail}",
+          "mesh": 25,
+          "repeat": { "count": 2, "index": "sy_rail" },
+          "floor": true,
+          "translation": ["-tl / 2", 0.005, "(2 * sy_rail - 1) * rx"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rail_curve_{sy_curve}",
+          "mesh": 26,
+          "repeat": { "count": 2, "index": "sy_curve" },
+          "floor": true,
+          "translation": ["-tl / 2", 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lever",
+          "mesh": 27,
+          "floor": true,
+          "translation": ["-tl / 2 + 0.3", 0.005, "-rx - 1.45"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_points_operate",
+          "mesh": 28,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "ballast",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(ballast, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1600
+          }
+        }
+      }
+    },
+    {
+      "name": "rail",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(rail, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "sleeper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(sleeper, vec4(0.17, 0.14, 0.11, 1), 0.6 * (floor(hash(i, seed, 2) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "lever timber",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(sleeper, vec4(0.17, 0.14, 0.11, 1), 0.3), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "key",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.11, 0.065, 0.03, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "running surface",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "motor case",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.16, 0.19, 0.17, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

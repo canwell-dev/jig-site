@@ -1,0 +1,496 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1.35, "min": 1, "max": 1.8, "unit": "m", "group": "Size" },
+        "spokes": { "default": 10, "min": 6, "max": 14, "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wood": { "type": "color", "default": [0.36, 0.2, 0.09, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.2, 0.025, 0.03, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "red_oak": { "wood": [0.36, 0.2, 0.09, 1], "iron": [0.2, 0.025, 0.03, 1] },
+        "weathered": { "wood": [0.3, 0.26, 0.2, 1], "iron": [0.04, 0.04, 0.045, 1] },
+        "green": { "wood": [0.42, 0.26, 0.12, 1], "iron": [0.03, 0.12, 0.06, 1] }
+      },
+      "vars": {
+        "// layout": "deck along x, two big wheels toward the front (+x), two legs and a loop handle at the back",
+        "hw": "width / 2",
+        "wr": 0.23,
+        "wx": "hw - 0.35",
+        "wz": 0.37,
+        "dy": 0.42,
+        "nboard": 5,
+        "bdz": "0.62 / nboard"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 deck board": "one plank, each a little different",
+          "box": {
+            "size": ["width - 0.004 * hash(j, seed)", 0.035, "bdz - 0.006"],
+            "radius": 0.006
+          },
+          "material": 0
+        },
+        {
+          "// 1 side rail": "iron-shod frame rail under the deck",
+          "box": { "size": ["width + 0.02", 0.05, 0.05], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 2 cross bearer": "",
+          "box": { "size": [0.05, 0.045, 0.64], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 3 front lip": "a low board that stops trunks sliding off",
+          "box": { "size": [0.03, 0.09, 0.66], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 4 wheel bracket": "hanger from the rail down to the axle",
+          "box": { "size": [0.05, "dy - wr + 0.02", 0.02], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// 5 axle": "",
+          "loft": {
+            "path": [[0, 0, "-wz - 0.05"], [0, 0, "wz + 0.05"]],
+            "steps": 1,
+            "sides": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.014 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 6 tyre": "iron tyre and felloe, a ring round the wheel axis (local y)",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "wr - 0.02",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 12,
+            "steps": 96,
+            "sections": [{ "t": 0, "points": { "squircle": [0.022, 0.02, 3] } }]
+          },
+          "material": 1
+        },
+        {
+          "// 7 hub": "turned hub with a cap",
+          "lathe": {
+            "profile": [
+              [0.02, -0.055],
+              [0.035, -0.05, 0, 0.01],
+              [0.05, -0.025],
+              [0.05, 0.025],
+              [0.035, 0.05, 0, 0.01],
+              [0.02, 0.055],
+              [0, 0.055]
+            ],
+            "sides": 24
+          },
+          "material": 1
+        },
+        {
+          "// 8 spoke": "tapers from hub to rim",
+          "loft": {
+            "path": [[0, 0, 0.04], [0, 0, "wr - 0.03"]],
+            "steps": 1,
+            "sides": 8,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.011, 0.009] } },
+              { "t": 1, "points": { "ellipse": [0.007, 0.006] } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 9 leg": "short iron-tipped stand at the handle end",
+          "box": { "size": [0.045, "dy - 0.02", 0.045], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 10 handle": "a bent bar loop, rising behind the deck",
+          "loft": {
+            "path": [
+              ["-hw + 0.05", "dy", -0.27],
+              ["-hw - 0.12", 1.02, -0.27, { "radius": 0.08 }],
+              ["-hw - 0.12", 1.02, 0.27, { "radius": 0.08 }],
+              ["-hw + 0.05", "dy", 0.27]
+            ],
+            "steps": 96,
+            "sides": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.016 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 11 grip": "wooden grip on the handle's top bar",
+          "lathe": {
+            "profile": [[0.018, -0.2], [0.026, -0.17, 0, 0.02], [0.026, 0.17, 0, 0.02], [0.018, 0.2]],
+            "sides": 16
+          },
+          "material": 0
+        },
+        {
+          "// 12 corner plate": "iron strap over each deck corner",
+          "box": { "size": [0.1, 0.006, 0.1] },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 14,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        },
+        {
+          "// plan use trolley_push": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// plan support trolley_deck": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width - 0.1) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.61 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width - 0.1) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.61 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width - 0.1) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.61 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width - 0.1) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.61 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 4
+        }
+      ],
+      "baked_values": {
+        "width": 1.35,
+        "spokes": 10,
+        "seed": 0,
+        "wood": [0.36, 0.2, 0.09, 1],
+        "iron": [0.2, 0.025, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["trolley", "luggage"] },
+      "physics": { "motion": "dynamic", "mass": 45 }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [14] }],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "board_{j}",
+          "repeat": { "count": "nboard", "index": "j" },
+          "mesh": 0,
+          "translation": [0, "dy + 0.0175", "-0.31 + bdz * (j + 0.5)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": [0, "dy - 0.025", "(2 * s - 1) * 0.3"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bearer_{b}",
+          "repeat": { "count": 3, "index": "b" },
+          "mesh": 2,
+          "translation": ["(b - 1) * (hw - 0.08)", "dy - 0.072", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "front_lip",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": ["hw - 0.015", "dy + 0.08", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 4,
+          "translation": ["wx", "(dy + wr) / 2 - 0.02", "(2 * s - 1) * 0.325"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "axle",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": ["wx", "wr", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["wx", "wr", "(2 * s - 1) * wz"],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 9,
+          "translation": ["-hw + 0.1", "(dy - 0.02) / 2", "(2 * s - 1) * 0.3"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "extensions": { "JIG_recipe": { "mesh": 10, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "grip",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": ["-hw - 0.12", 1.02, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "corner_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "mesh": 12,
+          "translation": [
+            "(2 * mod(c, 2) - 1) * (hw - 0.05)",
+            "dy + 0.037",
+            "(2 * floor(c / 2) - 1) * 0.26"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "tyre_{s}", "mesh": 6 } } },
+    { "extensions": { "JIG_recipe": { "name": "hub_{s}", "mesh": 7 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{s}.{i}",
+          "repeat": { "count": "spokes", "index": "i" },
+          "mesh": 8,
+          "euler": [0, "360 * (i + hash(s, seed)) / spokes", 0]
+        }
+      }
+    },
+    {
+      "name": "trolley",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trolley_push",
+          "translation": ["-hw - 0.45", 0, 0],
+          "euler": [0, 90, 0],
+          "use": { "role": "push", "pose": "stand" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trolley_deck",
+          "translation": [0, 0.455, 0],
+          "support": { "size": ["width - 0.1", 0.61] }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_trolley_push",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_trolley_deck",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

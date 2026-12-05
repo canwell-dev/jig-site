@@ -1,0 +1,353 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "press": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The lever pulled down: 0 up, 1 stamped.",
+          "unit": "%",
+          "group": "State"
+        },
+        "ticket": {
+          "type": "bool",
+          "default": true,
+          "doc": "An Edmondson card ticket in the slot.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.012, 0.04, 0.022, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "black": { "iron": [0.012, 0.012, 0.014, 1] } },
+      "vars": {
+        "// layout": "Edmondson dating press (1840) standing on a counter top: a cast-iron body on a plinth, the ticket slot in a brass throat plate at the front, the lever pivoted at the top back and pulled down to stamp, ribbon reels on the left",
+        "pz": -0.035,
+        "py": 0.19
+      },
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": [0.2, 0.03, 0.17], "radius": 0.007 },
+          "material": 0
+        },
+        {
+          "// 1 body": "side profile, u toward the back, v up",
+          "extrude": {
+            "outline": [
+              [-0.065, 0.03],
+              [0.075, 0.03],
+              [0.075, 0.19],
+              { "arc": { "center": [0.035, 0.19], "radius": 0.04, "from": 0, "to": 90 } },
+              [-0.02, 0.2],
+              [-0.065, 0.13]
+            ],
+            "depth": 0.09,
+            "bevel": 0.008
+          },
+          "material": 0
+        },
+        {
+          "// 2 throat plate": "",
+          "box": { "size": [0.075, 0.032, 0.004] },
+          "material": 1
+        },
+        { "// 3 slot": "", "box": { "size": [0.06, 0.005, 0.003] }, "material": 2 },
+        {
+          "// 4 pivot boss": "",
+          "cylinder": { "radius": 0.02, "height": 0.124, "sides": 20 },
+          "material": 0
+        },
+        {
+          "// 5 lever": "out of the pivot over the top and forward",
+          "loft": {
+            "path": [[0.06, 0, 0], [0.06, 0.03, 0.05], [0.06, 0.06, 0.12], [0.06, 0.075, 0.17]],
+            "blend": "smooth",
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.006, 0.016] } },
+              { "t": 0.6, "points": { "ellipse": [0.006, 0.011] } },
+              { "t": 1, "points": { "ellipse": [0.006, 0.009] } }
+            ],
+            "sides": 12,
+            "steps": 24
+          },
+          "material": 0
+        },
+        {
+          "// 6 handle": "turned grip across the lever end",
+          "loft": {
+            "path": [[0.066, 0, 0], [-0.03, 0, 0]],
+            "blend": "smooth",
+            "sections": [
+              { "t": 0, "points": { "circle": 0.008 } },
+              { "t": 0.15, "points": { "circle": 0.012 } },
+              { "t": 0.7, "points": { "circle": 0.014 } },
+              { "t": 1, "points": { "circle": 0.01 } }
+            ],
+            "sides": 14,
+            "steps": 16,
+            "caps": { "start": "flat", "end": "dome" },
+            "cap_depth": 0.6
+          },
+          "material": 3
+        },
+        {
+          "// 7 ribbon reel": "",
+          "cylinder": { "radius": 0.018, "height": 0.012, "sides": 20 },
+          "material": 1
+        },
+        {
+          "// 8 ticket": "57 x 30 mm card",
+          "box": { "size": [0.057, 0.0012, 0.03] },
+          "material": 4
+        },
+        { "// 9 name plate": "", "box": { "size": [0.004, 0.025, 0.06] }, "material": 1 },
+        {
+          "// 10 bolt": "",
+          "lathe": {
+            "profile": [[0, 0], [0.007, 0], [0.007, 0.003], [0.004, 0.006, 0, 0.002], [0, 0.007]],
+            "sides": 6
+          },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        }
+      ],
+      "clips": {
+        "stamp": {
+          "length": 0.8,
+          "values": { "press": "smoothstep(0, 0.45, u) - smoothstep(0.55, 1, u)" }
+        }
+      },
+      "placement": { "wall_gap": 0, "mounts": ["surface"], "tags": ["dating_press", "ticket_office"] },
+      "physics": {},
+      "baked_values": {
+        "press": 0,
+        "ticket": true,
+        "iron": [0.012, 0.04, 0.022, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "dating_press",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
+      "extensions": { "JIG_recipe": { "euler": [0, "wear * 6 * (hash(seed, 1) - 0.5)", 0] } }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.015, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": { "mesh": 1, "euler": [0, 90, 0], "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "name": "throat plate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.09, 0.0665],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "slot",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, 0.09, 0.068],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pivot",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, "py", "pz"],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "lever",
+      "children": [11],
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "py", "pz"],
+          "euler": ["28 * press", 0, 0],
+          "joint": { "hinge": { "axis": "x", "limits": [0, 28] } },
+          "mesh": 5,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ribbon reel {r}",
+          "repeat": { "count": 2, "index": "r" },
+          "mesh": 7,
+          "translation": [-0.051, "0.12 + 0.045 * r", "0.025 - 0.06 * r"],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "ticket",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "ticket", "index": "tk" },
+          "mesh": 8,
+          "translation": [0, 0.09, 0.075],
+          "euler": [0, "4 * (hash(seed, 2) - 0.5)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "name plate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": [0.047, 0.08, 0.005],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bolt {b}",
+          "repeat": { "count": 4, "index": "b" },
+          "mesh": 10,
+          "translation": ["(2 * mod(b, 2) - 1) * 0.08", 0.03, "(2 * floor(b / 2) - 1) * 0.06"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0.075, 0.17] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.02, 0.025, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.12, 0.04, 0.016, 1], "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "tickets",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(vec4(0.35, 0.55, 0.3, 1), vec4(0.85, 0.72, 0.45, 1), step(0.33, hash(seed, 3))), vec4(0.85, 0.55, 0.55, 1), step(0.67, hash(seed, 3)))",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,907 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["ordinary", "safety", "roadster", "hire"],
+          "default": "safety",
+          "doc": "Ordinary: the high-wheeler, a big driven front wheel (1870-1892). Safety: two equal wheels, chain drive to the rear, diamond frame (1885 on). Roadster: the safety with a chaincase, rear carrier and lamp (1900s-1950s). Hire: a step-through bike-share bike with a front basket and chaincase (2005 on).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "roll": {
+          "default": 0,
+          "min": -36000,
+          "max": 36000,
+          "unit": "deg",
+          "live": true,
+          "doc": "Turn of the driven wheel; the other turns to match.",
+          "group": "State"
+        },
+        "paint": { "type": "color", "default": [0.015, 0.015, 0.015, 1], "group": "Make" },
+        "leather": { "type": "color", "default": [0.22, 0.1, 0.04, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a bicycle standing upright on y = 0, front toward +x, wheels in the xy plane: the safety's wheels at x = ±0.53 (radius 0.35); the ordinary's big wheel (radius 0.66) at x = 0.25 and its small rear wheel (radius 0.2) at x = -0.85",
+        "safety": "kind >= 1",
+        "ordinary": "kind == 0"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 tyre": "",
+          "loft": {
+            "path": [{ "arc": { "center": [0, 0, 0], "radius": "wr", "from": 0, "to": 360 } }],
+            "closed": true,
+            "sides": 8,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": { "circle": "tw" } }]
+          },
+          "material": 2
+        },
+        {
+          "// 1 rim": "",
+          "loft": {
+            "path": [
+              {
+                "arc": { "center": [0, 0, 0], "radius": "wr - tw - 0.006", "from": 0, "to": 360 }
+              }
+            ],
+            "closed": true,
+            "sides": 6,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": { "squircle": [0.008, 0.014, 4] } }]
+          },
+          "material": 1
+        },
+        {
+          "// 2 hub": "",
+          "cylinder": { "radius": 0.025, "height": 0.1, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// 3 spoke": "",
+          "box": { "size": ["wr - tw - 0.03", 0.003, 0.003] },
+          "material": 1
+        },
+        {
+          "// 4 top tube": "",
+          "loft": {
+            "path": [[-0.2, 0.86, 0], [0.36, 0.86, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.014 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 5 down tube": "",
+          "loft": {
+            "path": [[0.41, 0.66, 0], [-0.02, 0.3, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.017 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 6 seat tube": "",
+          "loft": {
+            "path": [[-0.02, 0.3, 0], [-0.22, 0.93, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.015 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 7 head tube": "",
+          "loft": {
+            "path": [[0.35, 0.9, 0], [0.41, 0.66, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 8 chainstay": "",
+          "loft": {
+            "path": [[-0.02, 0.3, 0], [-0.53, 0.35, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.01 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 9 seatstay": "",
+          "loft": {
+            "path": [[-0.2, 0.86, 0], [-0.53, 0.35, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.009 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 10 fork blade": "",
+          "loft": {
+            "path": [[0.41, 0.66, 0], [0.55, 0.35, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.011 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 11 stem": "",
+          "loft": {
+            "path": [[0.35, 0.9, 0], [0.3, 1.02, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 12 handlebar": "",
+          "loft": {
+            "path": [
+              [0.16, 0.98, -0.26],
+              [0.3, 1.02, -0.18],
+              [0.3, 1.02, 0.18],
+              [0.16, 0.98, 0.26]
+            ],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "circle": 0.011 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 13 grip": "",
+          "capsule": { "radius": 0.017, "height": 0.11, "sides": 10 },
+          "material": 3
+        },
+        {
+          "// 14 saddle": "",
+          "loft": {
+            "path": [[-0.36, 0, 0], [-0.13, 0, 0]],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 12,
+            "caps": { "start": "dome", "end": "dome" },
+            "cap_depth": 0.4,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.11, 0.035] } },
+              { "t": 1, "points": { "ellipse": [0.03, 0.025] } }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 15 chainring": "",
+          "cylinder": { "radius": 0.1, "height": 0.006, "sides": 32 },
+          "material": 1
+        },
+        { "// 16 chain run": "", "box": { "size": [0.52, 0.008, 0.008] }, "material": 2 },
+        {
+          "// 17 crank": "",
+          "box": { "size": [0.016, 0.17, 0.012], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// 18 pedal": "",
+          "box": { "size": [0.09, 0.025, 0.1], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// 19 mudguard": "",
+          "loft": {
+            "path": [
+              {
+                "arc": { "center": [0, 0, 0], "radius": 0.395, "from": "ma", "to": "mb" }
+              }
+            ],
+            "sides": 8,
+            "steps": 24,
+            "caps": "none",
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-0.03, -0.004], [0.03, -0.004], [0.03, 0.004], [-0.03, 0.004]]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 20 backbone": "",
+          "loft": {
+            "path": [
+              [0.16, 1.4, 0],
+              [-0.25, 1.3, 0],
+              [-0.62, 0.95, 0],
+              [-0.82, 0.45, 0],
+              [-0.85, 0.26, 0]
+            ],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 40,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.02 } },
+              { "t": 1, "points": { "circle": 0.012 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 21 rear fork": "",
+          "loft": {
+            "path": [[-0.84, 0.3, 0], [-0.85, 0.2, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.008 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 22 front fork": "",
+          "loft": {
+            "path": [[0.18, 1.42, 0], [0.25, 0.66, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.014 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 23 head": "",
+          "loft": {
+            "path": [[0.17, 1.47, 0], [0.19, 1.36, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.025 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 24 cow-horn handlebar": "",
+          "loft": {
+            "path": [
+              [0.12, 1.36, -0.36],
+              [0.2, 1.45, -0.2],
+              [0.2, 1.47, 0],
+              [0.2, 1.45, 0.2],
+              [0.12, 1.36, 0.36]
+            ],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 25 spade grip": "",
+          "capsule": { "radius": 0.018, "height": 0.1, "sides": 10 },
+          "material": 3
+        },
+        {
+          "// 26 ordinary saddle": "",
+          "loft": {
+            "path": [[-0.2, 0, 0], [0.04, 0, 0]],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 12,
+            "caps": { "start": "dome", "end": "dome" },
+            "cap_depth": 0.4,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.1, 0.03] } },
+              { "t": 1, "points": { "ellipse": [0.035, 0.025] } }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 27 step": "",
+          "box": { "size": [0.05, 0.012, 0.07], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// 28 ordinary crank": "",
+          "box": { "size": [0.018, 0.14, 0.012], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// 29 ordinary pedal": "",
+          "box": { "size": [0.09, 0.025, 0.08], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// 31 chaincase": "",
+          "box": { "size": [0.64, 0.17, 0.035], "radius": 0.07 },
+          "material": 0
+        },
+        {
+          "// 32 carrier rail": "",
+          "box": { "size": [0.36, 0.012, 0.012] },
+          "material": 1
+        },
+        {
+          "// 33 carrier strut": "",
+          "loft": {
+            "path": [[-0.53, 0.35, 0], [-0.6, 0.73, 0]],
+            "sides": 6,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.007 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 34 lamp": "",
+          "lathe": {
+            "profile": [[0, -0.05], [0.04, -0.045], [0.045, 0.02], [0.05, 0.04], [0, 0.04]],
+            "sides": 16
+          },
+          "material": 1
+        },
+        {
+          "// 35 step-through tube": "",
+          "loft": {
+            "path": [[0.37, 0.82, 0], [0.2, 0.4, 0], [-0.02, 0.32, 0]],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.024 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 36 basket": "",
+          "box": { "size": [0.3, 0.2, 0.36], "radius": 0.02 },
+          "material": 2
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["bicycle", "road_vehicle"] },
+      "physics": { "motion": "dynamic", "mass": 18 },
+      "clips": { "ride": { "length": 2, "loop": true, "values": { "roll": "360 * u" } } },
+      "baked_values": {
+        "kind": "safety",
+        "seed": 0,
+        "roll": 0,
+        "paint": [0.015, 0.015, 0.015, 1],
+        "leather": [0.22, 0.1, 0.04, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "extensions": { "JIG_recipe": { "name": "bicycle" } }, "children": [1, 31, 55] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "safety",
+          "repeat": { "count": "safety", "index": "sk" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [
+        2,
+        8,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        30,
+        56,
+        59,
+        60,
+        61,
+        62
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_wheel",
+          "repeat": { "each": [{ "wr": 0.35, "tw": 0.02, "ns": 32 }], "index": "rear_wheel_w" },
+          "translation": [-0.53, 0.35, 0],
+          "euler": [0, 0, "-roll * 1"]
+        }
+      },
+      "children": [3, 4, 5, 6]
+    },
+    { "extensions": { "JIG_recipe": { "name": "rear_wheel_tyre", "mesh": 0 } } },
+    { "extensions": { "JIG_recipe": { "name": "rear_wheel_rim", "mesh": 1 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "rear_wheel_hub", "mesh": 2, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_wheel_spoke_{sp}",
+          "repeat": { "count": "ns", "index": "sp" },
+          "euler": [0, 0, "360 * sp / ns"]
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_wheel_spoke_{sp}_wire",
+          "mesh": 3,
+          "translation": ["(wr - tw) / 2", 0, "0.035 * (2 * mod(sp, 2) - 1) * (1 - 0.5)"],
+          "euler": [0, "-2 * (2 * mod(sp, 2) - 1)", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_wheel",
+          "repeat": { "each": [{ "wr": 0.35, "tw": 0.02, "ns": 32 }], "index": "front_wheel_w" },
+          "translation": [0.53, 0.35, 0],
+          "euler": [0, 0, "-roll * 1"]
+        }
+      },
+      "children": [9, 10, 11, 12]
+    },
+    { "extensions": { "JIG_recipe": { "name": "front_wheel_tyre", "mesh": 0 } } },
+    { "extensions": { "JIG_recipe": { "name": "front_wheel_rim", "mesh": 1 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "front_wheel_hub", "mesh": 2, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_wheel_spoke_{sp}",
+          "repeat": { "count": "ns", "index": "sp" },
+          "euler": [0, 0, "360 * sp / ns"]
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_wheel_spoke_{sp}_wire",
+          "mesh": 3,
+          "translation": ["(wr - tw) / 2", 0, "0.035 * (2 * mod(sp, 2) - 1) * (1 - 0.5)"],
+          "euler": [0, "-2 * (2 * mod(sp, 2) - 1)", 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "top_tube", "mesh": 4, "if": "kind != 3" } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "down_tube", "mesh": 5 } } },
+    { "extensions": { "JIG_recipe": { "name": "seat_tube", "mesh": 6 } } },
+    { "extensions": { "JIG_recipe": { "name": "head_tube", "mesh": 7 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chainstay_{cs}",
+          "repeat": { "count": 2, "index": "cs" },
+          "mesh": 8,
+          "translation": [0, 0, "(2 * cs - 1) * 0.045"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "seatstay_{ss}",
+          "repeat": { "count": 2, "index": "ss" },
+          "mesh": 9,
+          "translation": [0, 0, "(2 * ss - 1) * 0.045"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fork_{fk}",
+          "repeat": { "count": 2, "index": "fk" },
+          "mesh": 10,
+          "translation": [0, 0, "(2 * fk - 1) * 0.045"]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "stem", "mesh": 11 } } },
+    { "extensions": { "JIG_recipe": { "name": "handlebar", "mesh": 12 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grip_{gp}",
+          "repeat": { "count": 2, "index": "gp" },
+          "mesh": 13,
+          "translation": [0.18, 0.985, "(2 * gp - 1) * 0.245"],
+          "euler": [0, "(2 * gp - 1) * 60", 90]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "saddle", "mesh": 14, "translation": [0, 0.97, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chainring",
+          "mesh": 15,
+          "translation": [-0.02, 0.3, 0.06],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chain_{ch}",
+          "repeat": { "count": 2, "index": "ch" },
+          "mesh": 16,
+          "translation": [-0.27, "0.3 + (2 * ch - 1) * 0.07", 0.06],
+          "euler": [0, 0, "(2 * ch - 1) * -5"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crank_{ck}",
+          "repeat": { "count": 2, "index": "ck" },
+          "translation": [-0.02, 0.3, "(2 * ck - 1) * 0.07"],
+          "euler": [0, 0, "-roll * 0.45 + 180 * ck + 30"]
+        }
+      },
+      "children": [28, 29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "crank_arm_{ck}", "mesh": 17, "translation": [0, -0.085, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pedal_{ck}",
+          "mesh": 18,
+          "translation": [0, -0.17, "(2 * ck - 1) * 0.05"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mudguard_{mg}",
+          "repeat": {
+            "each": [{ "mx": -0.53, "ma": 20, "mb": 170 }, { "mx": 0.53, "ma": 30, "mb": 150 }],
+            "index": "mg"
+          },
+          "mesh": 19,
+          "translation": ["mx", 0.35, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ordinary",
+          "repeat": { "count": "ordinary", "index": "ok" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [32, 38, 44, 45, 46, 47, 48, 49, 50, 51, 52]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "big_wheel",
+          "repeat": { "each": [{ "wr": 0.66, "tw": 0.017, "ns": 60 }], "index": "big_wheel_w" },
+          "translation": [0.25, 0.66, 0],
+          "euler": [0, 0, "-roll * 1"]
+        }
+      },
+      "children": [33, 34, 35, 36]
+    },
+    { "extensions": { "JIG_recipe": { "name": "big_wheel_tyre", "mesh": 0 } } },
+    { "extensions": { "JIG_recipe": { "name": "big_wheel_rim", "mesh": 1 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "big_wheel_hub", "mesh": 2, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "big_wheel_spoke_{sp}",
+          "repeat": { "count": "ns", "index": "sp" },
+          "euler": [0, 0, "360 * sp / ns"]
+        }
+      },
+      "children": [37]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "big_wheel_spoke_{sp}_wire",
+          "mesh": 3,
+          "translation": ["(wr - tw) / 2", 0, "0.035 * (2 * mod(sp, 2) - 1) * (1 - 0.5)"],
+          "euler": [0, "-2 * (2 * mod(sp, 2) - 1)", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "little_wheel",
+          "repeat": { "each": [{ "wr": 0.2, "tw": 0.014, "ns": 20 }], "index": "little_wheel_w" },
+          "translation": [-0.85, 0.2, 0],
+          "euler": [0, 0, "-roll * 3.3"]
+        }
+      },
+      "children": [39, 40, 41, 42]
+    },
+    { "extensions": { "JIG_recipe": { "name": "little_wheel_tyre", "mesh": 0 } } },
+    { "extensions": { "JIG_recipe": { "name": "little_wheel_rim", "mesh": 1 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "little_wheel_hub", "mesh": 2, "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "little_wheel_spoke_{sp}",
+          "repeat": { "count": "ns", "index": "sp" },
+          "euler": [0, 0, "360 * sp / ns"]
+        }
+      },
+      "children": [43]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "little_wheel_spoke_{sp}_wire",
+          "mesh": 3,
+          "translation": ["(wr - tw) / 2", 0, "0.035 * (2 * mod(sp, 2) - 1) * (1 - 0.5)"],
+          "euler": [0, "-2 * (2 * mod(sp, 2) - 1)", 0]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "backbone", "mesh": 20 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rear_fork_{rf}",
+          "repeat": { "count": 2, "index": "rf" },
+          "mesh": 21,
+          "translation": [0, 0, "(2 * rf - 1) * 0.03"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_fork_{ff}",
+          "repeat": { "count": 2, "index": "ff" },
+          "mesh": 22,
+          "translation": [0, 0, "(2 * ff - 1) * 0.06"]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "head", "mesh": 23 } } },
+    { "extensions": { "JIG_recipe": { "name": "handlebar", "mesh": 24 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grip_{og}",
+          "repeat": { "count": 2, "index": "og" },
+          "mesh": 25,
+          "translation": [0.1, 1.33, "(2 * og - 1) * 0.38"],
+          "euler": [0, 0, 70]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "saddle", "mesh": 26, "translation": [0, 1.4, 0], "euler": [0, 0, -6] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "mounting_step", "mesh": 27, "translation": [-0.72, 0.7, 0.05] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crank_{ok2}",
+          "repeat": { "count": 2, "index": "ok2" },
+          "translation": [0.25, 0.66, "(2 * ok2 - 1) * 0.075"],
+          "euler": [0, 0, "-roll + 180 * ok2 + 30"]
+        }
+      },
+      "children": [53, 54]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "crank_arm_{ok2}", "mesh": 28, "translation": [0, -0.07, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pedal_{ok2}",
+          "mesh": 29,
+          "translation": [0, -0.14, "(2 * ok2 - 1) * 0.045"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 30,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chaincase",
+          "if": "kind >= 2",
+          "mesh": 31,
+          "translation": [-0.27, 0.31, 0.075],
+          "euler": [0, 0, -5]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "carrier_rail_{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 32,
+          "translation": [-0.5, 0.73, "(2 * c - 1) * 0.05"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "carrier_strut_{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 33,
+          "translation": [0, 0, "(2 * c - 1) * 0.05"]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "carrier", "if": "kind == 2" } },
+      "children": [57, 58]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp",
+          "if": "kind >= 2",
+          "mesh": 34,
+          "translation": [0.42, 0.8, 0],
+          "euler": [0, 0, -90]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "step_tube", "if": "kind == 3", "mesh": 35 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "basket",
+          "if": "kind == 3",
+          "mesh": 36,
+          "translation": [0.52, 0.88, 0]
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "nickel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.75, 0.72, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "leather",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(leather, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 900 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,397 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 1.24,
+          "min": 1,
+          "max": 2.4,
+          "unit": "m",
+          "group": "Size",
+          "doc": "Of the frame; notice columns as many as fit left of the timetable."
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "frame": { "type": "color", "default": [0.03, 0.1, 0.05, 1], "group": "Make" },
+        "hood": { "type": "bool", "default": true, "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat."
+        }
+      },
+      "sets": {
+        "oak": { "frame": [0.35, 0.2, 0.08, 1] },
+        "red": { "frame": [0.3, 0.03, 0.02, 1] }
+      },
+      "vars": {
+        "// layout": "hung on a wall at z = 0, centre 1.4 m up; notices pinned left, the timetable right. Paper colour is picked per notice (material per copy)",
+        "hw": "width / 2",
+        "nc": "max(1, round((width - 0.7) / 0.19))"
+      },
+      "floor": -1.4,
+      "meshes": [
+        {
+          "// 0 frame": "",
+          "extrude": {
+            "depth": 0.05,
+            "bevel": 0.01,
+            "outline": [["-hw", -0.47], ["hw", -0.47], ["hw", 0.47], ["-hw", 0.47]],
+            "holes": [
+              [
+                ["-hw + 0.07", -0.4],
+                ["hw - 0.07", -0.4],
+                ["hw - 0.07", 0.4],
+                ["-hw + 0.07", 0.4]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 cork": "",
+          "box": { "size": ["width - 0.12", 0.82, 0.02] },
+          "material": 1
+        },
+        {
+          "// 2 notice": "paper colour picked per copy by hash",
+          "box": {
+            "size": [
+              "0.14 + 0.04 * hash(k, 2 * c + 1, seed)",
+              "0.17 + 0.06 * hash(k, 2 * c + 2, seed)",
+              0.002
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 3 pin": "",
+          "lathe": {
+            "profile": [[0, 0], [0.007, 0], [0.006, 0.006, 0, 0.002], [0, 0.008]],
+            "sides": 10
+          },
+          "material": 4
+        },
+        {
+          "// 4 timetable sheet": "",
+          "box": { "size": [0.4, 0.72, 0.002] },
+          "material": 2
+        },
+        {
+          "// 5 timetable header": "",
+          "box": { "size": [0.36, 0.05, 0.001] },
+          "material": 5
+        },
+        {
+          "// 6 timetable line": "a row of print, its length per row",
+          "box": { "size": ["0.1 + 0.08 * hash(r, 7, seed)", 0.007, 0.001] },
+          "material": 5
+        },
+        {
+          "// 7 hood": "",
+          "box": { "size": ["width + 0.14", 0.03, 0.26], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 8 hood bracket": "",
+          "extrude": { "depth": 0.03, "outline": [[0, 0], [0.22, 0], [0, -0.2]] },
+          "material": 0
+        },
+        { "// 9 rule": "", "box": { "size": [0.003, 0.6, 0.001] }, "material": 5 },
+        {
+          "// 10 scribble": "lines of writing on a notice",
+          "box": { "size": ["0.06 + 0.06 * hash(k, w, seed)", 0.005, 0.001] },
+          "material": 5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 15,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        }
+      ],
+      "baked_values": {
+        "seed": 0,
+        "frame": [0.03, 0.1, 0.05, 1],
+        "hood": true,
+        "plan": false,
+        "width": 1.24,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["notice_board", "sign"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(frame, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "cork",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.4, 0.22, 0.1, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 240
+          }
+        }
+      }
+    },
+    {
+      "name": "paper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.85, 0.82, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "notices",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(mix(vec4(0.85, 0.85, 0.82, 1), vec4(0.8, 0.7, 0.5, 1), step(1, floor(3 * hash(k, c + 30, seed)))), vec4(0.85, 0.7, 0.25, 1), step(2, floor(3 * hash(k, c + 30, seed)))), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "pin",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.03, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.02, 0.025, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [15] }],
+  "nodes": [
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0, 0.025],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cork",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0, 0.01],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "notice_{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "name": "timetable",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": ["hw - 0.31", 0, 0.022],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10, 11]
+    },
+    {
+      "name": "hood",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "hood", "index": "h" },
+          "translation": [0, 0.56, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "timetable_pin_{p}",
+          "repeat": { "count": 4, "index": "p" },
+          "mesh": 3,
+          "translation": [
+            "hw - 0.31 + (mod(p, 2) * 2 - 1) * 0.18",
+            "(floor(p / 2) * 2 - 1) * 0.34",
+            0.023
+          ],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "notice_{c}_{k}",
+          "repeat": { "count": 3, "index": "k" },
+          "translation": [
+            "-hw + 0.19 + 0.19 * c + 0.03 * (hash(k, c, seed) - 0.5)",
+            "0.24 - 0.26 * k + 0.04 * (hash(k, c + 9, seed) - 0.5)",
+            "0.022 + 0.001 * c"
+          ],
+          "euler": [0, 0, "10 * (hash(k, c + 20, seed) - 0.5)"]
+        }
+      },
+      "children": [12, 13, 14]
+    },
+    {
+      "name": "hood_board",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.04, 0.12], "euler": [14, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hood_bracket_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 8,
+          "translation": ["(s * 2 - 1) * (hw - 0.02)", 0.02, 0],
+          "euler": [0, -90, 0]
+        }
+      }
+    },
+    {
+      "name": "header",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0.31, 0.0015] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "line_{r}",
+          "repeat": { "count": 22, "index": "r" },
+          "mesh": 6,
+          "translation": [
+            "-0.17 + (0.1 + 0.08 * hash(r, 7, seed)) / 2 + 0.2 * step(0.5, mod(r, 2)) * 0",
+            "0.25 - r * 0.025",
+            0.0015
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rule_{q}",
+          "repeat": { "count": 2, "index": "q" },
+          "mesh": 9,
+          "translation": ["-0.06 + q * 0.12", -0.03, 0.0015]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "mesh": 2, "name": "paper" } } },
+    {
+      "name": "pin",
+      "extensions": {
+        "JIG_recipe": { "mesh": 3, "translation": [0, 0.075, 0.001], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "writing_{w}",
+          "repeat": { "count": 6, "index": "w" },
+          "mesh": 10,
+          "translation": ["-0.04 + (0.06 * hash(k, w, seed)) / 2", "0.04 - w * 0.022", 0.0015]
+        }
+      }
+    },
+    {
+      "name": "notice_board",
+      "children": [0, 1, 2, 3, 4, 5, 16],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

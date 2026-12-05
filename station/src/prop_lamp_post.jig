@@ -1,0 +1,714 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": { "default": 3.2, "min": 2.4, "max": 4.2, "unit": "m", "group": "Size" },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "iron": { "type": "color", "default": [0.018, 0.055, 0.03, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.72, 0.3, 1], "group": "Make" },
+        "fuel": {
+          "type": "choice",
+          "options": ["oil", "gas", "electric"],
+          "default": "gas",
+          "doc": "oil: a wick lamp (1830–1900); gas: the mantle burner (1840–1960); electric: an incandescent bulb (1890).",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "black": { "iron": [0.012, 0.012, 0.014, 1] }, "out": { "lit": false } },
+      "vars": {
+        "// gy": "bottom of the lantern glass; the finial tip sits at height",
+        "gy": "height - 0.625"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 plinth": "stepped",
+          "lathe": {
+            "profile": [
+              [0.23, 0],
+              [0.23, 0.055],
+              [0.205, 0.062],
+              [0.2, 0.105],
+              [0.172, 0.125],
+              [0, 0.125]
+            ],
+            "sides": 64
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 1 fluted base": "deep flutes, fading out under the collar",
+          "loft": {
+            "path": [[0, 0.12, 0], [0, 0.7, 0]],
+            "blend": "smooth",
+            "sides": 168,
+            "steps": 16,
+            "sections": [
+              {
+                "t": 0,
+                "points": { "flutes": { "count": 14, "r": 0.16, "depth": 0.016 } }
+              },
+              {
+                "t": 0.55,
+                "points": { "flutes": { "count": 14, "r": 0.142, "depth": 0.015 } }
+              },
+              {
+                "t": 0.93,
+                "points": { "flutes": { "count": 14, "r": 0.11, "depth": 0.01 } }
+              },
+              { "t": 1, "points": { "flutes": { "count": 14, "r": 0.105, "depth": 0 } } }
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 2 leaf ring": "a scalloped ring round the foot of the flutes",
+          "loft": {
+            "path": [[0, 0.115, 0], [0, 0.155, 0]],
+            "blend": "smooth",
+            "sides": 192,
+            "steps": 8,
+            "sections": [
+              {
+                "t": 0,
+                "points": { "flutes": { "count": 16, "r": 0.178, "depth": 0.014 } }
+              },
+              {
+                "t": 0.5,
+                "points": { "flutes": { "count": 16, "r": 0.184, "depth": 0.016 } }
+              },
+              {
+                "t": 1,
+                "points": { "flutes": { "count": 16, "r": 0.164, "depth": 0.01 } }
+              }
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 3 collar": "",
+          "lathe": {
+            "profile": [
+              [0.1, 0.69],
+              [0.114, 0.7],
+              [0.114, 0.748, 0, 0.01],
+              [0.08, 0.772],
+              [0.07, 0.86],
+              [0, 0.86]
+            ],
+            "sides": 48
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 4 shaft": "tapered",
+          "loft": {
+            "path": [[0, 0.85, 0], [0, "gy - 0.1", 0]],
+            "sides": 32,
+            "steps": 4,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.056 } },
+              { "t": 1, "points": { "circle": 0.042 } }
+            ],
+            "caps": "none"
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 5 upper collar": "fixed below the lantern, so it never slides with height",
+          "lathe": {
+            "profile": [
+              [0.043, -0.05],
+              [0.058, -0.035, 0, 0.006],
+              [0.046, -0.022],
+              [0.046, 0.022],
+              [0.058, 0.035, 0, 0.006],
+              [0.043, 0.05]
+            ],
+            "sides": 32
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 6 ladder bar": "",
+          "box": { "size": [0.62, 0.03, 0.035], "radius": "0.008 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 7 ladder knob": "",
+          "loft": {
+            "path": [[0, -0.025, 0], [0, 0.025, 0]],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.004 } },
+              { "t": 0.5, "points": { "circle": 0.025 } },
+              { "t": 1, "points": { "circle": 0.004 } }
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 8 bar bracket": "from the shaft out under the bar, ending in a curl",
+          "loft": {
+            "path": [
+              [0.04, -0.17, 0],
+              [0.06, -0.09, 0],
+              [0.12, -0.036, 0],
+              {
+                "spiral": {
+                  "center": [0.2, -0.05, 0],
+                  "radius": [0.034, 0.008],
+                  "from": 90,
+                  "to": -230,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 96,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.009, 0.006] } },
+              { "t": 0.9, "points": { "ellipse": [0.006, 0.005] } },
+              { "t": 1, "points": { "ellipse": [0.008, 0.006] } }
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 9 tray": "",
+          "lathe": {
+            "profile": [
+              [0.045, -0.1],
+              [0.065, -0.055, 0.012, 0.02],
+              [0.128, -0.005],
+              [0.128, 0],
+              [0, 0]
+            ],
+            "sides": 40
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 10 rim": "",
+          "box": { "size": [0.29, 0.02, 0.29], "radius": "0.005 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 11 panes": "a square frustum of glass, open top and bottom",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.36, 0]],
+            "steps": 1,
+            "caps": "none",
+            "sections": [
+              {
+                "t": 0,
+                "points": [[0.11, 0.11], [-0.11, 0.11], [-0.11, -0.11], [0.11, -0.11]]
+              },
+              {
+                "t": 1,
+                "points": [[0.145, 0.145], [-0.145, 0.145], [-0.145, -0.145], [0.145, -0.145]]
+              }
+            ]
+          },
+          "material": 1,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 12 corner post": "",
+          "box": { "size": [0.018, 0.365, 0.018], "radius": "0.004 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 13 glazing bar": "",
+          "box": { "size": [0.25, 0.01, 0.01], "radius": "0.003 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 14 crown": "a square roof with curved slopes",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.16, 0]],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[0.185, 0.185], [-0.185, 0.185], [-0.185, -0.185], [0.185, -0.185]]
+              },
+              {
+                "t": 0.1,
+                "points": [[0.185, 0.185], [-0.185, 0.185], [-0.185, -0.185], [0.185, -0.185]]
+              },
+              {
+                "t": 0.16,
+                "points": [[0.155, 0.155], [-0.155, 0.155], [-0.155, -0.155], [0.155, -0.155]]
+              },
+              {
+                "t": 0.55,
+                "points": [[0.075, 0.075], [-0.075, 0.075], [-0.075, -0.075], [0.075, -0.075]]
+              },
+              {
+                "t": 1,
+                "points": [[0.026, 0.026], [-0.026, 0.026], [-0.026, -0.026], [0.026, -0.026]]
+              }
+            ]
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 15 acorn finial": "",
+          "lathe": {
+            "profile": [
+              [0.03, 0],
+              [0.03, 0.022],
+              [0.045, 0.032],
+              [0.014, 0.048],
+              [0.012, 0.058],
+              [0.03, 0.08, 0, 0.014],
+              [0, 0.11]
+            ],
+            "sides": 24
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 16 burner pipe": "",
+          "lathe": {
+            "profile": [[0.008, 0], [0.008, 0.08], [0.014, 0.09], [0, 0.092]],
+            "sides": 12
+          },
+          "material": 0,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// 17 mantle": "glowing gas mantle",
+          "lathe": {
+            "profile": [[0.012, 0], [0.024, 0.02, 0, 0.012], [0.018, 0.065], [0, 0.072]],
+            "sides": 20
+          },
+          "material": 2,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// oil font: brass reservoir with a wick tube": "",
+          "lathe": {
+            "sides": 32,
+            "profile": [
+              [0.045, 0],
+              [0.058, 0.022, 0, 0.012],
+              [0.045, 0.045],
+              [0.014, 0.05],
+              [0.012, 0.065],
+              [0, 0.065]
+            ]
+          },
+          "material": 3,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// oil chimney: a glass tube over the wick": "",
+          "lathe": {
+            "sides": 24,
+            "caps": "none",
+            "profile": [[0.024, 0], [0.026, 0.03, 0, 0.012], [0.017, 0.07], [0.017, 0.15]]
+          },
+          "material": 5,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// oil flame: a flat wick flame": "",
+          "lathe": { "sides": 16, "profile": [[0, 0], [0.008, 0.012, 0, 0.006], [0, 0.04]] },
+          "material": 4,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// lamp holder": "",
+          "lathe": {
+            "sides": 20,
+            "profile": [[0.016, 0], [0.016, 0.05], [0.012, 0.055], [0, 0.055]]
+          },
+          "material": 3,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// pear-shaped carbon-filament bulb": "",
+          "lathe": {
+            "sides": 24,
+            "profile": [
+              [0.011, 0],
+              [0.03, 0.04, 0, 0.02],
+              [0.032, 0.075, 0, 0.015],
+              [0.004, 0.11],
+              [0, 0.112]
+            ]
+          },
+          "material": 6,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// plan lamp_ring": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.2, "from": 0, "to": 360 } }]
+          },
+          "material": 7
+        },
+        {
+          "// plan lamp_cross": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "open": true,
+            "outline": [
+              [-0.14142135623730953, -0.14142135623730953],
+              [0.14142135623730953, 0.14142135623730953]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "height": 3.2,
+        "lit": true,
+        "iron": [0.018, 0.055, 0.03, 1],
+        "light_color": [1, 0.72, 0.3, 1],
+        "fuel": "gas",
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["lamp", "light"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [1, 0.97, 0.9, 1],
+            "light_color": "light_color * lit",
+            "glow": "0.25 * lit",
+            "clear": 0.8
+          }
+        }
+      }
+    },
+    {
+      "name": "mantle",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.9, 0.88, 0.8, 1],
+            "light_color": "light_color * lit",
+            "glow": "6 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "flame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [1, 0.7, 0.3, 1],
+            "light_color": "light_color * lit",
+            "glow": "6 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "chimney",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [1, 0.98, 0.95, 1], "clear": 0.9 }
+        }
+      }
+    },
+    {
+      "name": "bulb",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [1, 0.96, 0.88, 1],
+            "light_color": "light_color * lit",
+            "glow": "4 * lit",
+            "clear": 0.3
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [23] }],
+  "nodes": [
+    {
+      "name": "plinth",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "fluted_base",
+      "extensions": { "JIG_recipe": { "mesh": 1, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "leaf_ring",
+      "extensions": { "JIG_recipe": { "mesh": 2, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "collar",
+      "extensions": { "JIG_recipe": { "mesh": 3, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "shaft",
+      "extensions": { "JIG_recipe": { "mesh": 4, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "ladder",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "gy - 0.2", 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [7, 8, 9, 10]
+    },
+    {
+      "name": "lantern",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "gy", 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 24, 28]
+    },
+    { "name": "ladder_bar", "extensions": { "JIG_recipe": { "mesh": 6 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ladder_knob_{k}",
+          "mesh": 7,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.32", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{side}",
+          "mesh": 8,
+          "repeat": { "count": 2, "index": "side" },
+          "scale": ["side * 2 - 1", 1, 1]
+        }
+      }
+    },
+    {
+      "name": "upper_collar",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0.1, 0] } }
+    },
+    { "name": "tray", "extensions": { "JIG_recipe": { "mesh": 9 } } },
+    { "name": "bottom_rim", "extensions": { "JIG_recipe": { "mesh": 10 } } },
+    { "name": "panes", "extensions": { "JIG_recipe": { "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "corner_post_{i}",
+          "mesh": 12,
+          "repeat": { "count": 4, "index": "i" },
+          "translation": ["(2 * mod(i, 2) - 1) * 0.1275", 0.18, "(2 * floor(i / 2) - 1) * 0.1275"],
+          "euler": [
+            "(2 * floor(i / 2) - 1) * degrees(atan(0.035 / 0.365))",
+            0,
+            "-(2 * mod(i, 2) - 1) * degrees(atan(0.035 / 0.365))"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "glazing_face_{f}",
+          "repeat": { "count": 4, "index": "f" },
+          "euler": [0, "90 * f", 0]
+        }
+      },
+      "children": [21]
+    },
+    {
+      "name": "top_rim",
+      "extensions": {
+        "JIG_recipe": { "mesh": 10, "translation": [0, 0.37, 0], "scale": [1.17, 1, 1.17] }
+      }
+    },
+    {
+      "name": "crown",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 0.375, 0] } }
+    },
+    {
+      "name": "finial",
+      "extensions": { "JIG_recipe": { "mesh": 15, "translation": [0, 0.515, 0] } }
+    },
+    {
+      "name": "burner",
+      "extensions": {
+        "JIG_recipe": { "mesh": 16, "translation": [0, 0.005, 0], "visible": "fuel == 'gas'" }
+      }
+    },
+    {
+      "name": "mantle",
+      "extensions": {
+        "JIG_recipe": { "mesh": 17, "translation": [0, 0.095, 0], "visible": "fuel == 'gas'" }
+      }
+    },
+    {
+      "name": "glazing_bar",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 13,
+          "translation": [0, 0.18, 0.1275],
+          "euler": ["degrees(atan(0.035 / 0.365))", 0, 0]
+        }
+      }
+    },
+    {
+      "name": "mantle_light",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0.12, 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "gas_mantle" },
+            "/intensity": "(25 * (fuel == 'gas') + 8 * (fuel == 'oil') + 32 * (fuel == 'electric')) * lit"
+          },
+          "visible": "lit"
+        }
+      }
+    },
+    {
+      "name": "lamp_post",
+      "children": [0, 1, 2, 3, 4, 5, 6, 31, 32],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "oil_lamp",
+      "extensions": { "JIG_recipe": { "visible": "fuel == 'oil'", "translation": [0, 0.005, 0] } },
+      "children": [25, 26, 27]
+    },
+    { "name": "oil_font", "extensions": { "JIG_recipe": { "mesh": 18 } } },
+    {
+      "name": "oil_chimney",
+      "extensions": { "JIG_recipe": { "mesh": 19, "translation": [0, 0.06, 0] } }
+    },
+    {
+      "name": "oil_flame",
+      "extensions": {
+        "JIG_recipe": { "mesh": 20, "translation": [0, 0.068, 0], "scale": [1.6, 1, 0.5] }
+      }
+    },
+    {
+      "name": "electric_lamp",
+      "extensions": { "JIG_recipe": { "visible": "fuel == 'electric'", "translation": [0, 0.005, 0] } },
+      "children": [29, 30]
+    },
+    { "name": "lamp_holder", "extensions": { "JIG_recipe": { "mesh": 21 } } },
+    {
+      "name": "bulb",
+      "extensions": { "JIG_recipe": { "mesh": 22, "translation": [0, 0.052, 0], "collider": false } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_ring",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_cross_{sy_cross}",
+          "mesh": 24,
+          "repeat": { "count": 2, "index": "sy_cross" },
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "scale": ["2 * sy_cross - 1", 1, 1],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,623 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 0.9, "min": 0.7, "max": 1.3, "unit": "m", "group": "Size" },
+        "stone": {
+          "type": "color",
+          "default": [0.8, 0.78, 0.74, 1],
+          "doc": "Marble top.",
+          "group": "Make"
+        },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.022, 1], "group": "Make" },
+        "china": { "type": "color", "default": [0.86, 0.86, 0.82, 1], "group": "Make" },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 999,
+          "track": false,
+          "group": "Make"
+        },
+        "wear": { "default": 0, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "blue_willow": { "china": [0.3, 0.42, 0.72, 1] } },
+      "vars": {
+        "// layout": "cupboard 0.5 deep under a marble top at 0.77; tiled splashback with a shelf; jug in basin; a towel rail at each end",
+        "d": 0.5,
+        "top_y": 0.77,
+        "nt": "floor((width + 0.02) / 0.15)",
+        "tp": "(width + 0.02) / nt",
+        "tone": "mix(wood, vec4(0.3, 0.24, 0.18, 1), wear * 0.35)"
+      },
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": ["width + 0.02", 0.08, "d"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 1 carcass": "",
+          "box": { "size": ["width", 0.66, "d - 0.02"] },
+          "material": 0
+        },
+        {
+          "// 2 marble top": "",
+          "box": { "size": ["width + 0.04", 0.03, "d + 0.02"], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 3 drawer front": "",
+          "box": { "size": ["width - 0.06", 0.1, 0.022], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 4 door": "raised panel",
+          "extrude": {
+            "depth": 0.022,
+            "bevel": 0.008,
+            "outline": [
+              ["-(width - 0.1) / 4", -0.24],
+              ["(width - 0.1) / 4", -0.24],
+              ["(width - 0.1) / 4", 0.24],
+              ["-(width - 0.1) / 4", 0.24]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 5 knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.01, 0], [0.006, 0.01], [0.012, 0.02, 0, 0.006], [0, 0.027]],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 6 splashback": "",
+          "box": { "size": ["width + 0.04", 0.33, 0.02], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 7 tile": "",
+          "box": { "size": ["tp - 0.004", 0.146, 0.008], "radius": 0.003 },
+          "material": 3
+        },
+        {
+          "// 8 shelf": "",
+          "box": { "size": ["width + 0.06", 0.025, 0.11], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 9 basin": "",
+          "lathe": {
+            "profile": [[0, 0.004], [0.07, 0], [0.16, 0.06, 0.02, 0.03], [0.185, 0.09]],
+            "sides": 48,
+            "caps": { "start": "flat", "end": "none" },
+            "thickness": 0.006
+          },
+          "material": 4
+        },
+        {
+          "// 10 jug": "",
+          "lathe": {
+            "profile": [
+              [0, 0.004],
+              [0.06, 0],
+              [0.088, 0.08, 0, 0.05],
+              [0.058, 0.2, -0.01, 0.02],
+              [0.062, 0.24],
+              [0.078, 0.265]
+            ],
+            "sides": 40,
+            "caps": { "start": "flat", "end": "none" },
+            "thickness": 0.005
+          },
+          "material": 4
+        },
+        {
+          "// 11 jug handle": "",
+          "loft": {
+            "path": [[-0.06, 0.22, 0], [-0.12, 0.2, 0], [-0.11, 0.1, 0], [-0.075, 0.06, 0]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.007, 0.012] } }]
+          },
+          "material": 4
+        },
+        {
+          "// 12 towel rail": "along z",
+          "loft": {
+            "path": [[0, 0, -0.17], [0, 0, 0.17]],
+            "sides": 12,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.011 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 13 rail bracket": "",
+          "box": { "size": [0.06, 0.03, 0.02], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 14 towel": "hung over the rail",
+          "box": { "size": [0.03, 0.4, 0.3], "radius": 0.012 },
+          "material": 5
+        },
+        {
+          "// 15 soap dish": "",
+          "box": { "size": [0.11, 0.025, 0.08], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use washstand_wash": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use washstand_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan support washstand_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.44 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "placement": { "wall_gap": 0.02, "mounts": ["floor"], "tags": ["washstand", "bedroom"] },
+      "physics": {},
+      "baked_values": {
+        "width": 0.9,
+        "stone": [0.8, 0.78, 0.74, 1],
+        "wood": [0.16, 0.05, 0.022, 1],
+        "china": [0.86, 0.86, 0.82, 1],
+        "seed": 0,
+        "wear": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "tone", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "marble",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "stone", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "tile",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(vec4(0.15, 0.3, 0.22, 1), vec4(0.1, 0.22, 0.16, 1), (floor(hash(t, r, seed) * 3) / 2))",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "china",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": { "paint": "china", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "linen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.88, 0.86, 0.8, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "washstand",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 19, 20, 21, 22],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.04, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "carcass",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.41, -0.01],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "marble_top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "top_y - 0.015", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "drawer",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, 0.67, "d / 2 - 0.009"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 4,
+          "translation": ["(s * 2 - 1) * (width - 0.1) / 4 + (s * 2 - 1) * 0.01", 0.35, "d / 2 - 0.007"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14]
+    },
+    {
+      "name": "splashback",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": [0, "top_y + 0.165", "-d / 2 + 0.01"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tile_row_{r}",
+          "repeat": { "count": 2, "index": "r" },
+          "translation": [0, "top_y + 0.09 + r * 0.15", "-d / 2 + 0.024"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15]
+    },
+    {
+      "name": "shelf",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": [0, "top_y + 0.3425", "-d / 2 + 0.045"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "basin",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": [0, "top_y", 0.03],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16]
+    },
+    {
+      "name": "soap_dish",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 15,
+          "translation": ["width / 2 - 0.12", "top_y + 0.0125", -0.08],
+          "euler": [0, "20 * (hash(1, seed) - 0.5)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "towel_rail_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 12,
+          "translation": ["(s * 2 - 1) * (width / 2 + 0.05)", 0.62, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [17]
+    },
+    {
+      "name": "towel",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 14,
+          "translation": ["width / 2 + 0.05", 0.44, 0.02],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "drawer_knob",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0, 0.011], "euler": [90, 0, 0] } }
+    },
+    {
+      "name": "door_knob",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": ["(1 - s * 2) * ((width - 0.1) / 4 - 0.04)", 0.1, 0.011],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tile_{r}_{t}",
+          "repeat": { "count": "nt", "index": "t" },
+          "mesh": 7,
+          "translation": ["-(width + 0.02) / 2 + (t + 0.5) * tp", 0, 0]
+        }
+      }
+    },
+    {
+      "name": "jug",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": [0, 0.01, 0],
+          "euler": [0, "-30 + 60 * hash(2, seed)", 0]
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "mesh": 13,
+          "translation": ["(1 - s * 2) * 0.03", 0, "(b * 2 - 1) * 0.17"]
+        }
+      }
+    },
+    { "name": "jug_handle", "extensions": { "JIG_recipe": { "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "washstand_wash",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "wash", "pose": "stand" }
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "washstand_front",
+          "translation": [0, 1, 0.6],
+          "clearance": { "size": ["width", 2, 0.7], "purpose": "use" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "washstand_top",
+          "translation": [0, 0.77, 0.03],
+          "support": { "size": ["width", 0.44] }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_washstand_wash",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_washstand_front",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_washstand_top",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

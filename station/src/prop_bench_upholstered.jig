@@ -1,0 +1,452 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 1.8,
+          "min": 1.2,
+          "max": 3.2,
+          "unit": "m",
+          "doc": "Overall length, arm to arm.",
+          "group": "Size"
+        },
+        "fabric": { "type": "color", "default": [0.22, 0.015, 0.03, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.02, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "first_class": { "fabric": [0.22, 0.015, 0.03, 1] },
+        "first_class_blue": { "fabric": [0.025, 0.04, 0.14, 1] },
+        "second_class": { "fabric": [0.12, 0.07, 0.035, 1], "wood": [0.3, 0.13, 0.045, 1] }
+      },
+      "vars": {
+        "// layout": "seat top 0.49 m on a wooden rail over turned legs; a closed wooden end with an arm pad at each end; a buttoned back leaning 10 degrees",
+        "hl": "length / 2",
+        "e": "length / 2 - 0.03",
+        "nl": "ceil((length - 0.1) / 1.3) + 1",
+        "ns": "max(1, floor(length / 0.6))",
+        "bw": "length - 0.12",
+        "cw": "bw / ns",
+        "nbx": "max(2, floor(bw / 0.2))"
+      },
+      "meshes": [
+        {
+          "// 0 leg": "turned, under the seat rail",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.019, 0],
+              [0.023, 0.012, 0, 0.006],
+              [0.017, 0.05],
+              [0.025, 0.13, 0, 0.03],
+              [0.018, 0.22],
+              [0.027, 0.255],
+              [0.027, 0.31],
+              [0, 0.31]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 1 seat rail": "",
+          "box": { "size": ["length - 0.04", 0.08, 0.52], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 2 seat cushion": "one per seat",
+          "box": { "size": ["cw - 0.012", 0.11, 0.5], "radius": 0.035 },
+          "material": 3
+        },
+        {
+          "// 3 end": "side profile, u toward the back, v up: arm rail with a rolled front over an open panel",
+          "extrude": {
+            "outline": [
+              [-0.24, 0.34],
+              [0.3, 0.34],
+              [0.3, 0.66],
+              [-0.2, 0.66, -0.05, 0],
+              [-0.29, 0.61, 0, -0.025],
+              [-0.24, 0.56]
+            ],
+            "holes": [{ "squircle": [0.2, 0.08, 4], "center": [0.05, 0.49] }],
+            "depth": 0.05,
+            "bevel": 0.008
+          },
+          "material": 1
+        },
+        {
+          "// 4 arm pad": "",
+          "box": { "size": [0.075, 0.035, 0.46], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 5 back panel": "",
+          "box": { "size": ["bw", 0.5, 0.08], "radius": 0.035 },
+          "material": 0
+        },
+        {
+          "// 6 crest rail": "",
+          "box": { "size": ["length - 0.02", 0.05, 0.07], "radius": 0.016 },
+          "material": 1
+        },
+        {
+          "// 7 back stile": "",
+          "box": { "size": [0.05, 0.5, 0.05], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 8 button": "",
+          "lathe": {
+            "profile": [[0, 0], [0.013, 0], [0.012, 0.005, -0.003, 0.003], [0, 0.009]],
+            "sides": 12
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use bench_seat_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use bench_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["bench", "seating"] },
+      "physics": {},
+      "baked_values": {
+        "length": 1.8,
+        "fabric": [0.22, 0.015, 0.03, 1],
+        "wood": [0.16, 0.05, 0.02, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "bench_upholstered",
+      "children": [1, 2, 3, 4, 5, 6, 13, 14, 15],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "children": [7, 8],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "legs {i}",
+          "repeat": { "count": "nl", "index": "i" },
+          "translation": ["-e + 2 * e * i / (nl - 1)", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "seat rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.34, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cushion {c}",
+          "repeat": { "count": "ns", "index": "c" },
+          "mesh": 2,
+          "translation": [
+            "-bw / 2 + (c + 0.5) * cw + wear * 0.008 * (hash(c, 1, seed) - 0.5)",
+            "0.435 - wear * 0.014 * hash(c, 2, seed)",
+            "wear * 0.012 * (hash(c, 3, seed) - 0.5)"
+          ],
+          "euler": [
+            "wear * 2 * (hash(c, 6, seed) - 0.5)",
+            "wear * 2 * (hash(c, 4, seed) - 0.5)",
+            0
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end {j}",
+          "repeat": { "count": 2, "index": "j" },
+          "mesh": 3,
+          "translation": ["e * (2 * j - 1)", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm pad {j}",
+          "repeat": { "count": 2, "index": "j" },
+          "mesh": 4,
+          "translation": ["e * (2 * j - 1)", 0.677, -0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back",
+      "children": [9, 10, 11, 12],
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0.44, -0.235],
+          "euler": [-10, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "front leg",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, 0, 0.215] } }
+    },
+    {
+      "name": "back leg",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, 0, -0.235] } }
+    },
+    {
+      "name": "back panel",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0.27, 0] } }
+    },
+    {
+      "name": "crest rail",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0.54, -0.008] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back stile {j}",
+          "repeat": { "count": 2, "index": "j" },
+          "mesh": 7,
+          "translation": ["e * (2 * j - 1)", 0.27, -0.02]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "button {b}",
+          "repeat": { "count": "3 * nbx - 1", "vars": { "k": "mod(b, 2 * nbx - 1)" }, "index": "b" },
+          "mesh": 8,
+          "translation": [
+            "-bw / 2 + bw / nbx * (k + 0.5 - (k >= nbx) * (nbx - 0.5))",
+            "0.12 + 0.3 * floor(b / (2 * nbx - 1)) + 0.15 * (k >= nbx)",
+            0.037
+          ],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_seat_{p}",
+          "repeat": { "count": "ns", "index": "p" },
+          "translation": ["-bw / 2 + (p + 0.5) * cw", 0, 0.5],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "bench",
+            "seat": {
+              "back": [0, 0.78, -0.76],
+              "knee": [0, 0.49, -0.25],
+              "foot": [0, 0, 0],
+              "angle": 102
+            }
+          }
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_front",
+          "translation": [0, 0.6, 0.5],
+          "clearance": { "size": ["length", 1.2, 0.5], "purpose": "use" }
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_seat_p",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bench_front",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "fabric",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(fabric, vec4(0.32, 0.27, 0.22, 1), wear * 0.25)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "buttons and piping",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "fabric * vec4(0.55, 0.55, 0.55, 1)", "density": 400 }
+        }
+      }
+    },
+    {
+      "name": "seat fabric",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(fabric, vec4(0.32, 0.27, 0.22, 1), wear * (0.15 + 0.3 * (floor(hash(c, 5, seed) * 3) / 2)))",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

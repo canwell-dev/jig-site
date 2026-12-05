@@ -1,0 +1,290 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "view": {
+          "type": "choice",
+          "options": ["full", "room", "blueprint"],
+          "default": "full",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a street today: an asphalt road along x (kerbs at z = +-3.65) with flagged footways; the bus at the -z stop, a car charging at the kerb, a taxi in the +z lane heading -x; bus shelter, charger and lamp column on the -z footway, phone box, bike dock and a second lamp column on the +z one",
+        "// views": "full: everything; room: the build view, vehicles left out (no model here takes cut); blueprint: every placed model as its own plan on blueprint ground, vehicles left out, as scn_station",
+        "bp": "view == 2",
+        "on": "lit * (view != 2)",
+        "bp_ground": "vec4(0.0065, 0.042, 0.107, 1)",
+        "earth": "mix(vec4(0.05, 0.05, 0.045, 1), bp_ground, bp)"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "kit_road.jig" },
+        { "uri": "kit_paving.jig" },
+        { "uri": "prop_bus_shelter.jig" },
+        { "uri": "veh_bus.jig" },
+        { "uri": "veh_car.jig" },
+        { "uri": "prop_ev_charger.jig" },
+        { "uri": "veh_taxi.jig" },
+        { "uri": "prop_lamp_column.jig" },
+        { "uri": "prop_phone_box.jig" },
+        { "uri": "prop_bike_dock.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 ground": "the plinth, top at y = 0, open over the pits",
+          "extrude": { "outline": [[-16, -8.5], [16, -8.5], [16, 8.5], [-16, 8.5]], "depth": 0.3 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        }
+      ],
+      "baked_values": { "lit": true, "view": "full", "plan": false }
+    }
+  },
+  "materials": [
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "earth" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "scn_street_modern_scene",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, -0.15, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road",
+          "model": 0,
+          "translation": [0, 0, 0],
+          "values": { "length": 30, "width": 7.3, "surface": "asphalt", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_sw",
+          "model": 1,
+          "translation": [-7.5, 0, -5.65],
+          "values": { "width": 15, "depth": 4, "seed": 2, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_se",
+          "model": 1,
+          "translation": [7.5, 0, -5.65],
+          "values": { "width": 15, "depth": 4, "seed": 3, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_nw",
+          "model": 1,
+          "translation": [-7.5, 0, 5.65],
+          "values": { "width": 15, "depth": 4, "seed": 4, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_ne",
+          "model": 1,
+          "translation": [7.5, 0, 5.65],
+          "values": { "width": 15, "depth": 4, "seed": 5, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bus_shelter",
+          "model": 2,
+          "translation": [-6, 0.145, -6],
+          "values": { "glow": "0.8 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bus",
+          "model": 3,
+          "translation": [-6, 0.068, -1.8],
+          "euler": [0, 90, 0],
+          "values": { "kind": "low_floor", "lit": "on", "glow": "0.5 * on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "car",
+          "model": 4,
+          "translation": [7, 0, -2.2],
+          "euler": [0, 90, 0],
+          "values": { "kind": "electric", "lit": "on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ev_charger",
+          "model": 5,
+          "translation": [7, 0.145, -4.1],
+          "values": { "charging": 1, "glow": "0.8 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "taxi",
+          "model": 6,
+          "translation": [1, 0, 1.8],
+          "euler": [0, -90, 0],
+          "values": { "kind": "tx", "lit": "on", "hire": "on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_column_0",
+          "model": 7,
+          "translation": [2, 0.145, -4.1],
+          "values": { "kind": "led", "lit": "on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_column_1",
+          "model": 7,
+          "translation": [-10, 0.145, 4.1],
+          "euler": [0, 180, 0],
+          "values": { "kind": "led", "lit": "on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "phone_box",
+          "model": 8,
+          "translation": [-6, 0.145, 6.2],
+          "euler": [0, 180, 0],
+          "values": { "kind": "k6", "lit": "on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bike_dock",
+          "model": 9,
+          "translation": [6, 0.145, 6.9],
+          "euler": [0, 180, 0],
+          "values": { "glow": "0.8 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "plan_outline",
+      "extensions": {
+        "JIG_recipe": { "mesh": 1, "translation": [0, 0.005, 0], "visible": "plan", "project": false }
+      }
+    }
+  ]
+}

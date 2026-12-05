@@ -1,0 +1,1076 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "cab": {
+          "type": "bool",
+          "default": true,
+          "doc": "Driving motor coach: a cab at +z, the guard's van behind it and the motor bogie under it; off, a trailer of compartments end to end.",
+          "group": "Make"
+        },
+        "pickup": {
+          "type": "choice",
+          "options": ["third_rail", "overhead"],
+          "default": "third_rail",
+          "doc": "Current collection on the motor coach: shoes on the motor bogie, or a pantograph over the van.",
+          "group": "Make"
+        },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "raised": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Pantograph up (1) or folded down (0), overhead pickup only.",
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "paint": { "type": "color", "default": [0.05, 0.13, 0.05, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.75, 0.38, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "malachite": { "paint": [0.02, 0.2, 0.08, 1] },
+        "crimson": { "paint": [0.18, 0.03, 0.02, 1] },
+        "br_blue": { "paint": [0.02, 0.09, 0.25, 1] },
+        "dark": { "lit": false },
+        "trailer": { "cab": false }
+      },
+      "vars": {
+        "// layout": "a 1920s suburban electric multiple-unit coach (compartment stock, a slam door to each compartment) on standard gauge, along z, facing +z, rail top at y = 0; body 2 bl long (18.6 m), buffer beams at z = ±zb (9.45). With cab: driving cab at +z (two windows and a headcode plate), the guard's van behind it, the motor bogie under them with pickup shoes (or a pantograph over the van); compartments fill the rest, their count from the length",
+        "mo": "cab",
+        "dy": 1.22,
+        "bl": 9.3,
+        "zb": "bl + 0.15",
+        "nb": 2,
+        "na": 2,
+        "bp": 6.6,
+        "wb": 2.6,
+        "wr": 0.48,
+        "fl": "wb * (na - 1) + 1.5",
+        "cz0": "-bl + 0.2",
+        "cz1": "bl - 0.2 - 4 * cab",
+        "nc": "floor((cz1 - cz0) / 1.95)",
+        "cw": "(cz1 - cz0) / nc",
+        "qw": "(cw - 0.66) / 2 - 0.16",
+        "ph": "mix(0.32, 1.85, raised)",
+        "kz": "sqrt(1.05 * 1.05 - ph * ph / 4)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// body": "steel-panelled body, rounded roof",
+          "loft": {
+            "path": [[0, 0, "-bl"], [0, 0, "bl"]],
+            "blend": "smooth",
+            "sides": 48,
+            "steps": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [1.3199999999999998, 0],
+                  [1.3199999999999998, 1.94, 0, 0.21450000000000002, 0, -0.582],
+                  [0, 2.33, -0.8183999999999999, 0],
+                  [-1.3199999999999998, 1.94, 0, -0.582, 0, 0.21450000000000002],
+                  [-1.3199999999999998, 0]
+                ]
+              },
+              {
+                "d": 0.12,
+                "points": [
+                  [1.38, 0],
+                  [1.38, 2, 0, 0.231, 0, -0.6],
+                  [0, 2.42, -0.8555999999999999, 0],
+                  [-1.38, 2, 0, -0.6, 0, 0.231],
+                  [-1.38, 0]
+                ]
+              },
+              {
+                "d": -0.12,
+                "points": [
+                  [1.38, 0],
+                  [1.38, 2, 0, 0.231, 0, -0.6],
+                  [0, 2.42, -0.8555999999999999, 0],
+                  [-1.38, 2, 0, -0.6, 0, 0.231],
+                  [-1.38, 0]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  [1.3199999999999998, 0],
+                  [1.3199999999999998, 1.94, 0, 0.21450000000000002, 0, -0.582],
+                  [0, 2.33, -0.8183999999999999, 0],
+                  [-1.3199999999999998, 1.94, 0, -0.582, 0, 0.21450000000000002],
+                  [-1.3199999999999998, 0]
+                ]
+              }
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// roof": "canvas roof",
+          "loft": {
+            "path": [[0, 0, "-bl + 0.04"], [0, 0, "bl - 0.04"]],
+            "sides": 40,
+            "steps": 1,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [1.28, 2.2],
+                  [1.28, 2.24],
+                  [0, 2.44, -0.8, 0],
+                  [-1.28, 2.24],
+                  [-1.28, 2.2],
+                  [0, 2.4, 0.8, 0]
+                ]
+              }
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// moulding": "waist and cantrail",
+          "loft": {
+            "path": [[0, 0, "-bl + 0.12"], [0, 0, "bl - 0.12"]],
+            "sides": 8,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.02, 0.03] } }]
+          },
+          "material": 8
+        },
+        {
+          "// droplight": "",
+          "box": { "size": [0.03, 0.55, 0.42], "radius": 0.03 },
+          "material": 9
+        },
+        {
+          "// quarter light": "",
+          "box": { "size": [0.03, 0.55, "qw"], "radius": 0.03 },
+          "material": 9
+        },
+        { "// door line": "", "box": { "size": [0.012, 1.8, 0.02] }, "material": 0 },
+        { "// door top": "", "box": { "size": [0.012, 0.02, 0.66] }, "material": 0 },
+        {
+          "// handle": "",
+          "box": { "size": [0.03, 0.03, 0.12], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// vent": "torpedo ventilator",
+          "lathe": {
+            "sides": 14,
+            "profile": [[0.09, 0], [0.09, 0.05], [0.13, 0.08, 0, 0.03], [0.11, 0.16], [0, 0.18]]
+          },
+          "material": 7
+        },
+        {
+          "// footboard": "",
+          "box": { "size": [0.24, 0.04, "2 * bl - 0.8"], "radius": 0.01 },
+          "material": 14
+        },
+        {
+          "// solebar": "",
+          "box": { "size": [0.16, 0.3, "2 * zb - 0.14"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// battery box": "",
+          "box": { "size": [0.9, 0.5, 1.4], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// resistances": "motor resistance grids",
+          "box": { "size": [1.6, 0.42, 2.6], "radius": 0.05 },
+          "material": 0
+        },
+        {
+          "// van light": "",
+          "box": { "size": [0.03, 0.4, 0.3], "radius": 0.03 },
+          "material": 9
+        },
+        { "// bar": "", "box": { "size": [0.02, 0.42, 0.014] }, "material": 0 },
+        {
+          "// cab window": "",
+          "box": { "size": [0.62, 0.55, 0.03], "radius": 0.04 },
+          "material": 9
+        },
+        {
+          "// headcode plate": "",
+          "box": { "size": [0.42, 0.32, 0.03], "radius": 0.03 },
+          "material": 10
+        },
+        {
+          "// headcode": "",
+          "text": { "text": "H", "size": 0.2, "depth": 0.01, "stroke": 0.03 },
+          "material": 0
+        },
+        {
+          "// end rail": "",
+          "cylinder": { "radius": 0.014, "height": 1.4, "sides": 8 },
+          "material": 2
+        },
+        {
+          "// shoe beam": "",
+          "box": { "size": [0.1, 0.12, 1.3], "radius": 0.02 },
+          "material": 14
+        },
+        {
+          "// shoe": "",
+          "box": { "size": [0.3, 0.035, 0.32], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// lamp": "",
+          "lathe": {
+            "sides": 16,
+            "profile": [[0.1, 0], [0.11, 0.25], [0.13, 0.27], [0.08, 0.36], [0.03, 0.4], [0, 0.42]]
+          },
+          "material": 11
+        },
+        {
+          "// lamp glass": "",
+          "cylinder": { "radius": 0.07, "height": 0.03, "sides": 16 },
+          "material": 12
+        },
+        {
+          "// tail lamp glass": "",
+          "cylinder": { "radius": 0.07, "height": 0.03, "sides": 16 },
+          "material": 13
+        },
+        {
+          "// panto arm": "",
+          "box": { "size": [0.05, 0.05, 1.05], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// panto base": "",
+          "box": { "size": [1.3, 0.08, 1.3], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// insulator": "ribbed porcelain",
+          "lathe": {
+            "sides": 16,
+            "profile": [
+              [0, 0],
+              [0.06, 0],
+              [0.1, 0.04, 0, 0.012],
+              [0.06, 0.07],
+              [0.1, 0.1, 0, 0.012],
+              [0.06, 0.13],
+              [0.1, 0.16, 0, 0.012],
+              [0.06, 0.19],
+              [0.1, 0.22, 0, 0.012],
+              [0.06, 0.25],
+              [0.06, 0.28],
+              [0, 0.28]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// pan head": "",
+          "box": { "size": [1.55, 0.05, 0.12], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// pan horn": "",
+          "loft": {
+            "path": [[0, 0, 0], [0.18, -0.06, 0], [0.26, -0.2, 0]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 10,
+            "sections": [{ "t": 0, "points": { "circle": 0.022 } }]
+          },
+          "material": 1
+        },
+        {
+          "// panto cross bar": "",
+          "box": { "size": [1.2, 0.04, 0.04], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// buffer beam": "",
+          "box": { "size": [2.6, 0.36, 0.14], "radius": 0.025 },
+          "material": 3
+        },
+        {
+          "// drawhook": "",
+          "box": { "size": [0.08, 0.2, 0.3], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// brake pipe": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.15, 0.08], [0, -0.32, 0.12]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 10,
+            "sections": [{ "t": 0, "points": { "circle": 0.025 } }]
+          },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 59,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 15
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["multiple_unit", "train"] },
+      "physics": { "motion": "kinematic", "mass": 38000 },
+      "clips": { "raise": { "length": 4, "values": { "raised": "1 * smoothstep(0, 1, u)" } } },
+      "models": [{ "uri": "part_bogie.jig" }, { "uri": "part_buffer.jig" }],
+      "baked_values": {
+        "cab": true,
+        "pickup": "third_rail",
+        "roll": 0,
+        "raised": 1,
+        "lit": true,
+        "paint": [0.05, 0.13, 0.05, 1],
+        "light_color": [1, 0.75, 0.38, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.025, 0.025, 0.028, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "buffer beam",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.03, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "china",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": {
+            "paint": "mix(vec4(0.45, 0.22, 0.1, 1), vec4(0.5, 0.45, 0.35, 1), wear * 0.25)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.2, 0.2, 0.21, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "lining",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(mix(paint, vec4(0.85, 0.7, 0.3, 1), 0.6), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.04, 0.05, 1), vec4(0.24, 0.15, 0.06, 1), lit)",
+            "light_color": "light_color",
+            "glow": "lit * 0.8"
+          }
+        }
+      }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.84, 0.8, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7850
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.8, 0.78, 0.72, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.6, 0.6, 0.55, 1), vec4(0.2, 0.12, 0.05, 1), lit)",
+            "light_color": "light_color",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "tail lamp glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.4, 0.05, 0.04, 1), vec4(0.3, 0.02, 0.02, 1), lit)",
+            "light_color": "vec4(1, 0.1, 0.05, 1)",
+            "glow": "lit * 2"
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.2, 0.12, 0.06, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_line_{w}.{c}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 5,
+          "translation": [1.385, 1.05, "(2 * k - 1) * 0.33"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "door_top_{w}.{c}", "mesh": 6, "translation": [1.385, 1.95, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "droplight_{w}.{c}", "mesh": 3, "translation": [1.385, 1.55, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "quarter_light_{w}.{c}.{q}",
+          "repeat": { "count": 2, "index": "q" },
+          "mesh": 4,
+          "translation": [1.385, 1.55, "(2 * q - 1) * (0.41 + qw / 2)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "door_handle_{w}.{c}", "mesh": 7, "translation": [1.405, 1.05, 0.22] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "compartment_{w}.{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "translation": [0, 0, "cz0 + cw * (c + 0.5)"]
+        }
+      },
+      "children": [0, 1, 2, 3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "van_door_line_{w}.{k}",
+          "repeat": { "count": 3, "index": "k" },
+          "mesh": 5,
+          "translation": [1.385, 1.05, "(k - 1) * 0.6"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "van_door_top_{w}",
+          "mesh": 6,
+          "translation": [1.385, 1.95, 0],
+          "scale": [1, 1, 1.82]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "van_bar_{w}.{k}.{j}",
+          "repeat": { "count": 3, "index": "j" },
+          "mesh": 14,
+          "translation": [0.015, 0, "(j - 1) * 0.08"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "van_light_{w}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 13,
+          "translation": [1.385, 1.6, "(2 * k - 1) * 0.3"]
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "van_handle_{w}", "mesh": 7, "translation": [1.405, 1, 0.1] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cab_door_line_{w}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 5,
+          "translation": [1.385, 1.05, "1.9 + (2 * k - 1) * 0.33"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cab_door_top_{w}", "mesh": 6, "translation": [1.385, 1.95, 1.9] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cab_droplight_{w}", "mesh": 3, "translation": [1.385, 1.55, 1.9] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cab_handle_{w}", "mesh": 7, "translation": [1.405, 1.05, 1.68] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "van_{w}",
+          "repeat": { "count": "cab", "index": "v" },
+          "translation": [0, 0, "bl - 2.7"]
+        }
+      },
+      "children": [6, 7, 9, 10, 11, 12, 13, 14]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "waist_{w}", "mesh": 2, "translation": [1.39, 1.25, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cantrail_{w}", "mesh": 2, "translation": [1.33, 1.98, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "footboard_{w}", "mesh": 9, "translation": [1.47, -0.32, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "scale": ["2 * w - 1", 1, 1]
+        }
+      },
+      "children": [16, 17, 5, 15, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "vent_{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "mesh": 8,
+          "translation": [0, 2.42, "cz0 + cw * (c + 0.5)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cab_window_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 15,
+          "translation": ["(2 * k - 1) * 0.66", 1.6, 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "headcode", "mesh": 17, "translation": [0, 0, 0.02] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "headcode_plate", "mesh": 16, "translation": [0, 2.12, 0] }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cab_end",
+          "repeat": { "count": "cab", "index": "ce" },
+          "translation": [0, 0, "bl + 0.005"]
+        }
+      },
+      "children": [21, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_rail_{e}.{k}",
+          "repeat": { "count": "2 - cab * (e == 0)", "index": "k" },
+          "mesh": 18,
+          "translation": ["(2 * k - 1) * 0.55", 1.2, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plain_end_{e}",
+          "repeat": { "each": [{ "ez": 1 }, { "ez": -1 }], "index": "e" },
+          "translation": [0, 0, "ez * (bl + 0.01)"]
+        }
+      },
+      "children": [25]
+    },
+    { "extensions": { "JIG_recipe": { "name": "shell", "mesh": 0 } } },
+    { "extensions": { "JIG_recipe": { "name": "roof", "mesh": 1 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body",
+          "translation": [0, "dy", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [27, 28, 19, 20, 24, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "solebar_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 10,
+          "translation": ["(2 * s - 1) * 1.25", "dy - 0.15", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "battery_box",
+          "mesh": 11,
+          "translation": [0.6, "dy - 0.55", -1.5],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "resistances",
+          "repeat": { "count": "cab", "index": "rg" },
+          "mesh": 12,
+          "translation": [0, "dy - 0.5", 1.6],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "shoe_beam_{b}.{s}", "mesh": 19, "translation": [1.2, "wr - 0.1", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "shoe_paddle_{b}.{s}", "mesh": 20, "translation": [1.42, 0.09, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shoe_{b}.{s}",
+          "repeat": { "count": "2 * (b == 1) * cab * (pickup == 0)", "index": "s" },
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      },
+      "children": [33, 34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lower_arm_{p}.{s}.{e}", "translation": [0, 0, 0.2], "aim": 37 }
+      },
+      "children": [60]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_arm_{p}.{s}.{e}",
+          "translation": [0, "ph / 2", "0.2 + kz"],
+          "aim": 62
+        }
+      },
+      "children": [61]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panto_end_{p}.{s}.{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "scale": [1, 1, "2 * e - 1"]
+        }
+      },
+      "children": [36, 37, 62]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panto_side_{p}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.55", 0.34, 0]
+        }
+      },
+      "children": [38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "knee_bar_{p}.{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 29,
+          "translation": [0, "0.34 + ph / 2", "(2 * e - 1) * (0.2 + kz)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "pan_horn_{p}.{k}", "mesh": 28, "translation": [0.76, 0, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pan_horns_{p}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "scale": ["2 * k - 1", 1, 1]
+        }
+      },
+      "children": [41]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pan_{p}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 27,
+          "translation": [0, "0.36 + ph", "(2 * k - 1) * 0.2"]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "pan_ends_{p}", "translation": [0, "0.36 + ph", 0] } },
+      "children": [42]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "insulator_{p}.{k}",
+          "repeat": { "count": 4, "index": "k" },
+          "mesh": 26,
+          "translation": ["(2 * mod(k, 2) - 1) * 0.5", 0, "(2 * floor(k / 2) - 1) * 0.5"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "panto_base_{p}", "mesh": 25, "translation": [0, 0.3, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pantograph_{p}",
+          "repeat": { "count": "cab * (pickup == 1)", "index": "p" },
+          "translation": [0, "dy + 2.4", "bl - 2.7"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [45, 46, 39, 40, 43, 44]
+    },
+    { "extensions": { "JIG_recipe": { "name": "front_lamp_body", "mesh": 21 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_lamp_glass",
+          "mesh": 22,
+          "translation": [0, 0.17, 0.12],
+          "euler": [90, 0, 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "oil_lamp" },
+            "/color": "light_color",
+            "/intensity": "6 * lit"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_lamp",
+          "repeat": { "count": "cab", "index": "fl_k" },
+          "translation": [0, "dy + 0.3", "bl + 0.05"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [48, 49]
+    },
+    { "extensions": { "JIG_recipe": { "name": "tail_lamp_body", "mesh": 21 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tail_lamp_glass",
+          "mesh": 23,
+          "translation": [0, 0.17, 0.12],
+          "euler": [90, 0, 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "tail_lamp" },
+            "/intensity": "3 * lit"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tail_lamp",
+          "translation": [0.6, "dy + 0.3", "-bl - 0.05"],
+          "euler": [0, 180, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [51, 52]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bogie_{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "translation": [0, 0, "(2 * b - 1) * bp"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [63, 35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.875", 0, "dir * 0.07"],
+          "euler": ["90 * dir", 0, 0],
+          "model": 1,
+          "values": { "kind": 1, "iron": "vec4(0.025, 0.025, 0.028, 1)" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "drawhook_{e}", "mesh": 31, "translation": [0, 0, "dir * 0.18"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brake_pipe_{e}.{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 32,
+          "translation": ["(2 * k - 1) * 0.4", -0.05, "dir * 0.07"],
+          "scale": [1, 1, "dir"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_beam_{e}",
+          "repeat": {
+            "each": [{ "bz": "zb", "dir": 1 }, { "bz": "-(zb)", "dir": -1 }],
+            "index": "e"
+          },
+          "mesh": 30,
+          "translation": [0, 1.1, "bz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [55, 56, 57]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "emu" } },
+      "children": [29, 30, 31, 32, 54, 58, 47, 50, 53, 64]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lower_arm_bar_{p}.{s}.{e}", "mesh": 24, "translation": [0, 0, 0.525] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "upper_arm_bar_{p}.{s}.{e}", "mesh": 24, "translation": [0, 0, 0.525] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "panto_head_{p}.{s}.{e}", "translation": [0, "ph", 0.2] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "running_gear_{b}",
+          "model": 0,
+          "values": { "axles": "na", "wheelbase": "wb", "radius": "wr", "roll": "roll" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 33,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scenes": [{ "nodes": [59] }],
+  "scene": 0
+}

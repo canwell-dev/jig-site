@@ -1,0 +1,370 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": { "default": 9, "min": 5, "max": 16, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["plane", "lime"],
+          "default": "plane",
+          "doc": "Plane: broad round crown, mottled bark. Lime: taller, narrower oval crown.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "guard": {
+          "type": "bool",
+          "default": true,
+          "doc": "Cast-iron tree guard and grating round the foot (street and square planting).",
+          "group": "Make"
+        },
+        "leaf": { "type": "color", "default": [0.06, 0.16, 0.035, 1], "group": "Make" },
+        "bark": { "type": "color", "default": [0.2, 0.17, 0.12, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.05, 0.04, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a street tree standing on y = 0: a leaning, tapering trunk to a fork at fy, branches out to a crown of leaf clumps about (0, cy, 0); the crown is cr across and ch high; an optional iron guard round the foot",
+        "lime": "kind == 1",
+        "fy": "height * mix(0.38, 0.3, lime)",
+        "cy": "height * mix(0.64, 0.6, lime)",
+        "cr": "height * mix(0.34, 0.24, lime)",
+        "ch": "height * mix(0.3, 0.38, lime)",
+        "tr": "0.08 + height * 0.022",
+        "lx": "(hash(seed, 1) - 0.5) * height * 0.04",
+        "lz": "(hash(seed, 2) - 0.5) * height * 0.04",
+        "nc": 26,
+        "gr_r": "tr * 1.5 + 0.25"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 trunk": "",
+          "loft": {
+            "path": [[0, 0, 0], ["lx * 0.4", "fy * 0.5", "lz * 0.4"], ["lx", "fy", "lz"]],
+            "sides": 20,
+            "steps": 24,
+            "blend": "smooth",
+            "sections": [
+              { "t": 0, "points": { "circle": "tr * 1.5" } },
+              { "t": 0.08, "points": { "circle": "tr * 1.08" } },
+              { "t": 1, "points": { "circle": "tr * 0.85" } }
+            ],
+            "dents": [
+              {
+                "t": 0.5,
+                "u": "du",
+                "radius": ["fy", "tr * 0.9"],
+                "depth": "tr * 0.06",
+                "repeat": {
+                  "count": 5,
+                  "index": "dn",
+                  "vars": { "du": "(dn + hash(dn, seed)) / 5" }
+                }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 branch": "",
+          "loft": {
+            "path": [
+              ["lx", "fy - 0.2", "lz"],
+              ["lx + bx * 0.35", "fy + by * 0.45", "lz + bz * 0.35"],
+              ["bx", "fy + by", "bz"]
+            ],
+            "sides": 10,
+            "steps": 16,
+            "blend": "smooth",
+            "sections": [
+              { "t": 0, "points": { "circle": "tr * 0.6" } },
+              { "t": 1, "points": { "circle": "tr * 0.18" } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 leaf clump": "",
+          "lathe": {
+            "profile": [{ "arc": { "center": [0, 0], "radius": "cs", "from": -90, "to": 90 } }],
+            "sides": 14,
+            "dents": [
+              {
+                "t": "0.25 + 0.5 * hash(c, dk, seed)",
+                "u": "hash(dk, c, seed + 1)",
+                "radius": "cs * 0.5",
+                "depth": "-cs * 0.18",
+                "repeat": { "count": 7, "index": "dk" }
+              }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 3 guard ring": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "gr_r",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 8,
+            "steps": 48,
+            "sections": [{ "t": 0, "points": { "circle": 0.015 } }]
+          },
+          "material": 2
+        },
+        {
+          "// 4 guard bar": "",
+          "cylinder": { "radius": 0.01, "height": 1.5, "sides": 6 },
+          "material": 2
+        },
+        {
+          "// 5 guard bar tip": "",
+          "cone": { "radius": [0.02, 0], "height": 0.06, "sides": 6 },
+          "material": 2
+        },
+        {
+          "// 6 grating": "",
+          "extrude": {
+            "depth": 0.03,
+            "outline": [
+              ["-gr_r - 0.2", "-gr_r - 0.2"],
+              ["gr_r + 0.2", "-gr_r - 0.2"],
+              ["gr_r + 0.2", "gr_r + 0.2"],
+              ["-gr_r - 0.2", "gr_r + 0.2"]
+            ],
+            "holes": [{ "circle": "tr * 1.6 + 0.04" }]
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["tree", "decor"] },
+      "physics": {},
+      "baked_values": {
+        "height": 9,
+        "kind": "plane",
+        "seed": 0,
+        "guard": true,
+        "leaf": [0.06, 0.16, 0.035, 1],
+        "bark": [0.2, 0.17, 0.12, 1],
+        "iron": [0.03, 0.05, 0.04, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "extensions": { "JIG_recipe": { "name": "tree" } }, "children": [1, 2, 4, 6, 11] },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "trunk", "mesh": 0, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "branches", "visible": "plan == 0", "project": true } },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "branch_{b}",
+          "repeat": {
+            "count": 5,
+            "index": "b",
+            "vars": {
+              "ba": "b * 72 + 40 * hash(b, seed)",
+              "bl": "cr * (0.45 + 0.3 * hash(b, seed, 2))",
+              "bx": "lx + bl * cos(radians(ba))",
+              "bz": "lz + bl * sin(radians(ba))",
+              "by": "(cy - fy) * (0.6 + 0.6 * hash(b, seed, 3))"
+            }
+          },
+          "project": false,
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crown",
+          "translation": ["lx", "cy", "lz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "clump_{c}",
+          "repeat": {
+            "count": "nc",
+            "index": "c",
+            "vars": {
+              "ca": "c * 137.5 + 30 * hash(c, seed)",
+              "cd": "cr * 0.72 * sqrt((c + 0.5) / nc)",
+              "cs": "cr * (0.32 + 0.14 * hash(c, seed, 4))"
+            }
+          },
+          "mesh": 2,
+          "project": false,
+          "translation": [
+            "cd * cos(radians(ca))",
+            "(hash(c, seed, 5) - 0.5) * ch * 0.7 + ch * 0.25 * (1 - cd / cr)",
+            "cd * sin(radians(ca))"
+          ],
+          "scale": [1, "mix(0.8, 1.05, lime)", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tree_guard",
+          "repeat": { "count": "guard", "index": "g" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grating",
+          "mesh": 6,
+          "translation": [0, 0.015, 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "guard_ring_{gr}",
+          "repeat": { "count": 3, "index": "gr" },
+          "mesh": 3,
+          "translation": [0, "0.25 + gr * 0.6", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "guard_bar_{gb}",
+          "repeat": { "count": 16, "index": "gb" },
+          "mesh": 4,
+          "translation": ["gr_r * cos(radians(gb * 22.5))", 0.75, "gr_r * sin(radians(gb * 22.5))"]
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "guard_tip_{gb}", "mesh": 5, "translation": [0, 0.78, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "bark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(bark, mix(bark * 1.6, vec4(0.42, 0.4, 0.3, 1), 0.3), 0.5 * (floor(hash(seed, 3) * 3) / 2) * (1 - lime)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "leaf",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(mix(leaf, leaf * 1.45, (floor(hash(c, seed, 7) * 3) / 2)), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 30
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

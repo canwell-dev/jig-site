@@ -1,0 +1,607 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 2.4, "min": 1.6, "max": 4.2, "unit": "m", "group": "Size" },
+        "depth": { "default": 2, "min": 1.4, "max": 3, "unit": "m", "group": "Size" },
+        "height": { "default": 2.4, "min": 2.1, "max": 2.8, "unit": "m", "group": "Size" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "unit": "deg",
+          "live": true,
+          "group": "State"
+        },
+        "iron": { "type": "color", "default": [0.025, 0.03, 0.03, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.38, 0.24, 0.12, 1], "group": "Make" },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "open": { "door_open": 90 } },
+      "vars": {
+        "// layout": "an iron cage against a wall (back open, at z = -depth / 2): bars 0.125 m apart, flat bands top, bottom and at 1.1 m; a barred door 0.8 m wide at the right of the front",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "gap": 0.125,
+        "dw": 0.8,
+        "dx": "hw - 0.05 - dw",
+        "nf": "max(1, floor((dx + hw - 0.05) / gap))",
+        "fp": "(dx + hw) / (nf + 1)",
+        "ns": "max(1, floor(depth / gap) - 1)",
+        "sp": "depth / (ns + 1)",
+        "nd": "floor(dw / gap) - 1",
+        "bh": "height - 0.06"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 post": "",
+          "box": { "size": [0.06, "height", 0.06], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 1 bar": "",
+          "cylinder": { "radius": 0.012, "height": "bh", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// 2 band_front": "",
+          "box": { "size": ["dx + hw", 0.05, 0.014], "radius": 0.003 },
+          "material": 0
+        },
+        {
+          "// 3 band_side": "",
+          "box": { "size": [0.014, 0.05, "depth"], "radius": 0.003 },
+          "material": 0
+        },
+        {
+          "// 4 top_rail": "",
+          "box": { "size": ["width", 0.06, 0.06], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 5 door_stile": "",
+          "box": { "size": [0.04, "bh - 0.02", 0.04], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 6 door_band": "",
+          "box": { "size": ["dw", 0.05, 0.016], "radius": 0.003 },
+          "material": 0
+        },
+        {
+          "// 7 door_bar": "",
+          "cylinder": { "radius": 0.012, "height": "bh - 0.04", "sides": 10 },
+          "material": 0
+        },
+        {
+          "// 8 lock": "",
+          "box": { "size": [0.16, 0.2, 0.06], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 9 keyhole": "",
+          "box": { "size": [0.03, 0.05, 0.004], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// 10 knuckle": "",
+          "cylinder": { "radius": 0.022, "height": 0.12, "sides": 12 },
+          "material": 0
+        },
+        {
+          "// 11 plank": "",
+          "box": { "size": ["min(1.8, width - 0.4)", 0.05, 0.4], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 12 bench_leg": "",
+          "box": { "size": [0.06, 0.42, 0.36], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan cell_door_leaf": "",
+          "extrude": { "depth": 0.01, "outline": [[0, 0], [0.045, 0], [0.045, "dw"], [0, "dw"]] },
+          "material": 3
+        },
+        {
+          "// plan cell_door_swing": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.015,
+            "open": true,
+            "outline": [{ "arc": { "center": [0, 0], "radius": "dw", "from": 0, "to": 90 } }]
+          },
+          "material": 3
+        },
+        {
+          "// plan use cell_seat": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// plan use cell_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// plan access cell_door_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["cell", "police"] },
+      "physics": {},
+      "clips": { "open": { "length": 2, "values": { "door_open": "90 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "width": 2.4,
+        "depth": 2,
+        "height": 2.4,
+        "door_open": 0,
+        "iron": [0.025, 0.03, 0.03, 1],
+        "wood": [0.38, 0.24, 0.12, 1],
+        "wear": 0.4,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.18, 0.08, 0.03, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.27, 0.22, 1), wear * 0.4)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "cell" } },
+      "children": [1, 2, 3, 4, 7, 11, 12, 18, 21, 22, 23, 24, 25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{p}",
+          "repeat": { "count": 4, "index": "p" },
+          "translation": [
+            "(2 * mod(p, 2) - 1) * (hw - 0.03)",
+            "height / 2",
+            "(2 * floor(p / 2) - 1) * (hd - 0.03)"
+          ],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "jamb",
+          "translation": ["dx - 0.03", "height / 2", "hd - 0.03"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "top_rail",
+          "translation": [0, "height - 0.03", "hd - 0.03"],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front",
+          "translation": [0, 0, "hd - 0.03"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_bar_{f}",
+          "repeat": { "count": "nf", "index": "f" },
+          "translation": ["-hw + (f + 1) * fp", "bh / 2", 0],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_band_{fb}",
+          "repeat": { "count": 3, "index": "fb" },
+          "translation": [
+            "(dx - hw) / 2",
+            "mix(0.1, bh - 0.08, fb / 2) * (fb != 1) + 1.1 * (fb == 1)",
+            0.018
+          ],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hw - 0.03)", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_bar_{s}_{b}",
+          "repeat": { "count": "ns", "index": "b" },
+          "translation": [0, "bh / 2", "-hd + (b + 1) * sp"],
+          "mesh": 1
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_band_{s}_{sb}",
+          "repeat": { "count": 3, "index": "sb" },
+          "translation": [
+            "(2 * s - 1) * 0.018",
+            "mix(0.1, bh - 0.08, sb / 2) * (sb != 1) + 1.1 * (sb == 1)",
+            0
+          ],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_rail_{s}",
+          "translation": [0, "height - 0.03", 0],
+          "scale": [4, 1.2, 1],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hinge_{h}",
+          "repeat": { "count": 2, "index": "h" },
+          "translation": ["dx", "0.3 + h * (bh - 0.6)", "hd + 0.0"],
+          "mesh": 10,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door",
+          "translation": ["dx", 0, "hd - 0.03"],
+          "euler": [0, "-door_open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-100, 0] } },
+          "body": { "mass": 80 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13, 14, 15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_stile_{ds}",
+          "repeat": { "count": 2, "index": "ds" },
+          "translation": ["0.02 + ds * (dw - 0.04)", "bh / 2", 0],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_bar_{db}",
+          "repeat": { "count": "nd", "index": "db" },
+          "translation": ["(db + 1) * dw / (nd + 1)", "bh / 2", 0],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_band_{dbb}",
+          "repeat": { "count": 3, "index": "dbb" },
+          "translation": ["dw / 2", "mix(0.1, bh - 0.1, dbb / 2) * (dbb != 1) + 1.1 * (dbb == 1)", 0.018],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lock", "translation": ["dw - 0.1", 1, 0.04], "mesh": 8 }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "keyhole", "translation": [0, 0, 0.031], "mesh": 9 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench",
+          "translation": ["-0.2 * (width > 2.2)", 0, "-hd + 0.3"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19, 20]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "plank", "translation": [0, 0.445, 0], "mesh": 11 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bench_leg_{bl}",
+          "repeat": { "count": 2, "index": "bl" },
+          "translation": ["(2 * bl - 1) * (min(1.8, width - 0.4) / 2 - 0.12)", 0.21, 0],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cell_seat",
+          "translation": ["-0.2 * (width > 2.2)", 0, "-depth / 2 + 0.75"],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "cell",
+            "seat": {
+              "back": [0, 0.8, -0.72],
+              "knee": [0, 0.47, -0.25],
+              "foot": [0, 0, 0],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cell_operate",
+          "translation": ["width / 2 - 0.45", 0, "depth / 2 + 0.6"],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cell_door_front",
+          "translation": ["width / 2 - 0.45", 1, "depth / 2 + 0.5"],
+          "clearance": { "size": [0.9, 2, 0.9], "purpose": "access" }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cell_door_leaf",
+          "mesh": 14,
+          "floor": true,
+          "translation": ["dx", 0.005, "hd - 0.03"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cell_door_swing",
+          "mesh": 15,
+          "floor": true,
+          "translation": ["dx", 0.005, "hd - 0.03"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cell_seat",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cell_operate",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cell_door_front",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

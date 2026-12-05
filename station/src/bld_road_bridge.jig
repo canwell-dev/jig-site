@@ -1,0 +1,751 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "span": {
+          "default": 9.15,
+          "min": 5,
+          "max": 20,
+          "unit": "m",
+          "doc": "Clear opening between the abutments, along z: tracks run along x underneath (two tracks at 4.5 m need about 9 m).",
+          "group": "Size"
+        },
+        "road_width": {
+          "default": 7,
+          "min": 4,
+          "max": 12,
+          "unit": "m",
+          "doc": "Roadway between the parapets, along x.",
+          "group": "Size"
+        },
+        "height": {
+          "default": 4.8,
+          "min": 4.3,
+          "max": 6.5,
+          "unit": "m",
+          "doc": "Clear height under the bridge at its middle, above y = 0.",
+          "group": "Size"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["brick arch", "girder", "concrete"],
+          "default": "brick arch",
+          "doc": "Brick arch (1835), riveted iron plate girders on brick abutments (1850), concrete beam deck (1920).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "brick": { "type": "color", "default": [0.32, 0.1, 0.055, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.58, 0.53, 0.44, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.05, 0.08, 0.1, 1], "group": "Make" },
+        "concrete": { "type": "color", "default": [0.5, 0.49, 0.46, 1], "group": "Make" },
+        "surface": { "type": "color", "default": [0.16, 0.15, 0.14, 1], "group": "Make" },
+        "ramps": {
+          "default": 0,
+          "min": 0,
+          "max": 80,
+          "unit": "m",
+          "doc": "Approach embankments at both ends, each this long, down to the ground (0: none; the bridge then meets raised ground).",
+          "group": "Size"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a road bridge along z over track along x: abutments at z = ±(span/2 .. span/2 + ab) carrying the road at y = dt, which runs on level over the abutments; parapets on both edges (x); the arch, girders or concrete deck over the span",
+        "s": "span / 2",
+        "ab": 3.5,
+        "lt": "span + 2 * ab",
+        "hw": "road_width / 2",
+        "pt": 0.45,
+        "bw": "road_width + 2 * pt",
+        "dt": "height + 0.9",
+        "// arch": "segmental: rise f over springing at hs, radius R about (0, yc); a0 the springing angle",
+        "f": "min(span * 0.25, height - 1.5)",
+        "hs": "height - f",
+        "rr": "(s * s + f * f) / (2 * f)",
+        "yc": "height - rr",
+        "a0": "degrees(atan(hs - yc, s))",
+        "arch": "kind == 0",
+        "girder": "kind == 1",
+        "slab": "kind == 2",
+        "ns": "floor((span + 1.6) / 1.2)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 abutment with its approach": "",
+          "box": { "size": ["bw", "dt", "ab"] },
+          "material": 0
+        },
+        {
+          "// 1 arch: barrel face, U-shaped (the opening reaches the ground)": "",
+          "extrude": {
+            "depth": "bw",
+            "outline": [
+              ["-s - 0.8", 0],
+              ["-s", 0],
+              ["-s", "hs"],
+              {
+                "arc": { "center": [0, "yc"], "radius": "rr", "from": "180 - a0", "to": "a0" }
+              },
+              ["s", "hs"],
+              ["s", 0],
+              ["s + 0.8", 0],
+              ["s + 0.8", "dt"],
+              ["-s - 0.8", "dt"]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 arch ring: stone voussoirs": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, "yc", 0],
+                  "radius": "rr + 0.2",
+                  "from": "180 - a0",
+                  "to": "a0"
+                }
+              }
+            ],
+            "sides": 12,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": { "squircle": [0.06, 0.24, 4] } }]
+          },
+          "material": 1
+        },
+        {
+          "// 3 keystone": "",
+          "extrude": {
+            "depth": 0.14,
+            "bevel": 0.015,
+            "outline": [[-0.16, 0], [0.16, 0], [0.22, 0.6], [-0.22, 0.6]]
+          },
+          "material": 1
+        },
+        {
+          "// 4 impost band": "",
+          "box": { "size": ["bw + 0.1", 0.3, 0.25], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 5 road surface": "",
+          "box": { "size": ["road_width", 0.12, "lt"], "radius": 0.02 },
+          "material": 2
+        },
+        { "// 6 parapet": "", "box": { "size": ["pt", 1.05, "pl"] }, "material": 0 },
+        {
+          "// 7 coping": "",
+          "box": { "size": ["pt + 0.12", 0.16, "pl + 0.04"], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 8 string course": "",
+          "box": { "size": ["bw + 0.12", 0.22, "lt"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 9 pilaster": "",
+          "box": { "size": [0.3, "dt + 1.05", 0.8], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 10 pilaster cap": "",
+          "box": { "size": [0.42, 0.25, 0.95], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// 11 plate girder web": "",
+          "box": { "size": [0.06, 1.6, "span + 1.6"] },
+          "material": 3
+        },
+        {
+          "// 12 girder flange": "",
+          "box": { "size": [0.5, 0.05, "span + 1.6"], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 13 stiffener": "",
+          "box": { "size": [0.14, 1.5, 0.12], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 14 rivet row": "",
+          "box": { "size": [0.02, 0.03, "span + 1.5"], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 15 troughed deck": "",
+          "box": { "size": ["road_width", 0.45, "span + 1.6"] },
+          "material": 3
+        },
+        {
+          "// 16 bearing stone": "",
+          "box": { "size": [0.9, 0.3, 0.9], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 17 concrete beam deck": "",
+          "box": { "size": ["bw", 0.9, "span + 1.2"], "radius": 0.03 },
+          "material": 4
+        },
+        {
+          "// 18 concrete parapet": "",
+          "box": { "size": [0.3, 1.05, "lt"], "radius": 0.03 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan support bridge_road": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (road_width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (lt) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (road_width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (lt) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (road_width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (lt) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (road_width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (lt) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan movement bridge_opening": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (bw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (span) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (bw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (span) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (bw) / 2 - 0.0125)",
+                "max(0.013500000000000002, (span) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (bw) / 2 - 0.0125)",
+                "max(0.013500000000000002, (span) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// ramp bank": "earth embankment, abutment end to the ground",
+          "extrude": { "outline": [[0, 0], ["ramps", 0], [0, "dt"]], "depth": "bw + 1.5" },
+          "material": 8
+        },
+        {
+          "// ramp road": "",
+          "box": { "size": ["road_width", 0.1, "sqrt(ramps * ramps + dt * dt)"] },
+          "material": 2
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["road_bridge", "bridge"] },
+      "physics": {},
+      "baked_values": {
+        "span": 9.15,
+        "road_width": 7,
+        "height": 4.8,
+        "kind": "brick arch",
+        "seed": 0,
+        "brick": [0.32, 0.1, 0.055, 1],
+        "stone": [0.58, 0.53, 0.44, 1],
+        "iron": [0.05, 0.08, 0.1, 1],
+        "concrete": [0.5, 0.49, 0.46, 1],
+        "surface": [0.16, 0.15, 0.14, 1],
+        "plan": false,
+        "ramps": 0,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "road_bridge" } },
+      "children": [1, 2, 3, 12, 21, 22, 27, 28, 29, 30, 35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "abutment_{a}",
+          "repeat": { "count": 2, "index": "a" },
+          "mesh": 0,
+          "translation": [0, "dt / 2", "(2 * a - 1) * (s + ab / 2)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road",
+          "mesh": 5,
+          "translation": [0, "dt + 0.06", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brick_arch",
+          "repeat": { "count": "arch", "index": "ak" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5, 8, 9]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "arch_barrel", "mesh": 1, "euler": [0, 90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arch_face_{af}",
+          "repeat": { "count": 2, "index": "af" },
+          "translation": ["(2 * af - 1) * (bw / 2 + 0.02)", 0, 0],
+          "euler": [0, 90, 0]
+        }
+      },
+      "children": [6, 7]
+    },
+    { "extensions": { "JIG_recipe": { "name": "voussoirs_{af}", "mesh": 2 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "keystone_{af}", "mesh": 3, "translation": [0, "height - 0.05", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "impost_{ai}",
+          "repeat": { "count": 2, "index": "ai" },
+          "mesh": 4,
+          "translation": [0, "hs - 0.15", "(2 * ai - 1) * (s - 0.05)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pilaster_{ap}",
+          "repeat": { "count": 4, "index": "ap" },
+          "translation": [
+            "(2 * floor(ap / 2) - 1) * (bw / 2 + 0.12)",
+            "(dt + 1.05) / 2",
+            "(2 * mod(ap, 2) - 1) * (s + 1.2)"
+          ]
+        }
+      },
+      "children": [10, 11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "pilaster_shaft_{ap}", "mesh": 9 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pilaster_cap_{ap}",
+          "mesh": 10,
+          "translation": [0, "(dt + 1.05) / 2 + 0.12", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "girders",
+          "repeat": { "count": "girder", "index": "gk" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bearing_{bg}",
+          "repeat": { "count": 4, "index": "bg" },
+          "mesh": 16,
+          "translation": [
+            "(2 * mod(bg, 2) - 1) * (hw + 0.25)",
+            "dt - 0.75",
+            "(2 * floor(bg / 2) - 1) * (s + 0.45)"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "deck", "mesh": 15, "translation": [0, "dt - 0.22", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "girder_{gs}",
+          "repeat": { "count": 2, "index": "gs" },
+          "translation": ["(2 * gs - 1) * (hw + 0.25)", "dt + 0.2", 0]
+        }
+      },
+      "children": [16, 17, 18, 20]
+    },
+    { "extensions": { "JIG_recipe": { "name": "web_{gs}", "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flange_{gs}.{fl}",
+          "repeat": { "count": 2, "index": "fl" },
+          "mesh": 12,
+          "translation": [0, "(2 * fl - 1) * 0.8", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stiffener_{gs}.{st}",
+          "repeat": { "count": "ns + 1", "index": "st" },
+          "translation": [0, 0, "-(span + 1.6) / 2 + st * (span + 1.6) / ns"]
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stiffener_{gs}.{st}.{so}",
+          "repeat": { "count": 2, "index": "so" },
+          "mesh": 13,
+          "translation": ["(2 * so - 1) * 0.07", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rivets_{gs}.{rv}",
+          "repeat": { "count": 4, "index": "rv" },
+          "mesh": 14,
+          "translation": ["(2 * mod(rv, 2) - 1) * 0.04", "(2 * floor(rv / 2) - 1) * 0.7", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "concrete_deck",
+          "repeat": { "count": "slab", "index": "ck" },
+          "mesh": 17,
+          "translation": [0, "dt - 0.45", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "parapet_{ps}",
+          "repeat": { "count": 2, "index": "ps" },
+          "translation": ["(2 * ps - 1) * (hw + pt / 2)", "dt", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [23, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brick_parapet_{ps}.{pp}",
+          "repeat": {
+            "each": [
+              { "pz": 0, "pl": "lt", "on": "arch" },
+              { "pz": "-s - ab / 2", "pl": "ab", "on": "girder" },
+              { "pz": "s + ab / 2", "pl": "ab", "on": "girder" }
+            ],
+            "index": "pp"
+          }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "parapet_wall_{ps}.{pp}",
+          "repeat": { "count": "on", "index": "pw" },
+          "mesh": 6,
+          "translation": [0, 0.525, "pz"]
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coping_{ps}.{pp}", "mesh": 7, "translation": [0, 0.6, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "concrete_parapet_{ps}",
+          "repeat": { "count": "slab", "index": "cp" },
+          "mesh": 18,
+          "translation": ["(2 * ps - 1) * 0.07", 0.525, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "string_course",
+          "repeat": { "count": "1 - slab", "index": "sc" },
+          "mesh": 8,
+          "translation": [0, "dt - 0.1", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bridge_road",
+          "translation": [0, "dt + 0.12", 0],
+          "support": { "size": ["road_width", "lt"] }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bridge_opening",
+          "translation": [0, "height / 2", 0],
+          "clearance": { "size": ["bw", "height", "span"], "purpose": "movement" }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bridge_road",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bridge_opening",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "ramp_bank_{a}", "mesh": 22, "euler": [0, -90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ramp_road_{a}",
+          "mesh": 23,
+          "translation": [0, "dt / 2 + 0.06", "ramps / 2"],
+          "euler": ["degrees(atan(dt, ramps))", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ramp_{a}",
+          "repeat": { "count": "2 * (ramps > 0)", "index": "a" },
+          "translation": [0, 0, "(2 * a - 1) * lt / 2"],
+          "scale": [1, 1, "2 * a - 1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [33, 34]
+    }
+  ],
+  "materials": [
+    {
+      "name": "walls",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(brick, concrete, slab), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(stone, concrete * 1.1, slab), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "surface",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(surface, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2300
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "earth",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.26, 0.3, 0.17, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1800
+          }
+        }
+      }
+    }
+  ]
+}

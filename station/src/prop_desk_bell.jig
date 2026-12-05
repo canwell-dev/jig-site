@@ -1,0 +1,206 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "wood": {
+          "type": "color",
+          "default": [0.03, 0.025, 0.022, 1],
+          "doc": "The turned base, ebonised.",
+          "group": "Make"
+        },
+        "press": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "unit": "%",
+          "live": true,
+          "doc": "The plunger pushed down.",
+          "group": "State"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "counter bell 0.09 across, 0.075 high; dome on a turned base, plunger through its crown"
+      },
+      "meshes": [
+        {
+          "// 0 base": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.043, 0],
+              [0.046, 0.006, 0, 0.004],
+              [0.044, 0.012],
+              [0.04, 0.016],
+              [0.012, 0.02],
+              [0, 0.02]
+            ],
+            "sides": 40
+          },
+          "material": 0
+        },
+        {
+          "// 1 dome": "open underneath",
+          "lathe": {
+            "profile": [
+              [0.04, 0.022],
+              [0.038, 0.04, 0, 0.012],
+              [0.02, 0.058, -0.012, 0.004],
+              [0.004, 0.061]
+            ],
+            "sides": 48,
+            "caps": "none",
+            "thickness": 0.0015
+          },
+          "material": 1
+        },
+        {
+          "// 2 pillar": "under the dome",
+          "cylinder": { "radius": 0.006, "height": 0.02, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// 3 plunger": "rod and knob",
+          "lathe": {
+            "profile": [
+              [0, 0.055],
+              [0.003, 0.055],
+              [0.003, 0.068],
+              [0.007, 0.071, 0, 0.003],
+              [0, 0.077]
+            ],
+            "sides": 16
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 2
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["surface"], "tags": ["bell", "hotel"] },
+      "physics": { "motion": "dynamic", "mass": 0.35 },
+      "clips": {
+        "ring": {
+          "length": 0.4,
+          "values": {
+            "press": "step(u, 0.3) * smoothstep(0, 0.15, u) + step(0.3, u) * (1 - smoothstep(0.3, 1, u))"
+          }
+        }
+      },
+      "baked_values": { "wood": [0.03, 0.025, 0.022, 1], "press": 0, "plan": false, "wear": 0 }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "nickel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.82, 0.8, 0.74, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "desk_bell",
+      "children": [1, 2, 3, 4, 5],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "base",
+      "extensions": { "JIG_recipe": { "mesh": 0, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "pillar",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.03, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "dome",
+      "extensions": { "JIG_recipe": { "mesh": 1, "visible": "plan == 0", "project": true } }
+    },
+    {
+      "name": "plunger",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "-0.007 * press", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 4,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

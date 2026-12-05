@@ -1,0 +1,552 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 2.7,
+          "min": 1.8,
+          "max": 3.6,
+          "unit": "m",
+          "doc": "Overall, the fountain included; a horse drinks every 1.2 m of trough.",
+          "group": "Size"
+        },
+        "fountain": {
+          "type": "bool",
+          "default": true,
+          "doc": "A drinking fountain for people at the +x end.",
+          "group": "Make"
+        },
+        "water": {
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "unit": "%",
+          "live": true,
+          "doc": "How full the trough is.",
+          "group": "State"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "stone": {
+          "type": "color",
+          "default": [0.17, 0.16, 0.16, 1],
+          "doc": "Granite.",
+          "group": "Make"
+        },
+        "brass": { "type": "color", "default": [0.72, 0.52, 0.17, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a granite cattle trough (Metropolitan Drinking Fountain and Cattle Trough Association pattern) on the floor, long side along x facing +z; round-ended, on a plinth; the fountain pillar stands at the +x end",
+        "fl": "fountain * 0.5",
+        "tl": "length - fl",
+        "tx": "-fl / 2",
+        "hw": 0.45,
+        "r": 0.45,
+        "hx": "tl / 2 - r",
+        "th": 0.75,
+        "pb": 0.14,
+        "wl": 0.12,
+        "bf": 0.38,
+        "wy": "bf + (th - 0.06 - bf) * water",
+        "ts": "min(0.034, (tl - 0.9) / 64)",
+        "sc": "mix(stone * 1.1, stone * 0.85, hash(seed))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "extrude": {
+            "outline": [
+              ["-hx", "-r - 0.05"],
+              ["hx", "-r - 0.05"],
+              {
+                "arc": { "center": ["hx", 0], "radius": "r + 0.05", "from": -90, "to": 90 }
+              },
+              ["-hx", "r + 0.05"],
+              {
+                "arc": { "center": ["-hx", 0], "radius": "r + 0.05", "from": 90, "to": 270 }
+              }
+            ],
+            "depth": "pb",
+            "bevel": 0.02
+          },
+          "material": 0
+        },
+        {
+          "// 1 trough": "the hewn granite bowl, walls wl thick",
+          "extrude": {
+            "outline": [
+              ["-hx", "-r"],
+              ["hx", "-r"],
+              { "arc": { "center": ["hx", 0], "radius": "r", "from": -90, "to": 90 } },
+              ["-hx", "r"],
+              { "arc": { "center": ["-hx", 0], "radius": "r", "from": 90, "to": 270 } }
+            ],
+            "holes": [
+              [
+                ["-hx", "-r + wl"],
+                ["hx", "-r + wl"],
+                {
+                  "arc": { "center": ["hx", 0], "radius": "r - wl", "from": -90, "to": 90 }
+                },
+                ["-hx", "r - wl"],
+                {
+                  "arc": { "center": ["-hx", 0], "radius": "r - wl", "from": 90, "to": 270 }
+                }
+              ]
+            ],
+            "depth": "th - pb",
+            "bevel": 0.035
+          },
+          "material": 0
+        },
+        {
+          "// 2 basin floor": "",
+          "extrude": {
+            "outline": [
+              ["-hx", "-r + 0.1"],
+              ["hx", "-r + 0.1"],
+              {
+                "arc": { "center": ["hx", 0], "radius": "r - 0.1", "from": -90, "to": 90 }
+              },
+              ["-hx", "r - 0.1"],
+              {
+                "arc": { "center": ["-hx", 0], "radius": "r - 0.1", "from": 90, "to": 270 }
+              }
+            ],
+            "depth": "bf - pb"
+          },
+          "material": 0
+        },
+        {
+          "// 3 water": "",
+          "extrude": {
+            "outline": [
+              ["-hx", "-r + wl + 0.002"],
+              ["hx", "-r + wl + 0.002"],
+              {
+                "arc": { "center": ["hx", 0], "radius": "r - wl - 0.002", "from": -90, "to": 90 }
+              },
+              ["-hx", "r - wl - 0.002"],
+              {
+                "arc": {
+                  "center": ["-hx", 0],
+                  "radius": "r - wl - 0.002",
+                  "from": 90,
+                  "to": 270
+                }
+              }
+            ],
+            "depth": 0.01
+          },
+          "material": 1
+        },
+        {
+          "// 4 inscription": "",
+          "text": {
+            "text": "METROPOLITAN DRINKING FOUNTAIN AND CATTLE TROUGH ASSOCIATION",
+            "size": "ts",
+            "depth": 0.006
+          },
+          "material": 2
+        },
+        {
+          "// 5 pillar": "fountain pillar, a granite block with a rounded cap",
+          "box": { "size": [0.4, 1, 0.4], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// 6 pillar cap": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.25, 0],
+              [0.26, 0.04, 0, 0.02],
+              [0.22, 0.08],
+              [0.12, 0.16, -0.05, 0.03],
+              [0, 0.2]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 7 cup basin": "a shell basin on the pillar face",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.06, 0],
+              [0.14, 0.08, 0.005, 0.01],
+              [0.15, 0.1],
+              [0.12, 0.1],
+              [0, 0.05]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 8 spout": "brass push tap",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, 0.07], [0, -0.04, 0.1]],
+            "sections": [
+              { "t": 0, "points": { "circle": 0.016 } },
+              { "t": 1, "points": { "circle": 0.011 } }
+            ],
+            "sides": 10,
+            "steps": 12,
+            "blend": "smooth"
+          },
+          "material": 3
+        },
+        {
+          "// 9 tap button": "",
+          "sphere": { "radius": 0.02, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// 10 dog trough": "low trough for dogs at the foot of the pillar",
+          "box": { "size": [0.36, 0.1, 0.18], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use trough_drink_d": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use trough_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (tl) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (tl) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (tl) / 2 - 0.0125)",
+                "max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (tl) / 2 - 0.0125)",
+                "max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use fountain_drink_fd": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["horse_trough", "horse"] },
+      "physics": {},
+      "baked_values": {
+        "length": 2.7,
+        "fountain": true,
+        "water": 0.8,
+        "seed": 0,
+        "stone": [0.17, 0.16, 0.16, 1],
+        "brass": [0.72, 0.52, 0.17, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(sc, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "water",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "water" },
+          "values": { "paint": [0.03, 0.06, 0.06, 1] }
+        }
+      }
+    },
+    {
+      "name": "lettering",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(sc * 0.45, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2700
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(brass, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "horse_trough",
+      "children": [1, 2, 14, 15, 16, 17],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "trough",
+      "extensions": {
+        "JIG_recipe": { "translation": ["tx", 0, 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [3, 4, 5, 6, 7]
+    },
+    {
+      "name": "fountain",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "fountain", "index": "f" },
+          "translation": ["length / 2 - 0.24", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 11, 12]
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "translation": [0, "pb / 2", 0], "euler": [-90, 0, 0] }
+      }
+    },
+    {
+      "name": "bowl",
+      "extensions": {
+        "JIG_recipe": { "mesh": 1, "translation": [0, "(th + pb) / 2", 0], "euler": [-90, 0, 0] }
+      }
+    },
+    {
+      "name": "basin_floor",
+      "extensions": {
+        "JIG_recipe": { "mesh": 2, "translation": [0, "(bf + pb) / 2", 0], "euler": [-90, 0, 0] }
+      }
+    },
+    {
+      "name": "water",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "wy", 0],
+          "euler": [-90, 0, 0],
+          "visible": "water > 0.02"
+        }
+      }
+    },
+    {
+      "name": "inscription",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, "th - 0.14", "r + 0.002"] } }
+    },
+    {
+      "name": "pillar",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0.5, 0] } }
+    },
+    {
+      "name": "pillar_cap",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0.99, 0] } }
+    },
+    {
+      "name": "cup_basin",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.62, 0.22] } }
+    },
+    {
+      "name": "spout",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.82, 0.2] } },
+      "children": [13]
+    },
+    {
+      "name": "dog_trough",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 0.05, 0.3] } }
+    },
+    {
+      "name": "tap_button",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0.04, 0.02] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trough_drink_{d}",
+          "repeat": { "count": "max(1, floor(tl / 1.2))", "index": "d" },
+          "translation": ["tx + (d + 0.5) * tl / max(1, floor(tl / 1.2)) - tl / 2", 0, "r + 1.3"],
+          "euler": [0, 180, 0],
+          "use": { "role": "drink", "pose": "stand", "group": "trough" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "trough_front",
+          "translation": ["tx", 1, "r + 1.1"],
+          "clearance": { "size": ["tl", 2, 2], "purpose": "use" }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fountain_drink_{fd}",
+          "repeat": { "count": "fountain", "index": "fd" },
+          "translation": ["length / 2 - 0.24", 0, 0.75],
+          "euler": [0, 180, 0],
+          "use": { "role": "drink", "pose": "stand", "group": "fountain" }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_trough_drink_d",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_trough_front",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_fountain_drink_fd",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,325 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 3, "min": 1, "max": 6, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["tube", "rope"],
+          "default": "tube",
+          "doc": "tube: cast-iron posts with two iron rails (booking hall); rope: brass stanchions with a plush rope swagged between them.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.012, 0.04, 0.022, 1], "group": "Make" },
+        "fabric": { "type": "color", "default": [0.3, 0.02, 0.03, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a straight run along x, centred; a post at each end and at most 1.5 m apart; the queue stands on the +z side",
+        "np": "ceil(length / 1.5) + 1",
+        "sp": "length / (np - 1)",
+        "is_rope": "kind == 'rope'"
+      },
+      "meshes": [
+        {
+          "// 0 iron post": "flanged base, collars at the rails, ball finial",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.11, 0],
+              [0.11, 0.012],
+              [0.06, 0.03, 0, 0.012],
+              [0.03, 0.07],
+              [0.024, 0.12],
+              [0.022, 0.47],
+              [0.03, 0.5],
+              [0.022, 0.53],
+              [0.021, 0.92],
+              [0.03, 0.95],
+              [0.024, 0.975],
+              [0.03, 1, 0, 0.012],
+              [0, 1.03]
+            ],
+            "sides": 20
+          },
+          "material": 0
+        },
+        {
+          "// 1 brass stanchion": "weighted dome base, ring top",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.15, 0],
+              [0.15, 0.01],
+              [0.1, 0.045, -0.03, 0.02],
+              [0.03, 0.07],
+              [0.022, 0.1],
+              [0.02, 0.86],
+              [0.03, 0.88],
+              [0.022, 0.9],
+              [0.032, 0.93, 0, 0.012],
+              [0.015, 0.96],
+              [0, 0.965]
+            ],
+            "sides": 24
+          },
+          "material": 1
+        },
+        {
+          "// 2 tube rail": "",
+          "cylinder": { "radius": 0.018, "height": "length", "sides": 14 },
+          "material": 0
+        },
+        {
+          "// 3 rope": "swagged between two stanchions",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              ["(sp - 0.06) / 2", "-0.12 - 0.04 * hash(i, 1, seed) * wear", 0],
+              ["sp - 0.06", 0, 0]
+            ],
+            "blend": "smooth",
+            "sections": [{ "t": 0, "points": { "circle": 0.016 } }],
+            "sides": 10,
+            "steps": 24
+          },
+          "material": 2
+        },
+        {
+          "// 4 rope end": "brass clip at each end of a rope",
+          "cylinder": { "radius": 0.02, "height": 0.04, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// 5 tube end cap": "",
+          "lathe": {
+            "profile": [[0, 0], [0.022, 0], [0.022, 0.01], [0.012, 0.02, 0, 0.005], [0, 0.024]],
+            "sides": 14
+          },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan movement queue_lane": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 4
+        }
+      ],
+      "baked_values": {
+        "length": 3,
+        "kind": "tube",
+        "iron": [0.012, 0.04, 0.022, 1],
+        "fabric": [0.3, 0.02, 0.03, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["queue_rail", "ticket_office"] },
+      "physics": {}
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "queue_rail",
+      "children": [1, 2, 3, 8, 9],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "children": [4, 5],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post {i}",
+          "repeat": { "count": "np", "index": "i" },
+          "translation": ["-length / 2 + i * sp", 0, 0],
+          "euler": [0, "360 * hash(i, 2, seed)", "wear * 1.5 * (hash(i, 3, seed) - 0.5)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail {r}",
+          "repeat": { "count": "2 * (1 - is_rope)", "index": "r" },
+          "mesh": 2,
+          "translation": [0, "0.5 + 0.45 * r", 0],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rope {i}",
+          "repeat": { "count": "(np - 1) * is_rope", "index": "i" },
+          "mesh": 3,
+          "translation": ["-length / 2 + i * sp + 0.03", 0.88, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7]
+    },
+    {
+      "name": "iron post",
+      "extensions": { "JIG_recipe": { "repeat": { "count": "1 - is_rope", "index": "k0" }, "mesh": 0 } }
+    },
+    {
+      "name": "brass stanchion",
+      "extensions": { "JIG_recipe": { "repeat": { "count": "is_rope", "index": "k1" }, "mesh": 1 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end cap {e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 5,
+          "translation": [0, "(2 * e - 1) * length / 2", 0],
+          "scale": [1, "2 * e - 1", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rope end {e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 4,
+          "translation": ["e * (sp - 0.06)", 0, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "queue_lane",
+          "translation": [0, 1, 0.45],
+          "clearance": { "size": ["length", 2, 0.8], "purpose": "movement" }
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_queue_lane",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "rope",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(fabric, vec4(0.3, 0.25, 0.2, 1), wear * 0.25)", "density": 500 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

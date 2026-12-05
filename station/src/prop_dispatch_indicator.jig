@@ -1,0 +1,388 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": {
+          "default": 2.6,
+          "min": 2.2,
+          "max": 3.5,
+          "unit": "m",
+          "doc": "Floor to the indicator box.",
+          "group": "Size"
+        },
+        "paint": { "type": "color", "default": [0.08, 0.08, 0.08, 1], "group": "Make" },
+        "lit": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "RA (right away) lit: the guard may start the train.",
+          "group": "State"
+        },
+        "off": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "The starter signal repeater shows OFF.",
+          "group": "State"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "platform starting indicator on a post at the platform end, facing the train crew at +z: an RA box over an OFF repeater, a plunger box at hand height for the staff"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// base": "",
+          "box": { "size": [0.4, 0.1, 0.4], "radius": 0.02 },
+          "material": 6
+        },
+        {
+          "// post": "",
+          "cylinder": { "radius": 0.05, "height": "height + 0.4", "sides": 12 },
+          "material": 0
+        },
+        {
+          "// box": "indicator box",
+          "box": { "size": [0.5, 0.36, 0.22], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// hood": "",
+          "box": { "size": [0.52, 0.03, 0.16], "radius": 0.01 },
+          "material": 0
+        },
+        { "// face": "", "box": { "size": [0.42, 0.26, 0.01] }, "material": 3 },
+        {
+          "// ra": "",
+          "text": { "text": "RA", "size": 0.14, "depth": 0.008, "stroke": 0.026 },
+          "material": 2
+        },
+        {
+          "// off": "",
+          "text": { "text": "OFF", "size": 0.1, "depth": 0.008, "stroke": 0.02 },
+          "material": 4
+        },
+        {
+          "// border": "",
+          "box": { "size": [0.54, 0.4, 0.01], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// plunger box": "",
+          "box": { "size": [0.18, 0.24, 0.12], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// button": "",
+          "cylinder": { "radius": 0.035, "height": 0.04, "sides": 16 },
+          "material": 5
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use dispatch_operate": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["floor", "surface"],
+        "tags": ["dispatch_indicator", "signal"]
+      },
+      "physics": {},
+      "baked_values": {
+        "height": 2.6,
+        "paint": [0.08, 0.08, 0.08, 1],
+        "lit": false,
+        "off": false,
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "dispatch_indicator",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 9, 15, 18, 19]
+    },
+    {
+      "name": "base",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.05, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "post",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "(height + 0.4) / 2 + 0.1", -0.12],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "ra_box",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "height + 0.25", 0],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "electric" },
+            "/color": [1, 1, 0.95],
+            "/intensity": "2 * lit",
+            "/range": 5
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5, 6, 7, 8]
+    },
+    {
+      "name": "ra_border",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0, -0.115] } }
+    },
+    { "name": "ra_case", "extensions": { "JIG_recipe": { "mesh": 2 } } },
+    {
+      "name": "ra_hood",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0.19, 0.12] } }
+    },
+    {
+      "name": "ra_face",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0, 0.11] } }
+    },
+    {
+      "name": "ra_letters",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, -0.07, 0.115] } }
+    },
+    {
+      "name": "off_box",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "height - 0.2", 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [10, 11, 12, 13, 14]
+    },
+    {
+      "name": "off_border",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0, -0.115] } }
+    },
+    { "name": "off_case", "extensions": { "JIG_recipe": { "mesh": 2 } } },
+    {
+      "name": "off_hood",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0.19, 0.12] } }
+    },
+    {
+      "name": "off_face",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0, 0.11] } }
+    },
+    {
+      "name": "off_letters",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, -0.05, 0.115] } }
+    },
+    {
+      "name": "plunger",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 1.3, -0.02], "visible": "plan == 0", "project": true }
+      },
+      "children": [16, 17]
+    },
+    { "name": "plunger_box", "extensions": { "JIG_recipe": { "mesh": 8 } } },
+    {
+      "name": "plunger_button",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0, 0.07], "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dispatch_operate",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_dispatch_operate",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "white",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.9, 0.88, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "ra",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.25, 0.25, 0.24, 1), vec4(0.95, 0.95, 0.9, 1), lit)",
+            "clear": 0,
+            "glow": "lit * 3",
+            "light_color": "vec4(1, 1, 0.95, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": "vec4(0.1, 0.1, 0.1, 1)", "clear": 0 }
+        }
+      }
+    },
+    {
+      "name": "offl",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.25, 0.25, 0.24, 1), vec4(0.95, 0.95, 0.9, 1), off)",
+            "clear": 0,
+            "glow": "off * 3",
+            "light_color": "vec4(1, 1, 0.95, 1)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plunger",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.8, 0.1, 0.05, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.49, 0.46, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

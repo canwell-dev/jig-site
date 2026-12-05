@@ -1,0 +1,713 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["wall", "desk"],
+          "default": "wall",
+          "doc": "wall: magneto set on a backboard (origin at its middle, back on the wall at z = 0); desk: candlestick set (origin under the base).",
+          "group": "Make"
+        },
+        "off_hook": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The receiver lifted from its hook (1) to the ear.",
+          "unit": "%",
+          "group": "State"
+        },
+        "ring": {
+          "default": 0,
+          "min": -1,
+          "max": 1,
+          "live": true,
+          "doc": "The bell hammer swing.",
+          "group": "State"
+        },
+        "wood": { "type": "color", "default": [0.16, 0.06, 0.025, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.012, 0.012, 0.012, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "oak": { "wood": [0.4, 0.22, 0.09, 1] } },
+      "vars": {
+        "rx": "mix(-0.135, -0.2, off_hook)",
+        "ry": "mix(0.0, 0.32, off_hook)",
+        "rz": "mix(0.09, 0.42, off_hook)",
+        "dx": "mix(0.06, 0.05, off_hook)",
+        "dy": "mix(0.15, 0.3, off_hook)",
+        "dz": "mix(0.0, 0.3, off_hook)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 backboard": "with a shaped top",
+          "extrude": {
+            "depth": 0.02,
+            "bevel": 0.006,
+            "outline": [
+              [-0.13, -0.33],
+              [0.13, -0.33],
+              [0.13, 0.26],
+              [0, 0.33, -0.09, 0],
+              [-0.13, 0.26]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 case": "",
+          "box": { "size": [0.22, 0.22, 0.14], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 2 case_moulding": "",
+          "box": { "size": [0.24, 0.02, 0.16], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 3 gong": "",
+          "lathe": {
+            "profile": [[0, 0.03], [0.026, 0.026, 0.01, -0.004], [0.04, 0.004], [0.042, 0]],
+            "sides": 24
+          },
+          "material": 2
+        },
+        {
+          "// 4 hammer": "",
+          "capsule": { "radius": 0.004, "height": 0.06, "sides": 8 },
+          "material": 1
+        },
+        {
+          "// 5 hammer_ball": "",
+          "sphere": { "radius": 0.009, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// 6 boss": "",
+          "cylinder": { "radius": 0.018, "height": 0.012, "sides": 16 },
+          "material": 2
+        },
+        {
+          "// 7 crank_arm": "",
+          "box": { "size": [0.012, 0.07, 0.008], "radius": 0.003 },
+          "material": 1
+        },
+        {
+          "// 8 crank_knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.008, 0], [0.01, 0.02, 0, 0.008], [0.006, 0.035], [0, 0.036]],
+            "sides": 12
+          },
+          "material": 0
+        },
+        {
+          "// 9 arm": "",
+          "cylinder": { "radius": 0.008, "height": 0.09, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// 10 mouthpiece": "trumpet, open at the front",
+          "lathe": {
+            "profile": [[0.008, 0], [0.012, 0.02], [0.03, 0.045, 0, 0.012], [0.032, 0.05]],
+            "sides": 24,
+            "caps": "none",
+            "thickness": 0.003
+          },
+          "material": 3
+        },
+        {
+          "// 11 shelf": "",
+          "box": { "size": [0.24, 0.018, 0.12], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 12 bracket": "",
+          "extrude": {
+            "depth": 0.015,
+            "outline": [[0, 0], [0, -0.07], [0.012, -0.07, 0, 0.03], [0.1, -0.005], [0.1, 0]]
+          },
+          "material": 0
+        },
+        {
+          "// 13 battery_box": "",
+          "box": { "size": [0.2, 0.17, 0.12], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 14 hook": "",
+          "box": { "size": [0.012, 0.012, 0.07], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// 15 hook_tip": "",
+          "cylinder": { "radius": 0.006, "height": 0.04, "sides": 10 },
+          "material": 1
+        },
+        {
+          "// 16 receiver": "Bell receiver, ear cup up",
+          "lathe": {
+            "profile": [
+              [0, -0.12],
+              [0.012, -0.118],
+              [0.015, -0.11],
+              [0.014, -0.03],
+              [0.022, 0],
+              [0.032, 0.02, 0, 0.01],
+              [0.03, 0.03],
+              [0, 0.032]
+            ],
+            "sides": 20
+          },
+          "material": 3
+        },
+        { "// 17 pad": "", "box": { "size": [0.1, 0.006, 0.08] }, "material": 5 },
+        {
+          "// 18 base": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.06, 0],
+              [0.062, 0.008],
+              [0.05, 0.02, -0.01, 0.006],
+              [0.02, 0.04],
+              [0.015, 0.05],
+              [0, 0.05]
+            ],
+            "sides": 28
+          },
+          "material": 1
+        },
+        {
+          "// 19 stem": "",
+          "cylinder": { "radius": 0.011, "height": 0.23, "sides": 14 },
+          "material": 1
+        },
+        {
+          "// 20 collar": "",
+          "cylinder": { "radius": 0.016, "height": 0.012, "sides": 14 },
+          "material": 2
+        },
+        {
+          "// 21 head": "",
+          "lathe": {
+            "profile": [[0, 0], [0.018, 0], [0.022, 0.015], [0.02, 0.03], [0, 0.03]],
+            "sides": 18
+          },
+          "material": 1
+        },
+        {
+          "// 22 d_hook": "",
+          "box": { "size": [0.07, 0.008, 0.012], "radius": 0.003 },
+          "material": 1
+        },
+        {
+          "// 23 d_cord": "",
+          "loft": {
+            "path": [
+              [0, 0.01, -0.04],
+              [0, 0.003, -0.1],
+              [0.05, 0.003, -0.15],
+              [0.12, 0.003, -0.14]
+            ],
+            "blend": "smooth",
+            "sides": 6,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.004 } }]
+          },
+          "material": 4
+        },
+        {
+          "// 27 cord": "receiver cord: out of the case, hanging in a loop, into the receiver's end (to: receiver_cord_end, live as it lifts)",
+          "loft": {
+            "path": [
+              [-0.112, 0.05, 0.12],
+              [-0.14, 0, 0.14],
+              [-0.17, -0.15, 0.15],
+              [-0.15, -0.05, 0.12]
+            ],
+            "to": 34,
+            "blend": "smooth",
+            "sides": 6,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "circle": 0.004 } }]
+          },
+          "material": 4
+        },
+        {
+          "// 28 d_receiver_cord": "desk receiver cord: from the base across the desk into the receiver's end (to: d_receiver_cord_end)",
+          "loft": {
+            "path": [
+              [0.045, 0.012, 0.03],
+              [0.09, 0.004, 0.06],
+              [0.1, 0.06, 0.04],
+              [0.09, 0.09, 0.01]
+            ],
+            "to": 36,
+            "blend": "smooth",
+            "sides": 6,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "circle": 0.004 } }]
+          },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use phone_use": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan use phone_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["pick(kind, 'wall', 'surface')"],
+        "tags": ["telephone", "office"]
+      },
+      "physics": {},
+      "clips": {
+        "answer": { "length": 1, "values": { "off_hook": "1 * smoothstep(0, 1, u)" } },
+        "ring": {
+          "length": 2,
+          "loop": true,
+          "values": { "ring": "sin(TAU * 16 * u) * step(u, 0.6)" }
+        }
+      },
+      "baked_values": {
+        "kind": "wall",
+        "off_hook": 0,
+        "ring": 0,
+        "wood": [0.16, 0.06, 0.025, 1],
+        "iron": [0.012, 0.012, 0.012, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(iron, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "ebonite",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(vec4(0.01, 0.008, 0.006, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1200
+          }
+        }
+      }
+    },
+    {
+      "name": "cord",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.12, 0.08, 0.05, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "paper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.86, 0.82, 0.7, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "telephone" } },
+      "children": [1, 23, 32, 33, 38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall_set",
+          "repeat": { "count": "kind == 'wall'", "index": "ws" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 18, 21, 22, 35]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "backboard", "translation": [0, 0, 0.01], "mesh": 0 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "case", "translation": [0, 0.12, 0.09], "mesh": 1 } },
+      "children": [4, 5, 6, 9, 13, 16]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cornice", "translation": [0, 0.115, 0], "mesh": 2 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gong_{g}",
+          "repeat": { "count": 2, "index": "g" },
+          "translation": ["(2 * g - 1) * 0.05", 0.045, 0.07],
+          "euler": [90, 0, 0],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hammer", "translation": [0, 0.01, 0.08], "euler": [0, 0, "ring * 14"] }
+      },
+      "children": [7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hammer_rod", "translation": [0, 0.03, 0.01], "mesh": 4 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hammer_ball", "translation": [0, 0.06, 0.012], "mesh": 5 }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "crank", "translation": [0.11, -0.02, 0] } },
+      "children": [10, 11, 12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crank_boss",
+          "translation": [0.006, 0, 0],
+          "euler": [0, 0, 90],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "crank_arm", "translation": [0.016, -0.03, 0], "mesh": 7 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crank_knob",
+          "translation": [0.02, -0.06, 0],
+          "euler": [0, 0, -90],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "hook_switch", "translation": [-0.11, 0, 0] } },
+      "children": [14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hook", "translation": [-0.006, 0, 0], "euler": [0, 0, 0], "mesh": 14 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hook_tip",
+          "translation": [-0.025, 0.01, 0.035],
+          "euler": [0, 0, 90],
+          "mesh": 15
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "mouthpiece_arm",
+          "translation": [0, -0.06, 0.11],
+          "euler": [90, 0, 0],
+          "mesh": 9
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "mouthpiece", "translation": [0, 0.04, 0], "mesh": 10 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "shelf", "translation": [0, -0.06, 0.07], "mesh": 11 } },
+      "children": [19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "translation": ["(2 * b - 1) * 0.1", -0.009, -0.06],
+          "euler": [0, -90, 0],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pad",
+          "translation": [0.04, 0.012, 0.01],
+          "euler": [0, 8, 0],
+          "mesh": 17
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "battery_box", "translation": [0, -0.23, 0.07], "mesh": 13 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "receiver",
+          "translation": ["rx", "ry + 0.08", "rz"],
+          "euler": ["-90 * off_hook", 0, 0],
+          "mesh": 16
+        }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "desk_set",
+          "repeat": { "count": "kind == 'desk'", "index": "ds" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [24, 25, 26, 27, 29, 30, 31, 37]
+    },
+    { "extensions": { "JIG_recipe": { "name": "base", "mesh": 18 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "stem", "translation": [0, 0.16, 0], "mesh": 19 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "collar", "translation": [0, 0.27, 0], "mesh": 20 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "head", "translation": [0, 0.272, 0], "euler": [20, 0, 0], "mesh": 21 }
+      },
+      "children": [28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "d_mouthpiece",
+          "translation": [0, 0.01, 0.02],
+          "euler": [90, 0, 0],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "d_hook", "translation": [0.045, 0.24, 0], "mesh": 22 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "d_receiver",
+          "translation": ["dx + 0.025", "dy + 0.07", "dz"],
+          "mesh": 16
+        }
+      },
+      "children": [36]
+    },
+    { "extensions": { "JIG_recipe": { "name": "d_cord", "mesh": 23 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "phone_use",
+          "translation": [0, -1.4, 0.45],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" },
+          "visible": "kind == 'wall'"
+        }
+      },
+      "children": [39]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "phone_front",
+          "translation": [0, -0.5, 0.45],
+          "clearance": { "size": [0.8, 1.8, 0.6], "purpose": "use" },
+          "visible": "kind == 'wall'"
+        }
+      },
+      "children": [40]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "receiver_cord_end", "translation": [0, -0.115, 0] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "cord", "mesh": 24 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "d_receiver_cord_end", "translation": [0, -0.115, 0] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "d_receiver_cord", "mesh": 25 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_phone_use",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_phone_front",
+          "mesh": 28,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

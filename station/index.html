@@ -6,44 +6,78 @@
 <meta name="theme-color" content="#1f2a24">
 <title>Station models</title>
 <style>
-  :root { --bg: #f4f2ee; --ink: #1f2a24; --muted: #6b6f69; --card: #fff; --line: #e2ded6; --accent: #2f5d46; }
-  * { box-sizing: border-box; }
+  :root { --bg: #f4f2ee; --ink: #1f2a24; --muted: #6b6f69; --card: #fff; --line: #e2ded6; --accent: #2f5d46; --stage: #e9e7e2; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  header { position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
+  button, input, select { font: inherit; touch-action: manipulation; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff;
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left)); }
   h1 { font-size: 17px; margin: 0 0 8px; font-weight: 600; }
   h1 small { font-weight: 400; opacity: .7; }
-  input[type=search] { width: 100%; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 0; }
-  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; }
-  .chips button { flex: none; font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid #ffffff55; background: transparent; color: #fff; }
+  input[type=search] { width: 100%; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 0; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 2px; margin: 0 -12px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; font-size: 14px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #ffffff55; background: transparent; color: #fff; }
   .chips button[aria-pressed=true] { background: #fff; color: var(--ink); }
-  main { padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  main { padding: 10px calc(10px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42vw), 1fr)); gap: 8px; }
   .card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: inherit; text-decoration: none; }
   .card img, .card .noimg { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; }
   .card div { padding: 6px 8px 8px; }
   .card b { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
   .card span { font-size: 12px; color: var(--muted); }
   .empty { color: var(--muted); padding: 24px 0; text-align: center; }
-  #view { position: fixed; inset: 0; z-index: 5; background: #e9e7e2; display: none; flex-direction: column; }
+
+  /* a model: the stage on top and a parameter sheet below (phones), or the stage and a side panel (wide screens) */
+  #view { position: fixed; inset: 0; height: 100dvh; z-index: 5; background: var(--stage); display: none; flex-direction: column; }
   #view.open { display: flex; }
-  #view .bar { display: flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; padding: calc(6px + env(safe-area-inset-top)) 6px 6px; }
-  #view .bar b { flex: 1; text-align: center; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #view .bar button { font: inherit; font-size: 20px; min-width: 44px; height: 44px; border: 0; border-radius: 10px; background: #ffffff1a; color: #fff; }
-  #stage { position: relative; flex: 1; min-height: 0; touch-action: none; }
-  #stage canvas { display: block; width: 100%; height: 100%; }
-  #status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000a; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 14px; pointer-events: none; }
+  .bar { display: flex; align-items: center; gap: 6px; background: var(--ink); color: #fff;
+    padding: calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 6px calc(6px + env(safe-area-inset-left)); }
+  .bar b { flex: 1; text-align: center; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar button { font-size: 20px; min-width: 44px; height: 44px; border: 0; border-radius: 10px; background: #ffffff1a; color: #fff; }
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #stage { position: relative; flex: 1 1 50%; min-height: 160px; touch-action: none; }
+  #stage canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  #status { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: #1f2a24e6; color: #fff; padding: 7px 14px;
+    border-radius: 999px; font-size: 13px; pointer-events: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
   #status:empty { display: none; }
-  details { background: #fff; border-top: 1px solid var(--line); max-height: 40vh; overflow: auto; padding: 0 12px calc(8px + env(safe-area-inset-bottom)); }
-  summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
-  details p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-  dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px; }
-  dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
+  #status.error { background: #8a1f1fe6; white-space: normal; border-radius: 12px; }
+  #panel { flex: 0 1 auto; max-height: 48%; display: flex; flex-direction: column; background: #fff; border-top: 1px solid var(--line);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -4px 16px #0000000f; }
+  #panel.folded { max-height: none; }
+  #panel.folded #controls { display: none; }
+  .phead { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; min-height: 52px; }
+  .phead b { flex: 1; font-size: 15px; }
+  .phead button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .phead button.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .phead button:disabled { opacity: .45; }
+  #fold { width: 40px; padding: 0; font-size: 18px; }
+  #panel.folded #fold { transform: rotate(180deg); }
+  #controls { overflow: auto; overscroll-behavior: contain; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); }
+  #facts { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+  h3 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .row { padding: 6px 0; border-bottom: 1px solid #f0ede7; }
+  .row label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+  .row label span { flex: 1; font-size: 14px; }
+  .row output { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+  input[type=checkbox] { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+  input[type=color] { width: 52px; height: 34px; padding: 0 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  input[type=number], select { font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); max-width: 60%; }
+  @media (min-width: 760px) and (orientation: landscape), (min-width: 1000px) {
+    .body { flex-direction: row; }
+    #stage { flex: 1; }
+    #panel, #panel.folded { flex: 0 0 340px; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+    #panel.folded #controls { display: block; }
+    #fold { display: none; }
+  }
 </style>
 </head>
 <body>
 <header>
   <h1>Station models <small id="count"></small></h1>
-  <input type="search" id="q" placeholder="Search models or parameters" autocomplete="off" aria-label="Search">
+  <input type="search" id="q" placeholder="Search models or parameters" autocomplete="off" enterkeyhint="search" aria-label="Search">
   <div class="chips" id="chips" role="toolbar" aria-label="Filter by kind"></div>
 </header>
 <main><div class="grid" id="grid"></div><p class="empty" id="empty" hidden>No models match.</p></main>
@@ -55,8 +89,18 @@
     <b id="title"></b>
     <button id="next" aria-label="Next model">›</button>
   </div>
-  <div id="stage"><div id="status"></div></div>
-  <details id="info"><summary>Details</summary><p id="facts"></p><dl id="params"></dl></details>
+  <div class="body">
+    <div id="stage"><div id="status" role="status"></div></div>
+    <div id="panel">
+      <div class="phead">
+        <b id="ptitle">Parameters</b>
+        <button id="reset" disabled>Reset</button>
+        <button id="build" class="go" hidden>Build</button>
+        <button id="fold" aria-label="Fold the parameters" aria-expanded="true">▾</button>
+      </div>
+      <div id="controls"><p id="facts"></p><div id="params"></div></div>
+    </div>
+  </div>
 </section>
 
 <script type="importmap">
@@ -73,31 +117,36 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const models = await (await fetch('index.json')).json();
 const GROUPS = ['All', 'Parts', 'Kits', 'Props', 'Vehicles', 'Buildings', 'Scenes'];
+const LIVE_S = 1.5; // models that bake faster than this (on a computer) rebuild as a control moves; slower ones on Build
+const live = (m) => !(m.s > LIVE_S);
+const phoneS = (m) => Math.ceil(m.s * 3); // shortcut: a guess at a phone's speed, not measured
 models.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.name.localeCompare(b.name)); // small to large, as the chips
 let group = 'All', shown = [];
 const nice = (n) => n.replace(/^[a-z]+_/, '').replace(/_/g, ' ');
+const kind = (m) => m.group.replace(/s$/, '').toLowerCase();
 const mb = (b) => (b / 1e6).toFixed(b < 1e6 ? 2 : 1) + ' MB';
-const k = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : n) + ' triangles';
+const tri = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : n) + ' triangles';
 
+// ---- the list
 for (const g of GROUPS) {
-  const b = document.createElement('button');
-  b.textContent = g; b.setAttribute('aria-pressed', g === group);
+  const b = el('button', { textContent: g });
+  b.setAttribute('aria-pressed', g === group);
   b.onclick = () => { group = g; for (const c of $('chips').children) c.setAttribute('aria-pressed', c === b); list(); };
   $('chips').append(b);
 }
 $('q').oninput = list;
-
+$('q').onkeydown = (e) => { if (e.key === 'Enter') $('q').blur(); }; // closes the phone keyboard
 function list() {
   const q = $('q').value.trim().toLowerCase();
   shown = models.filter((m) => (group === 'All' || m.group === group)
     && (!q || m.name.includes(q.replace(/ /g, '_')) || m.params.some((p) => p.k.includes(q) || p.doc?.toLowerCase().includes(q))));
   $('grid').replaceChildren(...shown.map((m) => {
-    const a = document.createElement('a');
-    a.className = 'card'; a.href = '#' + m.name;
+    const a = el('a', { className: 'card', href: '#' + m.name });
     a.innerHTML = (m.thumb ? `<img loading="lazy" alt="" src="thumbs/${m.name}.webp">` : '<span class="noimg"></span>')
-      + `<div><b>${nice(m.name)}</b><span>${m.group.replace(/s$/, '').toLowerCase()} · ${mb(m.bytes)}</span></div>`;
+      + `<div><b>${nice(m.name)}</b><span>${kind(m)} · ${mb(m.bytes)}</span></div>`;
     return a;
   }));
   $('empty').hidden = shown.length > 0;
@@ -105,8 +154,8 @@ function list() {
 }
 list();
 
-// the 3D view: one renderer for the whole visit, the model swapped and disposed
-let renderer, scene, camera, controls, current, loading = 0;
+// ---- the 3D view: one renderer for the visit, the model swapped and disposed
+let renderer, scene, camera, orbit, current, framed = '';
 function setup() {
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -117,10 +166,10 @@ function setup() {
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(3, 5, 4); scene.add(sun);
   camera = new THREE.PerspectiveCamera(40, 1, 0.01, 5000);
-  controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
+  orbit = new OrbitControls(camera, renderer.domElement);
+  orbit.enableDamping = true;
   new ResizeObserver(resize).observe($('stage'));
-  renderer.setAnimationLoop(() => { if ($('view').classList.contains('open')) { controls.update(); renderer.render(scene, camera); } });
+  renderer.setAnimationLoop(() => { if ($('view').classList.contains('open')) { orbit.update(); renderer.render(scene, camera); } });
 }
 function resize() {
   const { clientWidth: w, clientHeight: h } = $('stage');
@@ -134,43 +183,140 @@ function dispose(o) {
     for (const m of [x.material ?? []].flat()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
   });
 }
+function show(obj, name) {
+  if (current) { scene.remove(current); dispose(current); }
+  current = obj; scene.add(obj);
+  if (framed === name) return; // a rebuild keeps the camera where the user put it
+  framed = name;
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.length() / 2, 0.01), fov = THREE.MathUtils.degToRad(camera.fov / 2);
+  const d = r / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * camera.aspect))); // fits the narrower of the two directions
+  orbit.target.copy(mid);
+  camera.position.copy(mid).add(new THREE.Vector3(0.9, 0.55, 1).normalize().multiplyScalar(d));
+  camera.near = d / 200; camera.far = d * 20; camera.updateProjectionMatrix();
+  orbit.maxDistance = d * 4; orbit.update();
+}
+function status(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 
-async function open(name) {
+// ---- baking at other values: jig2's reader in a worker. A bake can't be stopped part way: leaving a model replaces the worker.
+let worker, job = 0, model = null, values = {}, defaults = {}, pending = false, baking = false;
+const startWorker = () => { worker?.terminate(); worker = new Worker('bake-worker.js', { type: 'module' }); worker.onmessage = done; };
+function rebuild() {
+  if (baking) { pending = true; return; }
+  baking = true; pending = false;
+  status(live(model) ? 'Building…' : `Building… (about ${phoneS(model)} s on a phone)`);
+  $('build').disabled = true;
+  if (!worker) startWorker();
+  worker.postMessage({ id: ++job, name: model.name, values: structuredClone(values) });
+}
+function done({ data }) {
+  baking = false;
+  if (data.id !== job || !model) return;
+  if (pending) return rebuild(); // a control moved meanwhile: only the latest values matter
+  $('build').disabled = !data.error; // built: on again at the next change
+  if (data.error) return status(data.error, true);
+  const g = JSON.parse(data.gltf), hidden = new Set(); // three.js reads no KHR_node_visibility: hidden nodes (the plan look's) left out
+  g.nodes?.forEach((n, i) => { if (n.extensions?.KHR_node_visibility?.visible === false) hidden.add(i); });
+  for (const n of g.nodes ?? []) if (n.children) n.children = n.children.filter((c) => !hidden.has(c));
+  for (const s of g.scenes ?? []) s.nodes = s.nodes.filter((c) => !hidden.has(c));
+  const name = model.name, id = data.id;
+  loader.parse(JSON.stringify(g), new URL('src/', location.href).href, (gltf) => {
+    if (id !== job) return dispose(gltf.scene);
+    show(gltf.scene, name);
+    status(`Built in ${(data.ms / 1000).toFixed(1)} s`);
+    setTimeout(() => { if (id === job && !baking) status(''); }, 1500);
+  }, (e) => status(`Could not show it: ${e.message ?? e}`, true));
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const dirty = () => Object.keys(values).some((k) => !same(values[k], defaults[k]));
+function changed() {
+  $('reset').disabled = !dirty();
+  if (live(model)) { clearTimeout(changed.t); changed.t = setTimeout(rebuild, 120); }
+  else $('build').disabled = false;
+}
+
+// ---- controls from the recipe's parameters
+const toSrgb = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const hex = (v) => '#' + v.slice(0, 3).map((c) => Math.round(Math.min(1, Math.max(0, toSrgb(c))) * 255).toString(16).padStart(2, '0')).join('');
+const fromHex = (h, old) => [1, 3, 5].map((i) => +toLinear(parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4)).concat(old.slice(3));
+function fmt(p, v) {
+  if (p.unit === '%') return Math.round(v * 100) + ' %';
+  const n = p.type === 'int' ? String(v) : String(+(+v).toFixed(3));
+  return p.unit === 'deg' ? n + '°' : p.unit ? `${n} ${p.unit}` : n;
+}
+function control(k, p) {
+  const row = el('div', { className: 'row' }), label = el('label'), name = el('span', { textContent: p.label ?? k.replace(/_/g, ' ') });
+  const set = (v) => { values[k] = v; changed(); };
+  label.append(name);
+  if (p.type === 'bool') {
+    const c = el('input', { type: 'checkbox', checked: !!values[k], onchange: () => set(c.checked) });
+    label.append(c); row.append(label);
+  } else if (p.type === 'choice') {
+    const s = el('select', { onchange: () => set(s.value) }, ...p.options.map((o) => el('option', { value: o, textContent: o.replace(/_/g, ' ') })));
+    s.value = values[k]; label.append(s); row.append(label);
+  } else if (p.type === 'color' && Array.isArray(values[k])) {
+    const c = el('input', { type: 'color', value: hex(values[k]) });
+    c.oninput = () => set(fromHex(c.value, values[k]));
+    label.append(c); row.append(label);
+  } else if (typeof p.min === 'number' && typeof p.max === 'number' && typeof values[k] === 'number') {
+    const out = el('output', { textContent: fmt(p, values[k]) });
+    const step = p.type === 'int' ? 1 : +((p.max - p.min) / 200).toPrecision(2);
+    const r = el('input', { type: 'range', min: p.min, max: p.max, step, value: values[k] });
+    r.setAttribute('aria-label', name.textContent);
+    r.oninput = () => { out.textContent = fmt(p, +r.value); set(+r.value); };
+    label.append(out); row.append(label, r);
+  } else if (typeof values[k] === 'number') {
+    const n = el('input', { type: 'number', step: p.type === 'int' ? 1 : 'any', value: values[k], inputMode: 'decimal' });
+    n.onchange = () => { if (n.value !== '' && Number.isFinite(+n.value)) set(+n.value); };
+    label.append(n); row.append(label);
+  } else return null;
+  if (p.doc) row.append(el('p', { textContent: p.doc }));
+  return row;
+}
+async function makeControls(m) {
+  $('params').replaceChildren(); values = {}; defaults = {};
+  const r = (await (await fetch(`src/${m.name}.jig`)).json()).extensions.JIG_recipe;
+  if (model !== m) return;
+  const params = Object.entries(r.params ?? {}).filter(([k]) => k !== 'lod'); // three.js shows one level of detail
+  for (const [k, p] of params) defaults[k] = structuredClone(r.baked_values?.[k] ?? p.default);
+  values = structuredClone(defaults);
+  const order = ['Size', 'Make', 'State', 'View'], groups = new Map();
+  for (const [k, p] of params) { const g = p.group ?? 'Other'; groups.set(g, [...(groups.get(g) ?? []), [k, p]]); }
+  for (const g of [...groups.keys()].sort((a, b) => (order.indexOf(a) + 1 || 9) - (order.indexOf(b) + 1 || 9))) {
+    const rows = groups.get(g).map(([k, p]) => control(k, p)).filter(Boolean);
+    if (rows.length) $('params').append(el('h3', { textContent: g }), ...rows);
+  }
+  $('ptitle').textContent = `Parameters (${params.length})`;
+  if (!params.length) $('params').append(el('p', { textContent: 'This model has no parameters.' }));
+}
+
+// ---- opening a model
+async function open(name, keepCamera = false) {
   const m = models.find((x) => x.name === name);
   if (!m) return close();
   if (!renderer) setup();
+  if (baking) { startWorker(); baking = false; } // the bake under way is for other values: dropped
+  model = m; pending = false; const ticket = ++job;
+  if (!keepCamera) framed = '';
   $('view').classList.add('open'); document.body.style.overflow = 'hidden';
   $('title').textContent = nice(m.name);
-  $('facts').textContent = `${m.name} · ${m.group.replace(/s$/, '').toLowerCase()} · ${k(m.tris)} · ${mb(m.bytes)}`;
-  $('params').replaceChildren(...m.params.flatMap((p) => {
-    const dt = document.createElement('dt'), dd = document.createElement('dd');
-    dt.textContent = p.label ?? p.k.replace(/_/g, ' ');
-    const v = Array.isArray(p.default) ? (p.type === 'color' ? 'colour' : p.default.join(', ')) : String(p.default);
-    dd.textContent = (p.options ? `${p.options.join(' / ')} (${v})` : v + (p.unit && p.unit !== '%' ? ' ' + p.unit : '')) + (p.doc ? ' — ' + p.doc : '');
-    return [dt, dd];
-  }));
+  $('facts').textContent = `${m.name} · ${kind(m)} · ${tri(m.tris)} · ${mb(m.bytes)} · `
+    + (live(m) ? 'changes show as you go' : `changes show on Build (about ${phoneS(m)} s on a phone)`);
+  $('build').hidden = live(m); $('build').disabled = true; $('reset').disabled = true;
   resize();
-  const ticket = ++loading;
-  $('status').textContent = `Loading ${mb(m.bytes)}…`;
-  if (current) { scene.remove(current); dispose(current); current = null; }
+  makeControls(m);
+  status(`Loading ${mb(m.bytes)}…`);
   try {
-    const gltf = await loader.loadAsync(`models/${m.name}.glb`, (e) => {
-      if (ticket === loading && e.total) $('status').textContent = `Loading ${Math.round((100 * e.loaded) / e.total)}%`;
-    });
-    if (ticket !== loading) return dispose(gltf.scene);
-    current = gltf.scene; scene.add(current);
-    const box = new THREE.Box3().setFromObject(current), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
-    const r = Math.max(size.length() / 2, 0.01), d = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.4 : 1);
-    controls.target.copy(mid);
-    camera.position.copy(mid).add(new THREE.Vector3(0.9, 0.55, 1).normalize().multiplyScalar(d));
-    camera.near = d / 200; camera.far = d * 20; camera.updateProjectionMatrix();
-    controls.maxDistance = d * 4; controls.update();
-    $('status').textContent = '';
-  } catch (e) {
-    if (ticket === loading) $('status').textContent = 'Could not load this model.';
-  }
+    const gltf = await loader.loadAsync(`models/${m.name}.glb`, (e) => { if (ticket === job && e.total) status(`Loading ${Math.round((100 * e.loaded) / e.total)} %`); });
+    if (ticket !== job) return dispose(gltf.scene);
+    show(gltf.scene, m.name); status('');
+  } catch { if (ticket === job) status('Could not load this model.', true); }
 }
-function close() { $('view').classList.remove('open'); document.body.style.overflow = ''; }
+function close() { $('view').classList.remove('open'); document.body.style.overflow = ''; model = null; job++; }
+$('build').onclick = rebuild;
+$('reset').onclick = () => open(model.name, true); // back to the prebuilt model, its defaults
+$('fold').onclick = () => { const f = $('panel').classList.toggle('folded'); $('fold').setAttribute('aria-expanded', !f); };
 const step = (d) => {
   const list = shown.length ? shown : models, i = list.findIndex((x) => x.name === location.hash.slice(1));
   location.replace('#' + list[(i + d + list.length) % list.length].name);
@@ -180,7 +326,7 @@ $('next').onclick = () => step(1);
 let fromList = false; // opened from a card in this visit: back returns there; a shared link has no list to go back to
 $('back').onclick = () => (fromList ? history.back() : location.replace('#'));
 addEventListener('keydown', (e) => {
-  if (!$('view').classList.contains('open')) return;
+  if (!$('view').classList.contains('open') || e.target.matches('input, select')) return;
   if (e.key === 'Escape') $('back').click(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
 });
 const route = () => (location.hash.length > 1 ? open(decodeURIComponent(location.hash.slice(1))) : close());

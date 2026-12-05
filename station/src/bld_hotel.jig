@@ -1,0 +1,715 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 24.4,
+          "min": 12.2,
+          "max": 40,
+          "unit": "m",
+          "doc": "Frontage along x; an odd number of bays about 3 m wide, the porch in the middle one.",
+          "group": "Size"
+        },
+        "depth": { "default": 12, "min": 8, "max": 12.5, "unit": "m", "group": "Size" },
+        "storeys": {
+          "type": "int",
+          "default": 4,
+          "min": 3,
+          "max": 5,
+          "doc": "Storeys under the roof; dormers light the attic above them.",
+          "group": "Size"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "glow": {
+          "default": 0.7,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "brick": { "type": "color", "default": [0.42, 0.16, 0.08, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.68, 0.62, 0.5, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.09, 0.035, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.75, 0.68, 0.5, 1], "group": "Make" },
+        "curtain": { "type": "color", "default": [0.08, 0.12, 0.3, 1], "group": "Make" },
+        "leaf": { "type": "color", "default": [0.1, 0.04, 0.02, 1], "group": "Make" },
+        "paint": { "type": "color", "default": [0.03, 0.06, 0.12, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a railway hotel standing on y = 0, front +z: storeys of kit_wall rows, a stone porch with a balcony over the middle bay, the name on a band over the ground floor, a cornice, a kit_roof with gables at both ends, a kit_dormer over every front bay, chimneys on the gables and the ridge",
+        "gh": 4,
+        "uh": 3.4,
+        "top": "gh + (storeys - 1) * uh",
+        "n": "max(3, 2 * round((width / 3.05 - 1) / 2) + 1)",
+        "bw": "width / n",
+        "hd": "depth / 2",
+        "zf": "hd - 0.17",
+        "span": "depth - 0.34",
+        "rise": "span / 2 * tan(radians(40))",
+        "// dormers": "set 1.6 m up the slope from the wall line",
+        "dz": "span / 2 - 1.6",
+        "dy": "1.6 * tan(radians(40))",
+        "ts": "min(0.42, (width - 2) / 16)",
+        "// porch": "four columns on a step, an entablature and a balustraded balcony at the first floor",
+        "pw": "min(3.6, bw + 0.6)",
+        "pd": 2.2,
+        "ch": "gh - 0.45",
+        "nb": "floor(pw / 0.2)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 name band": "",
+          "box": { "size": ["min(width - 2, 14 * ts + 0.8)", "ts + 0.3", 0.04], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 1 name band edge": "",
+          "box": {
+            "size": ["min(width - 2, 14 * ts + 0.8) + 0.06", "ts + 0.36", 0.03],
+            "radius": 0.012
+          },
+          "material": 2
+        },
+        {
+          "// 2 name": "",
+          "text": { "text": "RAILWAY HOTEL", "size": "ts", "depth": 0.008 },
+          "material": 2
+        },
+        {
+          "// 3 cornice: stone, moulded": "",
+          "extrude": {
+            "depth": "width + 0.3",
+            "bevel": 0.01,
+            "outline": [
+              [0, 0],
+              [0.12, 0],
+              [0.12, 0.08],
+              [0.2, 0.12],
+              [0.32, 0.22],
+              [0.32, 0.34],
+              [0, 0.34]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 4 cornice return": "",
+          "extrude": {
+            "depth": "depth + 0.3",
+            "bevel": 0.01,
+            "outline": [
+              [0, 0],
+              [0.12, 0],
+              [0.12, 0.08],
+              [0.2, 0.12],
+              [0.32, 0.22],
+              [0.32, 0.34],
+              [0, 0.34]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 5 porch step": "",
+          "box": { "size": ["pw + 0.5", 0.16, "pd + 0.4"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 6 column base": "",
+          "lathe": {
+            "profile": [[0, 0], [0.2, 0], [0.2, 0.08], [0.16, 0.12, 0, 0.02], [0.14, 0.2], [0, 0.2]],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 7 column shaft, fluted": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, "ch - 0.5", 0]],
+            "sides": 96,
+            "steps": 4,
+            "sections": [
+              {
+                "t": 0,
+                "points": { "flutes": { "count": 12, "r": 0.14, "depth": 0.012 } }
+              },
+              {
+                "t": 1,
+                "points": { "flutes": { "count": 12, "r": 0.12, "depth": 0.01 } }
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 8 column capital": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.13, 0],
+              [0.15, 0.05, 0, 0.02],
+              [0.22, 0.18],
+              [0.22, 0.25],
+              [0, 0.25]
+            ],
+            "sides": 24
+          },
+          "material": 0
+        },
+        {
+          "// 9 porch entablature": "",
+          "box": { "size": ["pw + 0.3", 0.5, "pd + 0.15"], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 10 balcony rail": "",
+          "box": { "size": ["pw + 0.2", 0.1, 0.18], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 11 balcony side rail": "",
+          "box": { "size": [0.18, 0.1, "pd"], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// 12 baluster": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.05, 0],
+              [0.05, 0.05],
+              [0.035, 0.09],
+              [0.07, 0.25, 0, 0.06],
+              [0.03, 0.42],
+              [0.05, 0.47],
+              [0.05, 0.52],
+              [0, 0.52]
+            ],
+            "sides": 12
+          },
+          "material": 0
+        },
+        {
+          "// 13 porch lettering": "",
+          "text": { "text": "HOTEL", "size": 0.22, "depth": 0.008 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan movement hotel_entrance": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (pw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (pw) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (pw) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (pw) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 4
+        }
+      ],
+      "models": [
+        { "uri": "kit_wall.jig" },
+        { "uri": "kit_roof.jig" },
+        { "uri": "kit_chimney.jig" },
+        { "uri": "kit_dormer.jig" },
+        { "uri": "prop_lamp_wall.jig" }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["hotel", "building"] },
+      "physics": {},
+      "baked_values": {
+        "width": 24.4,
+        "depth": 12,
+        "storeys": 4,
+        "seed": 0,
+        "glow": 0.7,
+        "lit": true,
+        "brick": [0.42, 0.16, 0.08, 1],
+        "stone": [0.68, 0.62, 0.5, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "wood": [0.2, 0.09, 0.035, 1],
+        "frame": [0.75, 0.68, 0.5, 1],
+        "curtain": [0.08, 0.12, 0.3, 1],
+        "leaf": [0.1, 0.04, 0.02, 1],
+        "paint": [0.03, 0.06, 0.12, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "hotel" } },
+      "children": [1, 6, 10, 21, 24, 25, 26, 27, 28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "face_{fs}",
+          "repeat": { "count": 2, "index": "fs" },
+          "translation": [0, 0, "(1 - 2 * fs) * zf"],
+          "euler": [0, "180 * fs", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_{fs}",
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "width",
+            "height": "gh",
+            "bay": "bw",
+            "doors": 1,
+            "seed": "seed * 7 + fs",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_{fs}.{f}",
+          "repeat": { "count": "storeys - 1", "index": "f" },
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "width",
+            "height": "uh",
+            "bay": "bw",
+            "seed": "seed * 7 + 3 * f + fs + 11",
+            "lod": "lod"
+          },
+          "translation": [0, "gh + f * uh", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cornice_{fs}",
+          "mesh": 3,
+          "translation": [0, "top - 0.2", 0.17],
+          "euler": [0, -90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dormer_{fs}.{dm}",
+          "repeat": { "count": "n", "index": "dm" },
+          "model": 3,
+          "values": {
+            "width": "min(1.3, bw - 1.2)",
+            "slate": "slate",
+            "trim": "paint",
+            "paint": "stone",
+            "light_color": "light_color",
+            "glow": "0.6 * glow"
+          },
+          "translation": ["(dm + 0.5) * bw - width / 2", "top + dy", "-1.6 + 0.17"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{sd}",
+          "repeat": { "count": 2, "index": "sd" },
+          "translation": ["(2 * sd - 1) * (width / 2 - 0.17)", 0, 0],
+          "euler": [0, "(2 * sd - 1) * 90", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_ground_{sd}",
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "span",
+            "height": "gh",
+            "seed": "seed * 5 + sd + 30",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_upper_{sd}.{f}",
+          "repeat": { "count": "storeys - 1", "index": "f" },
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "span",
+            "height": "uh",
+            "seed": "seed * 5 + f + sd + 40",
+            "lod": "lod"
+          },
+          "translation": [0, "gh + f * uh", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cornice_return_{sd}",
+          "mesh": 4,
+          "translation": [0, "top - 0.2", 0.17],
+          "euler": [0, -90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "porch",
+          "translation": [0, 0, "hd"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 16, 18, 19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "porch_step", "mesh": 5, "translation": [0, 0.08, "pd / 2 - 0.1"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "porch_column_{pc}",
+          "repeat": { "count": 4, "index": "pc" },
+          "translation": [
+            "(2 * mod(pc, 2) - 1) * (pw / 2 - 0.15)",
+            0.16,
+            "pd - 0.25 - floor(pc / 2) * (pd - 0.6)"
+          ]
+        }
+      },
+      "children": [13, 14, 15]
+    },
+    { "extensions": { "JIG_recipe": { "name": "column_base_{pc}", "mesh": 6 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "column_shaft_{pc}", "mesh": 7, "translation": [0, 0.2, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "column_capital_{pc}", "mesh": 8, "translation": [0, "ch - 0.3", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "porch_entablature",
+          "mesh": 9,
+          "translation": [0, "gh - 0.04", "pd / 2 - 0.05"]
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "porch_lettering", "mesh": 13, "translation": [0, 0, "pd / 2 + 0.08"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "balcony_rail",
+          "mesh": 10,
+          "translation": [0, "gh + 0.8", "pd - 0.15"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "balcony_side_rail_{bs}",
+          "repeat": { "count": 2, "index": "bs" },
+          "mesh": 11,
+          "translation": ["(2 * bs - 1) * (pw / 2 + 0.01)", "gh + 0.8", "pd / 2 - 0.15"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "baluster_{bl}",
+          "repeat": { "count": "nb", "index": "bl" },
+          "mesh": 12,
+          "translation": ["-pw / 2 + (bl + 0.5) * pw / nb", "gh + 0.23", "pd - 0.15"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_band",
+          "mesh": 0,
+          "translation": [0, "gh + uh + 0.5", "hd + 0.03"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "name_band_edge", "mesh": 1, "translation": [0, 0, -0.01] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "name", "mesh": 2, "translation": [0, 0, 0.024] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "porch_lamp_{dl}",
+          "repeat": { "count": 2, "index": "dl" },
+          "model": 4,
+          "values": { "lit": "lit" },
+          "translation": ["(2 * dl - 1) * (pw / 2 + 0.45)", 2.4, "hd"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "model": 1,
+          "values": {
+            "span": "span",
+            "length": "width - 0.34",
+            "gables": 2,
+            "seed": "seed",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "stone",
+            "trim": "paint"
+          },
+          "translation": [0, "top + 0.1", 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney_{c}",
+          "repeat": { "count": "max(2, floor(width / 8) + 1)", "index": "c" },
+          "model": 2,
+          "values": {
+            "pots": 4,
+            "height": 2.2,
+            "seed": "seed + c",
+            "brick": "brick",
+            "stone": "stone"
+          },
+          "translation": [
+            "-width / 2 + 0.85 + c * (width - 1.7) / max(1, floor(width / 8))",
+            "top + rise - 0.7",
+            0
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hotel_entrance",
+          "translation": [0, 1.2, "hd + pd + 0.8"],
+          "clearance": { "size": ["pw", 2.4, 1.5], "purpose": "movement" }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_hotel_entrance",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "board",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

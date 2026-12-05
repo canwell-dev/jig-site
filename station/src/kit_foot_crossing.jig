@@ -1,0 +1,427 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 1.8,
+          "min": 1,
+          "max": 4,
+          "unit": "m",
+          "doc": "Width of the walkway, along the track (x).",
+          "group": "Size"
+        },
+        "tracks": {
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 6,
+          "doc": "How many tracks it crosses.",
+          "group": "Size"
+        },
+        "spacing": {
+          "default": 4.5,
+          "min": 3.4,
+          "max": 8,
+          "unit": "m",
+          "doc": "Track centre to track centre.",
+          "group": "Size"
+        },
+        "sign": {
+          "type": "bool",
+          "default": true,
+          "doc": "A BEWARE OF THE TRAINS notice at the +z approach.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.15, 0.1, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.05, 0.045, 0.04, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.04, 0.04, 0.05, 1],
+          "doc": "The notice plate.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "boards across kit_track lines that run along x: the first track centred on z = 0, the others at -spacing, -2 spacing, ...; the walkway runs along z, centred on x = 0, its boards just below the rail tops (kit_track rt = 0.505) with a flangeway inside each rail, and slopes down to the ground beyond the outer tracks",
+        "g": 1.435,
+        "rx": "g / 2 + 0.035",
+        "bt0": 0.5,
+        "al": 1.6
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// board": "one board along x, its ends chamfered by the radius",
+          "box": {
+            "size": ["width - 0.04 * hash(k, q, seed + p + 1)", 0.06, "bw - 0.015"],
+            "radius": 0.01
+          },
+          "material": 0
+        },
+        {
+          "// bearer": "timber packing under the boards between tracks and at the approaches",
+          "box": { "size": [0.2, "by", "bl"], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// approach board": "a board down the approach slope",
+          "box": {
+            "size": ["width - 0.04 * hash(k, q, seed + p + 1)", 0.06, "bw - 0.015"],
+            "radius": 0.01
+          },
+          "material": 0
+        },
+        {
+          "// sign post": "cast-iron post",
+          "loft": {
+            "path": [[0, 0, 0], [0, 1.9, 0]],
+            "sides": 12,
+            "steps": 4,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.045 } },
+              { "t": 0.08, "points": { "circle": 0.035 } },
+              { "t": 1, "points": { "circle": 0.03 } }
+            ],
+            "caps": { "start": "flat", "end": "dome" },
+            "cap_depth": 0.6
+          },
+          "material": 2
+        },
+        {
+          "// sign plate": "cast plate, rounded corners",
+          "extrude": {
+            "depth": 0.02,
+            "bevel": 0.006,
+            "outline": [[-0.42, -0.16], [0.42, -0.16], [0.42, 0.16], [-0.42, 0.16]]
+          },
+          "material": 3
+        },
+        {
+          "// lettering BEWARE": "",
+          "text": { "text": "BEWARE OF", "size": 0.06, "depth": 0.008 },
+          "material": 4
+        },
+        {
+          "// lettering TRAINS": "",
+          "text": { "text": "THE TRAINS", "size": 0.06, "depth": 0.008 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["foot_crossing", "track"] },
+      "physics": {},
+      "baked_values": {
+        "width": 1.8,
+        "tracks": 2,
+        "spacing": 4.5,
+        "sign": true,
+        "seed": 0,
+        "wood": [0.2, 0.15, 0.1, 1],
+        "iron": [0.05, 0.045, 0.04, 1],
+        "paint": [0.04, 0.04, 0.05, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "foot_crossing" } },
+      "children": [1, 6, 9, 12, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_{k}",
+          "repeat": { "count": "tracks", "index": "k" },
+          "translation": [0, 0, "-k * spacing"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "four_foot_{k}", "repeat": { "count": 1, "index": "p" } }
+      },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "board_{k}.{q}",
+          "repeat": {
+            "count": "round((2 * rx - 0.13) / 0.23)",
+            "index": "q",
+            "vars": {
+              "bw": "((rx - 0.065) - (0.065 - rx)) / max(1, round(((rx - 0.065) - (0.065 - rx)) / 0.23))"
+            }
+          },
+          "mesh": 0,
+          "translation": [
+            0,
+            "bt0 - 0.03 - 0.004 * hash(k, q, seed + p + 2)",
+            "0.065 - rx + (q + 0.5) * bw"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "outside_{k}.{s}",
+          "repeat": { "count": 2, "index": "s", "vars": { "p": "s + 1" } },
+          "scale": [1, 1, "2 * s - 1"]
+        }
+      },
+      "children": [5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "board_{k}.{q}",
+          "repeat": {
+            "count": 2,
+            "index": "q",
+            "vars": {
+              "bw": "((rx + 0.53) - (rx + 0.07)) / max(1, round(((rx + 0.53) - (rx + 0.07)) / 0.23))"
+            }
+          },
+          "mesh": 0,
+          "translation": [
+            0,
+            "bt0 - 0.03 - 0.004 * hash(k, q, seed + p + 2)",
+            "rx + 0.07 + (q + 0.5) * bw"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "between_{k}",
+          "repeat": {
+            "count": "tracks - 1",
+            "index": "k",
+            "vars": { "p": 3, "bl": "spacing - 2 * rx - 1.1", "by": "bt0 - 0.06 - 0.2" }
+          },
+          "translation": [0, 0, "-k * spacing - spacing / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "board_{k}.{q}",
+          "repeat": {
+            "count": "round(bl / 0.23)",
+            "index": "q",
+            "vars": {
+              "bw": "((bl / 2) - (-bl / 2)) / max(1, round(((bl / 2) - (-bl / 2)) / 0.23))"
+            }
+          },
+          "mesh": 0,
+          "translation": [0, "bt0 - 0.03 - 0.004 * hash(k, q, seed + p + 2)", "-bl / 2 + (q + 0.5) * bw"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bearer_{k}.{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "mesh": 1,
+          "translation": ["(2 * b - 1) * (width / 2 - 0.15)", "0.2 + by / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "approach_{a}",
+          "repeat": {
+            "count": 2,
+            "index": "a",
+            "vars": { "p": "4 + a", "k": "a", "bl": "sqrt(al * al + bt0 * bt0)" }
+          },
+          "translation": [0, 0, "mix(rx + 0.53, -(tracks - 1) * spacing - rx - 0.53, a)"],
+          "scale": [1, 1, "1 - 2 * a"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "approach_deck_{a}",
+          "translation": [0, "bt0 - 0.03", 0],
+          "euler": ["degrees(atan(bt0 / al))", 0, 0]
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "approach_board_{a}.{q}",
+          "repeat": {
+            "count": "round(bl / 0.23)",
+            "index": "q",
+            "vars": { "bw": "bl / round(bl / 0.23)" }
+          },
+          "mesh": 2,
+          "translation": [0, 0, "(q + 0.5) * bw"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign",
+          "repeat": { "count": "sign", "index": "sg" },
+          "translation": ["width / 2 + 0.4", 0, "rx + 0.53 + al + 0.3"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13, 14]
+    },
+    { "extensions": { "JIG_recipe": { "name": "sign_post", "mesh": 3 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_plate", "mesh": 4, "translation": [0, 1.65, 0.05] }
+      },
+      "children": [15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_word_1", "mesh": 5, "translation": [0, 0.055, 0.012] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_word_2", "mesh": 6, "translation": [0, -0.055, 0.012] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "boards",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(wood, wood * 0.7, (floor(hash(k, q, seed + p) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "bearer",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(wood * 0.7, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "lettering",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.85, 0.82, 0.74, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

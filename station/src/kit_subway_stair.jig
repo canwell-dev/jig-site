@@ -1,0 +1,770 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "rise": {
+          "default": 3.4,
+          "min": 2.6,
+          "max": 6,
+          "unit": "m",
+          "doc": "From the platform top (origin) down to the subway floor: a kit_subway of height 3 under 0.4 m of cover.",
+          "group": "Size"
+        },
+        "width": {
+          "default": 2,
+          "min": 1.2,
+          "max": 4,
+          "unit": "m",
+          "doc": "Clear width between the walls (a kit_subway of this width runs on from the foot).",
+          "group": "Size"
+        },
+        "stone": { "type": "color", "default": [0.5, 0.48, 0.43, 1], "group": "Make" },
+        "brick": { "type": "color", "default": [0.3, 0.1, 0.06, 1], "group": "Make" },
+        "tile": { "type": "color", "default": [0.86, 0.84, 0.76, 1], "group": "Make" },
+        "trim": { "type": "color", "default": [0.18, 0.09, 0.04, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.04, 0.12, 0.07, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.08, 0.03, 1], "group": "Make" },
+        "paint": {
+          "type": "color",
+          "default": [0.03, 0.07, 0.25, 1],
+          "doc": "The enamel SUBWAY sign.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a stair well in a platform: the platform top at y 0; the stair goes down (with a 1.2 m half landing over 16 risers) along +x from its head at x = -run/2 to the subway floor at y = -rise, x = run/2, where a kit_subway (along x) joins under the end wall; brick walls with a glazed face and brown dado, stone coping and iron railings round three sides, open at the head (-x)",
+        "n": "max(3, round(rise / 0.165))",
+        "r": "rise / n",
+        "go": 0.3,
+        "hl": "n > 16",
+        "h": "floor(n / 2)",
+        "ll": "1.2 * hl",
+        "run": "(n - 1) * go + ll",
+        "hw": "width / 2",
+        "wt": 0.35,
+        "lw": "run + 2 * wt",
+        "ang": "degrees(atan(r / go))",
+        "sl": "sqrt(run * run + rise * rise)",
+        "x5": "-run / 2 + 0.05 * run / rise",
+        "x2": "-run / 2 + 1.05 * run / rise",
+        "hd": 2.4,
+        "d0": "0.95 * sl / rise",
+        "hc": "(d0 + sl - 0.2) / 2",
+        "xa": "-run / 2 + h * go",
+        "xb": "xa + ll",
+        "ya": "-h * r",
+        "x0": "-run / 2 + 0.95 * go / r"
+      },
+      "meshes": [
+        {
+          "// step": "solid stone step with a rounded nosing",
+          "box": { "size": ["go + 0.03", 0.25, "width"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// foot": "floor at the foot, under the end wall",
+          "box": { "size": ["wt + 0.02", 0.06, "width"] },
+          "material": 1
+        },
+        {
+          "// wall": "side wall of the well",
+          "box": { "size": ["lw", "rise + 0.3", "wt"] },
+          "material": 2
+        },
+        {
+          "// end_wall": "end wall over the subway entrance",
+          "box": { "size": ["wt", "rise - hd", "width"] },
+          "material": 2
+        },
+        {
+          "// glaze": "white glazed face of a side wall",
+          "box": { "size": ["run", "rise", 0.02] },
+          "material": 3
+        },
+        {
+          "// end_glaze": "",
+          "box": { "size": [0.02, "rise - hd", "width"] },
+          "material": 3
+        },
+        {
+          "// dado": "brown glazed dado along the flight",
+          "extrude": {
+            "depth": 0.025,
+            "outline": [["x5", -0.05], ["x2", -0.05], ["run / 2", "-rise + 1"], ["run / 2", "-rise"]]
+          },
+          "material": 4
+        },
+        {
+          "// lintel": "glazed band at the head of the subway entrance",
+          "box": { "size": [0.06, 0.12, "width + 0.02"], "radius": 0.015 },
+          "material": 4
+        },
+        {
+          "// coping": "stone coping on the wall top",
+          "box": { "size": ["len + 0.05", 0.1, "wt + 0.08"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// bar": "",
+          "box": { "size": [0.018, 0.95, 0.018], "radius": 0.004 },
+          "material": 5
+        },
+        {
+          "// rail": "",
+          "box": { "size": ["len", 0.04, 0.05], "radius": 0.012 },
+          "material": 5
+        },
+        {
+          "// post": "railing post with a ball finial",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.05, 0],
+              [0.05, 0.05],
+              [0.032, 0.09],
+              [0.028, 1],
+              [0.045, 1.04, 0, 0.02],
+              [0.03, 1.08],
+              [0, 1.15]
+            ],
+            "sides": 12
+          },
+          "material": 5
+        },
+        {
+          "// handrail": "wall handrail along the pitch",
+          "box": { "size": ["sl - 0.2 - d0", 0.05, 0.06], "radius": 0.022 },
+          "material": 6
+        },
+        {
+          "// sign": "enamel sign plate",
+          "box": { "size": [0.9, 0.24, 0.015], "radius": 0.01 },
+          "material": 7
+        },
+        {
+          "// sign_text": "",
+          "text": { "text": "SUBWAY", "size": 0.11, "depth": 0.006 },
+          "material": 8
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        },
+        {
+          "// plan tread_line": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [[-0.0125, "-hw"], [0.0125, "-hw"], [0.0125, "hw"], [-0.0125, "hw"]]
+          },
+          "material": 9
+        },
+        {
+          "// plan walk_line": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-run / 2 + 0.4", -0.0125],
+              ["run / 2 + 0.2", -0.0125],
+              ["run / 2 + 0.2", 0.0125],
+              ["-run / 2 + 0.4", 0.0125]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan walk_arrow": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [["-run / 2 + 0.1", 0], ["-run / 2 + 0.4", -0.12], ["-run / 2 + 0.4", 0.12]]
+          },
+          "material": 9
+        },
+        {
+          "// plan movement stair_head": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan movement stair_foot": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, (width) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// 21 half landing": "",
+          "box": { "size": ["ll + 0.03", 0.25, "width"], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 22 handrail, upper flight": "",
+          "box": {
+            "size": ["sqrt((xa - x0) * (xa - x0) + (ya + 0.95) * (ya + 0.95))", 0.05, 0.06],
+            "radius": 0.022
+          },
+          "material": 6
+        },
+        {
+          "// 23 handrail, landing": "",
+          "box": { "size": ["ll", 0.05, 0.06], "radius": 0.022 },
+          "material": 6
+        },
+        {
+          "// 24 handrail, lower flight": "",
+          "box": {
+            "size": [
+              "sqrt((run / 2 - xb) * (run / 2 - xb) + (rise + ya) * (rise + ya)) - 0.2",
+              0.05,
+              0.06
+            ],
+            "radius": 0.022
+          },
+          "material": 6
+        },
+        {
+          "// 25 dado with the landing": "",
+          "extrude": {
+            "depth": 0.025,
+            "outline": [
+              ["x5", -0.05],
+              ["x2", -0.05],
+              ["xa", "ya + 1"],
+              ["xb", "ya + 1"],
+              ["run / 2", "-rise + 1"],
+              ["run / 2", "-rise"],
+              ["xb", "ya"],
+              ["xa", "ya"]
+            ]
+          },
+          "material": 4
+        }
+      ],
+      "floor": 0,
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["floor", "surface"],
+        "tags": ["subway", "stair", "circulation"]
+      },
+      "physics": {},
+      "baked_values": {
+        "rise": 3.4,
+        "width": 2,
+        "stone": [0.5, 0.48, 0.43, 1],
+        "brick": [0.3, 0.1, 0.06, 1],
+        "tile": [0.86, 0.84, 0.76, 1],
+        "trim": [0.18, 0.09, 0.04, 1],
+        "iron": [0.04, 0.12, 0.07, 1],
+        "wood": [0.2, 0.08, 0.03, 1],
+        "paint": [0.03, 0.07, 0.25, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "subway_stair" } },
+      "children": [1, 29, 2, 3, 8, 12, 18, 21, 22, 23, 24, 25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "step_{k}",
+          "repeat": { "count": "n - 1", "index": "k" },
+          "translation": [
+            "-run / 2 + (k + 0.5) * go - 0.015 + ll * (k >= h)",
+            "-(k + 1) * r - 0.125 - wear * 0.004 * hash(k, seed + 1)",
+            0
+          ],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot",
+          "translation": ["run / 2 + wt / 2", "-rise - 0.03", 0],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, 0, "(2 * s - 1) * hw"],
+          "scale": [1, 1, "2 * s - 1"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5, 6, 7, 30, 31, 32, 33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wall_{s}",
+          "translation": [0, "-(rise + 0.3) / 2", "wt / 2"],
+          "mesh": 2
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "glaze_{s}", "translation": [0, "-rise / 2", -0.01], "mesh": 4 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "dado_{s}", "translation": [0, 0, -0.03], "mesh": 6, "if": "hl == 0" }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handrail_{s}",
+          "translation": ["-run / 2 + hc * run / sl", "-hc * rise / sl + 0.9", -0.1],
+          "euler": [0, 0, "-ang"],
+          "mesh": 12,
+          "if": "hl == 0"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end",
+          "translation": ["run / 2 + wt / 2", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "end_wall", "translation": [0, "-(rise - hd) / 2", 0], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_glaze",
+          "translation": ["-wt / 2 - 0.01", "-(rise - hd) / 2", 0],
+          "mesh": 5
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "entrance_head",
+          "translation": ["-wt / 2 - 0.02", "-rise + hd + 0.06", 0],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "parapet_{p}",
+          "repeat": {
+            "each": [
+              { "len": "lw", "px": 0, "pz": "-hw - wt / 2", "yaw": 0 },
+              { "len": "lw", "px": 0, "pz": "hw + wt / 2", "yaw": 0 },
+              { "len": "width", "px": "run / 2 + wt / 2", "pz": 0, "yaw": 90 }
+            ],
+            "index": "p",
+            "vars": { "nb": "floor(len / 0.13)", "np": "max(1, round(len / 1.8))" }
+          },
+          "translation": ["px", 0, "pz"],
+          "euler": [0, "yaw", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13, 14, 15, 16, 17]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "coping_{p}", "translation": [0, 0.05, 0], "mesh": 8 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{p}.{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "translation": ["-len / 2 + (b + 0.5) * len / nb", 0.575, 0],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "top_rail_{p}", "translation": [0, 1.03, 0], "mesh": 10 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bottom_rail_{p}", "translation": [0, 0.16, 0], "mesh": 10 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{p}.{q}",
+          "repeat": { "count": "np + 1", "index": "q" },
+          "translation": ["-len / 2 + q * len / np", 0.1, 0],
+          "mesh": 11
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign",
+          "translation": ["run / 2 + wt / 2 - 0.03", 0.75, 0],
+          "euler": [0, -90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19, 20]
+    },
+    { "extensions": { "JIG_recipe": { "name": "sign_plate", "mesh": 13 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign_text", "translation": [0, 0, 0.01], "mesh": 14 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stair_head",
+          "translation": ["-run / 2 - 0.6", 1, 0],
+          "clearance": { "size": [1.2, 2, "width"], "purpose": "movement" }
+        }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stair_foot",
+          "translation": ["run / 2 + 0.6", "-rise + 1", 0],
+          "clearance": { "size": [1.2, 2, "width"], "purpose": "movement" }
+        }
+      },
+      "children": [28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_tread_line_{sy_tread}",
+          "mesh": 16,
+          "repeat": { "count": "n", "index": "sy_tread" },
+          "floor": true,
+          "translation": ["-run / 2 + sy_tread * go", 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_line",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_arrow",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stair_head",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_stair_foot",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "half_landing",
+          "if": "hl",
+          "mesh": 21,
+          "translation": ["(xa + xb) / 2", "ya - 0.125", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "dado_l_{s}", "if": "hl", "mesh": 25, "translation": [0, 0, -0.03] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handrail_a_{s}",
+          "if": "hl",
+          "mesh": 22,
+          "translation": ["(x0 + xa) / 2", "(-0.95 + ya) / 2 + 0.9", -0.1],
+          "euler": [0, 0, "-ang"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handrail_l_{s}",
+          "if": "hl",
+          "mesh": 23,
+          "translation": ["(xa + xb) / 2", "ya + 0.9", -0.1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handrail_b_{s}",
+          "if": "hl",
+          "mesh": 24,
+          "translation": ["(xb + run / 2) / 2", "(ya - rise) / 2 + 0.9", -0.1],
+          "euler": [0, 0, "-ang"]
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(stone, stone * vec4(0.8, 0.8, 0.78, 1), (floor(hash(k, seed) * 3) / 2)), vec4(0.62, 0.6, 0.56, 1), wear * 0.25)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "coping",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "stone * vec4(0.92, 0.92, 0.9, 1)", "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(brick, vec4(0.2, 0.18, 0.16, 1), wear * 0.3)", "density": 1900 }
+        }
+      }
+    },
+    {
+      "name": "glaze",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(tile, vec4(0.55, 0.52, 0.44, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "dado",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "trim", "density": 1900 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "wood", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "enamel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "paint", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "vec4(0.92, 0.92, 0.88, 1)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

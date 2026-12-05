@@ -1,0 +1,602 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 1.8,
+          "min": 0.9,
+          "max": 4,
+          "unit": "m",
+          "doc": "Along x; a drawer per bay of about 0.6 m, a leg at every bay joint.",
+          "group": "Size"
+        },
+        "depth": { "default": 0.65, "min": 0.5, "max": 0.85, "unit": "m", "group": "Size" },
+        "things": {
+          "type": "bool",
+          "default": true,
+          "doc": "Board, bowl and rolling pin on top, copper pans on the pot board.",
+          "group": "Make"
+        },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 999,
+          "track": false,
+          "group": "Make"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.62, 0.5, 0.33, 1],
+          "doc": "Scrubbed deal top.",
+          "group": "Make"
+        },
+        "paint": { "type": "color", "default": [0.12, 0.2, 0.14, 1], "group": "Make" },
+        "copper": { "type": "color", "default": [0.75, 0.32, 0.16, 1], "group": "Make" },
+        "china": { "type": "color", "default": [0.86, 0.84, 0.78, 1], "group": "Make" },
+        "wear": { "default": 0, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "cream": { "paint": [0.75, 0.68, 0.5, 1] }, "bare": { "things": false } },
+      "vars": {
+        "// layout": "top 0.86 high; drawer rail 0.66–0.82; legs at every bay joint; pot board at 0.14",
+        "top_y": 0.86,
+        "nb": "max(1, round(length / 0.6))",
+        "bw": "(length - 0.08) / nb",
+        "lp": "(length - 0.08) / nb",
+        "lz": "depth / 2 - 0.07",
+        "top_tone": "mix(wood, vec4(0.45, 0.4, 0.33, 1), wear * 0.4)",
+        "body_tone": "mix(paint, vec4(0.35, 0.32, 0.27, 1), wear * 0.35)"
+      },
+      "meshes": [
+        {
+          "// 0 top": "",
+          "box": { "size": ["length", 0.04, "depth"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 1 drawer rail": "",
+          "box": { "size": ["length - 0.04", 0.16, "depth - 0.08"], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 2 drawer front": "",
+          "box": { "size": ["bw - 0.04", 0.12, 0.02], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// 3 knob": "turned",
+          "lathe": {
+            "profile": [[0, 0], [0.012, 0], [0.008, 0.012], [0.016, 0.026, 0, 0.008], [0, 0.034]],
+            "sides": 16
+          },
+          "material": 0
+        },
+        {
+          "// 4 leg": "square, with a turned-off foot",
+          "box": { "size": [0.06, 0.66, 0.06], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 5 pot board": "",
+          "box": { "size": ["length - 0.04", 0.025, "depth - 0.09"], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 6 chopping board": "",
+          "box": { "size": [0.42, 0.025, 0.28], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 7 mixing bowl": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.06, 0],
+              [0.13, 0.08, 0, 0.05],
+              [0.15, 0.12],
+              [0.14, 0.12],
+              [0.12, 0.08, 0, -0.04],
+              [0, 0.015]
+            ],
+            "sides": 40
+          },
+          "material": 2
+        },
+        {
+          "// 8 rolling pin": "along x",
+          "loft": {
+            "path": [[-0.22, 0, 0], [-0.15, 0, 0], [0.15, 0, 0], [0.22, 0, 0]],
+            "sides": 16,
+            "steps": 8,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.012 } },
+              { "t": 0.15, "points": { "circle": 0.014 } },
+              { "t": 0.16, "points": { "circle": 0.03 } },
+              { "t": 0.84, "points": { "circle": 0.03 } },
+              { "t": 0.85, "points": { "circle": 0.014 } },
+              { "t": 1, "points": { "circle": 0.012 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 9 pan": "copper, open",
+          "lathe": {
+            "profile": [
+              [0, 0.004],
+              [0.1, 0.004, 0, 0],
+              [0.11, 0.02, 0, 0.01],
+              [0.115, 0.1],
+              [0.12, 0.105]
+            ],
+            "sides": 32,
+            "caps": "start",
+            "thickness": 0.003
+          },
+          "material": 3
+        },
+        {
+          "// 10 pan handle": "iron, out along +x",
+          "box": { "size": [0.2, 0.012, 0.03], "radius": 0.005 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use worktop_cook": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan use worktop_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan support worktop_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan support worktop_pot_board": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length - 0.1) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth - 0.1) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 0.1) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth - 0.1) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 0.1) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth - 0.1) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length - 0.1) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth - 0.1) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["worktop", "kitchen"] },
+      "physics": {},
+      "baked_values": {
+        "length": 1.8,
+        "depth": 0.65,
+        "things": true,
+        "seed": 0,
+        "wood": [0.62, 0.5, 0.33, 1],
+        "paint": [0.12, 0.2, 0.14, 1],
+        "copper": [0.75, 0.32, 0.16, 1],
+        "china": [0.86, 0.84, 0.78, 1],
+        "wear": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "top_tone", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "body_tone", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "china",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": { "paint": "china", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "copper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "copper" }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": [0.04, 0.04, 0.045, 1] }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "worktop",
+      "children": [1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "top_y - 0.02", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "drawer_rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.74, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "drawer_{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "mesh": 2,
+          "translation": ["-length / 2 + 0.04 + (b + 0.5) * bw", 0.74, "depth / 2 - 0.035"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg_{k}",
+          "repeat": { "count": "2 * (nb + 1)", "index": "k" },
+          "mesh": 4,
+          "translation": [
+            "-length / 2 + 0.04 + mod(k, nb + 1) * lp",
+            0.33,
+            "(floor(k / (nb + 1)) * 2 - 1) * lz"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "pot_board",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0, 0.14, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "things",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "things", "index": "th" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 11]
+    },
+    {
+      "name": "drawer_knob",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0, 0.01], "euler": [90, 0, 0] } }
+    },
+    {
+      "name": "chopping_board",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "translation": ["length / 2 - 0.3", "top_y + 0.0125", 0.02],
+          "euler": [0, "-8 + 16 * hash(1, seed)", 0]
+        }
+      }
+    },
+    {
+      "name": "mixing_bowl",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [
+            "-length / 2 + 0.25 + 0.1 * hash(2, seed)",
+            "top_y",
+            "-0.05 + 0.1 * hash(3, seed)"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rolling_pin",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": ["length / 2 - 0.3", "top_y + 0.055", 0.02],
+          "euler": [0, "20 + 40 * hash(4, seed)", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pan_{p}",
+          "repeat": { "count": "nb", "index": "p" },
+          "mesh": 9,
+          "translation": [
+            "-length / 2 + 0.04 + (p + 0.5) * bw + 0.08 * (hash(p, seed) - 0.5)",
+            0.1525,
+            "0.05 * (hash(p, seed + 7) - 0.5)"
+          ],
+          "euler": [0, "360 * hash(p, seed + 3)", 0]
+        }
+      },
+      "children": [12]
+    },
+    {
+      "name": "pan_handle",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0.2, 0.09, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "worktop_cook",
+          "translation": [0, 0, "depth / 2 + 0.3"],
+          "euler": [0, 180, 0],
+          "use": { "role": "cook", "pose": "stand" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "worktop_front",
+          "translation": [0, 1, "depth / 2 + 0.4"],
+          "clearance": { "size": ["length", 2, 0.8], "purpose": "use" }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "worktop_top",
+          "translation": [0, 0.86, 0],
+          "support": { "size": ["length", "depth"] }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "worktop_pot_board",
+          "translation": [0, 0.1525, 0],
+          "support": { "size": ["length - 0.1", "depth - 0.1"], "clear_height": 0.49 }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_worktop_cook",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_worktop_front",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_worktop_top",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_worktop_pot_board",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

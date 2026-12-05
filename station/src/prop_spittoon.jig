@@ -1,0 +1,167 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "finish": {
+          "type": "choice",
+          "options": ["brass", "enamel"],
+          "default": "brass",
+          "doc": "Polished brass (first class), or enamelled iron in `paint`.",
+          "group": "Make"
+        },
+        "paint": { "type": "color", "default": [0.75, 0.74, 0.68, 1], "group": "Make" },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "blue_enamel": { "finish": "enamel", "paint": [0.05, 0.12, 0.35, 1] } },
+      "vars": {
+        "// layout": "a squat turned pot with a funnel top dishing down to the mouth; knocked about by wear",
+        "nd": "round(wear * 4)"
+      },
+      "meshes": [
+        {
+          "// 0 pot": "rim lip, funnel into the mouth",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.115, 0],
+              [0.135, 0.012, 0, 0.008],
+              [0.145, 0.065, 0, 0.03],
+              [0.12, 0.12, -0.015, 0.01],
+              [0.128, 0.145],
+              [0.122, 0.152],
+              [0.05, 0.112]
+            ],
+            "caps": { "start": "flat", "end": "none" },
+            "thickness": 0.002,
+            "sides": 40,
+            "dents": [
+              {
+                "t": "0.38 + 0.12 * hash(d, 1, seed)",
+                "u": "hash(d, 2, seed)",
+                "radius": 0.03,
+                "depth": "0.008 + 0.006 * hash(d, 3, seed)",
+                "repeat": { "count": "nd", "index": "d" }
+              }
+            ]
+          },
+          "material": "pick(finish, 'brass', 'enamel')"
+        },
+        {
+          "// 1 sawdust": "",
+          "cylinder": { "radius": 0.13, "height": 0.004, "sides": 24 },
+          "material": 1
+        },
+        {
+          "// 2 foot ring": "",
+          "lathe": {
+            "profile": [[0.11, 0], [0.122, 0], [0.124, 0.006, 0, 0.003], [0.11, 0.008]],
+            "caps": "none",
+            "sides": 40
+          },
+          "material": "pick(finish, 'brass', 'enamel')"
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        }
+      ],
+      "baked_values": {
+        "finish": "brass",
+        "paint": [0.75, 0.74, 0.68, 1],
+        "wear": 0.4,
+        "seed": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["spittoon", "decor"] },
+      "physics": { "motion": "dynamic" }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "spittoon",
+      "children": [1, 5],
+      "extensions": { "JIG_recipe": { "thickness": 0.0015 } }
+    },
+    {
+      "name": "body",
+      "children": [2, 3],
+      "extensions": { "JIG_recipe": { "visible": "plan == 0", "project": true } }
+    },
+    { "name": "pot", "children": [4], "extensions": { "JIG_recipe": { "mesh": 0 } } },
+    { "name": "foot ring", "extensions": { "JIG_recipe": { "mesh": 2 } } },
+    {
+      "name": "sawdust",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, 0.08, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 3,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "sawdust",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.18, 0.11, 0.06, 1], "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "enamel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.25, 0.2, 1), wear * 0.2)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

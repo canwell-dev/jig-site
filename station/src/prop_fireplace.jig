@@ -1,0 +1,751 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 1.4,
+          "min": 1.2,
+          "max": 2.4,
+          "unit": "m",
+          "group": "Size",
+          "doc": "Of the surround; the opening and grate keep their size."
+        },
+        "glow": {
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "candles_lit": { "type": "bool", "default": true, "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "stone": { "type": "color", "default": [0.55, 0.52, 0.47, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat."
+        }
+      },
+      "sets": {
+        "black_marble": { "stone": [0.03, 0.03, 0.035, 1] },
+        "cold": { "glow": 0, "candles_lit": false }
+      },
+      "vars": { "hw": "width / 2", "shelf_y": 1.15, "k": 0.5523 },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 surround": "front of the chimney breast, an arched opening cut from below",
+          "extrude": {
+            "depth": 0.16,
+            "bevel": 0.015,
+            "outline": [
+              ["-hw", 0],
+              [-0.4, 0],
+              [-0.4, 0.55, 0, 0.2209],
+              [0, 0.95, 0.2209, 0],
+              [0.4, 0.55, 0, -0.2209],
+              [0.4, 0],
+              ["hw", 0],
+              ["hw", 1.1],
+              ["-hw", 1.1]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 pilaster": "",
+          "box": { "size": [0.12, 1, 0.05], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 2 keystone": "",
+          "extrude": {
+            "depth": 0.06,
+            "bevel": 0.008,
+            "outline": [[-0.045, 0], [0.045, 0], [0.065, 0.15], [-0.065, 0.15]]
+          },
+          "material": 0
+        },
+        {
+          "// 3 mantel shelf": "",
+          "box": { "size": ["width + 0.2", 0.05, 0.3], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 4 hearth": "",
+          "box": { "size": ["width + 0.1", 0.04, 0.55], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 5 firebox": "soot-black recess behind the opening",
+          "box": { "size": [0.8, 1, 0.04] },
+          "material": 1
+        },
+        { "// 6 firebox side": "", "box": { "size": [0.04, 1, 0.3] }, "material": 1 },
+        {
+          "// 7 grate bar": "",
+          "box": { "size": [0.012, 0.012, 0.22], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// 8 grate front bar": "",
+          "box": { "size": [0.5, 0.014, 0.014], "radius": 0.005 },
+          "material": 2
+        },
+        {
+          "// 9 grate leg": "",
+          "box": { "size": [0.03, 0.12, 0.03], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// 10 coal": "a lump, its size and shape per copy",
+          "box": {
+            "size": [
+              "0.05 + 0.035 * hash(i, 1, seed)",
+              "0.035 + 0.025 * hash(i, 2, seed)",
+              "0.045 + 0.03 * hash(i, 3, seed)"
+            ],
+            "radius": 0.012
+          },
+          "material": 3
+        },
+        {
+          "// 11 fender": "a brass plate round the hearth",
+          "loft": {
+            "path": [
+              [-0.6, 0, -0.02],
+              [-0.6, 0, 0.36, { "radius": 0.1 }],
+              [0.6, 0, 0.36, { "radius": 0.1 }],
+              [0.6, 0, -0.02]
+            ],
+            "sides": 12,
+            "steps": 96,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[0.005, -0.04], [0.005, 0.04], [-0.005, 0.04], [-0.005, -0.04]]
+              }
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 12 fender rail": "",
+          "loft": {
+            "path": [
+              [-0.6, 0, -0.02],
+              [-0.6, 0, 0.36, { "radius": 0.1 }],
+              [0.6, 0, 0.36, { "radius": 0.1 }],
+              [0.6, 0, -0.02]
+            ],
+            "sides": 10,
+            "steps": 96,
+            "sections": [{ "t": 0, "points": { "circle": 0.011 } }]
+          },
+          "material": 4
+        },
+        {
+          "// 13 clock case": "arched mantel clock",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.008,
+            "outline": [
+              [-0.12, 0],
+              [0.12, 0],
+              [0.12, 0.17, 0, 0.0663],
+              [0, 0.29, -0.0663, 0],
+              [-0.12, 0.17, 0, -0.0663]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// 14 clock plinth": "",
+          "box": { "size": [0.29, 0.03, 0.13], "radius": 0.008 },
+          "material": 5
+        },
+        {
+          "// 15 clock face": "dial, a lathe turned to face +z",
+          "lathe": {
+            "profile": [[0, 0.006], [0.07, 0.006], [0.075, 0.003], [0.075, 0], [0, 0]],
+            "sides": 40
+          },
+          "material": 6
+        },
+        {
+          "// 16 bezel": "",
+          "loft": {
+            "path": [{ "arc": { "center": [0, 0, 0], "radius": 0.076, "from": 0, "to": 360 } }],
+            "closed": true,
+            "sides": 8,
+            "steps": 48,
+            "sections": [{ "t": 0, "points": { "circle": 0.006 } }]
+          },
+          "material": 4
+        },
+        { "// 17 hand": "", "box": { "size": [0.005, "hl", 0.002] }, "material": 2 },
+        {
+          "// 18 candlestick": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.05, 0],
+              [0.052, 0.008, 0, 0.004],
+              [0.02, 0.025],
+              [0.012, 0.06],
+              [0.02, 0.1, 0, 0.015],
+              [0.01, 0.15],
+              [0.012, 0.2],
+              [0.028, 0.21],
+              [0.018, 0.225],
+              [0, 0.225]
+            ],
+            "sides": 24
+          },
+          "material": 4
+        },
+        {
+          "// 19 candle": "",
+          "lathe": {
+            "profile": [[0, 0], [0.011, 0], [0.011, 0.14], [0.009, 0.145], [0, 0.145]],
+            "sides": 16
+          },
+          "material": 7
+        },
+        {
+          "// 20 flame": "",
+          "lathe": { "profile": [[0, 0], [0.006, 0.01, 0, 0.006], [0, 0.03]], "sides": 12 },
+          "material": 8
+        },
+        {
+          "// 21 glow": "warm light on the firebox back",
+          "box": { "size": [0.6, 0.25, 0.005] },
+          "material": 9
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 27,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 10
+        },
+        {
+          "// plan access hearth": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan use fireplace_warm": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 12
+        }
+      ],
+      "baked_values": {
+        "glow": 0.8,
+        "candles_lit": true,
+        "seed": 0,
+        "stone": [0.55, 0.52, 0.47, 1],
+        "plan": false,
+        "wear": 0,
+        "width": 1.4
+      },
+      "placement": { "wall_gap": 0, "mounts": ["wall", "floor"], "tags": ["fireplace", "heating"] },
+      "physics": {},
+      "clips": {
+        "flicker": {
+          "length": 2,
+          "loop": true,
+          "values": { "glow": "0.8 + 0.12 * sin(TAU * 3 * u) * sin(TAU * 5 * u)" }
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "marble",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": { "paint": "mix(stone, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "soot",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.015, 0.012, 0.01, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1500
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.032, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "coal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.04, 0.02, 0.015, 1],
+            "light_color": "vec4(1, 0.25 + 0.15 * glow, 0.04, 1) * step(0.001, glow)",
+            "glow": "glow * 1.6"
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "clock wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(vec4(0.12, 0.035, 0.015, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "dial",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.88, 0.85, 0.75, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "wax",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.87, 0.78, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 900
+          }
+        }
+      }
+    },
+    {
+      "name": "flame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": { "paint": [1, 0.7, 0.3, 1], "light_color": [1, 0.6, 0.2, 1], "glow": 6 }
+        }
+      }
+    },
+    {
+      "name": "fire glow",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "haze" },
+          "values": {
+            "paint": "vec4(1, 0.4, 0.1, 0.25 * glow)",
+            "light_color": [1, 0.35, 0.08, 1],
+            "glow": "glow * 0.6"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [27] }],
+  "nodes": [
+    {
+      "name": "surround",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.04, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pilaster_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": ["(s * 2 - 1) * (hw - 0.14)", 0.56, 0.1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "keystone",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.94, 0.08],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "mantel_shelf",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "shelf_y", 0.04],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hearth",
+          "translation": [0, 0.5, 0.73],
+          "clearance": { "size": [1.2, 1, 0.6], "purpose": "access" }
+        }
+      },
+      "children": [29]
+    },
+    {
+      "name": "firebox",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0.04, 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [10, 11, 21]
+    },
+    {
+      "name": "grate",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0.04, -0.05], "visible": "plan == 0", "project": true }
+      },
+      "children": [12, 13, 14, 15]
+    },
+    {
+      "name": "fender",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": [0, 0.08, 0.06],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16]
+    },
+    {
+      "name": "clock",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "shelf_y + 0.025", 0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [17, 18, 19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "candlestick_{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 18,
+          "translation": ["(c * 2 - 1) * (hw - 0.15)", "shelf_y + 0.025", 0.05],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [22]
+    },
+    {
+      "name": "back",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0.5, -0.2], "collider": false } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cheek_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 6,
+          "translation": ["(s * 2 - 1) * 0.38", 0.5, -0.14],
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{b}",
+          "repeat": { "count": 9, "index": "b" },
+          "mesh": 7,
+          "translation": ["-0.22 + b * 0.055", 0.12, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_bar_{b}",
+          "repeat": { "count": 3, "index": "b" },
+          "mesh": 8,
+          "translation": [0, "0.13 + b * 0.04", 0.11]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grate_leg_{l}",
+          "repeat": { "count": 2, "index": "l" },
+          "mesh": 9,
+          "translation": ["(l * 2 - 1) * 0.22", 0.06, 0.1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coal_{i}",
+          "repeat": { "count": 18, "index": "i" },
+          "mesh": 10,
+          "translation": [
+            "-0.2 + 0.4 * hash(i, 4, seed)",
+            "0.15 + 0.08 * hash(i, 5, seed) * (1 - abs(hash(i, 4, seed) - 0.5))",
+            "-0.08 + 0.17 * hash(i, 6, seed)"
+          ],
+          "euler": ["40 * hash(i, 7, seed)", "180 * hash(i, 8, seed)", "40 * hash(i, 9, seed)"]
+        }
+      }
+    },
+    {
+      "name": "fender_rail",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 0.045, 0] } }
+    },
+    {
+      "name": "clock_plinth",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 0.015, 0] } }
+    },
+    {
+      "name": "clock_case",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, 0.03, 0] } }
+    },
+    {
+      "name": "dial",
+      "extensions": {
+        "JIG_recipe": { "mesh": 15, "translation": [0, 0.19, 0.05], "euler": [90, 0, 0] }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hand_{h}",
+          "repeat": {
+            "each": [{ "hl": 0.045, "ha": -50 }, { "hl": 0.065, "ha": 60 }],
+            "index": "h"
+          },
+          "translation": [0, 0.19, 0.058],
+          "euler": [0, 0, "ha"]
+        }
+      },
+      "children": [25]
+    },
+    {
+      "name": "fire_glow",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 21,
+          "translation": [0, 0.22, -0.175],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "fire" },
+            "/intensity": "15 * glow",
+            "/range": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "candle",
+      "extensions": { "JIG_recipe": { "mesh": 19, "translation": [0, 0.215, 0] } },
+      "children": [24]
+    },
+    {
+      "name": "bezel",
+      "extensions": { "JIG_recipe": { "mesh": 16, "translation": [0, 0.003, 0], "euler": [-90, 0, 0] } }
+    },
+    {
+      "name": "flame",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "candles_lit", "index": "lit" },
+          "mesh": 20,
+          "translation": [0, 0.15, 0],
+          "scale": [1.7, 1.7, 1.7],
+          "light": { "from": { "uri": "mat_station.jig", "light": "candle" } }
+        }
+      }
+    },
+    {
+      "name": "hand",
+      "extensions": { "JIG_recipe": { "mesh": 17, "translation": [0, "hl / 2 - 0.008", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fireplace_warm",
+          "translation": [0, 0, 1.1],
+          "euler": [0, 180, 0],
+          "use": { "role": "warm", "pose": "stand" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "name": "fireplace",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 26, 28],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 22,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_hearth",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_fireplace_warm",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

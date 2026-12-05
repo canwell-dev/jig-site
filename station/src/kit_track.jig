@@ -1,0 +1,703 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 6.1, "min": 1, "max": 30, "unit": "m", "group": "Size" },
+        "radius": {
+          "default": 0,
+          "min": 0,
+          "max": 1000,
+          "unit": "m",
+          "doc": "0: straight. Otherwise the radius of the track centre line, bending toward +z (ends at z > 0, the middle on z = 0); below 40 m is taken as 40.",
+          "group": "Size"
+        },
+        "sleepers": { "default": 8, "min": 1, "max": 40, "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["stone block", "timber", "steel", "concrete"],
+          "default": "timber",
+          "doc": "What carries the chairs: stone blocks set diagonally under each rail (1825-1850), timber sleepers, or pressed-steel trough sleepers (1880), or prestressed concrete sleepers (1945).",
+          "group": "Make"
+        },
+        "welded": {
+          "type": "bool",
+          "default": false,
+          "doc": "Continuous welded flat-bottom rail on base plates with spring clips (1950), instead of bullhead rail keyed into chairs.",
+          "group": "Make"
+        },
+        "third_rail": {
+          "type": "bool",
+          "default": false,
+          "doc": "A conductor rail on insulators outside the -z rail (1890), its top 75 mm above the running rails.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "rail": { "type": "color", "default": [0.1, 0.085, 0.075, 1], "group": "Make" },
+        "sleeper": { "type": "color", "default": [0.075, 0.05, 0.035, 1], "group": "Make" },
+        "ballast": { "type": "color", "default": [0.15, 0.14, 0.12, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.05, 0.045, 0.04, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.3, 0.28, 0.24, 1], "group": "Make" },
+        "concrete": { "type": "color", "default": [0.4, 0.39, 0.37, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "standard-gauge bullhead track along x from -length/2 to length/2, centred on z = 0, on a ballast bed standing on y = 0; rail tops at y = rt (0.505), the height a wheel's tread sits on",
+        "g": 1.435,
+        "rx": "g / 2 + 0.035",
+        "bt": 0.25,
+        "sy": "bt + 0.02",
+        "ry": "sy + 0.095",
+        "rt": "ry + 0.14",
+        "pitch": "length / sleepers",
+        "// curve": "bent 1 when radius > 0: the track follows a circle of radius cr centred on (0, 0, cr), from angle -ang/2 to ang/2 (degrees, about y); a point s metres along the centre line from the middle is at (cr sin(s/cr), cr (1 - cos(s/cr)))",
+        "bent": "radius > 0",
+        "cr": "max(radius, 40)",
+        "ang": "degrees(length / cr)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 sleeper": "",
+          "box": { "size": [0.25, 0.13, 2.6], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// 1 chair base": "cast-iron chair plate under the rail",
+          "box": { "size": [0.18, 0.045, 0.32], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// 2 jaw": "a chair jaw beside the rail web",
+          "box": { "size": [0.14, 0.078, 0.025], "radius": 0.005 },
+          "material": 3
+        },
+        {
+          "// 3 key": "oak key wedged between the rail and the outer jaw",
+          "box": { "size": [0.17, 0.055, 0.04], "radius": 0.006 },
+          "material": 4
+        },
+        {
+          "// ballast curve": "the ballast bed bent round the curve",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": ["-(1 - bent) * length / 2", 0, "bent * cr"],
+                  "from": "180 + bent * ang / 2",
+                  "plane": "zx",
+                  "radius": "bent * cr",
+                  "length": "-length"
+                }
+              }
+            ],
+            "steps": "mix(1, max(8, ceil(ang / 2)), bent)",
+            "sides": 24,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-2, 0], [2, 0], [1.42, "bt"], [0, "bt + 0.015", -0.6, 0], [-1.42, "bt"]]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// rail curve": "the rail bent round the curve (r: which rail)",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": ["-(1 - bent) * length / 2", 0, "bent * cr"],
+                  "from": "180 + bent * ang / 2",
+                  "plane": "zx",
+                  "radius": "bent * (cr - (2 * r - 1) * rx)",
+                  "length": "-length * (1 - bent * (2 * r - 1) * rx / cr)"
+                }
+              }
+            ],
+            "steps": "mix(1, max(8, ceil(ang / 2)), bent)",
+            "sides": 32,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["mix(-0.03, -0.075, welded)", 0],
+                  ["mix(0.03, 0.075, welded)", 0],
+                  ["mix(0.03, 0.075, welded)", "mix(0.03, 0.012, welded)"],
+                  ["mix(0.01, 0.008, welded)", "mix(0.045, 0.03, welded)"],
+                  ["mix(0.01, 0.008, welded)", "mix(0.095, 0.112, welded)"],
+                  [0.035, "mix(0.11, 0.122, welded)"],
+                  {
+                    "arc": {
+                      "center": [0, "mix(0.12, 0.13, welded)"],
+                      "radius": [0.035, 0.02],
+                      "from": 0,
+                      "to": 180
+                    }
+                  },
+                  [-0.035, "mix(0.11, 0.122, welded)"],
+                  ["mix(-0.01, -0.008, welded)", "mix(0.095, 0.112, welded)"],
+                  ["mix(-0.01, -0.008, welded)", "mix(0.045, 0.03, welded)"],
+                  ["mix(-0.03, -0.075, welded)", "mix(0.03, 0.012, welded)"]
+                ]
+              }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// running surface curve": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": ["-(1 - bent) * length / 2", 0, "bent * cr"],
+                  "from": "180 + bent * ang / 2",
+                  "plane": "zx",
+                  "radius": "bent * (cr - (2 * r - 1) * rx)",
+                  "length": "-length * (1 - bent * (2 * r - 1) * rx / cr)"
+                }
+              }
+            ],
+            "steps": "mix(1, max(8, ceil(ang / 2)), bent)",
+            "sides": 8,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-0.015, -0.002], [0.015, -0.002], [0.015, 0.002], [-0.015, 0.002]]
+              }
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// steel sleeper": "pressed-steel trough, open below, lips along its feet; along z",
+          "extrude": {
+            "depth": 2.5,
+            "bevel": 0.002,
+            "outline": [
+              [-0.135, 0],
+              [-0.12, 0],
+              [-0.106, 0.08],
+              [0.106, 0.08],
+              [0.12, 0],
+              [0.135, 0],
+              [0.135, 0.01],
+              [0.128, 0.01],
+              [0.114, 0.09],
+              [-0.114, 0.09],
+              [-0.128, 0.01],
+              [-0.135, 0.01]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// steel sleeper end": "the trough end pressed down into a spade",
+          "box": { "size": [0.25, 0.085, 0.012], "radius": 0.004 },
+          "material": 3
+        },
+        {
+          "// stone block": "a squared stone block under one chair",
+          "box": { "size": [0.5, 0.28, 0.5], "radius": 0.03 },
+          "material": 6
+        },
+        {
+          "// concrete sleeper": "prestressed concrete sleeper, tapered sides, along z",
+          "extrude": {
+            "depth": 2.5,
+            "bevel": 0.012,
+            "outline": [[-0.14, -0.115], [0.14, -0.115], [0.11, 0.065], [-0.11, 0.065]]
+          },
+          "material": 7
+        },
+        {
+          "// base plate": "steel base plate under a flat-bottom rail",
+          "box": { "size": [0.16, 0.018, 0.34], "radius": 0.004 },
+          "material": 3
+        },
+        { "// rail pad": "", "box": { "size": [0.14, 0.006, 0.15] }, "material": 8 },
+        {
+          "// clip": "a spring clip holding the rail foot",
+          "loft": {
+            "path": [
+              [0, 0, -0.035],
+              [0, 0.03, -0.018, { "radius": 0.012 }],
+              [0, 0.03, 0.018, { "radius": 0.012 }],
+              [0, 0, 0.035]
+            ],
+            "sides": 8,
+            "steps": 8,
+            "sections": [{ "t": 0, "points": { "circle": 0.009 } }]
+          },
+          "material": 3
+        },
+        {
+          "// shoulder": "cast shoulder the clip sits in",
+          "box": { "size": [0.06, 0.03, 0.03], "radius": 0.006 },
+          "material": 3
+        },
+        {
+          "// insulator": "glazed pot carrying the conductor rail",
+          "lathe": {
+            "profile": [
+              [0.06, 0],
+              [0.06, 0.02],
+              [0.045, 0.03],
+              [0.05, 0.06],
+              [0.04, 0.07],
+              [0.045, 0.1],
+              [0.035, 0.11],
+              [0.035, 0.16]
+            ],
+            "sides": 16
+          },
+          "material": 9
+        },
+        {
+          "// conductor rail curve": "",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": ["-(1 - bent) * length / 2", 0, "bent * cr"],
+                  "from": "180 + bent * ang / 2",
+                  "plane": "zx",
+                  "radius": "bent * (cr + g / 2 + 0.406)",
+                  "length": "-length * (1 + bent * (g / 2 + 0.406) / cr)"
+                }
+              }
+            ],
+            "steps": "mix(1, max(8, ceil(ang / 2)), bent)",
+            "sides": 16,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [-0.04, 0],
+                  [0.04, 0],
+                  [0.04, 0.012],
+                  [0.012, 0.03],
+                  [0.012, 0.05],
+                  [0.035, 0.058],
+                  [0.035, 0.075],
+                  [-0.035, 0.075],
+                  [-0.035, 0.058],
+                  [-0.012, 0.05],
+                  [-0.012, 0.03],
+                  [-0.04, 0.012]
+                ]
+              }
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan rail": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["-length / 2", -0.035],
+              ["length / 2", -0.035],
+              ["length / 2", 0.035],
+              ["-length / 2", 0.035]
+            ]
+          },
+          "material": 11
+        },
+        {
+          "// plan rail_curve": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.07,
+            "open": true,
+            "outline": [
+              {
+                "arc": {
+                  "center": [0, "cr"],
+                  "radius": "cr - (2 * sy_curve - 1) * rx",
+                  "from": "-90 - ang / 2",
+                  "to": "-90 + ang / 2"
+                }
+              }
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["track"] },
+      "physics": {},
+      "baked_values": {
+        "length": 6.1,
+        "radius": 0,
+        "sleepers": 8,
+        "kind": "timber",
+        "welded": false,
+        "third_rail": false,
+        "seed": 0,
+        "rail": [0.1, 0.085, 0.075, 1],
+        "sleeper": [0.075, 0.05, 0.035, 1],
+        "ballast": [0.15, 0.14, 0.12, 1],
+        "iron": [0.05, 0.045, 0.04, 1],
+        "stone": [0.3, 0.28, 0.24, 1],
+        "concrete": [0.5, 0.49, 0.46, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "ballast",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(ballast, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1600
+          }
+        }
+      }
+    },
+    {
+      "name": "rail",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(rail, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "sleeper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(sleeper, vec4(0.17, 0.14, 0.11, 1), 0.6 * (floor(hash(i, seed, 2) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "key",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.11, 0.065, 0.03, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "running surface",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(stone, stone * 0.7, (floor(hash(i, c, seed + 5) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(concrete, concrete * 0.82, floor(hash(i, seed, 3) * 3) / 2), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "pad",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "insulator",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": {
+            "paint": "mix(vec4(0.42, 0.2, 0.1, 1), vec4(0.5, 0.45, 0.35, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "conductor",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "track",
+      "children": [8, 7, 20, 1, 21, 22],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sleeper_{i}",
+          "repeat": {
+            "count": "sleepers",
+            "index": "i",
+            "vars": {
+              "dx": "(hash(i, seed) - 0.5) * 0.06",
+              "yaw": "(hash(i, seed, 1) - 0.5) * 4",
+              "s": "(i + 0.5) * pitch - length / 2 + dx",
+              "th": "s / cr"
+            }
+          },
+          "translation": ["mix(s, cr * sin(th), bent)", "sy", "bent * cr * (1 - cos(th))"],
+          "euler": [0, "yaw - bent * degrees(th)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 10, 12, 13, 14, 19, 2]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chair_{i}.{c}",
+          "repeat": { "count": "2 * (1 - welded)", "index": "c" },
+          "mesh": 1,
+          "translation": [0, 0.0875, "(2 * c - 1) * rx"],
+          "scale": [1, 1, "2 * c - 1"]
+        }
+      },
+      "children": [3, 4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "jaw_in_{i}.{c}", "mesh": 2, "translation": [0, 0.061, -0.0425] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "key_{i}.{c}", "mesh": 3, "translation": [0, 0.07, 0.05] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "jaw_out_{i}.{c}", "mesh": 2, "translation": [0, 0.061, 0.0825] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "running_surface_{r}",
+          "mesh": 6,
+          "translation": [0, "0.1385 + 0.01 * welded", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{r}",
+          "repeat": { "count": 2, "index": "r" },
+          "mesh": 5,
+          "translation": [0, "ry - 0.01 * welded", "(1 - bent) * (2 * r - 1) * rx"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "ballast", "mesh": 4, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "timber_{i}",
+          "repeat": { "count": "kind == 'timber'", "index": "t" },
+          "mesh": 0
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "steel_{i}",
+          "repeat": { "count": "kind == 'steel'", "index": "t" },
+          "mesh": 7,
+          "translation": [0, -0.025, 0]
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spade_{i}.{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 8,
+          "translation": [0, 0.0425, "(2 * e - 1) * 1.244"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "block_{i}.{c}",
+          "repeat": { "count": "2 * (kind == 'stone block')", "index": "c" },
+          "mesh": 9,
+          "translation": ["(hash(i, c, seed + 6) - 0.5) * 0.04", -0.075, "(2 * c - 1) * rx"],
+          "euler": [0, "45 + (hash(i, c, seed + 8) - 0.5) * 12 - yaw", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "concrete_{i}",
+          "mesh": 10,
+          "repeat": { "count": "kind == 'concrete'", "index": "t" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fastening_{i}.{c}",
+          "repeat": { "count": "2 * welded", "index": "c" },
+          "translation": [0, 0.074, "(2 * c - 1) * rx"],
+          "scale": [1, 1, "2 * c - 1"]
+        }
+      },
+      "children": [15, 16, 17, 18]
+    },
+    { "extensions": { "JIG_recipe": { "name": "base_plate_{i}.{c}", "mesh": 11 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rail_pad_{i}.{c}", "mesh": 12, "translation": [0, 0.012, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "clip_{i}.{c}.{k}",
+          "mesh": 13,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": [0, 0.012, "(2 * k - 1) * 0.088"],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shoulder_{i}.{c}.{k}",
+          "mesh": 14,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": [0, 0.024, "(2 * k - 1) * 0.125"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "insulator_{i}",
+          "mesh": 15,
+          "repeat": { "count": "third_rail * (mod(i, 3) == 1)", "index": "n" },
+          "translation": [0, 0.065, "-(g / 2 + 0.406)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "conductor_rail_curve",
+          "mesh": 16,
+          "repeat": { "count": "third_rail", "index": "q" },
+          "translation": [0, "rt", "-(1 - bent) * (g / 2 + 0.406)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rail_{sy_rail}",
+          "mesh": 17,
+          "repeat": { "count": "2 * (1 - bent)", "index": "sy_rail" },
+          "floor": true,
+          "translation": [0, 0.005, "(2 * sy_rail - 1) * rx"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rail_curve_{sy_curve}",
+          "mesh": 18,
+          "repeat": { "count": "2 * bent", "index": "sy_curve" },
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,452 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1.1, "min": 0.8, "max": 1.8, "unit": "m", "group": "Size" },
+        "roof_pitch": { "default": 40, "min": 25, "max": 55, "unit": "deg", "group": "Make" },
+        "glow": {
+          "default": 0.4,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "trim": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "paint": { "type": "color", "default": [0.72, 0.66, 0.5, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "patch": { "type": "bool", "default": true, "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "day": { "glow": 0 },
+        "dusk": { "glow": 0.4 },
+        "night": { "glow": 1 },
+        "cream": { "trim": [0.72, 0.66, 0.5, 1], "paint": [0.03, 0.12, 0.06, 1] },
+        "on_roof": { "patch": false }
+      },
+      "vars": {
+        "// layout": "sits on a roof slope that rises toward -z at roof_pitch: origin where the middle of the dormer face meets the slope, the face is +z; cheeks and roof run back into the slope",
+        "w": "width",
+        "hw": "width / 2",
+        "h": 1.35,
+        "k": 0.5523,
+        "rp": "radians(roof_pitch)",
+        "back": "h / tan(rp)",
+        "dp": "radians(50)",
+        "rr": "(hw + 0.04) * tan(dp)",
+        "ls": "(hw + 0.04) / cos(dp) + 0.12",
+        "rl": "(h + rr) / tan(rp) + 0.15",
+        "wr": "min(0.32, hw - 0.2)",
+        "sill": 0.22,
+        "spring": "h - wr - 0.15",
+        "pl": "rl / cos(rp) + 0.8"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 face": "front with an arched window opening",
+          "extrude": {
+            "depth": 0.08,
+            "outline": [["-hw", 0], ["hw", 0], ["hw", "h"], ["-hw", "h"]],
+            "holes": [
+              [
+                ["-wr", "sill"],
+                ["wr", "sill"],
+                ["wr", "spring", 0, "k * wr", 0, 0],
+                [0, "spring + wr", "-k * wr", 0],
+                ["-wr", "spring", 0, 0, 0, "k * wr"]
+              ]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 1 cheek": "triangular side wall down to the slope, slate hung",
+          "extrude": { "depth": 0.06, "outline": [[0, 0], ["back", "h"], [0, "h"]] },
+          "material": 0
+        },
+        {
+          "// 2 roof slope": "",
+          "box": { "size": ["ls", 0.05, "rl"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 3 pediment": "",
+          "extrude": { "depth": 0.06, "outline": [["-hw", 0], ["hw", 0], [0, "rr - 0.03"]] },
+          "material": 2
+        },
+        {
+          "// 4 barge board": "",
+          "box": { "size": ["ls", 0.14, 0.035], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 5 finial": "",
+          "lathe": {
+            "profile": [
+              [0.035, -0.1],
+              [0.035, 0],
+              [0.05, 0.03, 0, 0.02],
+              [0.02, 0.08],
+              [0.032, 0.12, 0, 0.02],
+              [0, 0.24]
+            ],
+            "sides": 16
+          },
+          "material": 1
+        },
+        {
+          "// 6 window frame": "",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.01,
+            "outline": [
+              ["-wr - 0.06", "sill - 0.04"],
+              ["wr + 0.06", "sill - 0.04"],
+              ["wr + 0.06", "spring", 0, "k * (wr + 0.06)", 0, 0],
+              [0, "spring + wr + 0.06", "-k * (wr + 0.06)", 0],
+              ["-wr - 0.06", "spring", 0, 0, 0, "k * (wr + 0.06)"]
+            ],
+            "holes": [
+              [
+                ["-wr", "sill"],
+                ["wr", "sill"],
+                ["wr", "spring", 0, "k * wr", 0, 0],
+                [0, "spring + wr", "-k * wr", 0],
+                ["-wr", "spring", 0, 0, 0, "k * wr"]
+              ]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 7 glass": "",
+          "extrude": {
+            "depth": 0.006,
+            "outline": [
+              ["-wr", "sill"],
+              ["wr", "sill"],
+              ["wr", "spring", 0, "k * wr", 0, 0],
+              [0, "spring + wr", "-k * wr", 0],
+              ["-wr", "spring", 0, 0, 0, "k * wr"]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 8 bar upright": "",
+          "box": { "size": [0.025, "spring + wr - sill", 0.03], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// 9 bar across": "",
+          "box": { "size": ["2 * wr", 0.025, 0.03], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// 10 sill": "",
+          "box": { "size": ["2 * wr + 0.22", 0.05, 0.16], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 11 apron": "lead flashing where the face meets the slope",
+          "box": { "size": ["w + 0.1", 0.02, 0.3], "radius": 0.008 },
+          "material": 4
+        },
+        {
+          "// 12 corner post": "",
+          "box": { "size": [0.07, "h", 0.1], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 13 roof patch": "a piece of the main slope to show it in place; off when placed on a roof",
+          "box": { "size": ["w + 1.4", 0.04, "pl"] },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 18,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "width": 1.1,
+        "roof_pitch": 40,
+        "glow": 0.4,
+        "slate": [0.07, 0.075, 0.09, 1],
+        "trim": [0.03, 0.12, 0.06, 1],
+        "paint": [0.72, 0.66, 0.5, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "patch": true,
+        "plan": false,
+        "wear": 0
+      },
+      "physics": {},
+      "placement": { "wall_gap": 0, "mounts": ["roof"], "tags": ["dormer", "roof"] }
+    }
+  },
+  "materials": [
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(slate, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2800 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.82, 0.85, 1), vec4(0.12, 0.07, 0.03, 1), glow)",
+            "light_color": "light_color",
+            "glow": "glow * 0.9",
+            "clear": "0.6 * (1 - glow)"
+          }
+        }
+      }
+    },
+    {
+      "name": "lead",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "lead" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [18] }],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0, -0.04],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "face"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cheek_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": ["(2 * s - 1) * (hw - 0.03)", 0, -0.08],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "corner_post_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 12,
+          "translation": ["(2 * s - 1) * (hw - 0.01)", "h / 2", -0.03],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "mesh": 3, "translation": [0, "h", 0], "visible": "plan == 0", "project": true }
+      },
+      "name": "pediment"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0, "h + rr + 0.04", 0.17],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "finial"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0, 0], "visible": "plan == 0", "project": true }
+      },
+      "name": "window",
+      "children": [10, 11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": [0, "sill - 0.065", 0.06],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "sill"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 11,
+          "translation": [0, 0, 0.1],
+          "euler": ["roof_pitch", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "apron"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_plane_{s}",
+          "translation": [0, "h + rr", 0],
+          "euler": [0, 0, "-50"]
+        }
+      },
+      "children": [14, 15]
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0, 0.01] } },
+      "name": "window_frame"
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0, -0.01] } },
+      "name": "glass"
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, "(spring + wr + sill) / 2", 0] } },
+      "name": "bar_upright"
+    },
+    {
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, "spring", 0] } },
+      "name": "bar_across"
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_slope_{s}",
+          "mesh": 2,
+          "translation": ["ls / 2", 0.025, "0.15 - rl / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "barge_{s}", "mesh": 4, "translation": ["ls / 2", -0.05, 0.17] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_patch",
+          "repeat": { "count": "patch", "index": "pa" },
+          "euler": ["roof_pitch", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_patch_slates",
+          "mesh": 13,
+          "translation": [0, -0.03, "0.5 - pl / 2"]
+        }
+      }
+    },
+    {
+      "name": "dormer",
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 19],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

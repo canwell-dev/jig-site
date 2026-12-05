@@ -1,0 +1,701 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["open", "covered", "sheeted"],
+          "default": "open",
+          "group": "Make"
+        },
+        "roll": {
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "paint": { "type": "color", "default": [0.22, 0.22, 0.2, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.03, 0.03, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "open": { "kind": "open" },
+        "van": { "kind": "covered", "paint": [0.28, 0.06, 0.03, 1] },
+        "sheeted": { "kind": "sheeted" }
+      },
+      "vars": {
+        "// layout": "a four-wheeled goods wagon along z, rail top at y = 0, centred on the rails like tender.gltf; buffers 1.1 m above the rails. kind: open (low plank sides), covered (a van with an arched roof and sliding doors) or sheeted (open, its load under a tarpaulin)",
+        "len": 4.9,
+        "wid": 2.3,
+        "wb": 2.75,
+        "wr": 0.47,
+        "fy": 1.23,
+        "np": "mix(4, 11, kind == 1)",
+        "h": "np * 0.18",
+        "rr": 1.92,
+        "ra": "degrees(acos((wid / 2) / rr))",
+        "rcy": "-rr * sin(radians(ra))"
+      },
+      "floor": 0,
+      "meshes": [
+        { "// 0 floor": "", "box": { "size": ["wid", 0.08, "len"] }, "material": 2 },
+        {
+          "// 1 solebar": "",
+          "box": { "size": [0.08, 0.3, "len + 0.1"], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 2 buffer beam": "",
+          "box": { "size": ["wid", 0.32, 0.14], "radius": 0.02 },
+          "material": 5
+        },
+        {
+          "// 3 axlebox": "",
+          "box": { "size": [0.14, 0.25, 0.3], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 4 spring": "leaf spring over the axlebox",
+          "loft": {
+            "path": [[0, 0, -0.4], [0, -0.06, 0], [0, 0, 0.4]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 16,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.05, 0.015] } },
+              { "t": 0.5, "points": { "ellipse": [0.05, 0.04] } },
+              { "t": 1, "points": { "ellipse": [0.05, 0.015] } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 5 side plank": "",
+          "box": { "size": [0.05, 0.17, "len"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 6 strap": "iron corner plate or stanchion",
+          "box": { "size": [0.025, "h", 0.08], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 7 end plank": "",
+          "box": { "size": ["wid - 0.1", 0.17, 0.05], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 8 roof": "arched van roof, a curved shell along z",
+          "extrude": {
+            "depth": "len + 0.14",
+            "outline": [
+              {
+                "arc": {
+                  "center": [0, "rcy"],
+                  "radius": "rr + 0.06",
+                  "from": "ra - 4",
+                  "to": "184 - ra"
+                }
+              },
+              {
+                "arc": {
+                  "center": [0, "rcy"],
+                  "radius": "rr",
+                  "from": "184 - ra",
+                  "to": "ra - 4"
+                }
+              }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 9 gable": "van end above the planks, filling the roof's arch",
+          "extrude": {
+            "depth": 0.05,
+            "outline": [
+              ["-wid / 2", 0],
+              ["wid / 2", 0],
+              {
+                "arc": { "center": [0, "rcy"], "radius": "rr", "from": "ra", "to": "180 - ra" }
+              }
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// 10 door": "sliding van door, proud of the side",
+          "box": { "size": [0.04, "h - 0.15", 1.5], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 11 sheet": "tarpaulin over the load, sagging between its ropes",
+          "loft": {
+            "path": [[0, 0, "-(len / 2 - 0.15)"], [0, 0, "len / 2 - 0.15"]],
+            "steps": 40,
+            "sides": 48,
+            "caps": { "start": "dome", "end": "dome" },
+            "cap_depth": 0.25,
+            "sections": [{ "t": 0, "points": { "squircle": ["wid / 2 - 0.03", 0.6, 3] } }],
+            "dents": [
+              {
+                "t": "st",
+                "u": 0.25,
+                "radius": [0.45, 0.9],
+                "depth": 0.05,
+                "repeat": {
+                  "each": [{ "st": 0.265 }, { "st": 0.5 }, { "st": 0.735 }],
+                  "index": "sd"
+                }
+              }
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// drawhook": "",
+          "box": { "size": [0.05, 0.09, 0.2], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// chain link": "an oval ring",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.045,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }],
+            "sides": 8,
+            "steps": 24
+          },
+          "material": 1
+        },
+        {
+          "// W-iron": "axle guard, legs either side of the axlebox",
+          "extrude": {
+            "depth": 0.025,
+            "outline": [
+              [-0.4, 0],
+              [0.4, 0],
+              [0.25, -0.5],
+              [0.17, -0.5],
+              [0.17, -0.12],
+              [-0.17, -0.12],
+              [-0.17, -0.5],
+              [-0.25, -0.5]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// brake lever": "pivoted by the near axle, its handle at the end over a rack",
+          "loft": {
+            "path": [[0, 0.82, 0.35], [0, 0.62, -1.2], [0, 0.5, -2.05]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 16,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.015, 0.04] } },
+              { "t": 1, "points": { "ellipse": [0.015, 0.025] } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// brake rack": "curved guide the lever drops into",
+          "loft": {
+            "path": [[0, 0.75, -1.85], [0, 0.45, -2], [0, 0.2, -1.95]],
+            "blend": "smooth",
+            "sides": 6,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.012, 0.03] } }]
+          },
+          "material": 1
+        },
+        {
+          "// brake block": "",
+          "box": { "size": [0.09, 0.28, 0.08], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// sheet rope": "over the sheet from solebar to solebar",
+          "loft": {
+            "path": [
+              [-1.13, -0.08, 0],
+              [-1.06, 0.36, 0],
+              [-0.8, 0.535, 0],
+              [0, 0.615, 0],
+              [0.8, 0.535, 0],
+              [1.06, 0.36, 0],
+              [1.13, -0.08, 0]
+            ],
+            "blend": "smooth",
+            "sides": 6,
+            "steps": 48,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 6
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        }
+      ],
+      "models": [{ "uri": "part_wheel.jig" }, { "uri": "part_buffer.jig" }],
+      "baked_values": {
+        "kind": "open",
+        "roll": 0,
+        "seed": 0,
+        "paint": [0.22, 0.22, 0.2, 1],
+        "iron": [0.03, 0.03, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["wagon", "train"] },
+      "physics": { "motion": "kinematic", "mass": 8000 }
+    }
+  },
+  "materials": [
+    {
+      "name": "planks",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(paint, paint * 0.78, (floor(hash(k, seed) * 3) / 2))",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "floor",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.1, 0.07, 0.045, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.5, 0.5, 0.47, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "tarpaulin",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.025, 0.03, 0.025, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "rope",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.45, 0.36, 0.22, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "wagon",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 22, 23, 27],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "floor",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "fy - 0.04", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "solebar_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": ["(2 * s - 1) * 1.05", 1, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_beam_{e}",
+          "repeat": {
+            "each": [
+              { "bz": "len / 2 + 0.07", "dir": 1 },
+              { "bz": "-(len / 2 + 0.07)", "dir": -1 }
+            ],
+            "index": "e"
+          },
+          "mesh": 2,
+          "translation": [0, 1.1, "bz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axle_{a}",
+          "repeat": { "each": [{ "az": "wb / 2" }, { "az": "-wb / 2" }], "index": "a" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10, 11, 12, 21, 24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (wid / 2 - 0.025)", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0, "(2 * e - 1) * (len / 2 - 0.025)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "van",
+          "repeat": { "count": "kind == 1", "index": "v" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sheet",
+          "repeat": { "count": "kind == 2", "index": "t" },
+          "mesh": 11,
+          "translation": [0, "fy + h", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_{e}.{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "translation": ["(2 * b - 1) * 0.85", 0, "dir * 0.07"],
+          "euler": ["90 * dir", 0, 0],
+          "model": 1,
+          "values": { "kind": 0, "iron": "iron" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{a}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "translation": ["(2 * w - 1) * 0.75", "wr", "az"],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axlebox_{a}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 3,
+          "translation": ["(2 * w - 1) * 0.98", "wr", "az"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spring_{a}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 4,
+          "translation": ["(2 * w - 1) * 0.98", "wr + 0.18", "az"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plank_{s}.{k}",
+          "repeat": { "count": "np", "index": "k" },
+          "mesh": 5,
+          "translation": [0, "fy + (k + 0.5) * 0.18", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "strap_{s}.{j}",
+          "repeat": { "count": 4, "index": "j" },
+          "mesh": 6,
+          "translation": ["(2 * s - 1) * 0.04", "fy + h / 2", "(j / 3 - 0.5) * (len - 0.1)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_plank_{e}.{k}",
+          "repeat": { "count": "np", "index": "k" },
+          "mesh": 7,
+          "translation": [0, "fy + (k + 0.5) * 0.18", 0]
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, "fy + h", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 9,
+          "translation": [0, "fy + h", "(2 * e - 1) * (len / 2 - 0.025)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 10,
+          "translation": ["(2 * s - 1) * (wid / 2 + 0.02)", "fy + h / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "drawhook_{e}", "mesh": 12, "translation": [0, 0, "dir * 0.15"] }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "link_{e}.{lk}",
+          "repeat": { "count": 3, "index": "lk" },
+          "mesh": 13,
+          "translation": [0, "-0.03 - 0.075 * lk", "dir * (0.1 - 0.012 * lk)"],
+          "euler": [90, "90 * mod(lk, 2)", 0],
+          "scale": [1, 1, 1.5]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "w_iron_{a}.{wi}",
+          "repeat": { "count": 2, "index": "wi" },
+          "mesh": 14,
+          "translation": ["(2 * wi - 1) * 1.07", 0.86, "az"],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brake_lever_{bs}",
+          "repeat": { "count": 2, "index": "bs" },
+          "mesh": 15,
+          "translation": ["(2 * bs - 1) * 1.15", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brake_rack_{rs}",
+          "repeat": { "count": 2, "index": "rs" },
+          "mesh": 16,
+          "translation": ["(2 * rs - 1) * 1.13", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "brake_block_{a}.{bb}",
+          "repeat": { "count": 2, "index": "bb" },
+          "mesh": 17,
+          "translation": ["(2 * bb - 1) * 0.75", "wr", "az - sign(az) * (wr + 0.05)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rope_{rp}",
+          "repeat": {
+            "each": [{ "rz": -1.6 }, { "rz": -0.55 }, { "rz": 0.55 }, { "rz": 1.6 }],
+            "index": "rp"
+          },
+          "mesh": 18,
+          "translation": [0, 0, "rz"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{a}.{w}_mirror",
+          "scale": ["2 * w - 1", 1, 1],
+          "model": 0,
+          "values": {
+            "radius": "wr",
+            "spokes": 8,
+            "roll": "mod(roll * 0.95 / wr, 360)",
+            "crank": 0,
+            "weight": 0,
+            "wheel": "iron"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "physics": { "mass": 8000 }
+}

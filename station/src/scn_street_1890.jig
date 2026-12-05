@@ -1,0 +1,316 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": { "type": "bool", "default": true, "track": false, "group": "Make" },
+        "view": {
+          "type": "choice",
+          "options": ["full", "room", "blueprint"],
+          "default": "full",
+          "group": "Make"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a street in 1890: a setted road along x (kerbs at z = +-4.5) with flagged footways either side; horse traffic in the -z lane, the horse tram on its track in the +z lane heading -x; cab shelter and trough on the +z footway, bus stop, lamps and pillar box on the -z one",
+        "// views": "full: everything; room: the build view, vehicles left out (no model here takes cut); blueprint: every placed model as its own plan on blueprint ground, vehicles left out, as scn_station",
+        "bp": "view == 2",
+        "on": "lit * (view != 2)",
+        "bp_ground": "vec4(0.0065, 0.042, 0.107, 1)",
+        "earth": "mix(vec4(0.05, 0.045, 0.035, 1), bp_ground, bp)"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "kit_road.jig" },
+        { "uri": "kit_paving.jig" },
+        { "uri": "kit_tram_track.jig" },
+        { "uri": "veh_horse_tram.jig" },
+        { "uri": "veh_hansom_cab.jig" },
+        { "uri": "veh_dray.jig" },
+        { "uri": "veh_horse_bus.jig" },
+        { "uri": "prop_bus_stop.jig" },
+        { "uri": "prop_lamp_post.jig" },
+        { "uri": "prop_post_box.jig" },
+        { "uri": "prop_cab_shelter.jig" },
+        { "uri": "prop_horse_trough.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 ground": "the plinth, top at y = 0, open over the pits",
+          "extrude": { "outline": [[-16, -9.5], [16, -9.5], [16, 9.5], [-16, 9.5]], "depth": 0.3 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        }
+      ],
+      "baked_values": { "lit": true, "view": "full", "plan": false }
+    }
+  },
+  "materials": [
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "earth" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "scn_street_1890_scene",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, -0.15, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road",
+          "model": 0,
+          "translation": [0, 0, 0],
+          "values": { "length": 30, "width": 9, "surface": "setts", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_sw",
+          "model": 1,
+          "translation": [-7.5, 0, -6.5],
+          "values": { "width": 15, "depth": 4, "seed": 2, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_se",
+          "model": 1,
+          "translation": [7.5, 0, -6.5],
+          "values": { "width": 15, "depth": 4, "seed": 3, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_nw",
+          "model": 1,
+          "translation": [-7.5, 0, 6.5],
+          "values": { "width": 15, "depth": 4, "seed": 4, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_ne",
+          "model": 1,
+          "translation": [7.5, 0, 6.5],
+          "values": { "width": 15, "depth": 4, "seed": 5, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tram_track",
+          "model": 2,
+          "translation": [0, 0, 2],
+          "values": { "length": 30, "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "horse_tram",
+          "model": 3,
+          "translation": [2, 0.1, 2],
+          "euler": [0, -90, 0],
+          "values": { "lit": "on", "glow": "0.6 * on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hansom_cab",
+          "model": 4,
+          "translation": [-12, 0, -2.6],
+          "euler": [0, 90, 0],
+          "values": { "lit": "on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "dray",
+          "model": 5,
+          "translation": [-5, 0, -2.6],
+          "euler": [0, 90, 0],
+          "values": { "lit": "on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "horse_bus",
+          "model": 6,
+          "translation": [6, 0.064, -2.6],
+          "euler": [0, 90, 0],
+          "values": { "lit": "on", "glow": "0.6 * on", "plan": "bp" },
+          "visible": "(view == 0) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bus_stop",
+          "model": 7,
+          "translation": [8, 0.145, -5],
+          "euler": [0, 180, 0],
+          "values": { "kind": "horse_bus", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_0",
+          "model": 8,
+          "translation": [-2, 0.145, -4.9],
+          "values": { "lit": "on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_1",
+          "model": 8,
+          "translation": [12, 0.145, 4.9],
+          "values": { "lit": "on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_box",
+          "model": 9,
+          "translation": [13, 0.145, -6.5],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cab_shelter",
+          "model": 10,
+          "translation": [-8, 0.145, 6.6],
+          "values": { "lit": "on", "glow": "0.6 * on", "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "horse_trough",
+          "model": 11,
+          "translation": [2, 0.145, 5.4],
+          "euler": [0, 180, 0],
+          "values": { "plan": "bp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "plan_outline",
+      "extensions": {
+        "JIG_recipe": { "mesh": 1, "translation": [0, 0.005, 0], "visible": "plan", "project": false }
+      }
+    }
+  ]
+}

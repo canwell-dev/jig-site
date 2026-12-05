@@ -1,0 +1,528 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "span": { "default": 6.1, "min": 3, "max": 12.2, "unit": "m", "group": "Size" },
+        "length": { "default": 3.05, "min": 1.5, "max": 40, "unit": "m", "group": "Size" },
+        "pitch": { "default": 40, "min": 25, "max": 55, "unit": "deg", "group": "Make" },
+        "gables": { "default": 1, "min": 0, "max": 2, "group": "Make" },
+        "cresting": { "type": "bool", "default": true, "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "brick": { "type": "color", "default": [0.36, 0.11, 0.06, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "trim": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "middle": { "gables": 0 },
+        "end": { "gables": 1 },
+        "both_ends": { "gables": 2 },
+        "plain_ridge": { "cresting": false },
+        "red_tile": { "slate": [0.3, 0.08, 0.04, 1] }
+      },
+      "vars": {
+        "// layout": "a gable roof sitting on walls whose top is y = 0, ridge along z; span is the wall-to-wall width along x, length the segment along z; segments tile along z, gables close the +z end (1) or both ends (2)",
+        "hs": "span / 2",
+        "p": "radians(pitch)",
+        "rise": "hs * tan(p)",
+        "oh": 0.35,
+        "ls": "hs / cos(p) + oh",
+        "ez": "length / 2 + 0.15",
+        "cs": 0.2,
+        "nc": "ceil(ls / cs)",
+        "wt": 0.3,
+        "gy": "rise * 0.42",
+        "gr": "min(0.45, rise * 0.2)",
+        "k": 0.5523,
+        "nf": "floor(length / 0.25)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 deck": "boards under the slates",
+          "box": { "size": ["ls", 0.04, "2 * ez"] },
+          "material": 4
+        },
+        {
+          "// 1 slate course": "one lapped row of slates, each a shade off",
+          "box": { "size": ["cs + 0.06", 0.02, "2 * ez - 0.02"], "radius": 0.004 },
+          "material": 0,
+          "uv": "meters"
+        },
+        {
+          "// 2 ridge roll": "",
+          "loft": {
+            "path": [[0, 0, "-ez - 0.02"], [0, 0, "ez + 0.02"]],
+            "sections": [{ "t": 0, "points": { "circle": 0.07 } }],
+            "sides": 16,
+            "steps": 1
+          },
+          "material": 5
+        },
+        {
+          "// 3 cresting rail": "",
+          "box": { "size": [0.03, 0.03, "2 * ez - 0.1"], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// 4 cresting piece": "a spear with side lobes and an eye",
+          "extrude": {
+            "depth": 0.014,
+            "bevel": 0.003,
+            "outline": [
+              [-0.11, 0],
+              [0.11, 0],
+              [0.11, 0.025],
+              [0.025, 0.06],
+              [0.07, 0.13, 0, 0.04],
+              [0.02, 0.17],
+              [0, 0.26],
+              [-0.02, 0.17],
+              [-0.07, 0.13, 0, -0.04],
+              [-0.025, 0.06],
+              [-0.11, 0.025]
+            ],
+            "holes": [
+              [
+                [0.02, 0.115, 0, 0.011],
+                [0, 0.135, -0.011, 0],
+                [-0.02, 0.115, 0, -0.011],
+                [0, 0.095, 0.011, 0]
+              ]
+            ]
+          },
+          "material": 3,
+          "reduce": 0.35
+        },
+        {
+          "// 5 gable wall": "brick triangle with a round window",
+          "extrude": {
+            "depth": "wt",
+            "outline": [["-hs", 0], ["hs", 0], [0, "rise - 0.02"]],
+            "holes": [
+              [
+                ["gr", "gy", 0, "k * gr"],
+                [0, "gy + gr", "-k * gr", 0],
+                ["-gr", "gy", 0, "-k * gr"],
+                [0, "gy - gr", "k * gr", 0]
+              ]
+            ]
+          },
+          "material": 1,
+          "uv": "meters"
+        },
+        {
+          "// 6 oculus ring": "stone surround",
+          "extrude": {
+            "depth": "wt + 0.06",
+            "bevel": 0.02,
+            "outline": [
+              ["gr + 0.1", 0, 0, "k * (gr + 0.1)"],
+              [0, "gr + 0.1", "-k * (gr + 0.1)", 0],
+              ["-gr - 0.1", 0, 0, "-k * (gr + 0.1)"],
+              [0, "-gr - 0.1", "k * (gr + 0.1)", 0]
+            ],
+            "holes": [
+              [
+                ["gr", 0, 0, "k * gr"],
+                [0, "gr", "-k * gr", 0],
+                ["-gr", 0, 0, "-k * gr"],
+                [0, "-gr", "k * gr", 0]
+              ]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 7 oculus glass": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["gr", 0, 0, "k * gr"],
+              [0, "gr", "-k * gr", 0],
+              ["-gr", 0, 0, "-k * gr"],
+              [0, "-gr", "k * gr", 0]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// 8 oculus bar": "",
+          "box": { "size": ["2 * gr", 0.035, 0.04], "radius": 0.008 },
+          "material": 3
+        },
+        {
+          "// 9 barge board": "",
+          "box": { "size": ["ls", 0.22, 0.04], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 10 apex finial": "turned spike where the barge boards meet",
+          "lathe": {
+            "profile": [
+              [0.05, -0.15],
+              [0.05, 0],
+              [0.07, 0.04, 0, 0.03],
+              [0.03, 0.1],
+              [0.045, 0.16, 0, 0.03],
+              [0, 0.32]
+            ],
+            "sides": 16
+          },
+          "material": 3
+        },
+        {
+          "// 11 gutter": "",
+          "box": { "size": [0.12, 0.1, "2 * ez"], "radius": 0.03 },
+          "material": 3
+        },
+        {
+          "// 12 coping": "stone kneeler at each gable foot",
+          "box": { "size": [0.4, 0.25, "wt + 0.06"], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// plan roof_edge": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "dash": [0.24, 0.21],
+            "outline": [
+              ["-(hs + oh * cos(p))", "-(ez)"],
+              ["hs + oh * cos(p)", "-(ez)"],
+              ["hs + oh * cos(p)", "ez"],
+              ["-(hs + oh * cos(p))", "ez"]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan roof_ridge": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "open": true,
+            "dash": [0.24, 0.21],
+            "outline": [[0, "-ez"], [0, "ez"]]
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "span": 6.1,
+        "length": 3.05,
+        "pitch": 40,
+        "gables": 1,
+        "cresting": true,
+        "seed": 0,
+        "slate": [0.07, 0.075, 0.09, 1],
+        "brick": [0.36, 0.11, 0.06, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "trim": [0.03, 0.12, 0.06, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "slate" },
+          "values": {
+            "paint": "mix(slate, slate * 1.6, (floor(hash(c, s, seed) * 3) / 2) * 0.8)",
+            "density": 2800,
+            "tile": 1,
+            "shift": "0.125 * mod(c, 2)"
+          }
+        }
+      }
+    },
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "brick" },
+          "values": {
+            "paint": "mix(brick * 1.25, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900,
+            "tile": 0.9
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "deck",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.12, 0.07, 0.04, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "ridge",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(slate * 0.8, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 2000
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.12, 0.07, 0.03, 1)",
+            "light_color": "vec4(1, 0.62, 0.25, 1)",
+            "glow": 0.5
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [18] }],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slope_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "rise + 0.035", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "name": "ridge",
+      "children": [5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_{e}",
+          "repeat": { "count": "gables", "index": "e" },
+          "scale": [1, 1, "1 - 2 * e"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6, 7, 8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slope_plane_{s}",
+          "translation": [0, "rise", 0],
+          "euler": [0, 0, "-pitch"]
+        }
+      },
+      "children": [10, 11, 12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gutter_{s}",
+          "mesh": 11,
+          "translation": ["ls * cos(p)", "rise - ls * sin(p) - 0.03", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cresting",
+          "repeat": { "count": "cresting", "index": "cr" },
+          "translation": [0, 0.06, 0]
+        }
+      },
+      "children": [13, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_wall_{e}",
+          "mesh": 5,
+          "translation": [0, 0, "length / 2 - wt / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "oculus_{e}", "translation": [0, "gy", "length / 2 - wt / 2"] }
+      },
+      "children": [15, 16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kneeler_{e}.{kn}",
+          "repeat": { "count": 2, "index": "kn" },
+          "mesh": 12,
+          "translation": ["(2 * kn - 1) * (hs - 0.2)", 0.125, "length / 2 - wt / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "finial_{e}",
+          "mesh": 10,
+          "translation": [0, "rise + 0.05", "ez + 0.02"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "deck_{s}", "mesh": 0, "translation": ["ls / 2", 0.02, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "course_{s}.{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "mesh": 1,
+          "translation": ["ls - (c + 0.5) * cs", 0.055, 0],
+          "euler": [0, 0, 4]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "barge_{s}.{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "mesh": 9,
+          "translation": ["ls / 2", -0.07, "(2 * b - 1) * (ez + 0.02)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "cresting_rail", "mesh": 3, "translation": [0, 0.015, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "crest_{f}",
+          "repeat": { "count": "nf", "index": "f" },
+          "mesh": 4,
+          "translation": [0, 0.03, "(f + 0.5 - nf / 2) * 0.25"],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    { "extensions": { "JIG_recipe": { "name": "oculus_ring_{e}", "mesh": 6 } } },
+    { "extensions": { "JIG_recipe": { "name": "oculus_glass_{e}", "mesh": 7 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "oculus_bar_{e}.{b}",
+          "repeat": { "count": 2, "index": "b" },
+          "mesh": 8,
+          "euler": [0, 0, "90 * b"]
+        }
+      }
+    },
+    { "name": "roof", "children": [0, 1, 2, 19, 20], "extensions": { "JIG_recipe": {} } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_roof_edge",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_roof_ridge",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

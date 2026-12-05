@@ -1,0 +1,404 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "span": { "default": 6.1, "min": 4, "max": 12, "unit": "m", "group": "Size" },
+        "height": { "default": 4.8, "min": 3.5, "max": 6, "unit": "m", "group": "Size" },
+        "iron": { "type": "color", "default": [0.05, 0.16, 0.08, 1], "group": "Make" },
+        "paint": { "type": "color", "default": [0.72, 0.62, 0.42, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a lattice footbridge spanning z from -span/2 to span/2 over track running along x; the deck top is at y = height; at each end a landing and a straight stair run down along +x to the platform at y = 0",
+        "bw": 2,
+        "n": "round(height / 0.18)",
+        "rise": "height / n",
+        "go": 0.27,
+        "run": "n * go",
+        "sl": "sqrt(run * run + height * height)",
+        "ang": "degrees(atan(height / run))",
+        "np": "max(1, round(span))",
+        "pl": "span / np"
+      },
+      "floor": 0,
+      "meshes": [
+        { "// 0 deck": "", "box": { "size": ["bw", 0.1, "span"] }, "material": 2 },
+        {
+          "// 1 lattice panel": "one 1 m bay of the girder side: a frame crossed by an X",
+          "extrude": {
+            "depth": 0.05,
+            "outline": [[-0.5, -0.55], [0.5, -0.55], [0.5, 0.55], [-0.5, 0.55]],
+            "holes": [
+              [[-0.39, 0.48], [0.39, 0.48], [0, 0.045]],
+              [[0, -0.045], [0.39, -0.48], [-0.39, -0.48]],
+              [[-0.43, -0.435], [-0.04, 0], [-0.43, 0.435]],
+              [[0.43, -0.435], [0.43, 0.435], [0.04, 0]]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 top boom": "handrail cap",
+          "box": { "size": [0.12, 0.08, "span + 0.1"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 3 bottom boom": "",
+          "box": { "size": [0.1, 0.14, "span + 0.1"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 4 column": "cast-iron column with a moulded base and capital",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.14, 0],
+              [0.14, 0.05],
+              [0.09, 0.12, 0, 0.03],
+              [0.07, 0.3],
+              [0.06, "height - 0.45"],
+              [0.1, "height - 0.22", 0.02, 0.06],
+              [0.15, "height - 0.13"],
+              [0.15, "height - 0.1"],
+              [0, "height - 0.1"]
+            ],
+            "sides": 20
+          },
+          "material": 0
+        },
+        { "// 5 landing": "", "box": { "size": ["bw", 0.1, 1.5] }, "material": 2 },
+        {
+          "// 6 tread": "",
+          "box": { "size": ["go + 0.03", 0.05, 1.5], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// 7 stair side": "boarded stair parapet",
+          "box": { "size": ["sl", 0.9, 0.05], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 8 stair rail": "",
+          "box": { "size": ["sl", 0.06, 0.1], "radius": 0.02 },
+          "material": 0
+        },
+        { "// 9 landing side": "", "box": { "size": [0.05, 1.1, 1.5] }, "material": 0 },
+        {
+          "// 10 landing end": "",
+          "box": { "size": ["bw + 0.05", 1.1, 0.05] },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan tread_line": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [[-0.0125, -0.75], [0.0125, -0.75], [0.0125, 0.75], [-0.0125, 0.75]]
+          },
+          "material": 3
+        },
+        {
+          "// plan walk_line": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              ["bw / 2 + 0.1", -0.0125],
+              ["bw / 2 + run - 0.1", -0.0125],
+              ["bw / 2 + run - 0.1", 0.0125],
+              ["bw / 2 + 0.1", 0.0125]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// plan walk_arrow": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [["bw / 2 + 0.1", 0], ["bw / 2 + 0.4", 0.12], ["bw / 2 + 0.4", -0.12]]
+          },
+          "material": 3
+        }
+      ],
+      "baked_values": {
+        "span": 6.1,
+        "height": 4.8,
+        "iron": [0.05, 0.16, 0.08, 1],
+        "paint": [0.72, 0.62, 0.42, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["footbridge", "building"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "boards",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.14, 0.09, 0.05, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "footbridge",
+      "children": [1, 2, 3, 4, 15, 16, 17, 18],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "deck",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "height - 0.05", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "girder_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * bw / 2", "height + 0.55", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "mesh": 4,
+          "translation": ["(2 * mod(c, 2) - 1) * bw / 2", 0, "(2 * floor(c / 2) - 1) * span / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "translation": [0, 0, "(2 * e - 1) * (span / 2 + 0.75)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{s}.{k}",
+          "repeat": { "count": "np", "index": "k" },
+          "mesh": 1,
+          "translation": [0, 0, "-span / 2 + (k + 0.5) * pl"],
+          "euler": [0, 90, 0],
+          "scale": ["pl", 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "top_boom_{s}", "mesh": 2, "translation": [0, 0.58, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bottom_boom_{s}", "mesh": 3, "translation": [0, -0.55, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "landing_{e}", "mesh": 5, "translation": [0, "height - 0.05", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landing_side_{e}",
+          "mesh": 9,
+          "translation": ["-bw / 2", "height + 0.55", 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "stair_{e}", "translation": ["bw / 2", 0, 0] } },
+      "children": [11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tread_{e}.{k}",
+          "repeat": { "count": "n", "index": "k" },
+          "mesh": 6,
+          "translation": ["(k + 0.5) * go", "height - (k + 1) * rise", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stair_side_{e}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 7,
+          "translation": ["run / 2", "height / 2 + 0.3", "(2 * s - 1) * 0.78"],
+          "euler": [0, 0, "-ang"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stair_rail_{e}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 8,
+          "translation": ["run / 2", "height / 2 + 0.78", "(2 * s - 1) * 0.78"],
+          "euler": [0, 0, "-ang"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "landing_end_{e}",
+          "mesh": 10,
+          "translation": [0, "height + 0.55", "(2 * e - 1) * 0.75"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_tread_line_{sy_tread}",
+          "mesh": 12,
+          "repeat": { "count": "2 * (n + 1)", "index": "sy_tread" },
+          "floor": true,
+          "translation": [
+            "bw / 2 + mod(sy_tread, n + 1) * go",
+            0.005,
+            "(2 * floor(sy_tread / (n + 1)) - 1) * (span / 2 + 0.75)"
+          ],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_line_{sy_walk}",
+          "mesh": 13,
+          "repeat": { "count": 2, "index": "sy_walk" },
+          "floor": true,
+          "translation": [0, 0.005, "(2 * sy_walk - 1) * (span / 2 + 0.75)"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_walk_arrow_{sy_arrow}",
+          "mesh": 14,
+          "repeat": { "count": 2, "index": "sy_arrow" },
+          "floor": true,
+          "translation": [0, 0.005, "(2 * sy_arrow - 1) * (span / 2 + 0.75)"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

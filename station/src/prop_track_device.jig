@@ -1,0 +1,423 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["aws", "pzb", "axle_counter", "balise"],
+          "default": "aws",
+          "doc": "aws: an AWS track magnet in the four-foot (1910 ATC, AWS 1950s); pzb: a German PZB/Indusi track magnet outside the right rail (1930s); axle_counter: a counter head clamped to the rail with its trackside box (1960); balise: a Eurobalise in the four-foot (2005).",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.85, 0.66, 0.08, 1],
+          "doc": "Balise housing, PZB magnet top.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.05, 0.045, 0.04, 1], "group": "Make" },
+        "box": {
+          "type": "color",
+          "default": [0.5, 0.52, 0.5, 1],
+          "doc": "Axle counter junction box.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "origin on the floor under the middle of a kit_track (rails at z = +-rx, sleeper tops at y = st, rail tops 0.505); the device lies across x = 0, so set it on a sleeper",
+        "rx": 0.7525,
+        "st": 0.335,
+        "ry": 0.365,
+        "rt": 0.505
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// aws body": "AWS magnet: a long low humped casting",
+          "extrude": {
+            "depth": 0.36,
+            "bevel": 0.015,
+            "outline": [
+              [-0.36, 0],
+              [0.36, 0],
+              [0.32, 0.06],
+              [0.2, 0.1, -0.1, 0],
+              [-0.2, 0.1, -0.1, 0],
+              [-0.32, 0.06]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// aws rib": "",
+          "box": { "size": [0.02, 0.025, 0.37], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// aws plate": "mounting plate bolted across two sleepers",
+          "box": { "size": [0.92, 0.02, 0.24], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// aws stripe": "warning stripe on the end",
+          "box": { "size": [0.04, 0.004, 0.34] },
+          "material": 5
+        },
+        {
+          "// bolt": "",
+          "cylinder": { "radius": 0.014, "height": 0.03, "sides": 8 },
+          "material": 0
+        },
+        {
+          "// pzb body": "PZB track magnet: tall cast block outside the rail",
+          "box": { "size": [0.42, 0.2, 0.16], "radius": 0.03 },
+          "material": 1
+        },
+        {
+          "// pzb top": "",
+          "box": { "size": [0.4, 0.02, 0.14], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// pzb bracket": "bracket clamped under the rail foot",
+          "box": { "size": [0.12, 0.02, 0.34], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// counter head": "axle counter detector, one pod each side of the rail web",
+          "box": { "size": [0.16, 0.09, 0.05], "radius": 0.015 },
+          "material": 3
+        },
+        {
+          "// counter clamp": "",
+          "box": { "size": [0.08, 0.02, 0.2], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// counter box": "trackside connection box on a short post",
+          "box": { "size": [0.32, 0.36, 0.2], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// counter lid": "",
+          "box": { "size": [0.34, 0.03, 0.22], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// counter post": "",
+          "box": { "size": [0.08, 0.3, 0.08], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// cable": "cable from the head to the box",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0, -0.08, 0.05, { "radius": 0.04 }],
+              [0, -0.08, 0.55, { "radius": 0.06 }],
+              [0, 0.05, 0.62]
+            ],
+            "sides": 8,
+            "steps": 12,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 4
+        },
+        {
+          "// balise body": "Eurobalise: flat yellow slab",
+          "box": { "size": [0.52, 0.055, 0.36], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// balise bar": "fixing rail across the sleeper",
+          "box": { "size": [0.06, 0.02, 0.5], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["track_device", "track"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "aws",
+        "paint": [0.85, 0.66, 0.08, 1],
+        "iron": [0.05, 0.045, 0.04, 1],
+        "box": [0.5, 0.52, 0.5, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "track_device",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 7, 11, 18, 21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "aws",
+          "repeat": { "count": "kind == 'aws'", "index": "a" },
+          "translation": [0, "st", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4]
+    },
+    {
+      "name": "aws_plate",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.01, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "aws_bolt_{b}",
+          "mesh": 4,
+          "repeat": { "count": 4, "index": "b" },
+          "translation": ["(2 * mod(b, 2) - 1) * 0.41", 0.03, "(2 * floor(b / 2) - 1) * 0.08"]
+        }
+      }
+    },
+    {
+      "name": "aws_magnet",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, 0.02, 0] } },
+      "children": [5, 6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "aws_rib_{k}",
+          "mesh": 1,
+          "repeat": { "count": 5, "index": "k" },
+          "translation": ["(k - 2) * 0.1", 0.085, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "aws_stripe_{s}",
+          "mesh": 3,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.33", 0.035, 0],
+          "euler": [0, 0, "(2 * s - 1) * -55"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pzb",
+          "repeat": { "count": "kind == 'pzb'", "index": "a" },
+          "translation": [0, 0, "rx"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pzb_bracket_{k}",
+          "mesh": 7,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.15", "st + 0.01", 0.12]
+        }
+      }
+    },
+    {
+      "name": "pzb_magnet",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, "st + 0.12", 0.24] } },
+      "children": [10]
+    },
+    {
+      "name": "pzb_top",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": [0, 0.1, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axle_counter",
+          "repeat": { "count": "kind == 'axle_counter'", "index": "a" },
+          "translation": [0, 0, "rx"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13, 14, 15, 16]
+    },
+    {
+      "name": "counter_clamp",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, "ry - 0.01", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counter_head_{s}",
+          "mesh": 8,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": [0, "ry + 0.06", "(2 * s - 1) * 0.045"]
+        }
+      }
+    },
+    {
+      "name": "counter_cable",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, "ry + 0.02", 0.08] } }
+    },
+    {
+      "name": "counter_post",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 0.15, 0.75] } }
+    },
+    {
+      "name": "counter_box",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 0.45, 0.75] } },
+      "children": [17]
+    },
+    {
+      "name": "counter_lid",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0, 0.19, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "balise",
+          "repeat": { "count": "kind == 'balise'", "index": "a" },
+          "translation": [0, "st", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "balise_bar_{k}",
+          "mesh": 15,
+          "repeat": { "count": 2, "index": "k" },
+          "translation": ["(2 * k - 1) * 0.16", 0.01, 0]
+        }
+      }
+    },
+    {
+      "name": "balise_body",
+      "extensions": { "JIG_recipe": { "mesh": 14, "translation": [0, 0.048, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.04, 0.04, 0.045, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "box",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(box, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "cable",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "stripe",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.75, 0.1, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

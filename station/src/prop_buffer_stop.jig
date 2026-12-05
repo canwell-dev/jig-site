@@ -1,0 +1,365 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["timber", "hydraulic"],
+          "default": "timber",
+          "doc": "timber: a painted baulk with spring buffers on bent-rail frames; hydraulic: long oil rams on cradles that take a train at speed (1890)",
+          "group": "Make"
+        },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "beam": { "type": "color", "default": [0.36, 0.025, 0.015, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.04, 0.035, 0.03, 1], "group": "Make" },
+        "lamp": { "type": "color", "default": [1, 0.08, 0.03, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "stands on track.gltf at the end of the line, trains arriving from +x; its frames sit on the rails (z = ±rx, rail tops y = rt) and the buffer faces meet a wagon's buffers at 1.07 m above the rails",
+        "rx": 0.7525,
+        "rt": 0.505,
+        "by": "rt + 1.065",
+        "top": "by + 0.3",
+        "bx": 0.06,
+        "xf": "0.06 - (top - rt) / tan(radians(50))",
+        "sx": "xf + 0.42 / tan(radians(50))",
+        "cy": "by - 0.34"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 frame": "an old rail bent into a raking strut and a front post",
+          "loft": {
+            "path": [["xf", "rt", 0], [0.06, "top", 0, { "radius": 0.12 }], [0.06, "rt", 0]],
+            "sides": 16,
+            "steps": 48,
+            "sections": [{ "t": 0, "points": { "squircle": [0.04, 0.05, 4] } }]
+          },
+          "material": 1
+        },
+        {
+          "// 1 tie": "flat bar from the strut to the post",
+          "box": { "size": ["0.06 - sx", 0.06, 0.03], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// 2 beam": "baulk of timber, painted",
+          "box": { "size": [0.3, 0.36, 2.4], "radius": 0.025 },
+          "material": 0
+        },
+        {
+          "// 3 buffer": "socket, plunger and a domed head, along y",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.17, 0],
+              [0.17, 0.03],
+              [0.09, 0.04],
+              [0.09, 0.25],
+              [0.055, 0.26],
+              [0.055, 0.37],
+              [0.19, 0.38],
+              [0.2, 0.405, 0, 0.012],
+              [0.16, 0.428],
+              [0, 0.435]
+            ],
+            "sides": 28
+          },
+          "material": 1
+        },
+        {
+          "// 4 lamp": "tail lamp body with a little chimney",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.1, 0],
+              [0.1, 0.02],
+              [0.08, 0.03],
+              [0.08, 0.22],
+              [0.1, 0.23],
+              [0.04, 0.28],
+              [0.025, 0.33],
+              [0.035, 0.34],
+              [0, 0.345]
+            ],
+            "sides": 24
+          },
+          "material": 1
+        },
+        {
+          "// 5 lens": "bullseye lens, along y",
+          "lathe": {
+            "profile": [[0, 0], [0.06, 0], [0.062, 0.012], [0.045, 0.026, -0.02, 0.008], [0, 0.032]],
+            "sides": 24
+          },
+          "material": 2
+        },
+        {
+          "// ram": "hydraulic ram: flanged cylinder, gland, plunger and a domed head, along y",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.21, 0],
+              [0.21, 0.04],
+              [0.15, 0.06],
+              [0.15, 0.82],
+              [0.175, 0.84],
+              [0.175, 0.9],
+              [0.085, 0.91],
+              [0.085, 1.15],
+              [0.2, 1.16],
+              [0.21, 1.185, 0, 0.012],
+              [0.17, 1.21],
+              [0, 1.217]
+            ],
+            "sides": 32
+          },
+          "material": 1
+        },
+        {
+          "// ram band": "a hoop round the cylinder",
+          "lathe": {
+            "profile": [[0.15, 0], [0.165, 0.005], [0.165, 0.035], [0.15, 0.04]],
+            "sides": 32
+          },
+          "material": 1
+        },
+        {
+          "// cradle": "cast cradle under a ram, from the rail to the cylinder",
+          "extrude": {
+            "depth": 0.14,
+            "bevel": 0.01,
+            "outline": [
+              [0, 0],
+              [0.75, 0],
+              [0.75, 0.08],
+              [0.6, "cy - 0.12"],
+              [0.12, "cy - 0.12"],
+              [0, "cy - 0.05"]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["buffer_stop", "track"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "timber",
+        "lit": true,
+        "beam": [0.36, 0.025, 0.015, 1],
+        "iron": [0.04, 0.035, 0.03, 1],
+        "lamp": [1, 0.08, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "beam",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(beam, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "lens",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(lamp * 0.3, lamp, lit)",
+            "light_color": "lamp * lit",
+            "glow": "4 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "buffer_stop",
+      "children": [1, 2, 4, 8, 9, 5, 10],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "frame_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 0,
+          "translation": [0, 0, "(2 * s - 1) * rx"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3]
+    },
+    {
+      "name": "beam",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": ["bx", "by", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tie_{s}",
+          "mesh": 1,
+          "translation": ["(sx + 0.06) / 2", "rt + 0.42", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "buffer_{b}",
+          "repeat": { "count": "2 * (kind == 'timber')", "index": "b" },
+          "mesh": 3,
+          "translation": ["bx + 0.15", "by", "(2 * b - 1) * 0.87"],
+          "euler": [0, 0, -90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": ["bx", "by + 0.18", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [6]
+    },
+    {
+      "name": "lens",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0.08, 0.13, 0],
+          "euler": [0, 0, -90],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "oil_lamp" },
+            "/color": "lamp",
+            "/intensity": "4 * lit",
+            "/range": 6
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ram_band_{b}.{h}",
+          "repeat": { "count": 3, "index": "h" },
+          "mesh": 7,
+          "translation": [0, "0.2 + h * 0.22", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ram_{b}",
+          "repeat": { "count": "2 * (kind == 'hydraulic')", "index": "b" },
+          "mesh": 6,
+          "translation": ["bx + 0.15", "by", "(2 * b - 1) * 0.87"],
+          "euler": [0, 0, -90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cradle_{b}",
+          "repeat": { "count": "2 * (kind == 'hydraulic')", "index": "b" },
+          "mesh": 8,
+          "translation": ["bx + 0.15", 0.34, "(2 * b - 1) * 0.87"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

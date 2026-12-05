@@ -1,0 +1,427 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1, "min": 0.6, "max": 1.8, "unit": "m", "group": "Size" },
+        "shelves": { "default": 3, "min": 1, "max": 4, "group": "Size" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 110,
+          "live": true,
+          "unit": "deg",
+          "group": "State"
+        },
+        "wood": { "type": "color", "default": [0.18, 0.07, 0.03, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "open": { "door_open": 75 }, "painted": { "wood": [0.06, 0.1, 0.08, 1] } },
+      "vars": {
+        "// layout": "carcass 1.6 m high, 0.42 m deep, on four feet; jars at 0.11 m pitch on each shelf",
+        "h": 1.6,
+        "ns": "round(shelves)",
+        "pitch": "(h - 0.25) / ns",
+        "nj": "floor((width - 0.1) / 0.11)",
+        "dw": "width / 2"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 side": "",
+          "box": { "size": [0.03, "h", 0.42], "radius": 0.006 },
+          "material": 0
+        },
+        { "// 1 back": "", "box": { "size": ["width", "h", 0.02] }, "material": 0 },
+        {
+          "// 2 top": "cornice",
+          "box": { "size": ["width + 0.06", 0.05, 0.46], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 3 shelf": "",
+          "box": { "size": ["width - 0.06", 0.025, 0.38] },
+          "material": 0
+        },
+        {
+          "// 4 foot": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.025, 0],
+              [0.03, 0.03, 0, 0.012],
+              [0.02, 0.06],
+              [0.03, 0.08],
+              [0, 0.08]
+            ],
+            "sides": 16
+          },
+          "material": 0
+        },
+        {
+          "// 5 door frame": "",
+          "extrude": {
+            "depth": 0.025,
+            "bevel": 0.005,
+            "outline": [[0, "-h / 2"], ["dw", "-h / 2"], ["dw", "h / 2"], [0, "h / 2"]],
+            "holes": [
+              [
+                [0.05, "-h / 2 + 0.06"],
+                ["dw - 0.05", "-h / 2 + 0.06"],
+                ["dw - 0.05", "h / 2 - 0.06"],
+                [0.05, "h / 2 - 0.06"]
+              ]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 6 door glass": "",
+          "box": { "size": ["dw - 0.09", "h - 0.11", 0.004] },
+          "material": 1
+        },
+        {
+          "// 7 jar": "glass cell, open top",
+          "lathe": {
+            "profile": [[0, 0], [0.04, 0], [0.044, 0.006], [0.044, 0.15], [0.047, 0.158]],
+            "sides": 24,
+            "caps": "start"
+          },
+          "material": 1
+        },
+        {
+          "// 8 electrolyte": "",
+          "material": 2,
+          "cylinder": { "radius": 0.041, "height": 0.106, "sides": 20 }
+        },
+        {
+          "// 9 zinc rod": "",
+          "lathe": {
+            "profile": [[0, 0.02], [0.011, 0.02], [0.011, 0.19], [0.006, 0.2], [0, 0.2]],
+            "sides": 12
+          },
+          "material": 3
+        },
+        {
+          "// 10 copper plate": "",
+          "box": { "size": [0.05, 0.15, 0.004] },
+          "material": 4
+        },
+        {
+          "// 11 terminal": "",
+          "lathe": {
+            "profile": [[0, 0], [0.007, 0], [0.007, 0.006], [0.01, 0.008], [0.01, 0.014], [0, 0.014]],
+            "sides": 10
+          },
+          "material": 5
+        },
+        {
+          "// 12 jumper wire": "arches from one cell's zinc to the next cell's copper",
+          "loft": {
+            "path": [[0, 0, 0], [0.04, 0.035, 0], [0.085, 0.02, 0.02], [0.11, -0.02, 0.025]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 20,
+            "sections": [{ "t": 0, "points": { "circle": 0.0025 } }]
+          },
+          "material": 4
+        },
+        {
+          "// 13 knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.008, 0], [0.006, 0.01], [0.012, 0.02, 0, 0.006], [0, 0.028]],
+            "sides": 12
+          },
+          "material": 5
+        },
+        {
+          "// 14 label plate": "enamel DANGER plate",
+          "box": { "size": [0.2, 0.06, 0.004], "radius": 0.006 },
+          "material": 6
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "width": 1,
+        "shelves": 3,
+        "door_open": 0,
+        "wood": [0.18, 0.07, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["cabinet", "telegraph"] },
+      "physics": {},
+      "clips": {
+        "open": { "length": 1.5, "values": { "door_open": "110 * smoothstep(0, 1, u)" } }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.9, 1, 0.95, 1], "clear": 0.9 }
+        }
+      }
+    },
+    {
+      "name": "electrolyte",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(vec4(0.1, 0.45, 0.5, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1300
+          }
+        }
+      }
+    },
+    {
+      "name": "zinc",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "lead" } } }
+    },
+    {
+      "name": "copper",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "copper" } } }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "red enamel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.03, 0.02, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "cabinet",
+      "extensions": { "JIG_recipe": { "translation": [0, 0.08, 0] } },
+      "children": [1, 2, 3, 4, 5, 6, 7, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 0,
+          "translation": ["(s * 2 - 1) * (width / 2 - 0.015)", "h / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "h / 2", -0.2],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "top",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "h + 0.025", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_{r}",
+          "repeat": { "count": "ns + 1", "index": "r" },
+          "mesh": 3,
+          "translation": [0, "0.0125 + r * pitch", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_{f}",
+          "repeat": { "count": 4, "index": "f" },
+          "mesh": 4,
+          "translation": [
+            "(mod(f, 2) * 2 - 1) * (width / 2 - 0.04)",
+            -0.08,
+            "(floor(f / 2) * 2 - 1) * 0.16"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_{d}",
+          "repeat": { "count": 2, "index": "d" },
+          "translation": ["(d * 2 - 1) * width / 2", "h / 2", 0.222],
+          "euler": [0, "(1 - d * 2) * -door_open", 0],
+          "joint": {
+            "hinge": {
+              "axis": "y",
+              "limits": ["min(0, (2 * d - 1) * 110)", "max(0, (2 * d - 1) * 110)"]
+            }
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18]
+    },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 14,
+          "translation": [0, "h + 0.01", 0.232],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cell_{r}_{j}",
+          "repeat": { "count": "nj * step(r, ns - 0.5)", "index": "j" },
+          "translation": ["(j - (nj - 1) / 2) * 0.11", 0.0125, 0.02]
+        }
+      },
+      "children": [12, 13, 14, 15, 16, 17]
+    },
+    {
+      "name": "frame",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": [0, 0, 0] } }
+    },
+    {
+      "name": "glass",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": ["dw / 2", 0, 0] } }
+    },
+    {
+      "name": "knob",
+      "extensions": {
+        "JIG_recipe": { "mesh": 13, "translation": ["dw - 0.025", 0, 0.012], "euler": [90, 0, 0] }
+      }
+    },
+    { "name": "jar", "extensions": { "JIG_recipe": { "mesh": 7 } } },
+    {
+      "name": "electrolyte",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0.057, 0] } }
+    },
+    {
+      "name": "zinc",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0.012, 0, 0] } }
+    },
+    {
+      "name": "copper",
+      "extensions": {
+        "JIG_recipe": { "mesh": 10, "translation": [-0.02, 0.1, 0], "euler": [0, 90, 0] }
+      }
+    },
+    {
+      "name": "terminal",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0.012, 0.2, 0] } }
+    },
+    {
+      "name": "wire",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "step(j, nj - 1.5)", "index": "w" },
+          "mesh": 12,
+          "translation": [0.012, 0.21, 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "door_{d}_mirror", "scale": ["1 - d * 2", 1, 1] } },
+      "children": [9, 10, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

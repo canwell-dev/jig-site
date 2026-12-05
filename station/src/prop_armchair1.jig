@@ -1,0 +1,745 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "fabric": { "type": "color", "default": [0.22, 0.015, 0.03, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.16, 0.05, 0.02, 1], "group": "Make" },
+        "back_h": {
+          "default": 0.55,
+          "min": 0.38,
+          "max": 0.8,
+          "unit": "m",
+          "group": "Size",
+          "label": "Back height"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "floor": 0,
+      "meshes": [
+        { "box": { "size": [0.6, 0.12, 0.56], "radius": 0.035 }, "material": 0 },
+        {
+          "loft": {
+            "path": [[-0.385, 0, 0], [0.385, 0, 0]],
+            "blend": "smooth",
+            "sides": 40,
+            "steps": 30,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.288, 0.045, 3.9] } },
+              { "t": 0.03, "points": { "squircle": [0.32, 0.05, 3.9] } },
+              { "t": 0.97, "points": { "squircle": [0.32, 0.05, 3.9] } },
+              { "t": 1, "points": { "squircle": [0.288, 0.045, 3.9] } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "loft": {
+            "path": [[-0.39, 0, 0], [0.39, 0, 0]],
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.3087, 0.012, 3.9] } },
+              { "t": 0.02, "points": { "squircle": [0.325, 0.012, 3.9] } },
+              { "t": 0.98, "points": { "squircle": [0.325, 0.012, 3.9] } },
+              { "t": 1, "points": { "squircle": [0.3087, 0.012, 3.9] } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "loft": {
+            "path": [[0, 0, 0], [0, "back_h", 0]],
+            "sides": 112,
+            "steps": 96,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [0, -0.077, 0.2, 0],
+                  [0.31, -0.11, 0, 0.05],
+                  [0, 0.055, -0.2, 0],
+                  [-0.31, -0.11, 0, -0.05]
+                ]
+              },
+              {
+                "d": -0.165,
+                "points": [
+                  [0, -0.077, 0.2, 0],
+                  [0.31, -0.11, 0, 0.05],
+                  [0, 0.055, -0.2, 0],
+                  [-0.31, -0.11, 0, -0.05]
+                ]
+              },
+              {
+                "d": -0.121,
+                "points": [
+                  [0, -0.0752, 0.1928, 0],
+                  [0.2988, -0.106, 0, 0.0491],
+                  [0, 0.054, -0.1928, 0],
+                  [-0.2988, -0.106, 0, -0.0491]
+                ]
+              },
+              {
+                "d": -0.0825,
+                "points": [
+                  [0, -0.0702, 0.1732, 0],
+                  [0.2685, -0.0953, 0, 0.0465],
+                  [0, 0.0512, -0.1732, 0],
+                  [-0.2685, -0.0953, 0, -0.0465]
+                ]
+              },
+              {
+                "d": -0.0495,
+                "points": [
+                  [0, -0.0622, 0.1428, 0],
+                  [0.2214, -0.0786, 0, 0.0423],
+                  [0, 0.0465, -0.1428, 0],
+                  [-0.2214, -0.0786, 0, -0.0423]
+                ]
+              },
+              {
+                "d": -0.022,
+                "points": [
+                  [0, -0.0498, 0.0998, 0],
+                  [0.1547, -0.0549, 0, 0.0353],
+                  [0, 0.0388, -0.0998, 0],
+                  [-0.1547, -0.0549, 0, -0.0353]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  [0, -0.0287, 0.036, 0],
+                  [0.0558, -0.0198, 0, 0.0225],
+                  [0, 0.0248, -0.036, 0],
+                  [-0.0558, -0.0198, 0, -0.0225]
+                ]
+              }
+            ],
+            "dents": [
+              {
+                "t": "min(dt, 1 - 0.12 / back_h)",
+                "u": "du",
+                "radius": 0.032,
+                "depth": 0.011,
+                "repeat": {
+                  "each": [
+                    { "du": 0.86, "dt": 0.3 },
+                    { "du": 0, "dt": 0.3 },
+                    { "du": 0.14, "dt": 0.3 },
+                    { "du": 0.93, "dt": 0.5 },
+                    { "du": 0.07, "dt": 0.5 },
+                    { "du": 0.86, "dt": 0.7 },
+                    { "du": 0, "dt": 0.7 },
+                    { "du": 0.14, "dt": 0.7 },
+                    { "du": 0, "dt": 0.85 },
+                    { "du": 0.8, "dt": 0.5 },
+                    { "du": 0.2, "dt": 0.5 }
+                  ],
+                  "index": "d"
+                }
+              }
+            ]
+          },
+          "material": 0,
+          "reduce": 0.4
+        },
+        {
+          "loft": {
+            "path": [[0, 0, -0.008], [0, 0, 0.008]],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 8,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.004 } },
+              { "t": 0.3, "points": { "circle": 0.013 } },
+              { "t": 0.7, "points": { "circle": 0.013 } },
+              { "t": 1, "points": { "circle": 0.005 } }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "loft": {
+            "path": [[0, 0, 0.31], [0, 0, -0.31]],
+            "blend": "smooth",
+            "sides": 48,
+            "steps": 50,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [0.0378, 0],
+                  [0.0486, 0.15, 0.0043, 0.04],
+                  [0.0778, 0.215, 0, 0.03],
+                  [0.0054, 0.27, -0.0486, 0],
+                  [-0.0626, 0.215, 0, -0.03],
+                  [-0.0378, 0.15, 0.0032, -0.04],
+                  [-0.0378, 0]
+                ]
+              },
+              {
+                "t": 0.08,
+                "points": [
+                  [0.0371, 0],
+                  [0.0477, 0.15, 0.0042, 0.04],
+                  [0.0763, 0.215, 0, 0.03],
+                  [0.0053, 0.27, -0.0477, 0],
+                  [-0.0615, 0.215, 0, -0.03],
+                  [-0.0371, 0.15, 0.0032, -0.04],
+                  [-0.0371, 0]
+                ]
+              },
+              {
+                "t": 0.92,
+                "points": [
+                  [0.0329, 0],
+                  [0.0423, 0.1455, 0.0038, 0.0388],
+                  [0.0677, 0.2086, 0, 0.0291],
+                  [0.0047, 0.2619, -0.0423, 0],
+                  [-0.0545, 0.2086, 0, -0.0291],
+                  [-0.0329, 0.1455, 0.0028, -0.0388],
+                  [-0.0329, 0]
+                ]
+              },
+              {
+                "t": 0.975,
+                "points": [
+                  [0.0315, 0],
+                  [0.0405, 0.1425, 0.0036, 0.038],
+                  [0.0648, 0.2042, 0, 0.0285],
+                  [0.0045, 0.2565, -0.0405, 0],
+                  [-0.0522, 0.2042, 0, -0.0285],
+                  [-0.0315, 0.1425, 0.0027, -0.038],
+                  [-0.0315, 0]
+                ]
+              },
+              {
+                "t": 1,
+                "points": [
+                  [0.0273, 0],
+                  [0.0351, 0.135, 0.0031, 0.036],
+                  [0.0562, 0.1935, 0, 0.027],
+                  [0.0039, 0.243, -0.0351, 0],
+                  [-0.0452, 0.1935, 0, -0.027],
+                  [-0.0273, 0.135, 0.0023, -0.036],
+                  [-0.0273, 0]
+                ]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.26, 0]],
+            "blend": "smooth",
+            "sides": 24,
+            "steps": 80,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.013 } },
+              { "t": 0.06, "points": { "circle": 0.016 } },
+              { "t": 0.12, "points": { "circle": 0.022 } },
+              { "t": 0.16, "points": { "circle": 0.017 } },
+              { "t": 0.42, "points": { "circle": 0.027 } },
+              { "t": 0.66, "points": { "circle": 0.019 } },
+              { "t": 0.74, "points": { "circle": 0.015 } },
+              { "t": 0.8, "points": { "circle": 0.023 } },
+              { "t": 0.86, "points": { "circle": 0.021 } },
+              { "t": 0.9, "points": { "circle": 0.028 } },
+              { "t": 1, "points": { "circle": 0.028 } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.14, 0.04], [0, 0.26, 0.065]],
+            "sides": 20,
+            "steps": 30,
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.013, 0.013, 2.6] } },
+              { "t": 1, "points": { "squircle": [0.022, 0.022, 2.6] } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.04, 0]],
+            "blend": "smooth",
+            "sides": 20,
+            "steps": 20,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.004 } },
+              { "t": 0.15, "points": { "circle": 0.014 } },
+              { "t": 0.5, "points": { "circle": 0.02 } },
+              { "t": 0.85, "points": { "circle": 0.014 } },
+              { "t": 1, "points": { "circle": 0.004 } }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.022, 0]],
+            "blend": "smooth",
+            "sides": 20,
+            "steps": 10,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.021 } },
+              { "t": 0.6, "points": { "circle": 0.019 } },
+              { "t": 1, "points": { "circle": 0.014 } }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "loft": {
+            "path": [
+              [-0.292, 0, 0.272, { "radius": 0.03 }],
+              [0.292, 0, 0.272, { "radius": 0.03 }],
+              [0.292, 0, -0.272, { "radius": 0.03 }],
+              [-0.292, 0, -0.272, { "radius": 0.03 }]
+            ],
+            "closed": true,
+            "sides": 10,
+            "steps": 160,
+            "sections": [{ "t": 0, "points": { "circle": 0.007 } }]
+          },
+          "material": 2
+        },
+        {
+          "extrude": {
+            "outline": [
+              [0.0406, 0],
+              [0.0522, 0.1545, 0.0046, 0.0412],
+              [0.0835, 0.2215, 0, 0.0309],
+              [0.0058, 0.2781, -0.0522, 0],
+              [-0.0673, 0.2215, 0, -0.0309],
+              [-0.0406, 0.1545, 0.0035, -0.0412],
+              [-0.0406, 0]
+            ],
+            "depth": 0.022,
+            "bevel": 0.006
+          },
+          "material": 1
+        },
+        {
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.022, 0],
+              [0.024, 0.006, 0, 0.004],
+              [0.014, 0.014, -0.006, 0.002],
+              [0, 0.016]
+            ],
+            "sides": 24
+          },
+          "material": 1
+        },
+        {
+          "extrude": {
+            "outline": [
+              [-0.37, 0],
+              [0.37, 0],
+              [0.37, -0.035],
+              [0.22, -0.035],
+              [0.11, -0.05, -0.05, 0],
+              [0, -0.07, -0.04, 0],
+              [-0.11, -0.05, -0.05, 0],
+              [-0.22, -0.035],
+              [-0.37, -0.035]
+            ],
+            "depth": 0.022,
+            "bevel": 0.005
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 15,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use armchair_seat": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use armchair_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.84 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.84 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.84 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.84 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "fabric": [0.22, 0.015, 0.03, 1],
+        "wood": [0.16, 0.05, 0.02, 1],
+        "back_h": 0.55,
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["armchair", "seating"] },
+      "physics": { "motion": "dynamic", "mass": 25 }
+    }
+  },
+  "materials": [
+    {
+      "name": "fabric",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(fabric, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "buttons and piping",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(fabric * vec4(0.55, 0.55, 0.55, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 400
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [15] }],
+  "nodes": [
+    {
+      "name": "ball",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, 0, 0] } }
+    },
+    {
+      "name": "cup",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0.03, 0] } }
+    },
+    {
+      "name": "seat base",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.35, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "show rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 0.305, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "piping",
+      "extensions": { "JIG_recipe": { "mesh": 10, "translation": [0, 0.058, 0] } }
+    },
+    {
+      "name": "cushion",
+      "children": [4],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.475, 0.015],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "apron",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 13,
+          "translation": [0, 0.3, 0.318],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "button",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "repeat": {
+            "each": [
+              { "bu": 0.86, "bt": 0.3 },
+              { "bu": 0, "bt": 0.3 },
+              { "bu": 0.14, "bt": 0.3 },
+              { "bu": 0.93, "bt": 0.5 },
+              { "bu": 0.07, "bt": 0.5 },
+              { "bu": 0.86, "bt": 0.7 },
+              { "bu": 0, "bt": 0.7 },
+              { "bu": 0.14, "bt": 0.7 },
+              { "bu": 0, "bt": 0.85 },
+              { "bu": 0.8, "bt": 0.5 },
+              { "bu": 0.2, "bt": 0.5 }
+            ],
+            "index": "b"
+          },
+          "on": { "mesh": 3, "t": "min(bt, 1 - 0.12 / back_h)", "u": "bu" },
+          "translation": [0, 0, -0.009]
+        }
+      }
+    },
+    {
+      "name": "back",
+      "children": [7],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, 0.38, -0.255],
+          "euler": [-9, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "arm boss",
+      "extensions": {
+        "JIG_recipe": { "mesh": 12, "translation": [0.008, 0.215, 0.011], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "arm face",
+      "children": [9],
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0, 0, 0.315] } }
+    },
+    {
+      "name": "arm {a}",
+      "children": [10],
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "repeat": { "count": 2, "index": "a" },
+          "translation": ["(2 * a - 1) * 0.345", 0.4, 0.005],
+          "scale": ["1 - 2 * a", 1, 1],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "front leg {l}",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 6,
+          "repeat": { "count": 2, "index": "l" },
+          "translation": ["(2 * l - 1) * 0.33", 0.045, 0.27],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back leg {l}",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "repeat": { "count": 2, "index": "l" },
+          "translation": ["(2 * l - 1) * 0.33", 0.045, -0.335],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "castor {c}",
+      "children": [0, 1],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": {
+            "each": [
+              { "cx": -0.33, "cz": 0.27 },
+              { "cx": 0.33, "cz": 0.27 },
+              { "cx": -0.33, "cz": -0.335 },
+              { "cx": 0.33, "cz": -0.335 }
+            ],
+            "index": "c"
+          },
+          "translation": ["cx", 0.002, "cz"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "armchair1",
+      "children": [2, 3, 5, 6, 8, 11, 12, 13, 14, 16, 17, 18],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "armchair_seat",
+          "translation": [0, 0, 0.5449999999999999],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "seat": {
+              "back": [0, 0.75, -0.795],
+              "knee": [0, 0.54, -0.25],
+              "foot": [0, 0, 0],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "armchair_front",
+          "translation": [0, 0.6, 0.6],
+          "clearance": { "size": [0.84, 1.2, 0.5], "purpose": "use" }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_armchair_seat",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_armchair_front",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

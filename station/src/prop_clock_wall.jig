@@ -1,0 +1,392 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "hour": { "default": 10.1667, "min": 0, "max": 12, "live": true, "group": "State" },
+        "size": { "default": 1, "min": 0.5, "max": 3, "group": "Make" },
+        "bracket": { "type": "bool", "default": true, "group": "Make" },
+        "case_color": { "type": "color", "default": [0.12, 0.035, 0.015, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "black_and_gold": { "case_color": [0.015, 0.015, 0.018, 1] },
+        "railway_green": { "case_color": [0.02, 0.09, 0.05, 1] }
+      },
+      "vars": {
+        "// hands": "hour 0..12: the hour hand turns 30 degrees an hour, the minute hand once an hour, clockwise seen from +z",
+        "hour_angle": "-hour * 30",
+        "minute_angle": "-fract(hour) * 360"
+      },
+      "floor": -2.6,
+      "meshes": [
+        {
+          "// 0 case": "turned bezel, a lathe whose axis is turned to +z; the back sits on the wall at z = 0",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.2, 0],
+              [0.208, 0.015],
+              [0.222, 0.05, 0, 0.016],
+              [0.202, 0.078],
+              [0.186, 0.074],
+              [0.18, 0.062],
+              [0, 0.062]
+            ],
+            "sides": 64
+          },
+          "material": 0
+        },
+        {
+          "// 1 face": "",
+          "material": 1,
+          "cylinder": { "radius": 0.181, "height": 0.004, "sides": 64 }
+        },
+        {
+          "// 2 tick": "longer every five minutes",
+          "box": {
+            "size": [
+              "0.004 + 0.006 * step(mod(i, 5), 0.5)",
+              "0.012 + 0.018 * step(mod(i, 5), 0.5)",
+              0.002
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 3 hour hand": "spade",
+          "extrude": {
+            "depth": 0.003,
+            "outline": [
+              [-0.007, -0.025],
+              [0.007, -0.025],
+              [0.005, 0.07],
+              [0.017, 0.085],
+              [0, 0.105],
+              [-0.017, 0.085],
+              [-0.005, 0.07]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 4 minute hand": "",
+          "extrude": {
+            "depth": 0.003,
+            "outline": [
+              [-0.006, -0.03],
+              [0.006, -0.03],
+              [0.003, 0.13],
+              [0.009, 0.14],
+              [0, 0.155],
+              [-0.009, 0.14],
+              [-0.003, 0.13]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 5 boss": "",
+          "lathe": {
+            "profile": [[0, 0], [0.01, 0], [0.008, 0.008, 0, 0.003], [0, 0.01]],
+            "sides": 16
+          },
+          "material": 3
+        },
+        {
+          "// 6 glass": "domed",
+          "lathe": {
+            "profile": [[0.186, 0.066], [0.1, 0.082, -0.06, 0.004], [0, 0.085]],
+            "sides": 64,
+            "caps": "none"
+          },
+          "material": 4
+        },
+        {
+          "// 7 bracket": "ogee corbel under the clock, out from the wall, a rosette on each face",
+          "extrude": {
+            "depth": 0.04,
+            "bevel": 0.004,
+            "outline": [
+              [0, 0],
+              [0.17, 0],
+              [0.175, -0.045, 0, -0.02],
+              [0.13, -0.085, -0.025, 0],
+              [0.07, -0.11, -0.012, -0.022],
+              [0.025, -0.2, -0.006, -0.02],
+              [0, -0.215]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 8 crest": "a small finial on top of the case",
+          "lathe": {
+            "profile": [[0, 0], [0.016, 0], [0.01, 0.02], [0.018, 0.035, 0, 0.008], [0, 0.06]],
+            "sides": 16
+          },
+          "material": 3
+        },
+        {
+          "// numeral": "Roman, the hour of its copy (IV, not the dial-makers IIII)",
+          "text": { "text": "{roman(i + 1)}", "size": 0.024, "depth": 0.0015, "stroke": 0.0034 },
+          "material": 2
+        },
+        {
+          "// rosette": "turned boss on the bracket faces",
+          "lathe": {
+            "profile": [[0, 0.008], [0.01, 0.007, 0.004, -0.001], [0.019, 0.002], [0.02, 0]],
+            "sides": 24
+          },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "hour": 10.1667,
+        "size": 1,
+        "bracket": true,
+        "case_color": [0.12, 0.035, 0.015, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["wall"], "tags": ["clock"] },
+      "physics": {},
+      "clips": { "run": { "length": 12, "loop": true, "values": { "hour": "12 * u" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "case",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(case_color, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "dial",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.88, 0.85, 0.75, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": {
+            "paint": "mix(vec4(0.01, 0.01, 0.012, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [1, 1, 1, 1], "clear": 0.95 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "clock",
+      "extensions": { "JIG_recipe": { "scale": ["size", "size", "size"] } },
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 14]
+    },
+    {
+      "name": "case",
+      "extensions": {
+        "JIG_recipe": { "mesh": 0, "euler": [90, 0, 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [9, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tick_{i}",
+          "repeat": { "count": 60, "index": "i" },
+          "euler": [0, 0, "-6 * i"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "numerals", "visible": "plan == 0", "project": true } },
+      "children": [12]
+    },
+    {
+      "name": "hour_hand",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, 0, 0.067],
+          "euler": [0, 0, "hour_angle"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "minute_hand",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, 0, 0.071],
+          "euler": [0, 0, "minute_angle"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "boss",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 5,
+          "translation": [0, 0, 0.072],
+          "euler": [90, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "bracket",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "bracket", "index": "b" },
+          "mesh": 7,
+          "translation": [0, -0.215, 0],
+          "euler": [0, -90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [13]
+    },
+    {
+      "name": "crest",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": [0, 0.218, 0.04],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "face",
+      "extensions": { "JIG_recipe": { "mesh": 1, "translation": [0, 0.062, 0] } }
+    },
+    { "name": "glass", "extensions": { "JIG_recipe": { "mesh": 6 } } },
+    {
+      "name": "tick",
+      "extensions": {
+        "JIG_recipe": { "mesh": 2, "translation": [0, "0.168 - 0.009 * step(mod(i, 5), 0.5)", 0.065] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "numeral_{i}",
+          "repeat": { "count": 12, "index": "i" },
+          "mesh": 9,
+          "translation": [
+            "0.121 * sin(radians(30 * (i + 1)))",
+            "0.121 * cos(radians(30 * (i + 1)))",
+            0.065
+          ],
+          "euler": [0, 0, "-30 * (i + 1)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rosette_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 10,
+          "translation": [0.128, -0.045, "(2 * k - 1) * 0.02"],
+          "euler": ["(2 * k - 1) * 90", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

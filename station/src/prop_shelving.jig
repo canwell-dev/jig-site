@@ -1,0 +1,635 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 2, "min": 0.8, "max": 4, "unit": "m", "group": "Size" },
+        "height": { "default": 2.1, "min": 1.2, "max": 2.8, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["books", "parcels", "luggage", "lost_property"],
+          "default": "books",
+          "doc": "What it is for, and what stands on it: books (bookstall, 0.3 deep), parcels (parcels office), luggage (left luggage, deep shelves), lost property (a mixture). Retail (1980) later.",
+          "group": "Make"
+        },
+        "stock": {
+          "default": 0.85,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Goods left on the shelves (0 empty, 1 full).",
+          "unit": "%",
+          "group": "State"
+        },
+        "wood": { "type": "color", "default": [0.2, 0.08, 0.03, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "deal": { "wood": [0.55, 0.42, 0.26, 1] } },
+      "vars": {
+        "// layout": "bays at most 1 m wide between upright sides, shelves from the height (spacing by kind), back boarded, a plinth and a cornice; origin bottom centre, back at -dp/2",
+        "is_books": "kind == 'books'",
+        "is_parcels": "kind == 'parcels'",
+        "is_lug": "kind == 'luggage'",
+        "is_lost": "kind == 'lost_property'",
+        "dp": "0.3 * is_books + 0.5 * is_parcels + 0.6 * is_lug + 0.45 * is_lost",
+        "sg0": "0.33 * is_books + 0.45 * is_parcels + 0.55 * is_lug + 0.45 * is_lost",
+        "ns": "max(2, floor((height - 0.15) / sg0))",
+        "sg": "(height - 0.15) / ns",
+        "nb": "ceil(length / 1)",
+        "bw": "length / nb",
+        "nslot": "is_books * floor((bw - 0.04) / 0.04) + is_parcels * 3 + is_lug * 2 + is_lost * 3",
+        "sw": "(bw - 0.04) / max(nslot, 1)",
+        "csw": "max(0.1, sw - 0.04)",
+        "psw": "max(0.06, sw - 0.03)",
+        "hsw": "max(0.04, sw / 2 - 0.02)"
+      },
+      "meshes": [
+        {
+          "// 0 side": "",
+          "box": { "size": [0.025, "height", "dp"], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// 1 shelf": "",
+          "box": { "size": ["length - 0.02", 0.025, "dp - 0.015"], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// 2 back": "",
+          "box": { "size": ["length", "height - 0.05", 0.012] },
+          "material": 0
+        },
+        {
+          "// 3 cornice": "",
+          "box": { "size": ["length + 0.06", 0.06, "dp + 0.04"], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 4 plinth": "",
+          "box": { "size": ["length", 0.09, 0.02], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// 5 book": "",
+          "box": {
+            "size": [
+              "sw * (0.75 + 0.2 * hash(q, 3, seed))",
+              "0.17 + 0.09 * hash(q, 4, seed)",
+              "0.13 + 0.06 * hash(q, 5, seed)"
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 6 parcel": "brown paper",
+          "box": {
+            "size": [
+              "min(psw, 0.14 + 0.14 * hash(q, 6, seed))",
+              "0.08 + 0.14 * hash(q, 7, seed)",
+              "min(dp - 0.06, 0.18 + 0.18 * hash(q, 8, seed))"
+            ],
+            "radius": 0.006
+          },
+          "material": 2
+        },
+        {
+          "// 7 string": "tied both ways round a parcel",
+          "box": {
+            "size": [
+              "min(psw, 0.14 + 0.14 * hash(q, 6, seed)) + 0.003",
+              "0.08 + 0.14 * hash(q, 7, seed) + 0.003",
+              0.004
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 8 case": "leather case lying flat",
+          "box": {
+            "size": [
+              "min(csw, 0.42 + 0.1 * hash(q, 9, seed))",
+              "0.14 + 0.06 * hash(q, 10, seed)",
+              "min(dp - 0.08, 0.32)"
+            ],
+            "radius": 0.02
+          },
+          "material": 4
+        },
+        {
+          "// 9 case handle": "",
+          "loft": {
+            "path": [{ "arc": { "center": [0, 0, 0], "radius": 0.04, "from": 0, "to": 180 } }],
+            "sections": [{ "t": 0, "points": { "circle": 0.008 } }],
+            "sides": 8,
+            "steps": 16
+          },
+          "material": 4
+        },
+        {
+          "// 10 hatbox": "",
+          "cylinder": { "radius": "min(hsw, 0.15)", "height": 0.18, "sides": 28 },
+          "material": 5
+        },
+        {
+          "// 11 case strap": "",
+          "box": {
+            "size": [0.025, "0.145 + 0.06 * hash(q, 10, seed)", "min(dp - 0.08, 0.32) + 0.004"]
+          },
+          "material": 6
+        },
+        {
+          "// 12 label": "luggage or lost-property tag",
+          "box": { "size": [0.05, 0.03, 0.002] },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan support shelf_top_k": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length - 0.06) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (dp - 0.03) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 0.06) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (dp - 0.03) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length - 0.06) / 2 - 0.0125)",
+                "max(0.013500000000000002, (dp - 0.03) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length - 0.06) / 2 - 0.0125)",
+                "max(0.013500000000000002, (dp - 0.03) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use shelving_browse": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan use shelving_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0.02, "mounts": ["floor"], "tags": ["shelving", "storage"] },
+      "physics": {},
+      "baked_values": {
+        "length": 2,
+        "height": 2.1,
+        "kind": "books",
+        "stock": 0.85,
+        "wood": [0.2, 0.08, 0.03, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "shelving",
+      "children": [1, 2, 3, 4, 5, 6, 17, 18, 19, 20],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side {s}",
+          "repeat": { "count": "nb + 1", "index": "s" },
+          "mesh": 0,
+          "translation": ["-length / 2 + s * bw + 0.0125 - 0.025 * s / nb", "height / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf {k}",
+          "repeat": { "count": "ns", "index": "k" },
+          "mesh": 1,
+          "translation": [0, "0.1 + k * sg", 0.0075],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "height / 2", "-dp / 2 + 0.006"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cornice",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "height + 0.01", 0.01],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 4,
+          "translation": [0, 0.045, "dp / 2 - 0.02"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "children": [7, 8, 9, 10],
+      "extensions": {
+        "JIG_recipe": {
+          "name": "item {q}",
+          "repeat": {
+            "count": "nb * ns * nslot",
+            "index": "q",
+            "vars": {
+              "b": "mod(q, nslot)",
+              "c": "floor(q / nslot)",
+              "bay": "mod(c, nb)",
+              "k": "floor(c / nb)",
+              "tp": "is_parcels + is_lug * (2 + (hash(q, 2, seed) > 0.75)) + is_lost * (1 + floor(hash(q, 2, seed) * 3))"
+            }
+          },
+          "translation": [
+            "-length / 2 + bay * bw + 0.02 + (b + 0.5) * sw",
+            "0.1 + k * sg + 0.0125",
+            "0.01 + 0.02 * (hash(q, 11, seed) - 0.5)"
+          ],
+          "euler": [
+            0,
+            "(tp > 0) * 10 * (hash(q, 12, seed) - 0.5)",
+            "(tp == 0) * (hash(q, 13, seed) > 0.9) * 8"
+          ],
+          "visible": "(hash(q, 1, seed) < stock * 1.001) * (plan == 0)",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "book",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "tp == 0", "index": "t0" },
+          "mesh": 5,
+          "translation": [0, "(0.17 + 0.09 * hash(q, 4, seed)) / 2", 0]
+        }
+      }
+    },
+    {
+      "name": "parcel",
+      "children": [11, 12],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "tp == 1", "index": "t1" },
+          "mesh": 6,
+          "translation": [0, "(0.08 + 0.14 * hash(q, 7, seed)) / 2", 0]
+        }
+      }
+    },
+    {
+      "name": "case",
+      "children": [13, 14, 15],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "tp == 2", "index": "t2" },
+          "mesh": 8,
+          "translation": [0, "(0.14 + 0.06 * hash(q, 10, seed)) / 2", 0]
+        }
+      }
+    },
+    {
+      "name": "hatbox",
+      "children": [16],
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "tp == 3", "index": "t3" },
+          "mesh": 10,
+          "translation": [0, 0.09, 0]
+        }
+      }
+    },
+    { "name": "string across", "extensions": { "JIG_recipe": { "mesh": 7 } } },
+    {
+      "name": "string along",
+      "extensions": { "JIG_recipe": { "mesh": 7, "euler": [0, 90, 0], "scale": [1, 1, 1] } }
+    },
+    {
+      "name": "handle",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": [0, 0, "min(dp - 0.08, 0.32) / 2"],
+          "euler": [0, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "strap {s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 11,
+          "translation": ["(2 * s - 1) * min(csw, 0.42 + 0.1 * hash(q, 9, seed)) * 0.3", 0, 0]
+        }
+      }
+    },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "is_lost + is_lug * (hash(q, 14, seed) > 0.5)", "index": "lb" },
+          "mesh": 12,
+          "translation": [0.05, -0.02, "min(dp - 0.08, 0.32) / 2 + 0.02"],
+          "euler": [0, 0, 12]
+        }
+      }
+    },
+    {
+      "name": "lid band",
+      "extensions": {
+        "JIG_recipe": { "mesh": 12, "translation": [0, 0.06, "min(hsw, 0.15)"], "scale": [0.8, 0.8, 1] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_top_{k}",
+          "repeat": { "count": "ns", "index": "k" },
+          "translation": [0, "0.1 + k * sg + 0.0125", 0.0075],
+          "support": { "size": ["length - 0.06", "dp - 0.03"], "clear_height": "sg - 0.03" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelving_browse",
+          "translation": [0, 0, "dp / 2 + 0.45"],
+          "euler": [0, 180, 0],
+          "use": { "role": "browse", "pose": "stand" }
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelving_front",
+          "translation": [0, 1, "dp / 2 + 0.4"],
+          "clearance": { "size": ["length", 2, 0.8], "purpose": "use" }
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelf_top_k",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelving_browse",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shelving_front",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "book",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(mix(vec4(0.35, 0.04, 0.03, 1), vec4(0.04, 0.12, 0.25, 1), step(0.4, hash(q, 15, seed))), mix(vec4(0.05, 0.2, 0.08, 1), vec4(0.55, 0.42, 0.2, 1), step(0.5, hash(q, 16, seed))), step(0.7, hash(q, 17, seed)))",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "paper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.38, 0.2, 1), vec4(0.7, 0.55, 0.35, 1), (floor(hash(q, 18, seed) * 3) / 2))",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "string",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.8, 0.75, 0.6, 1], "density": 500 }
+        }
+      }
+    },
+    {
+      "name": "leather",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.25, 0.1, 0.04, 1), vec4(0.08, 0.05, 0.03, 1), (floor(hash(q, 19, seed) * 3) / 2))",
+            "density": 900
+          }
+        }
+      }
+    },
+    {
+      "name": "hatbox",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.7, 0.6, 0.45, 1), vec4(0.2, 0.3, 0.4, 1), step(0.5, hash(q, 20, seed)))",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "strap",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.1, 0.06, 0.03, 1], "density": 900 }
+        }
+      }
+    },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.85, 0.8, 0.6, 1], "density": 800 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

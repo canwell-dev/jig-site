@@ -1,0 +1,402 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 7.6,
+          "min": 6.1,
+          "max": 12.2,
+          "unit": "m",
+          "doc": "The front, along x.",
+          "group": "Size"
+        },
+        "depth": { "default": 6.1, "min": 5, "max": 9, "unit": "m", "group": "Size" },
+        "storeys": { "type": "int", "default": 2, "min": 1, "max": 2, "group": "Size" },
+        "pitch": { "default": 40, "min": 30, "max": 50, "unit": "deg", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "brick": { "type": "color", "default": [0.36, 0.11, 0.06, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.75, 0.68, 0.5, 1], "group": "Make" },
+        "leaf": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "curtain": { "type": "color", "default": [0.3, 0.03, 0.04, 1], "group": "Make" },
+        "glow": {
+          "default": 0.6,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "cut": {
+          "default": 0,
+          "min": 0,
+          "max": 5,
+          "unit": "m",
+          "doc": "Room view: the ground-floor walls stop at this height; the upper storey, roof and chimneys go (0: whole).",
+          "group": "View"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a brick house of kit_walls round a width x depth plan, front door in the middle of the front (+z), an upper storey of windows, a slate kit_roof with its ridge along x and gables at both ends, a kit_chimney on each gable",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "wt": 0.38,
+        "h1": 3.6,
+        "h2": 3,
+        "top": "h1 + h2 * (storeys - 1)",
+        "// bays": "an odd number of bays on the front and back, so the door is in the middle",
+        "bay": "width / (2 * floor(width / 5.2) + 1)",
+        "rise": "hd * tan(radians(pitch))",
+        "whole": "cut == 0"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "kit_wall.jig" },
+        { "uri": "kit_roof.jig" },
+        { "uri": "kit_chimney.jig" },
+        { "uri": "kit_floor.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 doorstep": "a stone step before the front door",
+          "box": { "size": [1.6, 0.15, 0.5], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 1
+        },
+        {
+          "// plan movement front_door_way": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 2
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["house", "building"] },
+      "physics": {},
+      "baked_values": {
+        "width": 7.6,
+        "depth": 6.1,
+        "storeys": 2,
+        "pitch": 40,
+        "seed": 0,
+        "brick": [0.36, 0.11, 0.06, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "frame": [0.75, 0.68, 0.5, 1],
+        "leaf": [0.03, 0.12, 0.06, 1],
+        "curtain": [0.3, 0.03, 0.04, 1],
+        "glow": 0.6,
+        "light_color": [1, 0.62, 0.25, 1],
+        "cut": 0,
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "stationmaster_house",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "floor",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 3,
+          "values": {
+            "width": "width - 2 * wt + 0.04",
+            "depth": "depth - 2 * wt + 0.04",
+            "finish": "boards",
+            "seed": "seed"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_{w}",
+          "repeat": {
+            "each": [
+              { "wx": 0, "wz": "hd - wt / 2", "wy": 0, "wl": "width", "wb": "bay" },
+              { "wx": 0, "wz": "-hd + wt / 2", "wy": 180, "wl": "width", "wb": "bay" },
+              {
+                "wx": "hw - wt / 2",
+                "wz": 0,
+                "wy": 90,
+                "wl": "depth - 2 * wt",
+                "wb": 2.6
+              },
+              {
+                "wx": "-hw + wt / 2",
+                "wz": 0,
+                "wy": -90,
+                "wl": "depth - 2 * wt",
+                "wb": 2.6
+              }
+            ],
+            "index": "w"
+          },
+          "model": 0,
+          "translation": ["wx", 0, "wz"],
+          "euler": [0, "wy", 0],
+          "values": {
+            "length": "wl",
+            "height": "h1",
+            "bay": "wb",
+            "doors": "w == 0",
+            "seed": "seed * 7 + w",
+            "glow": "glow",
+            "brick": "brick",
+            "stone": "stone",
+            "frame": "frame",
+            "leaf": "leaf",
+            "curtain": "curtain",
+            "light_color": "light_color",
+            "cut": "cut",
+            "plan": "plan",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_{w}",
+          "repeat": {
+            "each": [
+              { "wx": 0, "wz": "hd - wt / 2", "wy": 0, "wl": "width", "wb": "bay" },
+              { "wx": 0, "wz": "-hd + wt / 2", "wy": 180, "wl": "width", "wb": "bay" },
+              {
+                "wx": "hw - wt / 2",
+                "wz": 0,
+                "wy": 90,
+                "wl": "depth - 2 * wt",
+                "wb": 2.6
+              },
+              {
+                "wx": "-hw + wt / 2",
+                "wz": 0,
+                "wy": -90,
+                "wl": "depth - 2 * wt",
+                "wb": 2.6
+              }
+            ],
+            "index": "w"
+          },
+          "model": 0,
+          "translation": ["wx", "h1", "wz"],
+          "euler": [0, "wy", 0],
+          "visible": "whole",
+          "values": {
+            "length": "wl",
+            "height": "h2",
+            "bay": "wb",
+            "seed": "seed * 7 + 4 + w",
+            "glow": "glow",
+            "brick": "brick",
+            "stone": "stone",
+            "frame": "frame",
+            "curtain": "curtain",
+            "light_color": "light_color",
+            "plan": "plan",
+            "lod": "lod"
+          },
+          "if": "storeys > 1"
+        }
+      }
+    },
+    {
+      "name": "roof",
+      "extensions": {
+        "JIG_recipe": {
+          "model": 1,
+          "translation": [0, "top", 0],
+          "euler": [0, 90, 0],
+          "visible": "(whole) * (plan == 0)",
+          "values": {
+            "span": "depth",
+            "length": "width",
+            "pitch": "pitch",
+            "gables": 2,
+            "seed": "seed",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "stone"
+          },
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "model": 2,
+          "translation": ["(2 * s - 1) * (hw - 0.45)", "top + rise - 0.3", 0],
+          "euler": [0, 90, 0],
+          "visible": "(whole) * (plan == 0)",
+          "values": {
+            "pots": 2,
+            "height": 1.6,
+            "seed": "seed + s",
+            "brick": "brick",
+            "stone": "stone"
+          },
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "doorstep",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.075, "hd + 0.25"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_door_way",
+          "translation": [0, 1, "depth / 2 + 1"],
+          "clearance": { "size": [1.6, 2, 1], "purpose": "movement" }
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 1,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_front_door_way",
+          "mesh": 2,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

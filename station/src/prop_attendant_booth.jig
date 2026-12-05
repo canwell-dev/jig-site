@@ -1,0 +1,837 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1.4, "min": 1.1, "max": 2.2, "unit": "m", "group": "Size" },
+        "depth": { "default": 1.1, "min": 0.9, "max": 1.6, "unit": "m", "group": "Size" },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "unit": "deg",
+          "live": true,
+          "doc": "The half-door in the +x side.",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.06, 0.16, 0.09, 1],
+          "doc": "Body paint.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.78, 0.72, 0.55, 1],
+          "doc": "Lining, fascia and glazing bars.",
+          "group": "Make"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.3, 0.15, 0.06, 1],
+          "doc": "Counter ledge and fittings inside.",
+          "group": "Make"
+        },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 3,
+          "live": true,
+          "doc": "Warm light behind the glass.",
+          "group": "State"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "lit": { "glow": 1 }, "maroon": { "paint": [0.25, 0.03, 0.025, 1] } },
+      "vars": {
+        "// layout": "a timber kiosk: panelled walls to 1.0 m, glazing above to 2.1 m, a flat roof with cornice; the front has a serving opening over a counter ledge, a half-door in the +x side",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "wt": 0.04,
+        "lh": 1,
+        "gh": 2.1,
+        "ow": "min(0.6, width - 0.5)",
+        "pw": "(width - ow) / 2 - 0.04"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 wall_x": "",
+          "box": { "size": ["width", "lh", "wt"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 1 wall_z": "",
+          "box": { "size": ["wt", "lh", "depth"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 2 door_leaf": "",
+          "box": { "size": ["wt", "lh - 0.04", 0.6], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 3 raised": "",
+          "box": { "size": ["pw - 0.1", 0.55, 0.012], "radius": 0.01 },
+          "material": 0
+        },
+        { "// 4 lining": "", "box": { "size": ["pw - 0.06", 0.6, 0.004] }, "material": 1 },
+        {
+          "// 5 plinth": "",
+          "box": { "size": ["width + 0.03", 0.1, "depth + 0.03"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 6 post": "",
+          "box": { "size": [0.06, "gh", 0.06], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 7 mullion": "",
+          "box": { "size": [0.04, "gh - lh", 0.04], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 8 pane_x": "",
+          "box": { "size": ["pw", "gh - lh - 0.1", 0.006] },
+          "material": 3
+        },
+        {
+          "// 9 pane_z": "",
+          "box": { "size": [0.006, "gh - lh - 0.1", "depth - 0.1"] },
+          "material": 3
+        },
+        {
+          "// 10 back_wall": "",
+          "box": { "size": ["width", "gh - lh", "wt"] },
+          "material": 0
+        },
+        {
+          "// 11 transom": "",
+          "box": { "size": ["ow + 0.08", 0.1, 0.05], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 12 roof": "",
+          "box": { "size": ["width + 0.16", 0.06, "depth + 0.16"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// 13 cornice": "",
+          "box": { "size": ["width + 0.1", 0.08, "depth + 0.1"], "radius": 0.02 },
+          "material": 1
+        },
+        {
+          "// 14 fascia": "",
+          "box": { "size": ["width", 0.18, 0.03], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 15 sign": "",
+          "text": { "text": "ATTENDANT", "size": 0.07, "depth": 0.004, "stroke": 0.01 },
+          "material": 7
+        },
+        {
+          "// 16 ledge": "",
+          "box": { "size": ["ow + 0.2", 0.04, 0.3], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 17 shelf": "",
+          "box": { "size": ["width - 0.12", 0.025, 0.25] },
+          "material": 2
+        },
+        {
+          "// 18 towel": "",
+          "box": { "size": [0.2, 0.05, 0.16], "radius": 0.015 },
+          "material": 4
+        },
+        {
+          "// 19 soap": "",
+          "box": { "size": [0.07, 0.025, 0.045], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 20 bowl": "penny bowl",
+          "lathe": {
+            "profile": [[0, 0], [0.05, 0], [0.08, 0.035, 0, 0.01], [0.075, 0.04]],
+            "sides": 20,
+            "caps": "none",
+            "thickness": 0.004
+          },
+          "material": 6
+        },
+        {
+          "// 21 stool_seat": "",
+          "cylinder": { "radius": 0.17, "height": 0.04, "sides": 20 },
+          "material": 2
+        },
+        {
+          "// 22 stool_leg": "",
+          "cylinder": { "radius": 0.016, "height": 0.6, "sides": 10 },
+          "material": 2
+        },
+        { "// 23 knob": "", "sphere": { "radius": 0.02, "sides": 12 }, "material": 6 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use booth_serve": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use booth_buy": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use booth_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan access booth_door": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 10
+        }
+      ],
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["attendant_booth", "lavatory"] },
+      "physics": {},
+      "clips": { "open": { "length": 1.2, "values": { "door_open": "90 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "width": 1.4,
+        "depth": 1.1,
+        "door_open": 0,
+        "paint": [0.06, 0.16, 0.09, 1],
+        "trim": [0.78, 0.72, 0.55, 1],
+        "wood": [0.3, 0.15, 0.06, 1],
+        "glow": 0,
+        "seed": 0,
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "coach_paint" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.85, 0.9, 0.88, 1],
+            "clear": 0.85,
+            "glow": "glow",
+            "light_color": [1, 0.7, 0.35, 1]
+          }
+        }
+      }
+    },
+    {
+      "name": "linen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.93, 0.92, 0.88, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "soap",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.55, 0.3, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "lettering",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "attendant_booth" } },
+      "children": [1, 2, 6, 7, 8, 9, 12, 13, 22, 24, 26, 29, 32, 33, 34, 35, 36, 37]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "translation": [0, 0.05, 0],
+          "mesh": 5,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_wall",
+          "translation": [0, "lh / 2", "hd - wt / 2"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel_{p}",
+          "repeat": { "count": 2, "index": "p" },
+          "translation": ["(2 * p - 1) * (ow / 2 + 0.04 + pw / 2)", 0.03, "wt / 2"]
+        }
+      },
+      "children": [4, 5]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "lining", "translation": [0, 0, 0.002], "mesh": 4 } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "raised", "translation": [0, 0, 0.006], "mesh": 3 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_wall_low",
+          "translation": [0, "lh / 2", "-hd + wt / 2"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "left_wall",
+          "translation": ["-hw + wt / 2", "lh / 2", 0],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "right_wall",
+          "translation": ["hw - wt / 2", "lh / 2", "-0.33"],
+          "scale": [1, 1, "(depth - 0.66) / depth"],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_pivot",
+          "translation": ["hw - wt / 2", "lh / 2", "hd - 0.06"],
+          "euler": [0, "-door_open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": [-100, 0] } },
+          "body": { "mass": 10 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "half_door", "translation": [0, 0.01, -0.3], "mesh": 2 } },
+      "children": [11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "door_knob", "translation": [0.03, 0.1, -0.22], "mesh": 23 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "post_{c}",
+          "repeat": { "count": 4, "index": "c" },
+          "translation": [
+            "(2 * mod(c, 2) - 1) * (hw - 0.03)",
+            "gh / 2",
+            "(2 * floor(c / 2) - 1) * (hd - 0.03)"
+          ],
+          "mesh": 6,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper",
+          "translation": [0, "lh", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14, 15, 16, 17, 18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_pane_{f}",
+          "repeat": { "count": 2, "index": "f" },
+          "translation": ["(2 * f - 1) * (ow / 2 + 0.02 + pw / 2)", "(gh - lh) / 2 - 0.05", "hd - 0.03"],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "opening_mullion_{m}",
+          "repeat": { "count": 2, "index": "m" },
+          "translation": ["(2 * m - 1) * (ow / 2 + 0.02)", "(gh - lh) / 2", "hd - 0.03"],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "transom",
+          "translation": [0, "gh - lh - 0.25", "hd - 0.03"],
+          "mesh": 11
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_pane_{sd}",
+          "repeat": { "count": 2, "index": "sd" },
+          "translation": ["(2 * sd - 1) * (hw - 0.03)", "(gh - lh) / 2 - 0.05", 0],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_wall_high",
+          "translation": [0, "(gh - lh) / 2", "-hd + wt / 2"],
+          "mesh": 10
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "shelf", "translation": [0, 0.45, "-hd + 0.165"], "mesh": 17 }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "towel_{t}",
+          "repeat": { "count": "floor((width - 0.2) / 0.24)", "index": "t" },
+          "translation": ["-hw + 0.18 + t * 0.24", 0.0375, 0]
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "towel_stack_{t}_{k}",
+          "repeat": { "count": "1 + floor(3 * hash(t, seed))", "index": "k" },
+          "translation": [0, "k * 0.05", 0],
+          "euler": [0, "8 * (hash(t, k, seed) - 0.5)", 0],
+          "mesh": 18
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "translation": [0, "gh + 0.11", 0],
+          "mesh": 12,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cornice", "translation": [0, -0.06, 0], "mesh": 13 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fascia",
+          "translation": [0, "gh - 0.03", "hd + 0.03"],
+          "mesh": 14,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign", "translation": [0, 0, 0.017], "mesh": 15 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ledge",
+          "translation": [0, "lh + 0.02", "hd - 0.05"],
+          "mesh": 16,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [27, 28]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "penny_bowl", "translation": [0.12, 0.02, 0.05], "mesh": 20 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "soap_{sp}",
+          "repeat": { "count": 3, "index": "sp" },
+          "translation": ["-0.15 + sp * 0.08", 0.0325, 0.04],
+          "euler": [0, "20 * hash(sp, seed)", 0],
+          "mesh": 19
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stool",
+          "translation": [0, 0, "-hd + 0.45"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [30, 31]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "stool_seat", "translation": [0, 0.62, 0], "mesh": 21 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stool_leg_{sl}",
+          "repeat": { "count": 3, "index": "sl" },
+          "translation": ["0.11 * cos(radians(sl * 120))", 0.3, "0.11 * sin(radians(sl * 120))"],
+          "mesh": 22
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth_serve",
+          "translation": [0, 0, "-depth / 2 + 0.45"],
+          "use": {
+            "role": "serve",
+            "pose": "sit",
+            "group": "staff",
+            "seat": {
+              "back": [0, 0.95, -0.2],
+              "knee": [0, 0.62, 0.2],
+              "foot": [0, 0, 0.1],
+              "angle": 95
+            }
+          }
+        }
+      },
+      "children": [38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth_buy",
+          "translation": [0, 0, "depth / 2 + 0.5"],
+          "euler": [0, 180, 0],
+          "use": { "role": "buy", "pose": "stand", "group": "window" }
+        }
+      },
+      "children": [39]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth_front",
+          "translation": [0, 1, "depth / 2 + 0.45"],
+          "clearance": { "size": ["width", 2, 0.7], "purpose": "use" }
+        }
+      },
+      "children": [40]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth_door",
+          "translation": ["width / 2 + 0.4", 1, "depth / 2 - 0.36"],
+          "clearance": { "size": [0.7, 2, 0.7], "purpose": "access" }
+        }
+      },
+      "children": [41]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth_light",
+          "translation": [0, 1.9, 0],
+          "collider": false,
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "gas_flame" },
+            "/color": [1, 0.7, 0.35],
+            "/intensity": "6 * glow",
+            "/range": 5
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_booth_serve",
+          "mesh": 25,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_booth_buy",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_booth_front",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_booth_door",
+          "mesh": 28,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

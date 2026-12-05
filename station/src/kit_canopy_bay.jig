@@ -1,0 +1,763 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 3.05, "min": 1.2, "max": 6.1, "unit": "m", "group": "Size" },
+        "height": { "default": 3.4, "min": 2.6, "max": 4.4, "unit": "m", "group": "Size" },
+        "depth": { "default": 4.2, "min": 2, "max": 7, "unit": "m", "group": "Size" },
+        "pitch": { "default": 9, "min": 3, "max": 20, "unit": "deg", "group": "Make" },
+        "kind": {
+          "type": "choice",
+          "options": ["iron", "concrete", "steel", "glass"],
+          "default": "iron",
+          "doc": "iron: Victorian cast-iron columns, glazed butterfly roof and valance; concrete: 1930s cantilevered concrete umbrella; steel: 1930s-60s steel umbrella with sheeted roof and deep fascia; glass: 1990s tubular steel, glass roof hung from masts.",
+          "group": "Make"
+        },
+        "iron": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "trim": { "type": "color", "default": [0.75, 0.66, 0.45, 1], "group": "Make" },
+        "concrete": {
+          "type": "color",
+          "default": [0.6, 0.59, 0.55, 1],
+          "doc": "Concrete (kind concrete).",
+          "group": "Make"
+        },
+        "frame": {
+          "type": "color",
+          "default": [0.78, 0.8, 0.82, 1],
+          "doc": "Painted tubular steel (kind glass).",
+          "group": "Make"
+        },
+        "columns": {
+          "type": "int",
+          "default": 2,
+          "min": 0,
+          "max": 2,
+          "doc": "Columns placed under the beam: 0 none (placed by a row of bays), 1 at the -x end, 2 at both ends.",
+          "group": "Size"
+        },
+        "ends": {
+          "type": "int",
+          "default": -1,
+          "min": -1,
+          "max": 2,
+          "doc": "Column arms and rods (kinds steel, glass): -1 as columns, 0 none, 1 at the -x end, 2 at both ends. A row whose columns are placed apart (columns 0) sets this.",
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "green_cream": { "iron": [0.03, 0.12, 0.06, 1], "trim": [0.75, 0.66, 0.45, 1] },
+        "maroon_gilt": { "iron": [0.2, 0.025, 0.03, 1], "trim": [0.62, 0.42, 0.1, 1] },
+        "plain_black": { "iron": [0.012, 0.012, 0.014, 1], "trim": [0.3, 0.27, 0.22, 1] }
+      },
+      "vars": {
+        "// layout": "a butterfly roof: the gutter beam sits on the columns (its underside at height, z = 0), each slope rises out to an eave with a valance; width is the bay along x",
+        "y0": "height + 0.3",
+        "z0": 0.12,
+        "run": "depth / 2 - z0",
+        "len": "run / cos(radians(pitch))",
+        "ye": "y0 + run * tan(radians(pitch))",
+        "// bars": "glazing bars every ~0.55 m, one at each end",
+        "nbar": "floor(width / 0.55) + 1",
+        "// boards": "valance boards ~0.12 m wide",
+        "nb": "floor(width / 0.12)",
+        "bw": "width / nb",
+        "hb": "bw / 2 - 0.003",
+        "k": 0.5523,
+        "// modern": "kinds concrete, steel and glass: hd half the depth; steel slopes rise 5 degrees outward from the spine beam top sy, glass slopes 4 degrees from gy",
+        "hd": "depth / 2",
+        "sy": "height + 0.42",
+        "ls": "hd / cos(radians(5))",
+        "nrib": "max(2, floor(width / 0.25))",
+        "gy": "height + 0.28",
+        "lg": "(hd - 0.05) / cos(radians(4))",
+        "// rods": "from the mast top (height + 1.52) down to each arm tip",
+        "rz": "0.05 + (lg - 0.15) * cos(radians(4))",
+        "ry": "height + 1.52 - (gy + (lg - 0.15) * sin(radians(4)) - 0.07)",
+        "ne": "mix(ends, columns, ends < 0)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 gutter beam": "box girder on the column tops",
+          "box": { "size": ["width", 0.3, 0.2], "radius": "0.01 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 1 beam flange": "top and bottom flanges",
+          "box": { "size": ["width", 0.03, 0.26], "radius": "0.006 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 2 gutter": "lead-lined trough between the slopes",
+          "box": { "size": ["width", 0.05, 0.22], "radius": "0.008 * max(0, 1 - lod)" },
+          "material": 3
+        },
+        {
+          "// 3 glazing bar": "a T-bar along the slope",
+          "box": { "size": [0.035, 0.06, "len"], "radius": "0.006 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 4 glass": "one sheet per slope, between the bars",
+          "box": { "size": ["width", 0.008, "len"] },
+          "material": 2
+        },
+        {
+          "// 5 purlin": "cross members under the glass",
+          "box": { "size": ["width", 0.06, 0.05], "radius": "0.006 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// 6 fascia": "eave rail the valance hangs from",
+          "box": { "size": ["width", 0.1, 0.05], "radius": "0.008 * max(0, 1 - lod)" },
+          "material": 1
+        },
+        {
+          "// 7 valance board": "a pointed board with a slot and a roundel cut out",
+          "extrude": {
+            "depth": 0.022,
+            "bevel": "0.003 * max(0, 1 - lod)",
+            "outline": [
+              ["-hb", 0],
+              ["-hb", -0.3],
+              ["-hb * 0.45", -0.39, 0, 0, "-0.02", "0.02"],
+              [0, -0.47],
+              ["hb * 0.45", -0.39, "0.02", "0.02", 0, 0],
+              ["hb", -0.3],
+              ["hb", 0]
+            ],
+            "holes": [
+              [
+                [-0.009, -0.24],
+                [0.009, -0.24],
+                [0.009, -0.12, 0, 0.012, 0, 0],
+                [0, -0.1],
+                [-0.009, -0.12, 0, 0, 0, 0.012]
+              ],
+              [
+                [0.02, -0.33, 0, "0.02 * k"],
+                [0, -0.31, "-0.02 * k", 0],
+                [-0.02, -0.33, 0, "-0.02 * k"],
+                [0, -0.35, "0.02 * k", 0]
+              ]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 8 finial": "a ball on each end of the gutter beam",
+          "lathe": {
+            "profile": [
+              [0.04, 0],
+              [0.05, 0.03, 0, 0.02],
+              [0.012, 0.07],
+              [0.03, 0.1, 0, 0.02],
+              [0, 0.13]
+            ],
+            "sides": 20
+          },
+          "material": 1,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// c_slab": "the cantilevered slab: a deep spine beam thinning to the edges, upstand lips, falls to the middle",
+          "extrude": {
+            "depth": "width",
+            "bevel": "0.012 * max(0, 1 - lod)",
+            "outline": [
+              [-0.2, 0],
+              [0.2, 0],
+              [0.3, 0.22],
+              ["hd", 0.4],
+              ["hd", 0.62],
+              ["hd - 0.08", 0.62],
+              ["hd - 0.08", 0.55],
+              [0, 0.5],
+              ["0.08 - hd", 0.55],
+              ["0.08 - hd", 0.62],
+              ["-hd", 0.62],
+              ["-hd", 0.4],
+              [-0.3, 0.22]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// c_light": "opal light fitting under the slab",
+          "box": {
+            "size": ["min(1.2, width - 0.4)", 0.06, 0.16],
+            "radius": "0.025 * max(0, 1 - lod)"
+          },
+          "material": 6
+        },
+        {
+          "// s_web": "spine beam web",
+          "box": { "size": ["width", 0.36, 0.012] },
+          "material": 0
+        },
+        {
+          "// s_arm": "tapered cantilever plate girder over a column",
+          "extrude": {
+            "depth": 0.16,
+            "bevel": "0.008 * max(0, 1 - lod)",
+            "outline": [
+              ["-hd", "sy - height - 0.14 + hd * 0.0875"],
+              [-0.15, 0],
+              [0.15, 0],
+              ["hd", "sy - height - 0.14 + hd * 0.0875"],
+              ["hd", "sy - height + hd * 0.0875"],
+              [0, 0.42],
+              ["-hd", "sy - height + hd * 0.0875"]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// s_sheet": "troughed steel roof sheet",
+          "box": { "size": ["width", 0.03, "ls"] },
+          "material": 7
+        },
+        {
+          "// s_rib": "a trough rib",
+          "box": { "size": [0.06, 0.05, "ls"], "radius": "0.01 * max(0, 1 - lod)" },
+          "material": 7
+        },
+        {
+          "// s_purlin": "",
+          "box": { "size": ["width", 0.12, 0.07], "radius": "0.006 * max(0, 1 - lod)" },
+          "material": 0
+        },
+        {
+          "// s_fascia": "deep painted fascia board",
+          "box": { "size": ["width", 0.4, 0.05], "radius": "0.01 * max(0, 1 - lod)" },
+          "material": 1
+        },
+        {
+          "// g_spine": "spine tube along the canopy",
+          "cylinder": { "radius": 0.13, "height": "width", "sides": 24, "caps": "none" },
+          "material": 5,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// g_arm": "tube arm under the glass",
+          "cylinder": { "radius": 0.06, "height": "lg", "sides": 16 },
+          "material": 5,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// g_bar": "glazing bar",
+          "box": { "size": [0.04, 0.07, "lg"], "radius": "0.01 * max(0, 1 - lod)" },
+          "material": 5
+        },
+        {
+          "// g_glass": "laminated glass, one sheet a slope",
+          "box": { "size": ["width", 0.02, "lg"] },
+          "material": 2
+        },
+        {
+          "// g_edge": "edge gutter",
+          "box": { "size": ["width", 0.12, 0.12], "radius": "0.03 * max(0, 1 - lod)" },
+          "material": 5
+        },
+        {
+          "// g_rod": "tie rod from the mast to an arm tip",
+          "cylinder": { "radius": 0.014, "height": "sqrt(rz * rz + ry * ry)", "sides": 8 },
+          "material": 5,
+          "reduce": "pow(0.5, lod)"
+        },
+        {
+          "// plan canopy_edge": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "dash": [0.24, 0.21],
+            "outline": [
+              ["-(width / 2)", "-(depth / 2)"],
+              ["width / 2", "-(depth / 2)"],
+              ["width / 2", "depth / 2"],
+              ["-(width / 2)", "depth / 2"]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "baked_values": {
+        "width": 3.05,
+        "height": 3.4,
+        "depth": 4.2,
+        "pitch": 9,
+        "kind": "iron",
+        "iron": [0.03, 0.12, 0.06, 1],
+        "trim": [0.75, 0.66, 0.45, 1],
+        "concrete": [0.6, 0.59, 0.55, 1],
+        "frame": [0.78, 0.8, 0.82, 1],
+        "columns": 2,
+        "plan": false,
+        "ends": -1,
+        "lod": 0,
+        "wear": 0
+      },
+      "models": [{ "uri": "kit_canopy_column.jig" }],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["canopy"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "valance",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(trim, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.8, 0.88, 0.86, 1], "clear": 0.7 }
+        }
+      }
+    },
+    {
+      "name": "lead",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "lead" } } }
+    },
+    {
+      "name": "concrete",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(concrete, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2400
+          }
+        }
+      }
+    },
+    {
+      "name": "tube",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(frame, vec4(0.22, 0.2, 0.18, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "opal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.92, 0.92, 0.88, 1], "clear": 0 }
+        }
+      }
+    },
+    {
+      "name": "sheet",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(mix(iron, vec4(0.25, 0.25, 0.26, 1), 0.6), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [12] }],
+  "nodes": [
+    {
+      "name": "gutter_beam",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, "height + 0.15", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flange_{f}",
+          "repeat": { "count": 2, "index": "f" },
+          "mesh": 1,
+          "translation": [0, "height + 0.015 + f * 0.27", 0]
+        }
+      }
+    },
+    {
+      "name": "gutter",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, "y0 + 0.025", 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "finial_{e}",
+          "repeat": { "count": 2, "index": "e" },
+          "mesh": 8,
+          "translation": ["(e - 0.5) * (width + 0.02)", "y0 + 0.05", 0],
+          "euler": [0, 0, "(1 - 2 * e) * 90"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": [1, 1, "1 - 2 * s"]
+        }
+      },
+      "children": [5, 6, 7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slope_{s}",
+          "translation": [0, "y0 + 0.05", "z0"],
+          "euler": ["-pitch", 0, 0]
+        }
+      },
+      "children": [8, 9, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "fascia_{s}", "mesh": 6, "translation": [0, "ye + 0.02", "depth / 2"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "valance_{s}.{b}",
+          "repeat": { "count": "nb", "index": "b" },
+          "mesh": 7,
+          "translation": ["-width / 2 + bw * (b + 0.5)", "ye - 0.02", "depth / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{s}.{i}",
+          "repeat": { "count": "nbar", "index": "i" },
+          "mesh": 3,
+          "translation": ["-width / 2 + 0.02 + (width - 0.04) * i / (nbar - 1)", 0.008, "len / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "glass_{s}", "mesh": 4, "translation": [0, 0.004, "len / 2"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "purlin_{s}.{p}",
+          "repeat": { "count": 2, "index": "p" },
+          "mesh": 5,
+          "translation": [0, -0.09, "len * (0.4 + 0.45 * p)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column_{c}",
+          "repeat": { "count": "columns", "index": "c" },
+          "model": 0,
+          "translation": ["(c - 0.5) * width", 0, 0],
+          "values": {
+            "height": "height",
+            "iron": "iron",
+            "trim": "trim",
+            "kind": "kind",
+            "concrete": "concrete",
+            "frame": "frame",
+            "lod": "lod"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "canopy_bay",
+      "children": [13, 14, 17, 28, 11, 37],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "iron_roof",
+          "repeat": { "count": "kind == 0", "index": "k_iron" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [0, 1, 2, 3, 4]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "concrete_roof",
+          "repeat": { "count": "kind == 1", "index": "k_conc" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slab",
+          "mesh": 9,
+          "translation": [0, "height", 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "light_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 10,
+          "translation": [0, "height + 0.27", "(2 * s - 1) * 0.6"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "steel_roof",
+          "repeat": { "count": "kind == 2", "index": "k_steel" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [18, 19, 20, 21, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "spine_web", "mesh": 11, "translation": [0, "height + 0.21", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spine_flange_{f}",
+          "repeat": { "count": 2, "index": "f" },
+          "mesh": 1,
+          "translation": [0, "height + 0.015 + f * 0.39", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "spine_gutter", "mesh": 2, "translation": [0, "sy + 0.025", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm_{c}",
+          "repeat": { "count": "ne", "index": "c" },
+          "mesh": 12,
+          "translation": ["(c - 0.5) * width", "height", 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "steel_side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": [1, 1, "1 - 2 * s"]
+        }
+      },
+      "children": [23, 27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "steel_slope_{s}",
+          "translation": [0, "sy + 0.015", 0],
+          "euler": [-5, 0, 0]
+        }
+      },
+      "children": [24, 25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sheet_{s}", "mesh": 13, "translation": [0, 0, "ls / 2"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rib_{s}.{i}",
+          "repeat": { "count": "nrib", "index": "i" },
+          "mesh": 14,
+          "translation": ["-width / 2 + (i + 0.5) * width / nrib", 0.035, "ls / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "purlin_{s}.{p}",
+          "repeat": { "count": 3, "index": "p" },
+          "mesh": 15,
+          "translation": [0, -0.075, "ls * (0.25 + 0.33 * p)"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fascia_{s}",
+          "mesh": 16,
+          "translation": [0, "sy + hd * 0.0875 - 0.12", "hd + 0.03"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "glass_roof",
+          "repeat": { "count": "kind == 3", "index": "k_glass" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [29, 30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spine_tube",
+          "mesh": 17,
+          "translation": [0, "height + 0.13", 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "glass_side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "scale": [1, 1, "1 - 2 * s"]
+        }
+      },
+      "children": [31, 36]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "glass_slope_{s}", "translation": [0, "gy", 0.05], "euler": [-4, 0, 0] }
+      },
+      "children": [32, 33, 34, 35]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm_{s}.{c}",
+          "repeat": { "count": "ne", "index": "c" },
+          "mesh": 18,
+          "translation": ["(c - 0.5) * width", -0.07, "lg / 2"],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bar_{s}.{i}",
+          "repeat": { "count": "nbar", "index": "i" },
+          "mesh": 19,
+          "translation": ["-width / 2 + 0.02 + (width - 0.04) * i / (nbar - 1)", 0.035, "lg / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "glass_{s}", "mesh": 20, "translation": [0, 0.08, "lg / 2"] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "edge_{s}", "mesh": 21, "translation": [0, 0.03, "lg"] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rod_{s}.{c}",
+          "repeat": { "count": "ne", "index": "c" },
+          "mesh": 22,
+          "translation": ["(c - 0.5) * width", "height + 1.52 - ry / 2", "rz / 2"],
+          "euler": ["-degrees(atan(rz, ry))", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_canopy_edge",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

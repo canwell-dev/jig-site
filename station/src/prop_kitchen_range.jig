@@ -1,0 +1,794 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 1.6,
+          "min": 1.2,
+          "max": 2.4,
+          "unit": "m",
+          "doc": "Fire in the middle, an oven each side that takes up the rest.",
+          "group": "Size"
+        },
+        "kettle": { "type": "bool", "default": true, "group": "Make" },
+        "iron": { "type": "color", "default": [0.035, 0.034, 0.038, 1], "group": "Make" },
+        "copper": { "type": "color", "default": [0.75, 0.32, 0.16, 1], "group": "Make" },
+        "wear": { "default": 0, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "glow": {
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "door_open": {
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "unit": "deg",
+          "live": true,
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "cold": { "glow": 0 }, "baking": { "door_open": 80 } },
+      "vars": {
+        "// layout": "close range 0.6 deep, hot plate at 0.82; fire 0.5 wide in the middle, ovens fill the sides; a back with a warming shelf",
+        "d": 0.6,
+        "top_y": 0.82,
+        "ow": "(width - 0.62) / 2",
+        "dw": "ow - 0.05",
+        "nh": "max(2, floor(width / 0.45))",
+        "hp": "(width - 0.24) / nh",
+        "tone": "mix(iron, vec4(0.18, 0.12, 0.09, 1), wear * 0.4)"
+      },
+      "meshes": [
+        {
+          "// 0 plinth": "",
+          "box": { "size": ["width + 0.04", 0.08, "d + 0.03"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 1 body": "",
+          "box": { "size": ["width", "top_y - 0.11", "d"] },
+          "material": 0
+        },
+        {
+          "// 2 hot plate": "polished steel edge",
+          "box": { "size": ["width + 0.03", 0.035, "d + 0.03"], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 3 hob lid": "",
+          "cylinder": { "radius": 0.1, "height": 0.012, "sides": 32 },
+          "material": 0
+        },
+        {
+          "// 4 lid lifter": "",
+          "box": { "size": [0.05, 0.01, 0.014], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// 5 oven door frame": "hinge edge at x 0",
+          "extrude": {
+            "depth": 0.025,
+            "bevel": 0.006,
+            "outline": [[0, -0.25], ["dw", -0.25], ["dw", 0.25], [0, 0.25]],
+            "holes": [[[0.05, -0.2], ["dw - 0.05", -0.2], ["dw - 0.05", 0.2], [0.05, 0.2]]]
+          },
+          "material": 0
+        },
+        {
+          "// 6 oven door panel": "bright steel",
+          "box": { "size": ["dw - 0.1", 0.4, 0.014], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 7 latch handle": "",
+          "box": { "size": [0.024, 0.14, 0.022], "radius": 0.009 },
+          "material": 2
+        },
+        {
+          "// 8 fire": "coals and flame tongues",
+          "extrude": {
+            "depth": 0.03,
+            "outline": [
+              [-0.2, 0],
+              [0.2, 0],
+              [0.2, 0.12],
+              [0.14, 0.2, -0.02, 0],
+              [0.08, 0.13],
+              [0.02, 0.22, -0.02, 0],
+              [-0.04, 0.12],
+              [-0.1, 0.2, -0.02, 0],
+              [-0.16, 0.12],
+              [-0.2, 0.16]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 9 firebox": "sooty recess behind the bars",
+          "box": { "size": [0.44, 0.3, 0.02] },
+          "material": 4
+        },
+        {
+          "// 10 grate bar": "",
+          "box": { "size": [0.46, 0.018, 0.02], "radius": 0.007 },
+          "material": 1
+        },
+        {
+          "// 11 cheek": "steel pier beside the fire",
+          "box": { "size": [0.05, 0.62, 0.05], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 12 ash door": "",
+          "box": { "size": [0.38, 0.14, 0.022], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// 13 knob": "",
+          "lathe": {
+            "profile": [[0, 0], [0.012, 0], [0.007, 0.012], [0.014, 0.024, 0, 0.007], [0, 0.032]],
+            "sides": 16
+          },
+          "material": 2
+        },
+        {
+          "// 14 towel rail": "",
+          "loft": {
+            "path": [["-width / 2 + 0.04", 0, 0], ["width / 2 - 0.04", 0, 0]],
+            "sides": 12,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.011 } }]
+          },
+          "material": 2
+        },
+        {
+          "// 15 rail bracket": "",
+          "box": { "size": [0.02, 0.02, 0.07], "radius": 0.006 },
+          "material": 2
+        },
+        { "// 16 back": "", "box": { "size": ["width", 0.72, 0.04] }, "material": 0 },
+        {
+          "// 17 warming shelf": "",
+          "box": { "size": ["width + 0.02", 0.03, 0.24], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 18 shelf bracket": "scrolled",
+          "extrude": {
+            "depth": 0.02,
+            "bevel": 0.004,
+            "outline": [
+              [0, 0],
+              [0, -0.16],
+              [0.03, -0.16],
+              [0.05, -0.1, 0, 0.03],
+              [0.18, -0.03, 0.01, 0.02],
+              [0.2, 0]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 19 cornice": "",
+          "box": { "size": ["width + 0.06", 0.06, 0.12], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// 20 flue": "",
+          "lathe": {
+            "profile": [[0.11, 0], [0.11, 0.05], [0.09, 0.07], [0.09, 0.5]],
+            "sides": 24,
+            "caps": "none"
+          },
+          "material": 0
+        },
+        {
+          "// 21 kettle": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.08, 0],
+              [0.105, 0.06, 0, 0.04],
+              [0.06, 0.15, -0.02, 0],
+              [0.035, 0.16]
+            ],
+            "sides": 32
+          },
+          "material": 5
+        },
+        {
+          "// 22 kettle lid": "",
+          "lathe": {
+            "profile": [
+              [0.036, 0.158],
+              [0.03, 0.175],
+              [0.008, 0.18],
+              [0.012, 0.195, 0, 0.006],
+              [0, 0.2]
+            ],
+            "sides": 20
+          },
+          "material": 2
+        },
+        {
+          "// 23 spout": "",
+          "loft": {
+            "path": [[0.07, 0.04, 0], [0.12, 0.08, 0], [0.15, 0.14, 0], [0.17, 0.17, 0]],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 20,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.022 } },
+              { "t": 1, "points": { "circle": 0.009 } }
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// 24 bail": "",
+          "loft": {
+            "path": [{ "arc": { "center": [0, 0.16, 0], "radius": 0.075, "from": 0, "to": 180 } }],
+            "sides": 10,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.006 } }]
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan use range_cook": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan access range_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.7 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan support range_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.56 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.56 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.56 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.56 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["kitchen_range", "kitchen"] },
+      "physics": {},
+      "clips": {
+        "flicker": {
+          "length": 2,
+          "loop": true,
+          "values": { "glow": "0.8 + 0.12 * sin(TAU * 3 * u) * sin(TAU * 5 * u)" }
+        },
+        "open": { "length": 1.5, "values": { "door_open": "80 * smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "width": 1.6,
+        "kettle": true,
+        "iron": [0.035, 0.034, 0.038, 1],
+        "copper": [0.75, 0.32, 0.16, 1],
+        "wear": 0,
+        "glow": 0.8,
+        "door_open": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "tone" }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "fire glow",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.25, 0.06, 0.01, 1],
+            "light_color": "vec4(1, 0.3 + glow * 0.15, 0.05, 1) * step(0.001, glow)",
+            "glow": "glow * 5"
+          }
+        }
+      }
+    },
+    {
+      "name": "soot",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.018, 0.016, 1], "density": 1500 }
+        }
+      }
+    },
+    {
+      "name": "copper",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "copper" }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "kitchen_range",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 28, 29, 30, 32],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, 0.04, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "body",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, "0.08 + (top_y - 0.11) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "hot_plate",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, "top_y - 0.0175", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hob_{h}",
+          "repeat": { "count": "nh", "index": "h" },
+          "mesh": 3,
+          "translation": ["-width / 2 + 0.12 + (h + 0.5) * hp", "top_y + 0.006", 0.04],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "oven_door_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(s * 2 - 1) * (width / 2 - 0.04)", 0.45, "d / 2 + 0.0125"],
+          "euler": [0, "(1 - s * 2) * -door_open", 0],
+          "joint": {
+            "hinge": {
+              "axis": "y",
+              "limits": ["min(0, (2 * s - 1) * 100)", "max(0, (2 * s - 1) * 100)"]
+            }
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [31]
+    },
+    {
+      "name": "firebox",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": [0, 0.47, "d / 2 + 0.002"],
+          "collider": false,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "fire",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": [0, 0.33, "d / 2 + 0.01"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "grate_bar_{g}",
+          "repeat": { "count": 5, "index": "g" },
+          "mesh": 10,
+          "translation": [0, "0.34 + g * 0.065", "d / 2 + 0.035"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cheek_{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "mesh": 11,
+          "translation": ["(c * 2 - 1) * 0.27", 0.42, "d / 2 + 0.02"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "ash_door",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, 0.19, "d / 2 + 0.011"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [24]
+    },
+    {
+      "name": "towel_rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 14,
+          "translation": [0, 0.76, "d / 2 + 0.08"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_bracket_{k}",
+          "repeat": { "count": 3, "index": "k" },
+          "mesh": 15,
+          "translation": ["(k - 1) * (width / 2 - 0.06)", 0.76, "d / 2 + 0.045"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 16,
+          "translation": [0, "top_y + 0.36", "-d / 2 + 0.02"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "warming_shelf",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 17,
+          "translation": [0, "top_y + 0.46", "-d / 2 + 0.14"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_bracket_{k}",
+          "repeat": { "count": 2, "index": "k" },
+          "mesh": 18,
+          "translation": ["(k * 2 - 1) * (width / 2 - 0.03)", "top_y + 0.445", "-d / 2 + 0.04"],
+          "euler": [0, -90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "cornice",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 19,
+          "translation": [0, "top_y + 0.74", "-d / 2 + 0.05"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "flue",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 20,
+          "translation": [0, "top_y + 0.77", "-d / 2 + 0.06"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "kettle",
+      "extensions": {
+        "JIG_recipe": {
+          "repeat": { "count": "kettle", "index": "kt" },
+          "mesh": 21,
+          "translation": ["-width / 2 + 0.12 + 0.5 * hp", "top_y + 0.012", 0.04],
+          "euler": [0, 30, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [25, 26, 27]
+    },
+    {
+      "name": "range_fire_light",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, 0.47, "d / 2 + 0.15"],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "fire" },
+            "/intensity": "12 * glow"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "lid_lifter",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, 0.011, 0] } }
+    },
+    { "name": "frame", "extensions": { "JIG_recipe": { "mesh": 5 } } },
+    {
+      "name": "panel",
+      "extensions": { "JIG_recipe": { "mesh": 6, "translation": ["dw / 2", 0, 0.012] } }
+    },
+    {
+      "name": "latch",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": ["dw - 0.03", 0.05, 0.022] } }
+    },
+    {
+      "name": "ash_knob",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, 0, 0.011], "euler": [90, 0, 0] } }
+    },
+    { "name": "kettle_lid", "extensions": { "JIG_recipe": { "mesh": 22 } } },
+    { "name": "spout", "extensions": { "JIG_recipe": { "mesh": 23 } } },
+    { "name": "bail", "extensions": { "JIG_recipe": { "mesh": 24 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "range_cook",
+          "translation": [0, 0, 0.85],
+          "euler": [0, 180, 0],
+          "use": { "role": "cook", "pose": "stand" }
+        }
+      },
+      "children": [33]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "range_front",
+          "translation": [0, 0.6, 0.8],
+          "clearance": { "size": ["width", 1.2, 0.7], "purpose": "access" }
+        }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "range_top",
+          "translation": [0, 0.82, 0.02],
+          "support": { "size": ["width", 0.56] }
+        }
+      },
+      "children": [35]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "oven_door_{s}_mirror", "scale": ["1 - s * 2", 1, 1] } },
+      "children": [21, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 25,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_range_cook",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_range_front",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_range_top",
+          "mesh": 28,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,692 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": { "default": 1.8, "min": 1.2, "max": 6, "unit": "m", "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "kind": {
+          "type": "choice",
+          "options": ["booth", "kiosk"],
+          "default": "booth",
+          "doc": "Booth: the platform bookstall (1848). Kiosk: an octagonal street newspaper kiosk with a counter window and posted bills (1860); `width` does not change it.",
+          "group": "Make"
+        },
+        "paint": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "stripe": { "type": "color", "default": [0.5, 0.04, 0.03, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "blue": { "paint": [0.02, 0.05, 0.15, 1], "stripe": [0.05, 0.12, 0.4, 1] },
+        "smiths": { "paint": [0.12, 0.03, 0.02, 1], "stripe": [0.12, 0.3, 0.08, 1] }
+      },
+      "vars": {
+        "// layout": "booth front at z = 0.5, walls 2.3 m; awning stripes alternate colour per copy",
+        "wall_h": 2.3,
+        "ns": "2 * round((width + 0.1) / 0.5)",
+        "sw": "(width + 0.1) / ns",
+        "bw": 0.034,
+        "nbc": "floor((width - 0.12) / bw / 3)",
+        "// kiosk": "octagon of radius kr (corners) and apothem ka, panels ks wide; the counter window faces +z",
+        "kr": 0.85,
+        "ka": "kr * cos(radians(22.5))",
+        "ks": "2 * kr * sin(radians(22.5))",
+        "kh": 2.3
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 back wall": "",
+          "box": { "size": ["width", "wall_h", 0.04] },
+          "material": 0
+        },
+        {
+          "// 1 side wall": "",
+          "box": { "size": [0.05, "wall_h", 1], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 2 counter front": "",
+          "box": { "size": ["width", 0.95, 0.06] },
+          "material": 0
+        },
+        {
+          "// 3 counter top": "",
+          "box": { "size": ["width + 0.08", 0.04, 0.32], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 4 roof": "",
+          "box": { "size": ["width + 0.14", 0.06, 1.12], "radius": 0.015 },
+          "material": 0
+        },
+        {
+          "// 5 shelf": "",
+          "box": { "size": ["width - 0.1", 0.02, 0.24] },
+          "material": 1
+        },
+        {
+          "// 6 book": "red, blue or ochre, picked per copy by hash",
+          "box": {
+            "size": [
+              "bw - 0.006",
+              "0.17 + 0.07 * hash(k, s, seed)",
+              "0.15 + 0.04 * hash(k, s, seed + 7)"
+            ]
+          },
+          "material": 3
+        },
+        { "// 7 newspaper": "", "box": { "size": [0.26, 0.006, 0.34] }, "material": 4 },
+        {
+          "// 8 sign board": "",
+          "box": { "size": ["width * 0.8", 0.28, 0.04], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 9 sign border": "gilt frame behind the board",
+          "box": { "size": ["width * 0.8 + 0.04", 0.32, 0.03], "radius": 0.01 },
+          "material": 5
+        },
+        {
+          "// 10 awning stripe": "a curved band, extruded across its width",
+          "extrude": {
+            "depth": "sw",
+            "outline": [
+              [0, 0],
+              [0.32, -0.08, 0.1, -0.04],
+              [0.5, -0.36],
+              [0.488, -0.36],
+              [0.31, -0.092, -0.1, 0.04],
+              [0, -0.012]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 11 scallop": "",
+          "extrude": {
+            "depth": 0.006,
+            "outline": [
+              ["-sw / 2", 0],
+              ["sw / 2", 0],
+              ["sw / 2", -0.02],
+              [0, -0.075, "-sw * 0.3", 0],
+              ["-sw / 2", -0.02]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// 12 lettering": "gilt name over the booth",
+          "text": { "text": "BOOKS & PAPERS", "size": "min(0.1, width * 0.06)", "depth": 0.006 },
+          "material": 5
+        },
+        {
+          "// 16 kiosk lower panel": "",
+          "box": { "size": ["ks + 0.02", 1, 0.05], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 17 kiosk upper panel": "",
+          "box": { "size": ["ks + 0.02", 1.3, 0.05], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 18 kiosk posted bill": "",
+          "box": { "size": ["ks - 0.16", "0.62 + 0.2 * hash(i, seed)", 0.006] },
+          "material": 6
+        },
+        {
+          "// 19 kiosk bill heading": "",
+          "text": { "text": "NEWS", "size": 0.07, "depth": 0.003, "stroke": 0.014 },
+          "material": 0
+        },
+        {
+          "// 20 kiosk plinth": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              ["kr + 0.06", 0],
+              ["kr + 0.06", 0.12],
+              ["kr + 0.02", 0.16],
+              [0, 0.16]
+            ],
+            "sides": 8
+          },
+          "material": 0
+        },
+        {
+          "// 21 kiosk roof": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              ["kr + 0.15", 0],
+              ["kr + 0.15", 0.08],
+              ["kr * 0.6", 0.45, 0, 0],
+              [0.12, 0.72],
+              [0, 0.74]
+            ],
+            "sides": 8
+          },
+          "material": 0
+        },
+        {
+          "// 22 kiosk finial": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.07, 0],
+              [0.07, 0.05],
+              [0.03, 0.1],
+              [0.06, 0.2, 0, 0.04],
+              [0.015, 0.32],
+              [0, 0.42]
+            ],
+            "sides": 16
+          },
+          "material": 5
+        },
+        {
+          "// 23 kiosk counter": "",
+          "box": { "size": ["ks + 0.12", 0.04, 0.32], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 24 kiosk fascia board": "",
+          "box": { "size": ["ks + 0.02", 0.24, 0.04], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 25 kiosk NEWS lettering": "",
+          "text": { "text": "NEWS", "size": 0.13, "depth": 0.006 },
+          "material": 5
+        },
+        {
+          "// 26 kiosk paper on the counter": "",
+          "box": { "size": [0.22, 0.01, 0.3] },
+          "material": 4
+        },
+        {
+          "// 27 kiosk dark inside": "",
+          "cylinder": { "radius": "ka - 0.04", "height": "kh - 0.2", "sides": 8 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 16,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan use bookstall_browse": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 9
+        },
+        {
+          "// plan use bookstall_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (mix(width, 1.6, kind)) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (mix(width, 1.6, kind)) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (mix(width, 1.6, kind)) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (mix(width, 1.6, kind)) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "baked_values": {
+        "width": 1.8,
+        "seed": 0,
+        "kind": "booth",
+        "paint": [0.03, 0.12, 0.06, 1],
+        "stripe": [0.5, 0.04, 0.03, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["bookstall", "shop"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "varnished wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.25, 0.1, 0.04, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "stripe",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(stripe, vec4(0.8, 0.75, 0.6, 1), mod(a, 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 500
+          }
+        }
+      }
+    },
+    {
+      "name": "book",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(pick(3 * hash(k, s + 20, seed), vec4(0.35, 0.03, 0.03, 1), vec4(0.04, 0.08, 0.25, 1), vec4(0.55, 0.38, 0.1, 1)), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "newsprint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.73, 0.65, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "bill",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(mix(vec4(0.78, 0.74, 0.6, 1), vec4(0.75, 0.55, 0.08, 1), step(0.55, hash(i, seed, 3))), vec4(0.45, 0.05, 0.04, 1), step(0.8, hash(i, seed, 4))), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.025, 0.02, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [16] }],
+  "nodes": [
+    {
+      "name": "back_wall",
+      "extensions": { "JIG_recipe": { "mesh": 0, "translation": [0, "wall_h / 2", -0.48] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_wall_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": ["(s * 2 - 1) * (width / 2 - 0.025)", "wall_h / 2", 0]
+        }
+      }
+    },
+    {
+      "name": "counter_front",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.475, 0.47] } }
+    },
+    {
+      "name": "counter_top",
+      "extensions": { "JIG_recipe": { "mesh": 3, "translation": [0, 0.97, 0.38] } }
+    },
+    {
+      "name": "roof",
+      "extensions": { "JIG_recipe": { "mesh": 4, "translation": [0, "wall_h + 0.03", 0.02] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_{s}",
+          "repeat": { "count": 3, "index": "s" },
+          "mesh": 5,
+          "translation": [0, "1.12 + 0.27 * s", -0.34]
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "paper_{p}",
+          "repeat": { "count": "floor(width / 0.3)", "index": "p" },
+          "mesh": 7,
+          "translation": ["(p - (floor(width / 0.3) - 1) / 2) * 0.3", "1.02 + 0.006 * p", 0.37],
+          "euler": ["18 + 4 * hash(p, 9, seed)", "6 * (hash(p, 10, seed) - 0.5)", 0]
+        }
+      }
+    },
+    {
+      "name": "sign",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [0, "wall_h + 0.22", 0.5] } },
+      "children": [10, 11]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "awning_{a}",
+          "repeat": { "count": "ns", "index": "a" },
+          "translation": ["-(width + 0.1) / 2 + sw * (a + 0.5)", "wall_h - 0.02", 0.5]
+        }
+      },
+      "children": [12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "book_{s}_{k}",
+          "repeat": { "count": "3 * nbc", "index": "k" },
+          "mesh": 6,
+          "translation": ["-width / 2 + 0.07 + k * bw", "0.01 + (0.17 + 0.07 * hash(k, s, seed)) / 2", 0]
+        }
+      }
+    },
+    {
+      "name": "sign_border",
+      "extensions": { "JIG_recipe": { "mesh": 9, "translation": [0, 0, -0.01] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "lettering", "mesh": 12, "translation": [0, 0, 0.023] } }
+    },
+    {
+      "name": "stripe",
+      "extensions": { "JIG_recipe": { "mesh": 10, "euler": [0, -90, 0] } }
+    },
+    {
+      "name": "scallop",
+      "extensions": { "JIG_recipe": { "mesh": 11, "translation": [0, -0.36, 0.494] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bookstall_browse",
+          "translation": [0, 0, "mix(1.25, ka + 0.75, kind)"],
+          "euler": [0, 180, 0],
+          "use": { "role": "browse", "pose": "stand" }
+        }
+      },
+      "children": [34]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bookstall_front",
+          "translation": [0, 1, "mix(1.4, ka + 0.65, kind)"],
+          "clearance": { "size": ["mix(width, 1.6, kind)", 2, 0.8], "purpose": "use" }
+        }
+      },
+      "children": [35]
+    },
+    {
+      "name": "bookstall",
+      "children": [32, 31, 14, 15, 33],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "kiosk_plinth", "mesh": 17, "euler": [0, 22.5, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk_inside",
+          "mesh": 24,
+          "translation": [0, "kh / 2", 0],
+          "euler": [0, 22.5, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "kiosk_lower_{i}", "mesh": 13, "translation": [0, 0.66, "ka"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk_side_{i}",
+          "repeat": { "count": 8, "index": "i" },
+          "euler": [0, "i * 45", 0]
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk_bill_heading_{i}",
+          "mesh": 16,
+          "translation": [0, 0.2, 0.004],
+          "visible": "hash(i, seed, 4) < 0.8"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "kiosk_bill_{i}", "mesh": 15, "translation": [0, -0.05, 0.03] }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "kiosk_upper_{i}", "mesh": 14, "translation": [0, 1.81, "ka"] }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk_upper_side_{j}",
+          "repeat": { "count": 7, "index": "j", "vars": { "i": "j + 1" } },
+          "euler": [0, "(j + 1) * 45", 0]
+        }
+      },
+      "children": [23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "kiosk_counter", "mesh": 20, "translation": [0, 1.18, "ka + 0.1"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk_paper_{p}",
+          "repeat": { "count": 2, "index": "p" },
+          "mesh": 23,
+          "translation": ["(2 * p - 1) * 0.13", 1.205, "ka + 0.1"],
+          "euler": [0, "8 * (hash(p, seed) - 0.5)", 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "kiosk_news", "mesh": 22, "translation": [0, 0, 0.023] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk_fascia",
+          "mesh": 21,
+          "translation": [0, "kh + 0.03", "ka + 0.03"]
+        }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk_roof",
+          "mesh": 18,
+          "translation": [0, "kh + 0.15", 0],
+          "euler": [0, 22.5, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "kiosk_finial", "mesh": 19, "translation": [0, "kh + 0.88", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kiosk",
+          "repeat": { "count": "kind == 1", "index": "kk" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [17, 18, 20, 24, 25, 26, 28, 29, 30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "booth",
+          "repeat": { "count": "kind == 0", "index": "kb" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 25,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bookstall_browse",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bookstall_front",
+          "mesh": 27,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

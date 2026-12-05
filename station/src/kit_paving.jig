@@ -1,0 +1,413 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 6.1,
+          "min": 1.2,
+          "max": 20,
+          "unit": "m",
+          "doc": "Along x.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 6.1,
+          "min": 1.2,
+          "max": 20,
+          "unit": "m",
+          "doc": "Along z.",
+          "group": "Size"
+        },
+        "height": {
+          "default": 0.145,
+          "min": 0.03,
+          "max": 0.3,
+          "unit": "m",
+          "doc": "Top of the paving; the default meets kit_road's kerb tops.",
+          "group": "Size"
+        },
+        "surface": {
+          "type": "choice",
+          "options": ["flags", "setts", "gravel"],
+          "default": "flags",
+          "doc": "York stone flags (forecourt, 1835), granite setts (station square, 1850) or rolled gravel.",
+          "group": "Make"
+        },
+        "edge": {
+          "type": "bool",
+          "default": true,
+          "doc": "A granite kerb round the edge.",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "flag": { "type": "color", "default": [0.4, 0.38, 0.34, 1], "group": "Make" },
+        "stone": {
+          "type": "color",
+          "default": [0.12, 0.115, 0.11, 1],
+          "doc": "Setts and the kerb.",
+          "group": "Make"
+        },
+        "gravel": { "type": "color", "default": [0.2, 0.16, 0.11, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a paved area centred on the origin, x across width, z across depth, its top at y = height on a floor at y = 0; flags lie in stretcher bond along x (odd rows offset half a flag)",
+        "ke": "0.15 * edge",
+        "iw": "width - 2 * ke",
+        "id": "depth - 2 * ke",
+        "tt": 0.06,
+        "by": "height - tt",
+        "flags": "surface == 'flags'",
+        "setts": "surface == 'setts'",
+        "cols": "min(32, max(1, round(iw / 0.6)))",
+        "rows": "min(32, max(1, round(id / 0.6)))",
+        "fw": "iw / cols",
+        "fd": "id / rows",
+        "nx": "max(1, round(width / 0.9))",
+        "nz": "max(1, round(depth / 0.9))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 bed": "hardcore bed under the top layer",
+          "box": { "size": ["iw", "max(0.005, by)", "id"] },
+          "material": 3
+        },
+        {
+          "// 1 flag": "one flag; half flags at the row ends",
+          "box": {
+            "size": [
+              "min((c + 1 - 0.5 * mod(r, 2)) * fw, iw) - max((c - 0.5 * mod(r, 2)) * fw, 0) - 0.01",
+              "tt",
+              "fd - 0.01"
+            ],
+            "radius": 0.008
+          },
+          "material": 0
+        },
+        {
+          "// 2 setts": "granite setts, one slab, the stones a texture in courses along x (gap 35: geometry stays coarse)",
+          "box": { "size": ["iw", "tt", "id"], "radius": 0.01 },
+          "uv": "meters",
+          "material": 1
+        },
+        {
+          "// 3 gravel": "rolled gravel, one slab",
+          "box": { "size": ["iw", "tt", "id"], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// 4 kerb x": "kerbstone along x",
+          "box": { "size": ["width / nx - 0.008", "height", 0.15], "radius": 0.022 },
+          "material": 4
+        },
+        {
+          "// 5 kerb z": "kerbstone along z, between the x kerbs",
+          "box": { "size": [0.15, "height", "id / nz - 0.008"], "radius": 0.022 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan support paving_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["paving", "forecourt"] },
+      "physics": {},
+      "baked_values": {
+        "width": 6.1,
+        "depth": 6.1,
+        "height": 0.145,
+        "surface": "flags",
+        "edge": true,
+        "seed": 0,
+        "flag": [0.4, 0.38, 0.34, 1],
+        "stone": [0.12, 0.115, 0.11, 1],
+        "gravel": [0.2, 0.16, 0.11, 1],
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "flag",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(flag, flag * 0.7, floor(hash(r, c, seed + 7) * 3) / 2), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "setts",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "setts" },
+          "values": { "paint": "stone * 1.3", "tile": 0.8, "density": 2500 }
+        }
+      }
+    },
+    {
+      "name": "gravel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(gravel, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1700
+          }
+        }
+      }
+    },
+    {
+      "name": "bed",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone * 0.8, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1800
+          }
+        }
+      }
+    },
+    {
+      "name": "kerb",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(stone * 1.15, stone * 0.85, floor(hash(k, s, seed) * 3) / 2), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "paving",
+      "children": [1, 2, 3, 4, 5, 6, 10, 11],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "bed",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 0,
+          "translation": [0, "max(0.005, by) / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flags_{r}",
+          "repeat": { "count": "rows * flags", "index": "r" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "setts",
+          "repeat": { "count": "setts", "index": "i" },
+          "mesh": 2,
+          "translation": [0, "height - tt / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gravel",
+          "repeat": { "count": "1 - flags - setts", "index": "g" },
+          "mesh": 3,
+          "translation": [0, "height - tt / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kerb_x_{s}",
+          "repeat": { "count": "2 * edge", "index": "s" },
+          "translation": [0, 0, "(2 * s - 1) * (depth / 2 - 0.075)"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kerb_z_{s}",
+          "repeat": { "count": "2 * edge", "index": "s" },
+          "translation": ["(2 * s - 1) * (width / 2 - 0.075)", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flag_{r}.{c}",
+          "repeat": { "count": "cols + mod(r, 2)", "index": "c" },
+          "mesh": 1,
+          "translation": [
+            "(min((c + 1 - 0.5 * mod(r, 2)) * fw, iw) + max((c - 0.5 * mod(r, 2)) * fw, 0)) / 2 - iw / 2",
+            "height - tt / 2 - 0.004 * hash(r, c, seed + 3)",
+            "(r + 0.5) * fd - id / 2"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kerbstone_x_{s}.{k}",
+          "repeat": { "count": "nx", "index": "k" },
+          "mesh": 4,
+          "translation": ["(k + 0.5) * width / nx - width / 2", "height / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "kerbstone_z_{s}.{k}",
+          "repeat": { "count": "nz", "index": "k" },
+          "mesh": 5,
+          "translation": [0, "height / 2", "(k + 0.5) * id / nz - id / 2"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "paving_top",
+          "translation": [0, "height", 0],
+          "support": { "size": ["width", "depth"] }
+        }
+      },
+      "children": [12]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 6,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_paving_top",
+          "mesh": 7,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

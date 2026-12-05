@@ -1,0 +1,461 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe", "KHR_lights_punctual"],
+  "scene": 0,
+  "scenes": [{}],
+  "materials": [
+    {
+      "name": "brass",
+      "pbrMetallicRoughness": { "metallicFactor": 0.92, "roughnessFactor": 0.3 },
+      "extensions": {
+        "JIG_recipe": {
+          "physics": { "density": 8500 },
+          "/pbrMetallicRoughness/baseColorFactor": "mix(vec4(0.72, 0.52, 0.17, 1), paint, tint)"
+        }
+      }
+    },
+    {
+      "name": "copper",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.75, 0.32, 0.16, 1],
+        "metallicFactor": 0.95,
+        "roughnessFactor": 0.3
+      },
+      "extensions": { "JIG_recipe": { "physics": { "density": 8900 } } }
+    },
+    {
+      "name": "gilt",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.8, 0.6, 0.2, 1],
+        "metallicFactor": 0.95,
+        "roughnessFactor": 0.3
+      },
+      "extensions": { "JIG_recipe": { "physics": { "density": 8500 } } }
+    },
+    {
+      "name": "steel",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.4, 0.4, 0.42, 1],
+        "metallicFactor": 0.9,
+        "roughnessFactor": 0.3
+      },
+      "extensions": { "JIG_recipe": { "physics": { "density": 7850 } } }
+    },
+    {
+      "name": "lead",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.2, 0.21, 0.22, 1],
+        "metallicFactor": 0.65,
+        "roughnessFactor": 0.52
+      },
+      "extensions": { "JIG_recipe": { "physics": { "density": 11340 } } }
+    },
+    {
+      "name": "bright_metal",
+      "pbrMetallicRoughness": { "metallicFactor": 0.85, "roughnessFactor": 0.32 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "pbrMetallicRoughness": { "metallicFactor": 0.45, "roughnessFactor": 0.52 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "coach_paint",
+      "pbrMetallicRoughness": { "metallicFactor": 0.15, "roughnessFactor": 0.3 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      }
+    },
+    {
+      "name": "polished",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.15 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "gloss",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.4 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      }
+    },
+    {
+      "name": "satin",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.6 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "matte",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.9 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "glass",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/emissiveFactor": "light_color",
+          "/extensions/KHR_materials_emissive_strength/emissiveStrength": "glow",
+          "/extensions/KHR_materials_transmission/transmissionFactor": "clear",
+          "/extensions/KHR_materials_ior/ior": 1.5,
+          "physics": { "density": 2500 }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "haze",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/emissiveFactor": "light_color",
+          "/extensions/KHR_materials_emissive_strength/emissiveStrength": "glow",
+          "physics": { "density": "density", "collider": false }
+        }
+      },
+      "alphaMode": "BLEND",
+      "doubleSided": true
+    },
+    {
+      "name": "ember",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.9 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/emissiveFactor": "light_color",
+          "/extensions/KHR_materials_emissive_strength/emissiveStrength": "glow",
+          "physics": { "density": "density", "collider": false }
+        }
+      }
+    },
+    {
+      "name": "mirror",
+      "pbrMetallicRoughness": { "metallicFactor": 1, "roughnessFactor": 0.04 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      }
+    },
+    {
+      "name": "water",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.05 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/emissiveFactor": "light_color",
+          "/extensions/KHR_materials_emissive_strength/emissiveStrength": "glow",
+          "/extensions/KHR_materials_transmission/transmissionFactor": "clear",
+          "/extensions/KHR_materials_ior/ior": 1.5,
+          "physics": { "density": 1000 }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "rubber",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.03, 0.03, 0.03, 1],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.95
+      },
+      "extensions": { "JIG_recipe": { "physics": { "density": 1200 } } }
+    },
+    {
+      "name": "porcelain",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.12 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "physics": { "density": "density" }
+        }
+      },
+      "doubleSided": true
+    },
+    {
+      "name": "brick",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.9, "baseColorTexture": { "index": 0 } },
+      "normalTexture": { "index": 1, "scale": 1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/normalTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/normalTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "physics": { "density": "density" },
+          "/pbrMetallicRoughness/baseColorTexture": "tile > 0",
+          "/normalTexture": "tile > 0"
+        }
+      }
+    },
+    {
+      "name": "setts",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.85, "baseColorTexture": { "index": 2 } },
+      "normalTexture": { "index": 3, "scale": 1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/normalTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/normalTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "physics": { "density": "density" },
+          "/pbrMetallicRoughness/baseColorTexture": "tile > 0",
+          "/normalTexture": "tile > 0"
+        }
+      }
+    },
+    {
+      "name": "cobbles",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.8, "baseColorTexture": { "index": 4 } },
+      "normalTexture": { "index": 5, "scale": 1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/normalTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/normalTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "physics": { "density": "density" },
+          "/pbrMetallicRoughness/baseColorTexture": "tile > 0",
+          "/normalTexture": "tile > 0"
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "pbrMetallicRoughness": { "metallicFactor": 0, "roughnessFactor": 0.6, "baseColorTexture": { "index": 6 } },
+      "normalTexture": { "index": 7, "scale": 1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/normalTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/normalTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "physics": { "density": "density" },
+          "/pbrMetallicRoughness/baseColorTexture": "tile > 0",
+          "/normalTexture": "tile > 0"
+        }
+      }
+    },
+    {
+      "name": "rust",
+      "pbrMetallicRoughness": { "baseColorTexture": { "index": 8 } },
+      "normalTexture": { "index": 9, "scale": 1 },
+      "extensions": {
+        "JIG_recipe": {
+          "/pbrMetallicRoughness/baseColorFactor": "paint",
+          "/pbrMetallicRoughness/roughnessFactor": "mix(0.52, 0.85, on)",
+          "/pbrMetallicRoughness/metallicFactor": "mix(0.45, 0.2, on)",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/pbrMetallicRoughness/baseColorTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "/normalTexture/extensions/KHR_texture_transform/offset": ["shift * on", 0],
+          "/normalTexture/extensions/KHR_texture_transform/rotation": "radians(turn)",
+          "/normalTexture/extensions/KHR_texture_transform/scale": ["rep", "rep"],
+          "physics": { "density": 7200 },
+          "/pbrMetallicRoughness/baseColorTexture": "tile > 0",
+          "/normalTexture": "tile > 0"
+        }
+      }
+    }
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "paint": { "type": "color", "default": [0.5, 0.5, 0.5, 1] },
+        "glow": { "default": 0, "min": 0, "max": 20 },
+        "clear": { "default": 0, "min": 0, "max": 1 },
+        "light_color": { "type": "color", "default": [1, 0.75, 0.35, 1] },
+        "density": {
+          "default": 700,
+          "min": 1,
+          "max": 20000,
+          "doc": "kg/m³ of what a finish covers: a stub sets it (wood 700, brick 1900, fabric 300)"
+        },
+        "tile": {
+          "default": 1,
+          "min": 0,
+          "max": 10,
+          "unit": "m",
+          "doc": "Textured finishes: metres per repeat of the image (brick 0.9, setts 0.8, cobbles 0.8, slate 1, rust 0.5); 0 draws the finish plain, untextured"
+        },
+        "shift": {
+          "default": 0,
+          "min": -1,
+          "max": 1,
+          "doc": "Textured finishes: the image slid along u by this fraction of a tile (staggers slate courses)"
+        },
+        "turn": {
+          "default": 0,
+          "min": -180,
+          "max": 180,
+          "unit": "deg",
+          "doc": "Textured finishes: the image turned by this angle (setts across a road, along a footway)"
+        },
+        "tint": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "brass: how far its colour goes toward paint (0 brass, 1 the paint: lacquered or painted brass)"
+        }
+      },
+      "vars": {
+        "// on": "textured: 1 unless tile is 0 (scale 0 samples the images' white corner)",
+        "on": "step(0.001, tile)",
+        "rep": "on / max(tile, 0.001)"
+      },
+      "baked_values": {
+        "paint": [0.5, 0.5, 0.5, 1],
+        "glow": 0,
+        "clear": 0,
+        "light_color": [1, 0.75, 0.35, 1],
+        "density": 700,
+        "tile": 1,
+        "shift": 0,
+        "turn": 0,
+        "tint": 0
+      }
+    },
+    "KHR_lights_punctual": {
+      "lights": [
+        {
+          "name": "gas_mantle",
+          "type": "point",
+          "color": [1, 0.72, 0.3],
+          "intensity": 25,
+          "range": 14
+        },
+        {
+          "name": "gas_flame",
+          "type": "point",
+          "color": [1, 0.6, 0.22],
+          "intensity": 15,
+          "range": 10
+        },
+        {
+          "name": "oil_lamp",
+          "type": "point",
+          "color": [1, 0.72, 0.3],
+          "intensity": 6,
+          "range": 10
+        },
+        {
+          "name": "electric",
+          "type": "point",
+          "color": [0.95, 0.97, 1],
+          "intensity": 20,
+          "range": 12
+        },
+        {
+          "name": "signal_lamp",
+          "type": "point",
+          "color": [1, 0.75, 0.45],
+          "intensity": 5,
+          "range": 8
+        },
+        {
+          "name": "tail_lamp",
+          "type": "point",
+          "color": [1, 0.1, 0.05],
+          "intensity": 3,
+          "range": 6
+        },
+        {
+          "name": "headlamp",
+          "type": "point",
+          "color": [1, 0.92, 0.75],
+          "intensity": 10,
+          "range": 18
+        },
+        {
+          "name": "fire",
+          "type": "point",
+          "color": [1, 0.45, 0.15],
+          "intensity": 12,
+          "range": 6
+        },
+        {
+          "name": "candle",
+          "type": "point",
+          "color": [1, 0.62, 0.25],
+          "intensity": 2,
+          "range": 3
+        }
+      ]
+    }
+  },
+  "images": [
+    { "uri": "tex/brick.png" },
+    { "uri": "tex/brick_n.png" },
+    { "uri": "tex/setts.png" },
+    { "uri": "tex/setts_n.png" },
+    { "uri": "tex/cobbles.png" },
+    { "uri": "tex/cobbles_n.png" },
+    { "uri": "tex/slate.png" },
+    { "uri": "tex/slate_n.png" },
+    { "uri": "tex/rust.png" },
+    { "uri": "tex/rust_n.png" }
+  ],
+  "samplers": [{ "magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497 }],
+  "textures": [
+    { "source": 0, "sampler": 0 },
+    { "source": 1, "sampler": 0 },
+    { "source": 2, "sampler": 0 },
+    { "source": 3, "sampler": 0 },
+    { "source": 4, "sampler": 0 },
+    { "source": 5, "sampler": 0 },
+    { "source": 6, "sampler": 0 },
+    { "source": 7, "sampler": 0 },
+    { "source": 8, "sampler": 0 },
+    { "source": 9, "sampler": 0 }
+  ]
+}

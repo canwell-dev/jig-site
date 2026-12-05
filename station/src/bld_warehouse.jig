@@ -1,0 +1,728 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 18.3,
+          "min": 12.2,
+          "max": 36.6,
+          "unit": "m",
+          "doc": "Frontage along x; window bays about 3 m wide, the loading bay in the middle.",
+          "group": "Size"
+        },
+        "depth": { "default": 12, "min": 8, "max": 12.5, "unit": "m", "group": "Size" },
+        "storeys": { "type": "int", "default": 3, "min": 2, "max": 5, "group": "Size" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "glow": {
+          "default": 0.25,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "group": "State"
+        },
+        "open": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Loading doors: 0 shut, 1 swung open.",
+          "unit": "%",
+          "group": "State"
+        },
+        "brick": { "type": "color", "default": [0.3, 0.1, 0.06, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.5, 0.46, 0.4, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.16, 0.1, 0.06, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.55, 0.52, 0.46, 1], "group": "Make" },
+        "curtain": { "type": "color", "default": [0.12, 0.11, 0.1, 1], "group": "Make" },
+        "paint": { "type": "color", "default": [0.2, 0.06, 0.03, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a brick goods warehouse on y = 0, front +z: every bay a kit_wall_section (windows; the middle bay plain with stacked loading doors and a cart door), a timber hoist house (cathead) with a jib and chain over the loading bay, a low kit_roof gabled both ends, the name painted on the brick",
+        "sh": 3.2,
+        "top": "storeys * sh",
+        "n": "max(3, 2 * round((width / 3.05 - 1) / 2) + 1)",
+        "bw": "width / n",
+        "mid": "(n - 1) / 2",
+        "hd": "depth / 2",
+        "zf": "hd - 0.17",
+        "span": "depth - 0.34",
+        "rise": "span / 2 * tan(radians(30))",
+        "ts": 0.42
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 loading door leaf, boarded": "",
+          "box": { "size": [0.9, 2.3, 0.07], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 1 cart door leaf": "",
+          "box": { "size": [1.3, 2.8, 0.08], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// 2 strap hinge": "",
+          "box": { "size": [0.55, 0.05, 0.015], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// 3 loading sill": "",
+          "box": { "size": [2.1, 0.12, 0.42], "radius": 0.015 },
+          "material": 5
+        },
+        {
+          "// 4 iron lintel": "",
+          "box": { "size": [2.3, 0.2, 0.12], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// 5 hoist house, boarded": "",
+          "box": { "size": [2.4, 2.4, 1.3], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 6 hoist house roof": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.7, 0]],
+            "steps": 1,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[-1.35, -0.8], [1.35, -0.8], [1.35, 0.8], [-1.35, 0.8]]
+              },
+              {
+                "t": 1,
+                "points": [[-1.35, -0.01], [1.35, -0.01], [1.35, 0.01], [-1.35, 0.01]]
+              }
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 7 jib beam": "",
+          "box": { "size": [0.16, 0.22, 1.6], "radius": 0.015 },
+          "material": 3
+        },
+        {
+          "// 8 pulley wheel": "",
+          "cylinder": { "radius": 0.14, "height": 0.05, "sides": 20 },
+          "material": 1
+        },
+        {
+          "// 9 chain": "",
+          "cylinder": { "radius": 0.012, "height": 1, "sides": 6 },
+          "material": 1
+        },
+        {
+          "// 10 hook": "",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              [0, -0.12, 0],
+              {
+                "arc": {
+                  "center": [0, -0.2, 0.08],
+                  "radius": 0.08,
+                  "from": 180,
+                  "to": 400,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sides": 8,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 11 painted name, left": "",
+          "text": { "text": "GOODS", "size": "ts", "depth": 0.004, "stroke": 0.06 },
+          "material": 2
+        },
+        {
+          "// 12 painted name, right": "",
+          "text": { "text": "WAREHOUSE", "size": "ts", "depth": 0.004, "stroke": 0.06 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 6
+        },
+        {
+          "// plan movement cart_door_clear": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// interior": "dark backing behind the loading doors: the unlit inside",
+          "box": { "size": [3, "storeys * sh", 0.04] },
+          "material": 8
+        }
+      ],
+      "models": [
+        { "uri": "kit_wall_section.jig" },
+        { "uri": "kit_window.jig" },
+        { "uri": "kit_wall.jig" },
+        { "uri": "kit_roof.jig" },
+        { "uri": "kit_chimney.jig" }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["warehouse", "building"] },
+      "physics": {},
+      "clips": {
+        "open": { "length": 3, "fps": 10, "values": { "open": "1 * smoothstep(0, 1, u)" } }
+      },
+      "baked_values": {
+        "width": 18.3,
+        "depth": 12,
+        "storeys": 3,
+        "seed": 0,
+        "glow": 0.25,
+        "open": 0,
+        "brick": [0.3, 0.1, 0.06, 1],
+        "stone": [0.5, 0.46, 0.4, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "wood": [0.16, 0.1, 0.06, 1],
+        "frame": [0.55, 0.52, 0.46, 1],
+        "curtain": [0.12, 0.11, 0.1, 1],
+        "paint": [0.2, 0.06, 0.03, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "warehouse" } },
+      "children": [1, 6, 26, 28, 29, 30, 31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "face_{fs}",
+          "repeat": { "count": 2, "index": "fs" },
+          "translation": [0, 0, "(1 - 2 * fs) * zf"],
+          "euler": [0, "180 * fs", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "storey_{fs}.{s}",
+          "repeat": { "count": "storeys", "index": "s" },
+          "translation": [0, "s * sh", 0]
+        }
+      },
+      "children": [3]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bay_{fs}.{s}.{b}",
+          "repeat": { "count": "n", "index": "b", "vars": { "ld": "(b == mid) * (fs == 0)" } },
+          "translation": ["(b + 0.5) * bw - width / 2", 0, 0]
+        }
+      },
+      "children": [4, 5]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "section_{fs}.{s}.{b}",
+          "model": 0,
+          "values": {
+            "width": "bw",
+            "height": "sh",
+            "opening": "1 - ld",
+            "corners": "(b == 0) + 2 * (b == n - 1)",
+            "seed": "seed * 13 + b + 7 * s + 31 * fs",
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "lod": "lod"
+          },
+          "clip": {
+            "box": {
+              "size": [
+                "mix(0.01, mix(1.8, 2.6, s == 0), ld)",
+                "mix(0.01, mix(2.3, 2.8, s == 0), ld)",
+                1
+              ],
+              "center": [0, "mix(-5, mix(1.29, 1.42, s == 0), ld)", 0]
+            }
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "window_{fs}.{s}.{b}",
+          "repeat": { "count": "1 - ld", "index": "wi" },
+          "model": 1,
+          "values": {
+            "curtains": 0,
+            "open": 0,
+            "glow": "glow * step(0.6, hash(b, s, seed + fs))",
+            "frame": "frame",
+            "curtain": "curtain",
+            "light_color": "light_color",
+            "lod": "lod"
+          },
+          "translation": [0, 1.05, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_bay",
+          "translation": [0, 0, "hd"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 12, 18, 24, 25, 33]
+    },
+    { "extensions": { "JIG_recipe": { "name": "cart_door" } }, "children": [8, 11] },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cart_door_{lp}",
+          "repeat": { "count": 2, "index": "lp" },
+          "translation": ["(2 * lp - 1) * 1.3", 0.02, 0.22],
+          "euler": [0, "(1 - 2 * lp) * 100 * open", 0]
+        }
+      },
+      "children": [9, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cart_door_leaf_{lp}",
+          "mesh": 1,
+          "translation": ["(1 - 2 * lp) * 1.3 / 2", 1.4, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cart_door_strap_{lp}.{st}",
+          "repeat": { "count": 2, "index": "st" },
+          "mesh": 2,
+          "translation": ["(1 - 2 * lp) * 0.3", "0.5599999999999999 + st * 1.68", 0.045]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cart_lintel",
+          "mesh": 4,
+          "translation": [0, 2.95, 0.07],
+          "scale": [1.25, 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_door_{ls}",
+          "repeat": { "count": "storeys - 1", "index": "ls" },
+          "translation": [0, "(ls + 1) * sh", 0]
+        }
+      },
+      "children": [13, 14, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "loading_sill_{ls}", "mesh": 3, "translation": [0, 0.06, 0.05] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "loading_lintel_{ls}", "mesh": 4, "translation": [0, 2.55, 0.07] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_door_{ls}.{lp}",
+          "repeat": { "count": 2, "index": "lp" },
+          "translation": ["(2 * lp - 1) * 0.9", 0.14, 0.22],
+          "euler": [0, "(1 - 2 * lp) * 95 * open", 0]
+        }
+      },
+      "children": [16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_door_leaf_{lp}",
+          "mesh": 0,
+          "translation": ["(1 - 2 * lp) * 0.9 / 2", 1.15, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_door_strap_{lp}.{st}",
+          "repeat": { "count": 2, "index": "st" },
+          "mesh": 2,
+          "translation": ["(1 - 2 * lp) * 0.3", "0.45999999999999996 + st * 1.38", 0.045]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hoist_house", "mesh": 5, "translation": [0, "top + 0.6", 0.5] }
+      },
+      "children": [19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hoist_house_roof",
+          "mesh": 6,
+          "translation": [0, 1.2, 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "jib", "mesh": 7, "translation": [0, 0.6, 1.25] } },
+      "children": [21, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pulley",
+          "mesh": 8,
+          "translation": [0, -0.2, 0.55],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chain",
+          "mesh": 9,
+          "translation": [0, -1.2, 0.68],
+          "scale": [1, 1.9, 1]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "hook", "mesh": 10, "translation": [0, -2.15, 0.68] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_left",
+          "mesh": 11,
+          "translation": ["-bw / 2 - 0.5 - 2.5 * ts", "sh + 0.5", 0.215]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_right",
+          "mesh": 12,
+          "translation": ["bw / 2 + 0.5 + 4.6 * ts", "sh + 0.5", 0.215]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_end_{sd}",
+          "repeat": { "count": 2, "index": "sd" },
+          "translation": ["(2 * sd - 1) * (width / 2 - 0.17)", 0, 0],
+          "euler": [0, "(2 * sd - 1) * 90", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [27]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gable_wall_{sd}.{s}",
+          "repeat": { "count": "storeys", "index": "s" },
+          "model": 2,
+          "values": {
+            "length": "span",
+            "height": "sh",
+            "glow": "glow * 0.5",
+            "seed": "seed + sd + 2 * s",
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "lod": "lod"
+          },
+          "translation": [0, "s * sh", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "model": 3,
+          "values": {
+            "span": "span",
+            "length": "width - 0.34",
+            "pitch": 30,
+            "gables": 2,
+            "cresting": 0,
+            "seed": "seed",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "stone",
+            "trim": "paint"
+          },
+          "translation": [0, "top", 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney",
+          "model": 4,
+          "values": { "pots": 1, "height": 1.6, "seed": "seed", "brick": "brick", "stone": "stone" },
+          "translation": ["-width / 2 + 2", "top + rise - 0.6", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cart_door_clear",
+          "translation": [0, 1.5, "hd + 1.6"],
+          "clearance": { "size": [3, 3, 3], "purpose": "movement" }
+        }
+      },
+      "children": [32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_cart_door_clear",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_interior",
+          "mesh": 15,
+          "translation": [0, "storeys * sh / 2", -0.6],
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(paint, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.025, 0.025, 0.025, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "lettering",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.78, 0.76, 0.68, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "boards",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(wood, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(slate, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 2800 }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "interior",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.02, 0.018, 0.016, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 700
+          }
+        }
+      }
+    }
+  ]
+}

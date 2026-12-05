@@ -1,0 +1,592 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 1.2,
+          "min": 0.7,
+          "max": 2.2,
+          "unit": "m",
+          "doc": "Length of the tank.",
+          "group": "Size"
+        },
+        "cans": { "type": "int", "default": 3, "min": 0, "max": 6, "group": "Make" },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "paint": { "type": "color", "default": [0.3, 0.07, 0.04, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.03, 0.032, 1], "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "oxide": { "paint": [0.3, 0.07, 0.04, 1] },
+        "green": { "paint": [0.06, 0.15, 0.08, 1] },
+        "black": { "paint": [0.03, 0.03, 0.035, 1] }
+      },
+      "vars": {
+        "// layout": "a horizontal riveted tank along x on two saddles, tap at the +x end over a drip tray, oil cans on the floor in front",
+        "hl": "length / 2",
+        "tr": 0.34,
+        "ty": 0.62,
+        "nb": "max(1, round(length / 0.6))"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// tank": "shell with dished ends, a lathe along local y turned to x",
+          "lathe": {
+            "sides": 48,
+            "profile": [
+              [0, "-hl - 0.06"],
+              ["tr * 0.75", "-hl - 0.045", 0.04, 0.008],
+              ["tr", "-hl"],
+              ["tr", "hl"],
+              ["tr * 0.75", "hl + 0.045", -0.04, 0.008],
+              [0, "hl + 0.06"]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// band": "riveted seam strap",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "tr + 0.004",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 8,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": { "squircle": [0.02, 0.006, 3] } }]
+          },
+          "material": 0
+        },
+        { "// rivet": "", "sphere": { "radius": 0.007, "sides": 8 }, "material": 0 },
+        {
+          "// saddle": "cast saddle, its top following the shell",
+          "extrude": {
+            "depth": 0.06,
+            "bevel": 0.006,
+            "outline": [
+              [-0.27, 0],
+              [0.27, 0],
+              [0.27, "ty - sqrt(tr * tr - 0.0729)"],
+              {
+                "arc": {
+                  "center": [0, "ty"],
+                  "radius": "tr",
+                  "from": "degrees(atan(-sqrt(tr * tr - 0.0729), 0.27))",
+                  "to": "degrees(atan(-sqrt(tr * tr - 0.0729), -0.27))"
+                }
+              },
+              [-0.27, "ty - sqrt(tr * tr - 0.0729)"]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// foot": "",
+          "box": { "size": [0.6, 0.03, 0.12], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// filler": "filler neck and screw cap on top",
+          "lathe": {
+            "sides": 24,
+            "profile": [
+              [0.05, 0],
+              [0.05, 0.05],
+              [0.06, 0.055],
+              [0.06, 0.075],
+              [0.03, 0.085],
+              [0.03, 0.1],
+              [0, 0.1]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// tap": "tap body out of the end",
+          "lathe": {
+            "sides": 16,
+            "profile": [
+              [0.02, 0],
+              [0.02, 0.04],
+              [0.026, 0.05],
+              [0.026, 0.07],
+              [0.016, 0.08],
+              [0.016, 0.1],
+              [0, 0.1]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// spout": "",
+          "loft": {
+            "path": [[0, 0, 0], [0.06, 0, 0]],
+            "sides": 12,
+            "steps": 2,
+            "caps": "none",
+            "thickness": 0.003,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 2
+        },
+        {
+          "// key": "",
+          "box": { "size": [0.012, 0.012, 0.09], "radius": 0.004 },
+          "material": 2
+        },
+        {
+          "// tray": "drip tray",
+          "lathe": {
+            "sides": 32,
+            "caps": "none",
+            "thickness": 0.003,
+            "profile": [[0.13, 0.04], [0.12, 0.004, 0, -0.004], [0, 0]]
+          },
+          "material": 1
+        },
+        {
+          "// puddle": "",
+          "cylinder": { "radius": 0.11, "height": 0.004, "sides": 32 },
+          "material": 4
+        },
+        {
+          "// plate": "enamel plate on the front of the shell",
+          "box": { "size": [0.34, 0.09, 0.01], "radius": 0.006 },
+          "material": 5
+        },
+        {
+          "// words": "",
+          "text": { "text": "LAMP OIL", "size": 0.045, "depth": 0.004, "stroke": 0.007 },
+          "material": 6
+        },
+        {
+          "// feeder": "lamp filler can: tapered body, domed top",
+          "lathe": {
+            "sides": 32,
+            "profile": [
+              [0, 0],
+              [0.085, 0],
+              [0.085, 0.01],
+              [0.07, 0.2],
+              [0.045, 0.24, -0.02, 0.01],
+              [0.015, 0.25],
+              [0.015, 0.27],
+              [0, 0.27]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// feeder_spout": "long thin spout from the foot",
+          "loft": {
+            "path": [[0.06, 0.04, 0], [0.12, 0.15, 0], [0.16, 0.28, 0]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 16,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.012 } },
+              { "t": 1, "points": { "circle": 0.005 } }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// feeder_handle": "",
+          "loft": {
+            "path": [[-0.05, 0.22, 0], [-0.12, 0.2, 0], [-0.11, 0.08, 0], [-0.08, 0.04, 0]],
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "ellipse": [0.006, 0.012] } }]
+          },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use oil_tap": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan access oil_tap_access": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "baked_values": {
+        "length": 1.2,
+        "cans": 3,
+        "wear": 0.4,
+        "seed": 0,
+        "paint": [0.3, 0.07, 0.04, 1],
+        "iron": [0.03, 0.03, 0.032, 1],
+        "plan": false
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["oil_store", "lamp_room"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(paint, vec4(0.18, 0.12, 0.08, 1), wear * 0.4)" }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "tin",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.55, 0.52, 1), paint * 0.8, step(0.5, hash(k, seed, 9)))"
+          }
+        }
+      }
+    },
+    {
+      "name": "oil",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.08, 0.05, 0.02, 1), vec4(0.2, 0.12, 0.05, 1), wear)",
+            "density": 900
+          }
+        }
+      }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.75, 0.68, 0.5, 1], "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "letter",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.04, 0.03, 0.02, 1], "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "oil_store",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 13, 16, 17, 18, 21, 22, 23]
+    },
+    {
+      "name": "tank",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, "ty", 0], "visible": "plan == 0", "project": true }
+      },
+      "children": [2, 3, 7, 8, 10]
+    },
+    {
+      "name": "shell",
+      "extensions": { "JIG_recipe": { "mesh": 0, "euler": [0, 0, 90] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "band_{b}",
+          "repeat": { "count": "nb + 1", "index": "b" },
+          "translation": ["-hl + 0.02 + b * (length - 0.04) / nb", 0, 0],
+          "euler": [0, 0, 90]
+        }
+      },
+      "children": [4, 5]
+    },
+    { "extensions": { "JIG_recipe": { "name": "strap_{b}", "mesh": 1 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rivet_{b}_{q}",
+          "repeat": { "count": 24, "index": "q" },
+          "euler": [0, "15 * q", 0]
+        }
+      },
+      "children": [6]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "rivet_head_{b}_{q}", "mesh": 2, "translation": ["tr + 0.01", 0, 0] }
+      }
+    },
+    {
+      "name": "filler",
+      "extensions": { "JIG_recipe": { "mesh": 5, "translation": ["-hl * 0.4", "tr - 0.02", 0] } }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": { "mesh": 11, "translation": [0, 0.06, "tr - 0.005"], "euler": [-10, 0, 0] }
+      },
+      "children": [9]
+    },
+    {
+      "name": "words",
+      "extensions": { "JIG_recipe": { "mesh": 12, "translation": [0, 0, 0.006] } }
+    },
+    {
+      "name": "tap",
+      "extensions": {
+        "JIG_recipe": { "mesh": 6, "translation": ["hl + 0.035", "-tr * 0.6", 0], "euler": [0, 0, -90] }
+      },
+      "children": [11, 12]
+    },
+    {
+      "name": "spout",
+      "extensions": { "JIG_recipe": { "mesh": 7, "translation": [0, 0.075, 0] } }
+    },
+    {
+      "name": "tap_key",
+      "extensions": { "JIG_recipe": { "mesh": 8, "translation": [-0.03, 0.06, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "saddle_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * (hl - 0.14)", 0, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14, 15]
+    },
+    { "extensions": { "JIG_recipe": { "name": "saddle_plate_{s}", "mesh": 3 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "saddle_foot_{s}", "mesh": 4, "translation": [0, 0.015, 0] }
+      }
+    },
+    {
+      "name": "drip_tray",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 9,
+          "translation": ["hl + 0.14", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "oil_puddle",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": ["hl + 0.14", 0.005, 0],
+          "scale": ["0.3 + wear", 1, "0.3 + wear"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "can_{k}",
+          "mesh": 13,
+          "repeat": {
+            "count": "cans",
+            "index": "k",
+            "vars": { "cs": "0.85 + 0.3 * hash(k, seed, 3)" }
+          },
+          "translation": [
+            "-hl + 0.12 + k * min(0.3, length / max(1, cans))",
+            0,
+            "0.5 + 0.06 * hash(k, seed)"
+          ],
+          "euler": [0, "360 * hash(k, seed, 2)", 0],
+          "scale": ["cs", "cs", "cs"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19, 20]
+    },
+    { "extensions": { "JIG_recipe": { "name": "can_spout_{k}", "mesh": 14 } } },
+    { "extensions": { "JIG_recipe": { "name": "can_handle_{k}", "mesh": 15 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "oil_tap",
+          "translation": ["hl + 0.55", 0, 0],
+          "euler": [0, -90, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "oil_tap_access",
+          "translation": ["hl + 0.45", 1, 0],
+          "clearance": { "size": [0.6, 2, 0.8], "purpose": "access" }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_oil_tap",
+          "mesh": 17,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_oil_tap_access",
+          "mesh": 18,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

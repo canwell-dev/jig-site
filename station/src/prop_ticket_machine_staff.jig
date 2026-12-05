@@ -1,0 +1,464 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "crank": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "Issue lever pulled (0 rest, 1 down): prints and pushes out a ticket.",
+          "unit": "deg",
+          "group": "State"
+        },
+        "ticket": {
+          "type": "bool",
+          "default": true,
+          "doc": "A printed ticket in the chute.",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [0.12, 0.16, 0.14, 1],
+          "doc": "Hammer-finish casing.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.25, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "grey": { "iron": [0.2, 0.2, 0.21, 1] },
+        "cream": { "iron": [0.55, 0.5, 0.4, 1] }
+      },
+      "vars": {
+        "// layout": "sits on a counter top (y 0), operator on +z; 0.46 wide, 0.5 deep, 0.32 high",
+        "fare": "floor(hash(seed, 7) * 90) + 10"
+      },
+      "meshes": [
+        {
+          "// base": "",
+          "box": { "size": [0.48, 0.035, 0.52], "radius": 0.012 },
+          "material": 0
+        },
+        {
+          "// foot": "",
+          "cylinder": { "radius": 0.02, "height": 0.01, "sides": 12 },
+          "material": 8
+        },
+        {
+          "// body": "cast casing seen from the side: keyboard slope at the front",
+          "extrude": {
+            "outline": [
+              [-0.23, 0.035],
+              [-0.23, 0.1],
+              [0.02, 0.2],
+              [0.04, 0.3],
+              [0.23, 0.3],
+              [0.23, 0.035]
+            ],
+            "depth": 0.44,
+            "bevel": 0.018
+          },
+          "material": 0
+        },
+        {
+          "// key_plate": "",
+          "box": { "size": [0.38, 0.006, 0.24], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// key": "",
+          "cylinder": { "radius": 0.012, "height": 0.018, "sides": 12 },
+          "material": 2
+        },
+        { "// key_top": "", "sphere": { "radius": 0.012, "sides": 12 }, "material": 2 },
+        {
+          "// fare_bezel": "",
+          "box": { "size": [0.16, 0.06, 0.012], "radius": 0.006 },
+          "material": 1
+        },
+        { "// fare_glass": "", "box": { "size": [0.13, 0.04, 0.004] }, "material": 4 },
+        {
+          "// fare_text": "",
+          "text": { "text": "{fare}", "size": 0.022, "depth": 0.002, "stroke": 0.004 },
+          "material": 5
+        },
+        {
+          "// hopper": "card ticket magazine",
+          "box": { "size": [0.1, 0.09, 0.07], "radius": 0.006 },
+          "material": 1
+        },
+        { "// cards": "", "box": { "size": [0.06, 0.012, 0.032] }, "material": 6 },
+        {
+          "// chute": "",
+          "box": { "size": [0.08, 0.03, 0.04], "radius": 0.008 },
+          "material": 1
+        },
+        { "// ticket": "", "box": { "size": [0.03, 0.002, 0.057] }, "material": 6 },
+        { "// ticket_print": "", "box": { "size": [0.02, 0.001, 0.03] }, "material": 7 },
+        {
+          "// boss": "",
+          "cylinder": { "radius": 0.035, "height": 0.03, "sides": 16 },
+          "material": 1
+        },
+        {
+          "// lever": "",
+          "box": { "size": [0.016, 0.2, 0.024], "radius": 0.006 },
+          "material": 1
+        },
+        { "// knob": "", "sphere": { "radius": 0.024, "sides": 16 }, "material": 3 },
+        {
+          "// plate": "",
+          "box": { "size": [0.16, 0.035, 0.004], "radius": 0.003 },
+          "material": 1
+        },
+        {
+          "// plate_text": "",
+          "text": { "text": "TICKETS", "size": 0.016, "depth": 0.002, "stroke": 0.003 },
+          "material": 7
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        }
+      ],
+      "floor": 0,
+      "placement": {
+        "wall_gap": 0,
+        "mounts": ["surface"],
+        "tags": ["ticket_machine", "ticket_office"]
+      },
+      "physics": {},
+      "clips": {
+        "issue": {
+          "length": 1.2,
+          "values": { "crank": "smoothstep(0, 0.4, u) * (1 - smoothstep(0.6, 1, u))" }
+        }
+      },
+      "baked_values": {
+        "crank": 0,
+        "ticket": true,
+        "iron": [0.12, 0.16, 0.14, 1],
+        "wear": 0.25,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "materials": [
+    {
+      "name": "casing",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(iron, vec4(0.3, 0.28, 0.24, 1), wear * 0.3)", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "trim",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": [0.6, 0.6, 0.62, 1] }
+        }
+      }
+    },
+    {
+      "name": "key",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(vec4(0.85, 0.82, 0.72, 1), vec4(0.5, 0.06, 0.04, 1), r == 0), vec4(0.04, 0.12, 0.3, 1), r == 3)",
+            "density": 1300
+          }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.02, 0.02, 0.025, 1], "density": 1300 }
+        }
+      }
+    },
+    {
+      "name": "window",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.03, 0.04, 0.04, 1], "clear": 0.2 }
+        }
+      }
+    },
+    {
+      "name": "digits",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": { "paint": [0.95, 0.92, 0.8, 1], "light_color": [1, 0.95, 0.8, 1], "glow": 0.3 }
+        }
+      }
+    },
+    {
+      "name": "card",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.75, 0.62, 0.35, 1), vec4(0.3, 0.55, 0.35, 1), hash(seed, 4) < 0.3)",
+            "density": 800
+          }
+        }
+      }
+    },
+    {
+      "name": "ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.02, 0.025, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "ticket_machine" } },
+      "children": [1, 3, 4, 10, 14, 16, 18, 21, 22, 25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "base",
+          "mesh": 0,
+          "translation": [0, 0.0275, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot {f}",
+          "mesh": 1,
+          "repeat": { "count": 4, "index": "f" },
+          "translation": ["(2 * mod(f, 2) - 1) * 0.2", -0.0225, "(2 * floor(f / 2) - 1) * 0.22"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body",
+          "mesh": 2,
+          "translation": [0, 0.01, 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "keyboard",
+          "translation": [0, 0.165, 0.105],
+          "euler": [21.80140948635181, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [5, 6]
+    },
+    { "extensions": { "JIG_recipe": { "name": "key plate", "mesh": 3 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "key row {r}",
+          "repeat": { "count": 4, "index": "r" },
+          "translation": [0, 0, "0.09 - r * 0.058"]
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "key {r} {c}",
+          "repeat": {
+            "count": 8,
+            "index": "c",
+            "vars": { "dn": "0.006 * (hash(r, c, seed) < 0.12)" }
+          },
+          "translation": ["-0.16 + c * 0.0457", "0.012 - dn", 0]
+        }
+      },
+      "children": [8, 9]
+    },
+    { "extensions": { "JIG_recipe": { "name": "stem", "mesh": 4 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "top", "mesh": 5, "translation": [0, 0.006, 0], "scale": [1, 0.45, 1] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fare window",
+          "translation": [0, 0.262, -0.012],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13]
+    },
+    { "extensions": { "JIG_recipe": { "name": "bezel", "mesh": 6 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "glass", "mesh": 7, "translation": [0, 0, 0.005] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "fare", "mesh": 8, "translation": [0, 0, 0.009] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name plate",
+          "mesh": 17,
+          "translation": [0, 0.075, 0.233],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "name", "mesh": 18, "translation": [0, 0, 0.002] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hopper",
+          "mesh": 9,
+          "translation": [-0.12, 0.355, -0.12],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cards", "mesh": 10, "translation": [0, 0.04, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chute",
+          "mesh": 11,
+          "translation": [0.17, 0.07, 0.25],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ticket",
+          "mesh": 12,
+          "repeat": { "count": "ticket", "index": "tk" },
+          "translation": [0, 0.004, "0.018 + 0.02 * crank"]
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "print", "mesh": 13, "translation": [0, 0.0015, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boss",
+          "mesh": 14,
+          "translation": [0.245, 0.17, -0.05],
+          "euler": [0, 0, 90],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lever",
+          "translation": [0.27, 0.17, -0.05],
+          "euler": ["-30 + 75 * crank", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [23, 24]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "lever arm", "mesh": 15, "translation": [0, 0.1, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "knob", "mesh": 16, "translation": [0.01, 0.2, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

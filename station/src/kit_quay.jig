@@ -1,0 +1,522 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": {
+          "default": 12,
+          "min": 3,
+          "max": 60,
+          "unit": "m",
+          "doc": "Along x.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 6,
+          "min": 3,
+          "max": 15,
+          "unit": "m",
+          "doc": "Quay deck behind the face (-z).",
+          "group": "Size"
+        },
+        "height": {
+          "default": 3,
+          "min": 1.5,
+          "max": 6,
+          "unit": "m",
+          "doc": "Deck above the water.",
+          "group": "Size"
+        },
+        "water": {
+          "type": "bool",
+          "default": true,
+          "doc": "A strip of harbour water 8 m wide in front of the face.",
+          "group": "Make"
+        },
+        "stone": {
+          "type": "color",
+          "default": [0.5, 0.48, 0.44, 1],
+          "doc": "Granite face and coping.",
+          "group": "Make"
+        },
+        "setts": {
+          "type": "color",
+          "default": [0.36, 0.35, 0.33, 1],
+          "doc": "Deck paving.",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [0.05, 0.05, 0.05, 1],
+          "doc": "Bollards, rings, ladders.",
+          "group": "Make"
+        },
+        "wood": {
+          "type": "color",
+          "default": [0.25, 0.18, 0.1, 1],
+          "doc": "Fender timbers.",
+          "group": "Make"
+        },
+        "sea": {
+          "type": "color",
+          "default": [0.08, 0.16, 0.17, 1],
+          "doc": "Water colour.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.4, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a stone harbour quay (1840), origin on the deck at the top of the face, centre of its length; the deck runs back to -z, the battered granite face drops to the water at +z: coping, timber fenders, iron bollards (~8 m), mooring rings and ladders (~15 m), water in front",
+        "hl": "length / 2",
+        "fh": "height + 1.5",
+        "nf": "max(1, floor(length / 3))",
+        "nbo": "max(1, round(length / 8))",
+        "nla": "max(1, round(length / 15))",
+        "nc": "max(1, floor(length / 1.2))"
+      },
+      "floor": 0,
+      "models": [],
+      "meshes": [
+        {
+          "// deck": "",
+          "box": { "size": ["length", 0.3, "depth - 0.6"], "radius": 0.02 },
+          "material": 0
+        },
+        {
+          "// coping": "",
+          "box": { "size": ["length / nc - 0.01", 0.3, 0.6], "radius": 0.04 },
+          "material": 1
+        },
+        {
+          "// face": "",
+          "extrude": {
+            "outline": [[0, 0], ["-fh * 0.05", "-fh"], [0.8, "-fh"], [0.8, 0]],
+            "depth": "length"
+          },
+          "material": 1
+        },
+        {
+          "// fender": "",
+          "box": { "size": [0.25, "height + 0.2", 0.2], "radius": 0.03 },
+          "material": 2
+        },
+        {
+          "// bollard": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.2, 0],
+              [0.2, 0.05],
+              [0.15, 0.1],
+              [0.13, 0.45, 0, 0.03],
+              [0.19, 0.55],
+              [0.19, 0.6],
+              [0.1, 0.66],
+              [0, 0.66]
+            ],
+            "sides": 20
+          },
+          "material": 3
+        },
+        {
+          "// ring": "",
+          "loft": {
+            "closed": true,
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.12,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "sections": [{ "t": 0, "points": { "ellipse": [0.02, 0.02] } }],
+            "sides": 8,
+            "steps": 24
+          },
+          "material": 3
+        },
+        {
+          "// ladder stile": "",
+          "box": { "size": [0.05, "height + 0.5", 0.05], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// ladder rung": "",
+          "cylinder": { "radius": 0.015, "height": 0.4, "sides": 8 },
+          "material": 3
+        },
+        {
+          "// water": "",
+          "box": { "size": ["length", 0.02, 8], "radius": 0.005 },
+          "material": 4
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan support quay_top": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan movement berth": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["quay", "harbour"] },
+      "physics": {},
+      "baked_values": {
+        "length": 12,
+        "depth": 6,
+        "height": 3,
+        "water": true,
+        "stone": [0.5, 0.48, 0.44, 1],
+        "setts": [0.36, 0.35, 0.33, 1],
+        "iron": [0.05, 0.05, 0.05, 1],
+        "wood": [0.25, 0.18, 0.1, 1],
+        "sea": [0.08, 0.16, 0.17, 1],
+        "wear": 0.4,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "setts",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(setts, vec4(0.25, 0.24, 0.22, 1), wear * 0.3)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.3, 0.32, 0.28, 1), wear * 0.35)",
+            "density": 2600
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "mix(wood, vec4(0.15, 0.15, 0.13, 1), wear * 0.5)", "density": 800 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron", "density": 7200 }
+        }
+      }
+    },
+    {
+      "name": "water",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "water" },
+          "values": { "paint": "sea", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "quay" } },
+      "children": [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "deck",
+          "translation": [0, -0.15, "-(depth - 0.6) / 2 - 0.6"],
+          "mesh": 0,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "coping_{c}",
+          "repeat": { "count": "nc", "index": "c" },
+          "translation": ["-hl + (c + 0.5) * length / nc", -0.15, -0.3],
+          "mesh": 1,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "face",
+          "translation": [0, -0.3, 0],
+          "euler": [0, 90, 0],
+          "mesh": 2,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fender_{f}",
+          "repeat": { "count": "nf", "index": "f" },
+          "translation": ["-hl + (f + 0.5) * length / nf", "-(height + 0.2) / 2 - 0.3", 0.1],
+          "mesh": 3,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bollard_{b}",
+          "repeat": { "count": "nbo", "index": "b" },
+          "translation": ["-hl + (b + 0.5) * length / nbo", 0, -0.9],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ring_{r}",
+          "repeat": { "count": "nbo", "index": "r" },
+          "translation": ["-hl + (r + 0.5) * length / nbo + min(1.5, length / nbo / 4)", -0.7, 0.03],
+          "mesh": 5,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ladder_{l}",
+          "repeat": { "count": "nla", "index": "l" },
+          "translation": [
+            "-hl + (l + 0.5) * length / nla - min(1.5, length / nla / 4)",
+            "-(height + 0.5) / 2 + 0.8",
+            0.12
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stile_{l}.{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.22", 0, 0],
+          "mesh": 6
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rung_{l}.{g}",
+          "repeat": { "count": "floor((height + 0.5) / 0.3)", "index": "g" },
+          "translation": [0, "(height + 0.5) / 2 - 0.15 - g * 0.3", 0],
+          "euler": [0, 0, 90],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "water",
+          "repeat": { "count": "water", "index": "w" },
+          "translation": [0, "-height", 4],
+          "mesh": 8,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "quay_top",
+          "translation": [0, 0, "-depth / 2"],
+          "support": { "size": ["length", "depth"] }
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "berth",
+          "translation": [0, 0, 4],
+          "clearance": { "size": ["length", "height * 2", 8], "purpose": "movement" }
+        }
+      },
+      "children": [15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 9,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_quay_top",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_berth",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

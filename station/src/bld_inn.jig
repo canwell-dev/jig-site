@@ -1,0 +1,853 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 12.2,
+          "min": 6.1,
+          "max": 24.4,
+          "unit": "m",
+          "doc": "Frontage along x; the front takes an odd number of bays about 3 m wide, door (or carriage arch) in the middle.",
+          "group": "Size"
+        },
+        "depth": { "default": 7, "min": 5.5, "max": 12, "unit": "m", "group": "Size" },
+        "kind": {
+          "type": "choice",
+          "options": ["coaching inn", "public house"],
+          "default": "coaching inn",
+          "doc": "Coaching inn: three storeys, a carriage arch through to the yard (1830-1900). Public house: two storeys, a door in the middle (1835).",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "glow": {
+          "default": 0.7,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "brick": { "type": "color", "default": [0.36, 0.11, 0.06, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "slate": { "type": "color", "default": [0.07, 0.075, 0.09, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.2, 0.09, 0.035, 1], "group": "Make" },
+        "frame": { "type": "color", "default": [0.75, 0.68, 0.5, 1], "group": "Make" },
+        "curtain": { "type": "color", "default": [0.3, 0.03, 0.04, 1], "group": "Make" },
+        "leaf": { "type": "color", "default": [0.03, 0.12, 0.06, 1], "group": "Make" },
+        "paint": { "type": "color", "default": [0.02, 0.05, 0.03, 1], "group": "Make" },
+        "light_color": { "type": "color", "default": [1, 0.62, 0.25, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "lod": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "levels": true,
+          "group": "View",
+          "doc": "Level of detail: 0 full, each level about half the triangles (written as MSFT_lod levels)."
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "brick inn standing on y = 0, front +z; walls of kit_wall rows (ground and upper storeys), a kit_roof with gables at both ends along x, chimneys on the gables; the coaching inn has a carriage arch through the middle bay, front and back",
+        "coach": "kind == 0",
+        "st": "3 - kind",
+        "gh": 3.6,
+        "uh": 3.2,
+        "top": "gh + (st - 1) * uh",
+        "n": "max(3, 2 * round((width / 3.05 - 1) / 2) + 1)",
+        "bw": "width / n",
+        "side_n": "(n - 1) / 2",
+        "hd": "depth / 2",
+        "zf": "hd - 0.17",
+        "span": "depth - 0.34",
+        "rise": "span / 2 * tan(radians(40))",
+        "// arch": "carriage arch: half width ar, springing at as",
+        "ar": "min(1.45, bw / 2 - 0.3)",
+        "as": "gh - ar - 0.45",
+        "k": 0.5523,
+        "ts": "min(0.3, (width - 1.4) / 15)"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 arch wall": "",
+          "extrude": {
+            "depth": 0.34,
+            "outline": [
+              ["-bw / 2", 0],
+              ["-ar", 0],
+              ["-ar", "as"],
+              { "arc": { "center": [0, "as"], "radius": "ar", "from": 180, "to": 0 } },
+              ["ar", 0],
+              ["bw / 2", 0],
+              ["bw / 2", "gh"],
+              ["-bw / 2", "gh"]
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 arch band: stone voussoirs": "",
+          "loft": {
+            "path": [
+              ["-ar - 0.1", 0, 0],
+              {
+                "arc": { "center": [0, 0, 0], "radius": "ar + 0.1", "from": 180, "to": 0 }
+              }
+            ],
+            "steps": 48,
+            "sides": 12,
+            "sections": [{ "t": 0, "points": { "squircle": [0.1, 0.03, 4] } }]
+          },
+          "material": 1
+        },
+        {
+          "// 2 keystone": "",
+          "extrude": {
+            "depth": 0.1,
+            "bevel": 0.012,
+            "outline": [[-0.09, 0], [0.09, 0], [0.13, 0.36], [-0.13, 0.36]]
+          },
+          "material": 1
+        },
+        {
+          "// 3 impost block": "",
+          "box": { "size": [0.42, 0.18, 0.4], "radius": 0.015 },
+          "material": 1
+        },
+        {
+          "// 4 passage wall": "",
+          "box": { "size": [0.04, "as + ar", "depth - 0.6"] },
+          "material": 2
+        },
+        {
+          "// 5 passage sett": "",
+          "box": { "size": [0.28, 0.08, 0.2], "radius": 0.02 },
+          "material": 3
+        },
+        {
+          "// 6 wheel stone": "",
+          "lathe": { "profile": [[0.14, 0], [0.12, 0.45, 0.03, 0.1], [0, 0.62]], "sides": 16 },
+          "material": 1
+        },
+        {
+          "// 7 name band": "",
+          "box": { "size": ["min(width - 1, 15 * ts + 0.6)", "ts + 0.26", 0.04], "radius": 0.01 },
+          "material": 4
+        },
+        {
+          "// 8 name band edge": "",
+          "box": {
+            "size": ["min(width - 1, 15 * ts + 0.6) + 0.06", "ts + 0.32", 0.03],
+            "radius": 0.012
+          },
+          "material": 5
+        },
+        {
+          "// 9 name: coaching inn": "",
+          "text": { "text": "GEORGE INN", "size": "ts", "depth": 0.008 },
+          "material": 5
+        },
+        {
+          "// 10 name: public house": "",
+          "text": { "text": "RAILWAY TAVERN", "size": "ts", "depth": 0.008 },
+          "material": 5
+        },
+        {
+          "// 11 sign bracket arm": "",
+          "box": { "size": [0.05, 0.05, 1.25], "radius": 0.012 },
+          "material": 6
+        },
+        {
+          "// 12 sign bracket stay": "",
+          "loft": {
+            "path": [[0, 0, 0.02], [0, 0.25, 0.5], [0, 0.62, 1.05]],
+            "sides": 8,
+            "steps": 16,
+            "sections": [{ "t": 0, "points": { "circle": 0.016 } }]
+          },
+          "material": 6
+        },
+        {
+          "// 13 sign bracket scroll": "",
+          "loft": {
+            "path": [
+              [0, 0, 0],
+              {
+                "spiral": {
+                  "center": [0, -0.1, 0.25],
+                  "radius": [0.1, 0.02],
+                  "from": 90,
+                  "to": -380,
+                  "plane": "yz"
+                }
+              }
+            ],
+            "sides": 8,
+            "steps": 64,
+            "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
+          },
+          "material": 6
+        },
+        {
+          "// 14 hanging sign board": "",
+          "box": { "size": [0.05, 0.95, 0.75], "radius": 0.015 },
+          "material": 7
+        },
+        {
+          "// 15 hanging sign frame": "",
+          "box": { "size": [0.04, 1.03, 0.83], "radius": 0.02 },
+          "material": 5
+        },
+        {
+          "// 16 sign word: coaching inn": "",
+          "text": { "text": "GEORGE", "size": 0.1, "depth": 0.006, "stroke": 0.016 },
+          "material": 5
+        },
+        {
+          "// 17 sign word: public house": "",
+          "text": { "text": "RAILWAY", "size": 0.09, "depth": 0.006, "stroke": 0.015 },
+          "material": 5
+        },
+        {
+          "// 18 sign ring": "",
+          "lathe": {
+            "profile": [[0.02, -0.006], [0.03, 0, 0, 0.006], [0.02, 0.006, -0.006, 0]],
+            "sides": 12
+          },
+          "material": 6
+        },
+        {
+          "// 19 passage ceiling": "",
+          "box": { "size": ["2 * ar + 0.08", 0.06, "depth - 0.6"] },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 8
+        },
+        {
+          "// plan movement inn_entrance": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (mix(2, 2 * ar + 0.4, coach)) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (mix(2, 2 * ar + 0.4, coach)) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (mix(2, 2 * ar + 0.4, coach)) / 2 - 0.0125)",
+                "max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (mix(2, 2 * ar + 0.4, coach)) / 2 - 0.0125)",
+                "max(0.013500000000000002, 2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 9
+        }
+      ],
+      "models": [
+        { "uri": "kit_wall.jig" },
+        { "uri": "kit_roof.jig" },
+        { "uri": "kit_chimney.jig" },
+        { "uri": "prop_lamp_wall.jig" }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["inn", "building"] },
+      "physics": {},
+      "baked_values": {
+        "width": 12.2,
+        "depth": 7,
+        "kind": "coaching inn",
+        "seed": 0,
+        "glow": 0.7,
+        "lit": true,
+        "brick": [0.36, 0.11, 0.06, 1],
+        "stone": [0.62, 0.56, 0.45, 1],
+        "slate": [0.07, 0.075, 0.09, 1],
+        "wood": [0.2, 0.09, 0.035, 1],
+        "frame": [0.75, 0.68, 0.5, 1],
+        "curtain": [0.3, 0.03, 0.04, 1],
+        "leaf": [0.03, 0.12, 0.06, 1],
+        "paint": [0.02, 0.05, 0.03, 1],
+        "light_color": [1, 0.62, 0.25, 1],
+        "plan": false,
+        "lod": 0,
+        "wear": 0
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "inn" } },
+      "children": [1, 11, 14, 19, 23, 33, 34, 35, 36, 37]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "face_{fs}",
+          "repeat": { "count": 2, "index": "fs" },
+          "translation": [0, 0, "(1 - 2 * fs) * zf"],
+          "euler": [0, "180 * fs", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_{fs}",
+          "repeat": { "count": "1 - coach", "index": "g0" },
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "width",
+            "height": "gh",
+            "bay": "bw",
+            "doors": 1,
+            "seed": "seed * 7 + fs",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_wing_{fs}.{gw}",
+          "repeat": { "count": "2 * coach", "index": "gw" },
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "side_n * bw",
+            "height": "gh",
+            "bay": "bw",
+            "seed": "seed * 7 + fs * 2 + gw",
+            "lod": "lod"
+          },
+          "translation": ["(2 * gw - 1) * (width + bw) / 4", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "arch_{fs}", "repeat": { "count": "coach", "index": "a0" } }
+      },
+      "children": [5, 6, 7, 8, 9]
+    },
+    { "extensions": { "JIG_recipe": { "name": "arch_wall_{fs}", "mesh": 0 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "arch_band_{fs}", "mesh": 1, "translation": [0, "as", 0.2] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "keystone_{fs}", "mesh": 2, "translation": [0, "as + ar - 0.04", 0.22] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "impost_{fs}.{ip}",
+          "repeat": { "count": 2, "index": "ip" },
+          "mesh": 3,
+          "translation": ["(2 * ip - 1) * (ar + 0.13)", "as - 0.09", 0.06]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_stone_{fs}.{ws}",
+          "repeat": { "count": 2, "index": "ws" },
+          "mesh": 6,
+          "translation": ["(2 * ws - 1) * (ar - 0.12)", 0, 0.3]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upper_{fs}.{f}",
+          "repeat": { "count": "st - 1", "index": "f" },
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "width",
+            "height": "uh",
+            "bay": "bw",
+            "seed": "seed * 7 + 3 * f + fs + 11",
+            "lod": "lod"
+          },
+          "translation": [0, "gh + f * uh", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_{sd}",
+          "repeat": { "count": 2, "index": "sd" },
+          "translation": ["(2 * sd - 1) * (width / 2 - 0.17)", 0, 0],
+          "euler": [0, "(2 * sd - 1) * 90", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_ground_{sd}",
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "span",
+            "height": "gh",
+            "seed": "seed * 5 + sd + 30",
+            "lod": "lod"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_upper_{sd}.{f}",
+          "repeat": { "count": "st - 1", "index": "f" },
+          "model": 0,
+          "values": {
+            "brick": "brick",
+            "stone": "stone",
+            "wood": "wood",
+            "frame": "frame",
+            "curtain": "curtain",
+            "leaf": "leaf",
+            "light_color": "light_color",
+            "glow": "glow",
+            "length": "span",
+            "height": "uh",
+            "seed": "seed * 5 + f + sd + 40",
+            "lod": "lod"
+          },
+          "translation": [0, "gh + f * uh", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "carriage_passage",
+          "repeat": { "count": "coach", "index": "cp" },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [15, 16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "passage_wall_{pw}",
+          "repeat": { "count": 2, "index": "pw" },
+          "mesh": 4,
+          "translation": ["(2 * pw - 1) * (ar + 0.02)", "(as + ar) / 2", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "passage_ceiling", "mesh": 19, "translation": [0, "as + ar + 0.03", 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sett_row_{sz}",
+          "repeat": { "count": "floor((depth + 0.4) / 0.21)", "index": "sz" },
+          "translation": [0, 0.04, "-(depth + 0.4) / 2 + (sz + 0.5) * 0.21"]
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sett_{sz}.{sx}",
+          "repeat": { "count": "floor(2 * ar / 0.29)", "index": "sx" },
+          "mesh": 5,
+          "translation": [
+            "-ar + (sx + 0.5 + 0.5 * mod(sz, 2) - 0.25) * 2 * ar / floor(2 * ar / 0.29)",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_band",
+          "mesh": 7,
+          "translation": [0, "gh + 0.5", "hd + 0.03"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [20, 21, 22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "name_band_edge", "mesh": 8, "translation": [0, 0, -0.01] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_coaching",
+          "mesh": 9,
+          "translation": [0, 0, 0.024],
+          "visible": "coach"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "name_public",
+          "mesh": 10,
+          "translation": [0, 0, 0.024],
+          "visible": "1 - coach"
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "inn_sign",
+          "translation": ["-bw / 2", "gh + 2.05", "hd"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [24, 25, 26, 27, 28]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign_arm", "mesh": 11, "translation": [0, 0, 0.62] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign_stay", "mesh": 12, "translation": [0, -0.62, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign_scroll", "mesh": 13, "translation": [0, 0, 0.1] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign_ring_{sr}",
+          "repeat": { "count": 2, "index": "sr" },
+          "mesh": 18,
+          "translation": [0, -0.04, "0.75 + 0.36 * sr"],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_board", "mesh": 14, "translation": [0, -0.6, 0.93] }
+      },
+      "children": [29, 30]
+    },
+    { "extensions": { "JIG_recipe": { "name": "sign_frame", "mesh": 15 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sign_word_{sw}",
+          "repeat": { "count": 2, "index": "sw" },
+          "translation": ["(2 * sw - 1) * 0.03", 0, 0],
+          "euler": [0, "(2 * sw - 1) * 90", 0]
+        }
+      },
+      "children": [31, 32]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_word_coaching_{sw}", "mesh": 16, "visible": "coach" }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "sign_word_public_{sw}", "mesh": 17, "visible": "1 - coach" }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_lamp_{dl}",
+          "repeat": { "count": 2, "index": "dl" },
+          "model": 3,
+          "values": { "lit": "lit" },
+          "translation": [
+            "(2 * dl - 1) * mix(0.95, ar + 0.2, coach)",
+            "mix(2.3, as - 0.35, coach)",
+            "hd"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "model": 1,
+          "values": {
+            "span": "span",
+            "length": "width - 0.34",
+            "gables": 2,
+            "seed": "seed",
+            "slate": "slate",
+            "brick": "brick",
+            "stone": "stone",
+            "trim": "paint"
+          },
+          "translation": [0, "top", 0],
+          "euler": [0, 90, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney_{c}",
+          "repeat": { "count": 2, "index": "c" },
+          "model": 2,
+          "values": {
+            "pots": 2,
+            "height": 2,
+            "seed": "seed + c",
+            "brick": "brick",
+            "stone": "stone"
+          },
+          "translation": ["(2 * c - 1) * (width / 2 - 0.75)", "top + rise - 0.8", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "inn_entrance",
+          "translation": [0, 1.2, "hd + 1"],
+          "clearance": { "size": ["mix(2, 2 * ar + 0.4, coach)", 2.4, 2], "purpose": "movement" }
+        }
+      },
+      "children": [38]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_inn_entrance",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(brick, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(stone, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "plaster",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.5, 0.4, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1500
+          }
+        }
+      }
+    },
+    {
+      "name": "setts",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(vec4(0.16, 0.15, 0.14, 1), vec4(0.22, 0.2, 0.17, 1), (floor(hash(sx, sz, seed) * 3) / 2)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "board",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "gilt",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "gilt" } } }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(vec4(0.03, 0.03, 0.03, 1), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(vec4(0.45, 0.06, 0.04, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

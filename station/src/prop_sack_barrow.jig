@@ -1,0 +1,486 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "height": { "default": 1.35, "min": 1.15, "max": 1.55, "unit": "m", "group": "Size" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wood": { "type": "color", "default": [0.36, 0.2, 0.09, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.2, 0.025, 0.03, 1], "group": "Make" },
+        "tilt": {
+          "default": 0,
+          "min": 0,
+          "max": 60,
+          "unit": "deg",
+          "doc": "Tipped back on its wheels to be wheeled away.",
+          "group": "Make"
+        },
+        "roll": {
+          "default": 0,
+          "min": -3600,
+          "max": 3600,
+          "unit": "deg",
+          "live": true,
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "red_oak": { "wood": [0.36, 0.2, 0.09, 1], "iron": [0.2, 0.025, 0.03, 1] },
+        "green": { "wood": [0.42, 0.26, 0.12, 1], "iron": [0.03, 0.12, 0.06, 1] },
+        "weathered": { "wood": [0.3, 0.26, 0.2, 1], "iron": [0.04, 0.04, 0.045, 1], "wear": 0.8 }
+      },
+      "vars": {
+        "// layout": "upright frame facing +z, toe plate on the floor at the front, wheels behind on an axle at az",
+        "wr": 0.19,
+        "az": -0.1,
+        "ns": "max(2, floor((height - 0.35) / 0.3))",
+        "sg": "(height - 0.45) / ns"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// shaft": "one side shaft, narrowing up the frame, curling back into a handle",
+          "loft": {
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 64,
+            "path": [
+              [0.2, 0.03, 0.01],
+              [0.18, "height * 0.5", 0],
+              ["0.165", "height - 0.15", -0.02],
+              [0.16, "height - 0.04", -0.08],
+              [0.158, "height", -0.18]
+            ],
+            "sections": [
+              { "t": 0, "points": { "squircle": [0.016, 0.024, 3] } },
+              { "t": 0.8, "points": { "squircle": [0.015, 0.02, 3] } },
+              { "t": 0.9, "points": { "circle": 0.016 } },
+              { "t": 1, "points": { "circle": 0.017 } }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// slat": "cross slat between the shafts",
+          "box": {
+            "size": ["2 * (0.2 - 0.04 * (y) / height) + 0.02", 0.05, 0.022],
+            "radius": 0.005
+          },
+          "material": 0
+        },
+        {
+          "// toe": "iron nose plate the load stands on",
+          "extrude": {
+            "depth": 0.012,
+            "bevel": 0.003,
+            "outline": [
+              [-0.23, -0.02],
+              [0.23, -0.02],
+              [0.23, 0.2, 0, 0.02],
+              [0.18, 0.25],
+              [-0.18, 0.25],
+              [-0.23, 0.2, 0, -0.02]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// strap": "iron strap up each shaft from the toe plate",
+          "box": { "size": [0.04, 0.36, 0.006] },
+          "material": 1
+        },
+        {
+          "// stay": "iron tie rod across the back",
+          "loft": {
+            "path": [[-0.2, 0, 0], [0.2, 0, 0]],
+            "sides": 10,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.008 } }]
+          },
+          "material": 1
+        },
+        {
+          "// bracket": "axle hanger from the shaft",
+          "box": { "size": [0.012, 0.05, 0.16], "radius": 0.004 },
+          "material": 1
+        },
+        {
+          "// axle": "",
+          "loft": {
+            "path": [[-0.31, 0, 0], [0.31, 0, 0]],
+            "sides": 12,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.014 } }]
+          },
+          "material": 1
+        },
+        {
+          "// tyre": "iron tyre round the wheel axis (local y)",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": "wr - 0.018",
+                  "from": 0,
+                  "to": 360,
+                  "plane": "zx"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 12,
+            "steps": 72,
+            "sections": [{ "t": 0, "points": { "squircle": [0.02, 0.018, 3] } }]
+          },
+          "material": 1
+        },
+        {
+          "// hub": "",
+          "lathe": {
+            "sides": 20,
+            "profile": [
+              [0.018, -0.045],
+              [0.03, -0.04, 0, 0.008],
+              [0.04, -0.02],
+              [0.04, 0.02],
+              [0.03, 0.04, 0, 0.008],
+              [0.018, 0.045],
+              [0, 0.045]
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// spoke": "",
+          "loft": {
+            "path": [[0, 0, 0.035], [0, 0, "wr - 0.03"]],
+            "steps": 1,
+            "sides": 8,
+            "sections": [
+              { "t": 0, "points": { "ellipse": [0.009, 0.007] } },
+              { "t": 1, "points": { "ellipse": [0.006, 0.005] } }
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// cap": "axle nut",
+          "cylinder": { "radius": 0.016, "height": 0.02, "sides": 6 },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// plan use barrow_push": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// plan support barrow_toe": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.44 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.44 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.44 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.44 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "baked_values": {
+        "height": 1.35,
+        "wear": 0.3,
+        "seed": 0,
+        "wood": [0.36, 0.2, 0.09, 1],
+        "iron": [0.2, 0.025, 0.03, 1],
+        "tilt": 0,
+        "roll": 0,
+        "plan": false
+      },
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["sack_barrow", "luggage"] },
+      "physics": { "motion": "dynamic", "mass": 25 },
+      "clips": { "tip": { "length": 1.2, "values": { "tilt": "40 * smoothstep(0, 1, u)" } } }
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(wood * (0.9 + 0.2 * (floor(hash(seed) * 3) / 2)), vec4(0.32, 0.3, 0.27, 1), wear * 0.4)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.08, 0.06, 0.05, 1), wear * 0.5)" }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "sack_barrow",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 16, 17, 18]
+    },
+    {
+      "name": "barrow",
+      "extensions": {
+        "JIG_recipe": {
+          "translation": [0, "wr", "az"],
+          "euler": ["-tilt", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 9, 10]
+    },
+    {
+      "name": "frame",
+      "extensions": { "JIG_recipe": { "translation": [0, "-wr", "-az"] } },
+      "children": [3, 4, 5, 6, 7, 8]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shaft_{s}",
+          "mesh": 0,
+          "repeat": { "count": 2, "index": "s" },
+          "scale": ["2 * s - 1", 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slat_{k}",
+          "mesh": 1,
+          "repeat": { "count": "ns", "index": "k", "vars": { "y": "0.3 + sg * (k + 0.5)" } },
+          "translation": [0, "y", 0]
+        }
+      }
+    },
+    {
+      "name": "toe_plate",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.006, 0], "euler": [90, 0, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "strap_{s}",
+          "mesh": 3,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.195", 0.19, 0.03]
+        }
+      }
+    },
+    {
+      "name": "stay",
+      "extensions": {
+        "JIG_recipe": { "mesh": 4, "translation": [0, "height * 0.55", -0.02], "scale": [0.92, 1, 1] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "axle_bracket_{s}",
+          "mesh": 5,
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.215", "wr + 0.01", -0.04],
+          "euler": [12, 0, 0]
+        }
+      }
+    },
+    { "name": "axle", "extensions": { "JIG_recipe": { "mesh": 6 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "wheel_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * 0.27", 0, 0],
+          "euler": ["roll", 0, 0],
+          "joint": { "hinge": { "axis": "x" } }
+        }
+      },
+      "children": [11, 15]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "wheel_body_{s}", "euler": [0, 0, 90] } },
+      "children": [12, 13, 14]
+    },
+    { "extensions": { "JIG_recipe": { "name": "tyre_{s}", "mesh": 7 } } },
+    { "extensions": { "JIG_recipe": { "name": "hub_{s}", "mesh": 8 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "spoke_{s}_{i}",
+          "mesh": 9,
+          "repeat": { "count": 8, "index": "i" },
+          "euler": [0, "45 * i + 20 * s", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "nut_{s}",
+          "mesh": 10,
+          "translation": ["(2 * s - 1) * 0.045", 0, 0],
+          "euler": [0, 0, 90]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "barrow_push",
+          "translation": [0, 0, -0.75],
+          "use": { "role": "push", "pose": "stand" }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "barrow_toe",
+          "translation": [0, 0.012, 0.12],
+          "support": { "size": [0.44, 0.2] }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_barrow_push",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_barrow_toe",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

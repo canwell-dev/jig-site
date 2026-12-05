@@ -1,0 +1,633 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["push_button", "touchscreen"],
+          "default": "push_button",
+          "doc": "push_button: a button per destination, coins (1970); touchscreen: screen, card and notes (2000).",
+          "group": "Make"
+        },
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "Head sign and display lit.",
+          "group": "State"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.32, 0.03, 0.02, 1],
+          "doc": "Cabinet.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "blue": { "paint": [0.02, 0.06, 0.2, 1] },
+        "grey": { "paint": [0.3, 0.31, 0.32, 1] }
+      },
+      "vars": {
+        "// layout": "cabinet 0.6 wide, 0.42 deep on a plinth, panel at 1.0–1.45 m, head sign to 1.85 m; the buyer stands on +z",
+        "hd": 0.21,
+        "fare": "(floor(hash(seed, 7) * 900) + 100) / 100",
+        "pb": "kind == 0",
+        "ts": "kind == 1"
+      },
+      "meshes": [
+        {
+          "// plinth": "",
+          "box": { "size": [0.62, 0.08, 0.44], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// cabinet": "",
+          "box": { "size": [0.6, 1.42, 0.42], "radius": 0.035 },
+          "material": 0
+        },
+        {
+          "// head": "",
+          "box": { "size": [0.64, 0.24, 0.46], "radius": 0.03 },
+          "material": 0
+        },
+        {
+          "// sign_panel": "",
+          "box": { "size": [0.56, 0.16, 0.01], "radius": 0.005 },
+          "material": 4
+        },
+        {
+          "// sign_text": "",
+          "text": { "text": "TICKETS", "size": 0.07, "depth": 0.004, "stroke": 0.012 },
+          "material": 5
+        },
+        {
+          "// fascia": "control panel, tilted back",
+          "box": { "size": [0.52, 0.5, 0.03], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// button": "",
+          "box": { "size": [0.07, 0.034, 0.016], "radius": 0.006 },
+          "material": 6
+        },
+        { "// label": "", "box": { "size": [0.06, 0.006, 0.002] }, "material": 7 },
+        {
+          "// display": "",
+          "box": { "size": [0.22, 0.06, 0.012], "radius": 0.006 },
+          "material": 2
+        },
+        {
+          "// display_text": "",
+          "text": { "text": "{fare:.2f}", "size": 0.03, "depth": 0.002, "stroke": 0.005 },
+          "material": 8
+        },
+        {
+          "// coin_plate": "",
+          "box": { "size": [0.1, 0.12, 0.012], "radius": 0.008 },
+          "material": 1
+        },
+        { "// slot": "", "box": { "size": [0.006, 0.04, 0.004] }, "material": 2 },
+        {
+          "// screen_bezel": "",
+          "box": { "size": [0.34, 0.26, 0.02], "radius": 0.01 },
+          "material": 2
+        },
+        { "// screen": "", "box": { "size": [0.3, 0.22, 0.004] }, "material": 9 },
+        {
+          "// screen_button": "",
+          "box": { "size": [0.12, 0.03, 0.002], "radius": 0.004 },
+          "material": 10
+        },
+        {
+          "// pad": "",
+          "box": { "size": [0.1, 0.13, 0.014], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// pad_key": "",
+          "box": { "size": [0.022, 0.018, 0.008], "radius": 0.003 },
+          "material": 2
+        },
+        {
+          "// card_slot": "",
+          "box": { "size": [0.09, 0.03, 0.03], "radius": 0.008 },
+          "material": 2
+        },
+        {
+          "// note_slot": "",
+          "box": { "size": [0.16, 0.035, 0.03], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// tray": "ticket and change tray surround",
+          "box": { "size": [0.24, 0.12, 0.03], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// tray_hole": "",
+          "box": { "size": [0.19, 0.08, 0.01], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// flap": "",
+          "box": { "size": [0.19, 0.05, 0.006], "radius": 0.003 },
+          "material": 11
+        },
+        { "// instr": "", "box": { "size": [0.2, 0.012, 0.002] }, "material": 7 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 12
+        },
+        {
+          "// plan use machine_buy": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 13
+        },
+        {
+          "// plan use machine_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.9 / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.8 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 13
+        }
+      ],
+      "floor": 0,
+      "placement": {
+        "wall_gap": 0.02,
+        "mounts": ["floor"],
+        "tags": ["ticket_machine", "ticket_office"]
+      },
+      "physics": {},
+      "baked_values": {
+        "kind": "push_button",
+        "lit": true,
+        "paint": [0.32, 0.03, 0.02, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "materials": [
+    {
+      "name": "cabinet",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "mix(paint, vec4(0.35, 0.33, 0.3, 1), wear * 0.3)", "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.62, 0.62, 0.64, 1), vec4(0.4, 0.38, 0.35, 1), wear * 0.4)"
+          }
+        }
+      }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.015, 0.015, 0.018, 1], "density": 1300 }
+        }
+      }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.03, 0.03, 0.03, 1], "density": 7850 }
+        }
+      }
+    },
+    {
+      "name": "sign",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.95, 0.93, 0.85, 1],
+            "light_color": [1, 0.97, 0.88, 1],
+            "glow": "1.5 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "sign_ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "paint", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "button",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(vec4(0.9, 0.88, 0.8, 1), vec4(0.75, 0.6, 0.15, 1), cc == 2)",
+            "density": 1300
+          }
+        }
+      }
+    },
+    {
+      "name": "label",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.05, 0.05, 0.06, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "led",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [1, 0.25, 0.1, 1],
+            "light_color": [1, 0.2, 0.05, 1],
+            "glow": "2 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "screen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.1, 0.3, 0.75, 1],
+            "light_color": [0.3, 0.55, 1, 1],
+            "glow": "1.5 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "screen_ui",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.95, 0.95, 1, 1],
+            "light_color": [1, 1, 1, 1],
+            "glow": "1.5 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": { "paint": [0.05, 0.06, 0.07, 1], "clear": 0.3 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "ticket_machine" } },
+      "children": [1, 2, 3, 6, 24, 27, 28, 29]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "mesh": 0,
+          "translation": [0, 0.04, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cabinet",
+          "mesh": 1,
+          "translation": [0, 0.79, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head",
+          "mesh": 2,
+          "translation": [0, 1.6, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign", "mesh": 3, "translation": [0, 0, 0.232] } },
+      "children": [5]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "sign text", "mesh": 4, "translation": [0, 0, 0.006] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "panel",
+          "translation": [0, 1.2, "hd + 0.01"],
+          "euler": [-8, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 16]
+    },
+    { "extensions": { "JIG_recipe": { "name": "fascia", "mesh": 5 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "buttons", "repeat": { "count": "pb", "index": "pq" } } },
+      "children": [9, 11, 13, 15]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "button {cc} {rr}",
+          "mesh": 6,
+          "repeat": {
+            "count": 21,
+            "index": "bi",
+            "vars": { "cc": "mod(bi, 3)", "rr": "floor(bi / 3)" }
+          },
+          "translation": ["-0.2 + cc * 0.085", "0.17 - rr * 0.045", 0.022]
+        }
+      },
+      "children": [10]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "label",
+          "mesh": 7,
+          "translation": [0, 0, 0.009],
+          "scale": ["0.5 + 0.5 * hash(bi, seed)", 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "display", "mesh": 8, "translation": [0.13, 0.18, 0.02] }
+      },
+      "children": [12]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "fare", "mesh": 9, "translation": [0, 0, 0.007] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coin plate", "mesh": 10, "translation": [0.15, 0.04, 0.02] }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "coin slot", "mesh": 11, "translation": [0, 0.01, 0.007] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "instructions {ii}",
+          "mesh": 22,
+          "repeat": { "count": 4, "index": "ii" },
+          "translation": [0.13, "-0.08 - ii * 0.03", 0.016],
+          "scale": [0.6, 1, 1]
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "touch", "repeat": { "count": "ts", "index": "tq" } } },
+      "children": [17, 20, 22, 23]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "screen bezel", "mesh": 12, "translation": [-0.06, 0.06, 0.022] }
+      },
+      "children": [18, 19]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "screen", "mesh": 13, "translation": [0, 0, 0.011] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "choice {sb}",
+          "mesh": 14,
+          "repeat": { "count": 4, "index": "sb" },
+          "translation": ["(mod(sb, 2) - 0.5) * 0.14", "0.04 - floor(sb / 2) * 0.05", 0.0135]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "pin pad", "mesh": 15, "translation": [0.19, -0.02, 0.022] }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pin key {pk}",
+          "mesh": 16,
+          "repeat": { "count": 12, "index": "pk" },
+          "translation": ["(mod(pk, 3) - 1) * 0.028", "0.04 - floor(pk / 3) * 0.026", 0.009]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "card slot", "mesh": 17, "translation": [0.19, 0.12, 0.025] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "note slot", "mesh": 18, "translation": [-0.06, -0.15, 0.025] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tray",
+          "mesh": 19,
+          "translation": [0, 0.82, "hd + 0.01"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [25, 26]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "tray hole", "mesh": 20, "translation": [0, -0.005, 0.012] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "flap",
+          "mesh": 21,
+          "translation": [0, 0.01, 0.02],
+          "euler": [-15, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "machine_buy",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "buy", "pose": "stand", "group": "machine" }
+        }
+      },
+      "children": [30]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "machine_front",
+          "translation": [0, 1, 0.65],
+          "clearance": { "size": [0.9, 2, 0.8], "purpose": "use" }
+        }
+      },
+      "children": [31]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 23,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_machine_buy",
+          "mesh": 24,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_machine_front",
+          "mesh": 25,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

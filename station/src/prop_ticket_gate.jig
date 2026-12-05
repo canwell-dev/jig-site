@@ -1,0 +1,517 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "aisle": {
+          "default": 0.55,
+          "min": 0.5,
+          "max": 0.95,
+          "unit": "m",
+          "doc": "Clear passage between the two cabinets (0.9 for a wide gate); people pass from the front (+z) to the back (-z).",
+          "group": "Size"
+        },
+        "kind": {
+          "type": "choice",
+          "options": ["magnetic", "contactless"],
+          "default": "magnetic",
+          "doc": "magnetic: a ticket slot at the entry end and a return slot further on (1965); contactless: a yellow card reader and a small screen beside the slot (2003).",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.36, 0.39, 0.43, 1],
+          "doc": "Cabinet body.",
+          "group": "Make"
+        },
+        "trim": {
+          "type": "color",
+          "default": [0.62, 0.06, 0.05, 1],
+          "doc": "The paddles.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "open": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "doc": "The paddles swung back to let one through (toward -z).",
+          "unit": "%",
+          "group": "State"
+        },
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "live": true,
+          "doc": "Entry and exit indicators and the screen.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "one automatic ticket gate (1965 on): an aisle along z between two cabinets 1.3 m long, origin floor centre, entry at the front (+z); two paddles hinged on the cabinets at mid-length swing back to -z; the reader (slot, and with contactless a yellow pad) on the right-hand (+x) cabinet top at the entry end",
+        "pl": 1.3,
+        "pw": 0.22,
+        "ph": 1,
+        "px": "aisle / 2 + pw / 2",
+        "ll": "aisle / 2 - 0.012",
+        "contactless": "kind == 'contactless'"
+      },
+      "meshes": [
+        {
+          "// body": "cabinet body with rounded ends",
+          "box": { "size": ["pw", "ph - 0.12", "pl"], "radius": 0.04 },
+          "material": 0
+        },
+        {
+          "// top": "stainless top",
+          "box": { "size": ["pw + 0.02", 0.04, "pl + 0.02"], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// plinth": "recessed plinth",
+          "box": { "size": ["pw - 0.02", 0.08, "pl - 0.04"], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// lamp": "green entry arrow lamp",
+          "box": { "size": [0.08, 0.08, 0.012], "radius": 0.006 },
+          "material": 6
+        },
+        {
+          "// lamp_stop": "red no-entry lamp on the exit end",
+          "box": { "size": [0.08, 0.08, 0.012], "radius": 0.006 },
+          "material": 7
+        },
+        {
+          "// reader": "sloped reader plate at the entry end",
+          "box": { "size": ["pw", 0.03, 0.32], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// slot": "ticket slot",
+          "box": { "size": [0.09, 0.012, 0.012] },
+          "material": 4
+        },
+        {
+          "// pad": "yellow card reader",
+          "cylinder": { "radius": 0.065, "height": 0.012, "sides": 24 },
+          "material": 5
+        },
+        {
+          "// screen": "small screen",
+          "box": { "size": [0.1, 0.006, 0.07], "radius": 0.004 },
+          "material": 8
+        },
+        {
+          "// leaf": "paddle leaf, rounded at its free edge",
+          "extrude": {
+            "depth": 0.025,
+            "bevel": 0.008,
+            "outline": [
+              [0, -0.28],
+              ["ll - 0.06", -0.28],
+              {
+                "arc": { "center": ["ll - 0.06", -0.22], "radius": 0.06, "from": -90, "to": 0 }
+              },
+              ["ll", 0.22],
+              {
+                "arc": { "center": ["ll - 0.06", 0.22], "radius": 0.06, "from": 0, "to": 90 }
+              },
+              [0, 0.28]
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 9
+        },
+        {
+          "// plan use gate_show": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 10
+        },
+        {
+          "// plan movement gate_way": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (aisle) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (pl + 1.4) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (aisle) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (pl + 1.4) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (aisle) / 2 - 0.0125)",
+                "max(0.013500000000000002, (pl + 1.4) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (aisle) / 2 - 0.0125)",
+                "max(0.013500000000000002, (pl + 1.4) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 11
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["ticket_gate", "ticket_check"] },
+      "physics": {},
+      "clips": { "open": { "length": 0.8, "values": { "open": "1 * smoothstep(0, 1, u)" } } },
+      "baked_values": {
+        "aisle": 0.55,
+        "kind": "magnetic",
+        "paint": [0.36, 0.39, 0.43, 1],
+        "trim": [0.62, 0.06, 0.05, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "open": 0,
+        "lit": true,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "ticket_gate" } },
+      "children": [1, 7, 12, 13, 15, 16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cabinet_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "translation": ["(2 * s - 1) * px", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 4, 5, 6]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "plinth_{s}", "translation": [0, 0.04, 0], "mesh": 2 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "body_{s}", "translation": [0, "0.08 + (ph - 0.12) / 2", 0], "mesh": 0 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "top_{s}", "translation": [0, "ph - 0.02", 0], "mesh": 1 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "entry_lamp_{s}",
+          "translation": [0, "ph - 0.15", "pl / 2 + 0.002"],
+          "mesh": 3
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "exit_lamp_{s}",
+          "translation": [0, "ph - 0.15", "-pl / 2 - 0.002"],
+          "mesh": 4
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "reader",
+          "translation": ["px", "ph + 0.035", "pl / 2 - 0.2"],
+          "euler": [14, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10, 11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "reader_plate", "mesh": 5 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "ticket_slot", "translation": [-0.03, 0.012, 0.09], "mesh": 6 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "card_pad",
+          "repeat": { "count": "contactless", "index": "cp" },
+          "translation": [0, 0.018, -0.05],
+          "mesh": 7
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "reader_screen",
+          "repeat": { "count": "contactless", "index": "cs" },
+          "translation": [0.05, 0.016, 0.09],
+          "mesh": 8
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "return_slot",
+          "translation": ["px", "ph + 0.002", "-0.35"],
+          "mesh": 6,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leaf_{g}",
+          "repeat": {
+            "each": [{ "hx": "-aisle / 2", "dir": 1 }, { "hx": "aisle / 2", "dir": -1 }],
+            "index": "g"
+          },
+          "translation": ["hx", 0.62, 0],
+          "euler": [0, "dir * 90 * open", 0],
+          "joint": { "hinge": { "axis": "y", "limits": ["min(0, dir * 90)", "max(0, dir * 90)"] } },
+          "body": { "mass": 4 },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [14]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "paddle_{g}", "scale": ["dir", 1, 1], "mesh": 9 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_show",
+          "translation": [0, 0, "pl / 2 + 0.35"],
+          "euler": [0, 180, 0],
+          "use": { "role": "show", "pose": "stand", "group": "gate" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "gate_way",
+          "translation": [0, 1, 0],
+          "clearance": { "size": ["aisle", 2, "pl + 1.4"], "purpose": "movement" }
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_gate_show",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_gate_way",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(paint, paint * vec4(0.8, 0.8, 0.8, 1), wear * (floor(hash(s, seed) * 3) / 2))",
+            "density": 7800
+          }
+        }
+      }
+    },
+    {
+      "name": "plinth",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.06, 0.06, 0.06, 1)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "steel",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "steel" } } }
+    },
+    {
+      "name": "paddle",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "trim", "density": 1200 }
+        }
+      }
+    },
+    {
+      "name": "slot",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.01, 0.01, 0.01, 1)", "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "pad",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": "vec4(0.85, 0.65, 0.05, 1)", "density": 1200 }
+        }
+      }
+    },
+    {
+      "name": "go",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.1, 0.4, 0.15, 1)",
+            "glow": "lit * 3",
+            "light_color": [0.2, 1, 0.35, 1],
+            "clear": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "stop",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.4, 0.08, 0.06, 1)",
+            "glow": "lit * 2",
+            "light_color": [1, 0.15, 0.1, 1],
+            "clear": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "screen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "vec4(0.05, 0.1, 0.2, 1)",
+            "glow": "lit * 1.5",
+            "light_color": [0.4, 0.7, 1, 1],
+            "clear": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.55, 0.15, 1)", "density": 1000 }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,534 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 1.4,
+          "min": 0.9,
+          "max": 1.8,
+          "unit": "m",
+          "doc": "0.9 single, 1.4 double; a pillow per sleeper (one under 1.2 m).",
+          "group": "Size"
+        },
+        "iron": { "type": "color", "default": [0.03, 0.03, 0.035, 1], "group": "Make" },
+        "fabric": {
+          "type": "color",
+          "default": [0.45, 0.08, 0.07, 1],
+          "doc": "Counterpane.",
+          "group": "Make"
+        },
+        "seed": {
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 999,
+          "track": false,
+          "group": "Make"
+        },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "single": { "width": 0.9 },
+        "white": { "iron": [0.8, 0.78, 0.72, 1], "fabric": [0.75, 0.72, 0.62, 1] }
+      },
+      "vars": {
+        "// layout": "iron bedstead 2 m long, head at -z against the wall; head posts 1.25, foot posts 0.95; mattress on side rails at 0.38",
+        "len": 2,
+        "hw": "width / 2",
+        "np": "1 + (width >= 1.2)",
+        "ns": "max(3, floor((width - 0.12) / 0.11))",
+        "sp": "(width - 0.08) / (ns + 1)"
+      },
+      "meshes": [
+        {
+          "// 0 head post": "",
+          "cylinder": { "radius": 0.02, "height": 1.25, "sides": 16 },
+          "material": 0
+        },
+        {
+          "// 1 foot post": "",
+          "cylinder": { "radius": 0.02, "height": 0.95, "sides": 16 },
+          "material": 0
+        },
+        {
+          "// 2 knob": "brass ball on a collar",
+          "lathe": {
+            "profile": [
+              [0.022, 0],
+              [0.026, 0.008],
+              [0.016, 0.018],
+              [0.035, 0.045, 0, 0.02],
+              [0, 0.085]
+            ],
+            "sides": 20
+          },
+          "material": 1
+        },
+        {
+          "// 3 rail": "straight, along x between the posts",
+          "loft": {
+            "path": [["-hw", 0, 0], ["hw", 0, 0]],
+            "sides": 12,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.013 } }]
+          },
+          "material": 0
+        },
+        {
+          "// 4 head arch": "brass top rail rising between the head posts",
+          "loft": {
+            "path": [["-hw", 1.18, 0], [0, 1.32, 0], ["hw", 1.18, 0]],
+            "blend": "smooth",
+            "sides": 12,
+            "steps": 32,
+            "sections": [{ "t": 0, "points": { "circle": 0.013 } }]
+          },
+          "material": 1
+        },
+        {
+          "// 5 spindle": "",
+          "cylinder": { "radius": 0.007, "height": 1, "sides": 8 },
+          "material": 0
+        },
+        {
+          "// 6 side rail": "iron angle along z",
+          "box": { "size": [0.03, 0.05, "len"], "radius": 0.004 },
+          "material": 0
+        },
+        {
+          "// 7 mattress": "",
+          "box": { "size": ["width - 0.06", 0.2, "len - 0.07"], "radius": 0.06 },
+          "material": 2
+        },
+        {
+          "// 8 counterpane top": "",
+          "box": { "size": ["width + 0.02", 0.03, "len * 0.7"], "radius": 0.014 },
+          "material": 3
+        },
+        {
+          "// 9 counterpane drop": "hangs over a side",
+          "box": { "size": [0.025, 0.26, "len * 0.7"], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 10 sheet turn-down": "",
+          "box": { "size": ["width - 0.01", 0.035, 0.22], "radius": 0.015 },
+          "material": 2
+        },
+        {
+          "// 11 pillow": "",
+          "box": { "size": ["(width - 0.1) / np - 0.04", 0.12, 0.36], "radius": 0.055 },
+          "material": 2
+        },
+        {
+          "// 12 foot drop": "counterpane over the foot",
+          "box": { "size": ["width + 0.02", 0.24, 0.025], "radius": 0.01 },
+          "material": 3
+        },
+        {
+          "// 13 brass rail": "along x, on top of the foot end",
+          "loft": {
+            "path": [["-hw", 0, 0], ["hw", 0, 0]],
+            "sides": 12,
+            "steps": 1,
+            "sections": [{ "t": 0, "points": { "circle": 0.013 } }]
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use bed_sleep_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use bed_side": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "placement": { "wall_gap": 0.02, "mounts": ["floor"], "tags": ["bed", "bedroom"] },
+      "physics": {},
+      "baked_values": {
+        "width": 1.4,
+        "iron": [0.03, 0.03, 0.035, 1],
+        "fabric": [0.45, 0.08, 0.07, 1],
+        "seed": 0,
+        "plan": false,
+        "wear": 0
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "mix(iron, vec4(0.13, 0.05, 0.02, 1), wear * 0.25)" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "linen",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(vec4(0.86, 0.85, 0.8, 1), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 300
+          }
+        }
+      }
+    },
+    {
+      "name": "fabric",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(fabric, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 300 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "bed",
+      "children": [1, 2, 3, 4, 5, 6, 7, 8, 9, 21, 22, 23],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "head_end",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0, "-len / 2"], "visible": "plan == 0", "project": true }
+      },
+      "children": [10, 11, 12, 13, 14]
+    },
+    {
+      "name": "foot_end",
+      "extensions": {
+        "JIG_recipe": { "translation": [0, 0, "len / 2"], "visible": "plan == 0", "project": true }
+      },
+      "children": [15, 16, 17, 18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_rail_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 6,
+          "translation": ["(s * 2 - 1) * (hw - 0.02)", 0.355, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "mattress",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 7,
+          "translation": [0, 0.48, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "pillow_{p}",
+          "repeat": { "count": "np", "index": "p" },
+          "mesh": 11,
+          "translation": ["-hw + 0.05 + (p + 0.5) * (width - 0.1) / np", 0.63, "-len / 2 + 0.25"],
+          "euler": ["-8", "6 * (hash(p, seed) - 0.5)", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "turn_down",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 10,
+          "translation": [0, 0.6, "-len / 2 + 0.6"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "counterpane",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 8,
+          "translation": [0, 0.595, "len / 2 - 0.025 - len * 0.35"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "counterpane_side_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 9,
+          "translation": ["(s * 2 - 1) * (hw + 0.0225)", 0.47, "len / 2 - 0.025 - len * 0.35"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "counterpane_foot",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 12,
+          "translation": [0, 0.47, "len / 2 - 0.022"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head_post_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 0,
+          "translation": ["(s * 2 - 1) * hw", 0.625, 0]
+        }
+      },
+      "children": [19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head_rail_{r}",
+          "repeat": { "count": 2, "index": "r" },
+          "mesh": 3,
+          "translation": [0, "0.45 + r * 0.6", 0]
+        }
+      }
+    },
+    { "name": "head_arch", "extensions": { "JIG_recipe": { "mesh": 4 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "head_spindle_{k}",
+          "repeat": { "count": "ns", "index": "k" },
+          "mesh": 5,
+          "translation": ["-hw + 0.04 + (k + 1) * sp", 0.75, 0],
+          "scale": [1, 0.6, 1]
+        }
+      }
+    },
+    {
+      "name": "head_medallion",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "translation": [0, 1.11, 0],
+          "euler": [90, 0, 0],
+          "scale": [1.4, 0.5, 1.4]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_post_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 1,
+          "translation": ["(s * 2 - 1) * hw", 0.475, 0]
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_rail_{r}",
+          "repeat": { "count": 2, "index": "r" },
+          "mesh": 3,
+          "translation": [0, "0.45 + r * 0.42", 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "foot_spindle_{k}",
+          "repeat": { "count": "ns", "index": "k" },
+          "mesh": 5,
+          "translation": ["-hw + 0.04 + (k + 1) * sp", 0.66, 0],
+          "scale": [1, 0.42, 1]
+        }
+      }
+    },
+    {
+      "name": "foot_brass_rail",
+      "extensions": { "JIG_recipe": { "mesh": 13, "translation": [0, 0.935, 0] } }
+    },
+    {
+      "name": "head_knob",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.625, 0] } }
+    },
+    {
+      "name": "foot_knob",
+      "extensions": { "JIG_recipe": { "mesh": 2, "translation": [0, 0.475, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bed_sleep_{p}",
+          "repeat": { "count": "np", "index": "p" },
+          "translation": ["-hw + 0.05 + (p + 0.5) * (width - 0.1) / np", 0.6, -0.75],
+          "use": { "role": "sleep", "pose": "lie", "group": "bed" }
+        }
+      },
+      "children": [24]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bed_side",
+          "translation": ["hw + 0.35", 1, 0],
+          "clearance": { "size": [0.6, 2, 1.6], "purpose": "use" }
+        }
+      },
+      "children": [25]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bed_sleep_p",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_bed_side",
+          "mesh": 16,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

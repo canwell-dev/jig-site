@@ -1,0 +1,521 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "length": { "default": 1.5, "min": 0.8, "max": 3, "unit": "m", "group": "Size" },
+        "shelves": { "type": "int", "default": 3, "min": 2, "max": 4, "group": "Size" },
+        "fill": {
+          "default": 0.85,
+          "min": 0,
+          "max": 1,
+          "doc": "Share of places with a lamp on them.",
+          "unit": "%",
+          "group": "Make"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "wood": { "type": "color", "default": [0.3, 0.17, 0.08, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.03, 0.032, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "open timber rack against a wall, lamps standing in a row on each shelf; hand lamps and signal lamps mixed by seed",
+        "hl": "length / 2",
+        "d": 0.32,
+        "sp": 0.42,
+        "height": "0.22 + shelves * sp",
+        "nu": "max(2, ceil(length / 1.2) + 1)",
+        "nl": "max(1, floor((length - 0.06) / 0.2))",
+        "lp": "(length - 0.06) / nl"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// upright": "",
+          "box": { "size": [0.05, "height", "d"], "radius": 0.008 },
+          "material": 0
+        },
+        {
+          "// shelf": "oil-stained board",
+          "box": { "size": ["length + 0.04", 0.025, "d + 0.02"], "radius": 0.005 },
+          "material": 1
+        },
+        {
+          "// lip": "front lip so lamps cannot slide off",
+          "box": { "size": ["length", 0.035, 0.018], "radius": 0.005 },
+          "material": 0
+        },
+        {
+          "// back_rail": "",
+          "box": { "size": ["length", 0.08, 0.02], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// hand_body": "hand lamp: round body, conical top, chimney",
+          "lathe": {
+            "sides": 32,
+            "profile": [
+              [0.07, 0],
+              [0.072, 0.01],
+              [0.072, 0.16],
+              [0.055, 0.2],
+              [0.03, 0.215],
+              [0.03, 0.26],
+              [0.04, 0.27],
+              [0.04, 0.275],
+              [0, 0.275]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// hand_bail": "wire handle over the chimney",
+          "loft": {
+            "blend": "smooth",
+            "sides": 8,
+            "steps": 32,
+            "path": [
+              [-0.072, 0.16, 0],
+              [-0.065, 0.28, 0],
+              [0, 0.33, 0],
+              [0.065, 0.28, 0],
+              [0.072, 0.16, 0]
+            ],
+            "sections": [{ "t": 0, "points": { "circle": 0.004 } }]
+          },
+          "material": 2
+        },
+        {
+          "// bullseye": "a domed bullseye lens",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, 0.012]],
+            "sides": 24,
+            "steps": 1,
+            "caps": { "start": "flat", "end": "dome" },
+            "cap_depth": 0.35,
+            "sections": [{ "t": 0, "points": { "circle": 0.042 } }]
+          },
+          "material": 4
+        },
+        {
+          "// lens_rim": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0, 0.016]],
+            "sides": 24,
+            "steps": 1,
+            "caps": "none",
+            "thickness": 0.004,
+            "sections": [{ "t": 0, "points": { "circle": 0.048 } }]
+          },
+          "material": 3
+        },
+        {
+          "// signal_body": "signal lamp: tall square case",
+          "box": { "size": [0.15, 0.27, 0.15], "radius": 0.01 },
+          "material": 2
+        },
+        {
+          "// signal_roof": "pyramid roof and chimney",
+          "loft": {
+            "path": [[0, 0, 0], [0, 0.1, 0]],
+            "blend": "smooth",
+            "sides": 16,
+            "steps": 8,
+            "sections": [
+              {
+                "t": 0,
+                "points": [[0.085, 0.085], [-0.085, 0.085], [-0.085, -0.085], [0.085, -0.085]]
+              },
+              {
+                "t": 0.5,
+                "points": [[0.03, 0.03], [-0.03, 0.03], [-0.03, -0.03], [0.03, -0.03]]
+              },
+              {
+                "t": 1,
+                "points": [[0.025, 0.025], [-0.025, 0.025], [-0.025, -0.025], [0.025, -0.025]]
+              }
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// ring": "carrying ring",
+          "loft": {
+            "path": [
+              {
+                "arc": {
+                  "center": [0, 0, 0],
+                  "radius": 0.03,
+                  "from": 0,
+                  "to": 360,
+                  "plane": "xy"
+                }
+              }
+            ],
+            "closed": true,
+            "sides": 8,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.004 } }]
+          },
+          "material": 2
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 5
+        },
+        {
+          "// plan use rack_take": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan access rack_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (length) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "baked_values": {
+        "length": 1.5,
+        "shelves": 3,
+        "fill": 0.85,
+        "seed": 0,
+        "wood": [0.3, 0.17, 0.08, 1],
+        "iron": [0.03, 0.03, 0.032, 1],
+        "plan": false,
+        "wear": 0
+      },
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["lamp_rack", "lamp_room"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(wood, vec4(0.3, 0.26, 0.2, 1), wear * 0.3)", "density": 700 }
+        }
+      }
+    },
+    {
+      "name": "oily",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": {
+            "paint": "mix(wood * vec4(0.6, 0.55, 0.5, 1), vec4(0.3, 0.26, 0.2, 1), wear * 0.3)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": {
+            "paint": "mix(mix(iron, vec4(0.32, 0.05, 0.03, 1), step(0.75, hash(j, k, seed + 7))), vec4(0.13, 0.05, 0.02, 1), wear * 0.25)"
+          }
+        }
+      }
+    },
+    {
+      "name": "tin",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": {
+            "paint": "mix(vec4(0.55, 0.55, 0.52, 1), vec4(0.22, 0.2, 0.18, 1), wear * 0.3)"
+          }
+        }
+      }
+    },
+    {
+      "name": "lens",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": "mix(mix(vec4(0.95, 0.92, 0.8, 1), vec4(0.8, 0.08, 0.05, 1), step(0.55, hash(j, k, seed + 3))), vec4(0.1, 0.6, 0.25, 1), step(0.85, hash(j, k, seed + 3)))",
+            "clear": 0.3
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_access",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.35, 0.65, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "lamp_rack",
+      "extensions": { "JIG_recipe": {} },
+      "children": [1, 2, 3, 18, 19, 20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "upright_{u}",
+          "mesh": 0,
+          "repeat": { "count": "nu", "index": "u" },
+          "translation": ["-hl + 0.025 + u * (length - 0.05) / (nu - 1)", "height / 2", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "name": "back_rail",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 3,
+          "translation": [0, "height - 0.06", "-d / 2 + 0.01"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shelf_{j}",
+          "repeat": { "count": "shelves", "index": "j" },
+          "translation": [0, "0.12 + j * sp", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5, 6]
+    },
+    { "extensions": { "JIG_recipe": { "name": "board_{j}", "mesh": 1 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "lip_{j}", "mesh": 2, "translation": [0, 0.02, "d / 2 - 0.005"] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "place_{j}_{k}",
+          "repeat": {
+            "count": "nl",
+            "index": "k",
+            "vars": {
+              "x": "-hl + 0.03 + lp * (k + 0.5)",
+              "ux": "(length - 0.05) / (nu - 1)",
+              "px": "x + hl - 0.025",
+              "h": "hash(j, k, seed)",
+              "sig": "step(0.6, hash(j, k, seed + 1))"
+            }
+          },
+          "visible": "(h < fill) * (abs(px - ux * round(px / ux)) > 0.11)",
+          "translation": ["x", 0.0125, "0.02 * hash(j, k, seed + 2)"],
+          "euler": [0, "-15 + 30 * hash(j, k, seed + 4)", 0]
+        }
+      },
+      "children": [7, 12]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "hand_lamp_{j}_{k}", "visible": "1 - sig" } },
+      "children": [8, 9, 10, 11]
+    },
+    { "extensions": { "JIG_recipe": { "name": "hand_body_{j}_{k}", "mesh": 4 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "hand_bail_{j}_{k}", "mesh": 5, "euler": [0, 90, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hand_rim_{j}_{k}", "mesh": 7, "translation": [0, 0.09, 0.064] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "hand_lens_{j}_{k}", "mesh": 6, "translation": [0, 0.09, 0.066] }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "signal_lamp_{j}_{k}", "visible": "sig" } },
+      "children": [13, 14, 15, 16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "signal_body_{j}_{k}", "mesh": 8, "translation": [0, 0.135, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "signal_roof_{j}_{k}", "mesh": 9, "translation": [0, 0.265, 0] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "signal_ring_{j}_{k}",
+          "mesh": 10,
+          "translation": [0, 0.37, 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "signal_rim_{j}_{k}", "mesh": 7, "translation": [0, 0.13, 0.072] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "signal_lens_{j}_{k}", "mesh": 6, "translation": [0, 0.13, 0.074] }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rack_take",
+          "translation": [0, 0, 0.6],
+          "euler": [0, 180, 0],
+          "use": { "role": "operate", "pose": "stand" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rack_front",
+          "translation": [0, 1, 0.46],
+          "clearance": { "size": ["length", 2, 0.6], "purpose": "access" }
+        }
+      },
+      "children": [22]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rack_take",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_rack_front",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }]
+}

@@ -1,0 +1,434 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "seats": {
+          "type": "int",
+          "default": 4,
+          "min": 2,
+          "max": 8,
+          "doc": "Seats on the beam, 0.56 m apart.",
+          "group": "Size"
+        },
+        "arms": {
+          "type": "bool",
+          "default": true,
+          "doc": "Arm rests between the seats and at the ends.",
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [0.55, 0.11, 0.02, 1],
+          "doc": "Shell colour (moulded fibreglass).",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [0.18, 0.19, 0.2, 1],
+          "doc": "Beam and legs.",
+          "group": "Make"
+        },
+        "wear": { "default": 0.2, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "blue": { "paint": [0.03, 0.09, 0.3, 1] },
+        "grey": { "paint": [0.35, 0.36, 0.37, 1] },
+        "green": { "paint": [0.05, 0.2, 0.08, 1] }
+      },
+      "vars": {
+        "// layout": "seat front at z 0.22, seat top 0.44 m, beam under the seats; legs at the ends and every three seats",
+        "pitch": 0.56,
+        "len": "seats * pitch",
+        "nl": "floor((seats - 1) / 3) + 2",
+        "lx": "len / 2 - 0.12"
+      },
+      "meshes": [
+        {
+          "// beam": "square steel tube",
+          "box": { "size": ["len - 0.04", 0.05, 0.08], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// end_cap": "",
+          "box": { "size": [0.012, 0.054, 0.084], "radius": 0.005 },
+          "material": 2
+        },
+        {
+          "// post": "",
+          "box": { "size": [0.05, 0.29, 0.05], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// foot": "",
+          "box": { "size": [0.05, 0.035, 0.56], "radius": 0.012 },
+          "material": 1
+        },
+        {
+          "// glide": "",
+          "cylinder": { "radius": 0.022, "height": 0.012, "sides": 12 },
+          "material": 2
+        },
+        {
+          "// bracket": "seat bracket on the beam",
+          "box": { "size": [0.26, 0.035, 0.12], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// back_strut": "",
+          "loft": {
+            "path": [[0, 0.36, -0.04], [0, 0.4, -0.16, { "radius": 0.05 }], [0, 0.56, -0.23]],
+            "sections": [{ "t": 0, "points": { "squircle": [0.02, 0.008, 4] } }],
+            "sides": 12,
+            "steps": 16
+          },
+          "material": 1
+        },
+        {
+          "// shell": "moulded seat and back in one",
+          "loft": {
+            "path": [[0, 0.442, 0.225], [0, 0.418, -0.17, { "radius": 0.09 }], [0, 0.86, -0.27]],
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  [-0.235, 0.014],
+                  [-0.185, -0.01, 0.06, 0],
+                  [0.185, -0.01, 0.06, 0],
+                  [0.235, 0.014],
+                  [0.222, 0.026],
+                  [0.18, 0.003, -0.06, 0],
+                  [-0.18, 0.003, -0.06, 0],
+                  [-0.222, 0.026]
+                ]
+              }
+            ],
+            "sides": 40,
+            "steps": 40
+          },
+          "material": 0
+        },
+        {
+          "// arm_post": "",
+          "box": { "size": [0.03, 0.27, 0.03], "radius": 0.006 },
+          "material": 1
+        },
+        {
+          "// arm_pad": "",
+          "capsule": { "radius": 0.022, "height": 0.36, "sides": 12 },
+          "material": 3
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 4
+        },
+        {
+          "// plan use row_seat_p": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan use row_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (len) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (len) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (len) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (len) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.5 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 5
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0.05, "mounts": ["floor"], "tags": ["seat_row", "seating"] },
+      "physics": {},
+      "baked_values": {
+        "seats": 4,
+        "arms": true,
+        "paint": [0.55, 0.11, 0.02, 1],
+        "iron": [0.18, 0.19, 0.2, 1],
+        "wear": 0.2,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "materials": [
+    {
+      "name": "shell",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": {
+            "paint": "mix(mix(paint, vec4(0.62, 0.6, 0.55, 1), wear * 0.25), mix(vec4(0.06, 0.08, 0.16, 1), vec4(0.5, 0.18, 0.03, 1), paint.b > paint.r), hash(i, seed, 3) < 0.03 + 0.12 * wear)",
+            "density": 1800
+          }
+        }
+      }
+    },
+    {
+      "name": "frame",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(iron, vec4(0.3, 0.28, 0.25, 1), wear * 0.3)" }
+        }
+      }
+    },
+    {
+      "name": "rubber",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "rubber" } } }
+    },
+    {
+      "name": "pad",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.025, 0.025, 0.03, 1], "density": 900 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "seat_row" } },
+      "children": [1, 3, 7, 11, 14, 15, 16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "beam",
+          "mesh": 0,
+          "translation": [0, 0.335, -0.03],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end cap {ce}",
+          "mesh": 1,
+          "repeat": { "count": 2, "index": "ce" },
+          "translation": ["(2 * ce - 1) * (len / 2 - 0.02)", 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "leg {l}",
+          "repeat": { "count": "nl", "index": "l" },
+          "translation": ["-lx + l * 2 * lx / (nl - 1)", 0, -0.03],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [4, 5, 6]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "post", "mesh": 2, "translation": [0, 0.165, 0] } }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "foot", "mesh": 3, "translation": [0, 0.03, 0.02] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "glide {g}",
+          "mesh": 4,
+          "repeat": { "count": 2, "index": "g" },
+          "translation": [0, 0.006, "0.02 + (2 * g - 1) * 0.25"]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "seat {i}",
+          "repeat": { "count": "seats", "index": "i" },
+          "translation": ["(i + 0.5) * pitch - len / 2", 0, 0],
+          "euler": [
+            "wear * 3 * (hash(i, seed, 1) - 0.5)",
+            0,
+            "wear * 2 * (hash(i, seed, 2) - 0.5)"
+          ],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [8, 9, 10]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "bracket", "mesh": 5, "translation": [0, 0.378, -0.03] } }
+    },
+    { "extensions": { "JIG_recipe": { "name": "back strut", "mesh": 6 } } },
+    { "extensions": { "JIG_recipe": { "name": "shell", "mesh": 7 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm {a}",
+          "repeat": { "count": "(seats + 1) * arms", "index": "a" },
+          "translation": ["a * pitch - len / 2 + (a == 0) * 0.02 - (a == seats) * 0.02", 0, -0.03],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [12, 13]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "arm post", "mesh": 8, "translation": [0, 0.495, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "arm pad",
+          "mesh": 9,
+          "translation": [0, 0.64, 0.06],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "row_seat_{p}",
+          "repeat": { "count": "seats", "index": "p" },
+          "translation": ["(p + 0.5) * pitch - len / 2", 0, 0.47],
+          "use": {
+            "role": "sit",
+            "pose": "sit",
+            "group": "row",
+            "seat": {
+              "back": [0, 0.75, -0.69],
+              "knee": [0, 0.44, -0.25],
+              "foot": [0, 0, 0],
+              "angle": 100
+            }
+          }
+        }
+      },
+      "children": [17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "row_front",
+          "translation": [0, 0.6, 0.47],
+          "clearance": { "size": ["len", 1.2, 0.5], "purpose": "use" }
+        }
+      },
+      "children": [18]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 10,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_row_seat_p",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_row_front",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

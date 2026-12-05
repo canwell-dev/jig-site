@@ -1,0 +1,449 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "kind": {
+          "type": "choice",
+          "options": ["fluorescent", "led"],
+          "default": "fluorescent",
+          "doc": "fluorescent: twin-tube lantern across the arm, opal diffuser (1950); led: flat LED head (2010).",
+          "group": "Make"
+        },
+        "height": {
+          "default": 5,
+          "min": 3.5,
+          "max": 8,
+          "unit": "m",
+          "doc": "Height of the arm.",
+          "group": "Size"
+        },
+        "reach": {
+          "default": 0.9,
+          "min": 0.4,
+          "max": 1.8,
+          "unit": "m",
+          "doc": "How far the lamp stands out from the column (+z).",
+          "group": "Size"
+        },
+        "lit": { "type": "bool", "default": true, "live": true, "group": "State" },
+        "paint": {
+          "type": "color",
+          "default": [0.42, 0.42, 0.4, 1],
+          "doc": "Column (concrete grey); BR green or black for platform columns.",
+          "group": "Make"
+        },
+        "light_color": { "type": "color", "default": [0.85, 0.93, 1, 1], "group": "Make" },
+        "wear": { "default": 0.25, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": {
+        "green": { "paint": [0.04, 0.12, 0.07, 1] },
+        "black": { "paint": [0.02, 0.02, 0.022, 1] },
+        "warm_white": { "light_color": [1, 0.9, 0.75, 1] }
+      },
+      "vars": {
+        "// layout": "column on the floor at the origin, arm swept up and out along +z to the lamp at (0, height, reach)",
+        "h": "height",
+        "fl": "kind == 0",
+        "ld": "kind == 1"
+      },
+      "meshes": [
+        {
+          "// column": "base compartment and tapered shaft",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.16, 0],
+              [0.16, 0.04],
+              [0.13, 0.08],
+              [0.12, 0.7],
+              [0.09, 0.76, 0, 0.02],
+              [0.07, "h - 0.5"],
+              [0.06, "h - 0.35"],
+              [0, "h - 0.35"]
+            ],
+            "sides": 20
+          },
+          "material": 0
+        },
+        {
+          "// door": "cable door in the base",
+          "box": { "size": [0.1, 0.4, 0.02], "radius": 0.008 },
+          "material": 1
+        },
+        {
+          "// number_plate": "",
+          "box": { "size": [0.08, 0.1, 0.004], "radius": 0.004 },
+          "material": 5
+        },
+        {
+          "// number": "",
+          "text": {
+            "text": "{1 + floor(hash(seed, 3) * 40)}",
+            "size": 0.035,
+            "depth": 0.002,
+            "stroke": 0.006
+          },
+          "material": 6
+        },
+        {
+          "// arm": "swept arm",
+          "loft": {
+            "path": [
+              [0, "h - 0.6", 0],
+              [0, "h - 0.15", 0, { "radius": 0.3 }],
+              [0, "h + 0.02", "reach - 0.05"]
+            ],
+            "sections": [
+              { "t": 0, "points": { "circle": 0.045 } },
+              { "t": 1, "points": { "circle": 0.03 } }
+            ],
+            "sides": 16,
+            "steps": 32,
+            "caps": { "start": "none", "end": "flat" }
+          },
+          "material": 0
+        },
+        {
+          "// housing": "",
+          "box": { "size": [1.35, 0.09, 0.24], "radius": 0.035 },
+          "material": 1
+        },
+        {
+          "// diffuser": "",
+          "extrude": {
+            "outline": [
+              {
+                "arc": { "center": [0, 0], "radius": [0.105, 0.09], "from": 180, "to": 360 }
+              }
+            ],
+            "depth": 1.28,
+            "bevel": 0.01
+          },
+          "material": 3
+        },
+        {
+          "// end_cap": "",
+          "box": { "size": [0.03, 0.1, 0.22], "radius": 0.012 },
+          "material": 2
+        },
+        {
+          "// head": "",
+          "box": { "size": [0.3, 0.06, 0.55], "radius": 0.02 },
+          "material": 2
+        },
+        {
+          "// panel": "",
+          "box": { "size": [0.24, 0.006, 0.44], "radius": 0.003 },
+          "material": 4
+        },
+        { "// fin": "", "box": { "size": [0.006, 0.02, 0.4] }, "material": 2 },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan lamp_ring": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [{ "arc": { "center": [0, 0], "radius": 0.2, "from": 0, "to": 360 } }]
+          },
+          "material": 7
+        },
+        {
+          "// plan lamp_cross": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "open": true,
+            "outline": [
+              [-0.14142135623730953, -0.14142135623730953],
+              [0.14142135623730953, 0.14142135623730953]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "floor": 0,
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["lamp", "light"] },
+      "physics": {},
+      "baked_values": {
+        "kind": "fluorescent",
+        "height": 5,
+        "reach": 0.9,
+        "lit": true,
+        "paint": [0.42, 0.42, 0.4, 1],
+        "light_color": [0.85, 0.93, 1, 1],
+        "wear": 0.25,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "materials": [
+    {
+      "name": "column",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": "mix(paint, vec4(0.3, 0.27, 0.22, 1), wear * 0.3)", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "metal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "bright_metal" },
+          "values": { "paint": "mix(vec4(0.5, 0.5, 0.52, 1), vec4(0.3, 0.25, 0.2, 1), wear * 0.4)" }
+        }
+      }
+    },
+    {
+      "name": "dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.05, 0.05, 0.055, 1], "density": 2700 }
+        }
+      }
+    },
+    {
+      "name": "opal",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "glass" },
+          "values": {
+            "paint": [0.92, 0.95, 0.97, 1],
+            "light_color": "light_color * lit",
+            "glow": "2.5 * lit",
+            "clear": 0.2
+          }
+        }
+      }
+    },
+    {
+      "name": "led",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "ember" },
+          "values": {
+            "paint": [0.95, 0.95, 0.92, 1],
+            "light_color": "light_color * lit",
+            "glow": "5 * lit"
+          }
+        }
+      }
+    },
+    {
+      "name": "plate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.9, 0.88, 0.8, 1], "density": 7800 }
+        }
+      }
+    },
+    {
+      "name": "ink",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": [0.02, 0.02, 0.025, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "lamp_column" } },
+      "children": [1, 5, 6, 10, 14, 15, 16, 17]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "column",
+          "mesh": 0,
+          "translation": [0, 0, 0],
+          "euler": [0, "seed * 7", 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "door", "mesh": 1, "translation": [0, 0.38, 0.12] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "number plate",
+          "mesh": 2,
+          "translation": [0, 1.6, "0.09 - 0.02 * (1.6 - 0.76) / (h - 1.26) + 0.004"]
+        }
+      },
+      "children": [4]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "number", "mesh": 3, "translation": [0, 0, 0.003] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "arm", "mesh": 4, "visible": "plan == 0", "project": true }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fluorescent lantern",
+          "repeat": { "count": "fl", "index": "fk" },
+          "translation": [0, "h - 0.02", "reach"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7, 8, 9]
+    },
+    { "extensions": { "JIG_recipe": { "name": "housing", "mesh": 5 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "diffuser",
+          "mesh": 6,
+          "translation": [0, -0.045, 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "end cap {ec}",
+          "mesh": 7,
+          "repeat": { "count": 2, "index": "ec" },
+          "translation": ["(2 * ec - 1) * 0.66", -0.02, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "led head",
+          "repeat": { "count": "ld", "index": "lk" },
+          "translation": [0, "h + 0.01", "reach + 0.2"],
+          "euler": [-5, 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [11, 12, 13]
+    },
+    { "extensions": { "JIG_recipe": { "name": "head", "mesh": 8 } } },
+    {
+      "extensions": { "JIG_recipe": { "name": "led panel", "mesh": 9, "translation": [0, -0.032, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fin {fi}",
+          "mesh": 10,
+          "repeat": { "count": 9, "index": "fi" },
+          "translation": ["-0.12 + fi * 0.03", 0.04, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_light",
+          "translation": [0, "h - 0.2", "reach + 0.2 * ld"],
+          "light": {
+            "from": { "uri": "mat_station.jig", "light": "electric" },
+            "/color": "light_color",
+            "/intensity": "40 * lit",
+            "/range": 18
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_ring",
+          "mesh": 12,
+          "floor": true,
+          "translation": [0, 0.005, "reach"],
+          "euler": [90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_lamp_cross_{sy_cross}",
+          "mesh": 13,
+          "repeat": { "count": 2, "index": "sy_cross" },
+          "floor": true,
+          "translation": [0, 0.005, "reach"],
+          "euler": [90, 0, 0],
+          "scale": ["2 * sy_cross - 1", 1, 1],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

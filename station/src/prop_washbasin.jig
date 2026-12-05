@@ -1,0 +1,498 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 0.65,
+          "min": 0.55,
+          "max": 3.6,
+          "unit": "m",
+          "doc": "One basin per 0.6 m: a single basin or a lavatory range.",
+          "group": "Size"
+        },
+        "stone": {
+          "type": "color",
+          "default": [0.82, 0.8, 0.76, 1],
+          "doc": "The marble slab and splashback.",
+          "group": "Make"
+        },
+        "china": { "type": "color", "default": [0.92, 0.92, 0.9, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.03, 0.05, 0.04, 1], "group": "Make" },
+        "wear": { "default": 0.3, "min": 0, "max": 1, "unit": "%", "group": "Make" },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "sets": { "grey_marble": { "stone": [0.45, 0.45, 0.46, 1] } },
+      "vars": {
+        "// layout": "against a wall (back at z = 0): a marble slab 0.5 m deep, top at 0.8 m, an oval basin dropped through it per 0.6 m, on cast-iron brackets; marble splashback",
+        "n": "max(1, floor(width / 0.6))",
+        "pw": "width / n",
+        "hw": "width / 2",
+        "top": 0.8,
+        "sd": 0.5,
+        "st": 0.04
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 slab": "one piece per basin, holed",
+          "extrude": {
+            "depth": "st",
+            "bevel": 0.008,
+            "outline": [["-pw / 2", 0], ["pw / 2", 0], ["pw / 2", "sd"], ["-pw / 2", "sd"]],
+            "holes": [{ "ellipse": [0.19, 0.145], "center": [0, 0.27] }]
+          },
+          "material": 0
+        },
+        {
+          "// 1 bowl": "",
+          "lathe": {
+            "profile": [[0, -0.15], [0.11, -0.145, 0.05, 0], [0.19, -0.07, 0, 0.04], [0.205, 0]],
+            "sides": 32,
+            "caps": "none",
+            "thickness": 0.012
+          },
+          "material": 1
+        },
+        {
+          "// 2 rim": "",
+          "lathe": {
+            "profile": [
+              [0.19, 0],
+              [0.215, 0],
+              [0.22, 0.006, 0, 0.003],
+              [0.212, 0.012],
+              [0.19, 0.012]
+            ],
+            "sides": 32
+          },
+          "material": 1
+        },
+        {
+          "// 3 plug": "",
+          "cylinder": { "radius": 0.022, "height": 0.008, "sides": 16 },
+          "material": 5
+        },
+        {
+          "// 4 splash": "",
+          "box": { "size": ["width", 0.26, 0.025], "radius": 0.006 },
+          "material": 0
+        },
+        {
+          "// 5 splash_cap": "",
+          "box": { "size": ["width + 0.02", 0.025, 0.045], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 6 bracket": "scrolled cast-iron bracket, u is z",
+          "extrude": {
+            "depth": 0.022,
+            "bevel": 0.005,
+            "outline": [
+              [0.01, 0],
+              [0.01, -0.42],
+              [0.06, -0.42],
+              [0.06, -0.3, 0, 0.06],
+              [0.2, -0.12, 0.08, 0.04],
+              [0.43, -0.04, 0.03, 0.03],
+              [0.45, 0]
+            ],
+            "holes": [{ "circle": 0.035, "center": [0.12, -0.08] }]
+          },
+          "material": 2
+        },
+        {
+          "// 7 tap_body": "",
+          "lathe": {
+            "profile": [
+              [0, 0],
+              [0.022, 0],
+              [0.024, 0.008],
+              [0.014, 0.02],
+              [0.016, 0.06, 0, 0.01],
+              [0.012, 0.085],
+              [0.006, 0.09],
+              [0, 0.09]
+            ],
+            "sides": 16
+          },
+          "material": 3
+        },
+        {
+          "// 8 tap_spout": "",
+          "loft": {
+            "path": [[0, 0.05, 0], [0, 0.06, 0.04], [0, 0.035, 0.08]],
+            "blend": "smooth",
+            "sides": 10,
+            "steps": 12,
+            "sections": [
+              { "t": 0, "points": { "circle": 0.009 } },
+              { "t": 1, "points": { "circle": 0.007 } }
+            ]
+          },
+          "material": 3
+        },
+        {
+          "// 9 tap_handle": "",
+          "box": { "size": [0.07, 0.01, 0.01], "radius": 0.004 },
+          "material": 3
+        },
+        {
+          "// 10 tap_cap": "HOT / COLD china button",
+          "sphere": { "radius": 0.01, "sides": 12 },
+          "material": 1
+        },
+        {
+          "// 11 waste": "",
+          "loft": {
+            "path": [[0, 0, 0], [0, -0.18, 0, { "radius": 0.06 }], [0, -0.18, -0.25]],
+            "sides": 10,
+            "steps": 24,
+            "sections": [{ "t": 0, "points": { "circle": 0.018 } }]
+          },
+          "material": 4
+        },
+        {
+          "// 12 soap": "",
+          "box": { "size": [0.07, 0.025, 0.045], "radius": 0.01 },
+          "material": 6
+        },
+        {
+          "// plan outline": "",
+          "extrude": {
+            "outline": {
+              "project": {
+                "of": 0,
+                "direction": [0, -1, 0],
+                "fill": true,
+                "line": 0.025,
+                "gap": 0.03
+              }
+            },
+            "depth": 0.01
+          },
+          "material": 7
+        },
+        {
+          "// plan use basin_wash_w": "",
+          "extrude": {
+            "depth": 0.01,
+            "outline": [
+              [-0.15, 0.12],
+              [0.15, 0.12],
+              [0.15, -0.1],
+              [0.06, -0.1],
+              [0, -0.35],
+              [-0.06, -0.1],
+              [-0.15, -0.1]
+            ]
+          },
+          "material": 8
+        },
+        {
+          "// plan use basin_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 0.6 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["washbasin", "lavatory"] },
+      "physics": {},
+      "baked_values": {
+        "width": 0.65,
+        "stone": [0.82, 0.8, 0.76, 1],
+        "china": [0.92, 0.92, 0.9, 1],
+        "iron": [0.03, 0.05, 0.04, 1],
+        "wear": 0.3,
+        "seed": 0,
+        "plan": false
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "polished" },
+          "values": {
+            "paint": "mix(stone, vec4(0.6, 0.56, 0.48, 1), wear * 0.25)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "china",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "porcelain" },
+          "values": { "paint": "china", "density": 2400 }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "iron" },
+          "values": { "paint": "iron" }
+        }
+      }
+    },
+    {
+      "name": "brass",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "brass" } } }
+    },
+    {
+      "name": "lead",
+      "extensions": { "JIG_recipe": { "from": { "uri": "mat_station.jig", "material": "lead" } } }
+    },
+    {
+      "name": "black",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "gloss" },
+          "values": { "paint": [0.02, 0.02, 0.02, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "soap",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "satin" },
+          "values": { "paint": [0.75, 0.55, 0.3, 1], "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_use",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.25, 0.85, 0.4, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "extensions": { "JIG_recipe": { "name": "washbasin" } },
+      "children": [1, 14, 15, 17, 18, 19]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "basin_{b}",
+          "repeat": { "count": "n", "index": "b" },
+          "translation": ["-hw + (b + 0.5) * pw", 0, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [2, 3, 8, 13]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "slab",
+          "translation": [0, "top - st / 2", 0],
+          "euler": [90, 0, 0],
+          "mesh": 0
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "bowl", "translation": [0, "top + 0.003", 0.27], "scale": [1, 1, 0.76] }
+      },
+      "children": [4, 5, 6, 7]
+    },
+    { "extensions": { "JIG_recipe": { "name": "china", "mesh": 1 } } },
+    { "extensions": { "JIG_recipe": { "name": "rim", "mesh": 2 } } },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "plug", "translation": [0, -0.14, 0], "scale": [1, 1, 1.3], "mesh": 3 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "waste",
+          "translation": [0, -0.15, 0],
+          "scale": [1, 1, 1.3],
+          "mesh": 11
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tap_{t}",
+          "repeat": { "count": 2, "index": "t" },
+          "translation": ["(2 * t - 1) * 0.1", "top", 0.07]
+        }
+      },
+      "children": [9, 10, 11, 12]
+    },
+    { "extensions": { "JIG_recipe": { "name": "body", "mesh": 7 } } },
+    { "extensions": { "JIG_recipe": { "name": "spout", "mesh": 8 } } },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "handle",
+          "translation": [0, 0.095, 0],
+          "euler": [0, "45 + 30 * hash(b, t, seed)", 0],
+          "mesh": 9
+        }
+      }
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "cap", "translation": [0, 0.1, 0], "mesh": 10 } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "soap",
+          "repeat": { "count": "hash(b, 4, seed) < 0.6", "index": "sp" },
+          "translation": ["pw / 2 - 0.08", "top + 0.0125", 0.1],
+          "euler": [0, "30 * hash(b, 5, seed)", 0],
+          "mesh": 12
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "bracket_{k}",
+          "repeat": { "count": "n + 1", "index": "k" },
+          "translation": ["-hw + 0.03 + k * (width - 0.06) / n", "top - st", 0],
+          "euler": [0, -90, 0],
+          "mesh": 6,
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "splashback",
+          "translation": [0, "top + 0.13", 0.0125],
+          "mesh": 4,
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [16]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "splash_cap", "translation": [0, 0.14, 0.005], "mesh": 5 }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "basin_wash_{w}",
+          "repeat": { "count": "n", "index": "w" },
+          "translation": ["-width / 2 + (w + 0.5) * pw", 0, 0.75],
+          "euler": [0, 180, 0],
+          "use": { "role": "wash", "pose": "stand", "group": "basin" }
+        }
+      },
+      "children": [20]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "basin_front",
+          "translation": [0, 0.9, 0.8],
+          "clearance": { "size": ["width", 1.8, 0.6], "purpose": "use" }
+        }
+      },
+      "children": [21]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 13,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_basin_wash_w",
+          "mesh": 14,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_basin_front",
+          "mesh": 15,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}
