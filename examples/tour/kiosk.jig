@@ -112,7 +112,8 @@
           "default": 7,
           "min": 0,
           "max": 999,
-          "doc": "Which papers lean which way."
+          "doc": "Which papers lean which way.",
+          "track": false
         },
         "lod": { "type": "int", "default": 0, "min": 0, "max": 1 },
         "shelves": {

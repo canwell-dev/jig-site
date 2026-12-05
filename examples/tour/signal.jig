@@ -147,12 +147,12 @@
   "nodes": [
     {
       "name": "signal",
-      "children": [1, 16, 17, 18, 19],
+      "children": [1, 17, 18, 19, 20],
       "extensions": { "JIG_recipe": {} }
     },
     {
       "name": "post",
-      "children": [2, 3, 4, 10, 14, 15],
+      "children": [2, 3, 4, 10, 15, 16],
       "extensions": {
         "JIG_recipe": {
           "mesh": "post",
@@ -248,14 +248,20 @@
     },
     {
       "name": "lamp",
-      "children": [11, 12],
+      "children": [11, 12, 14],
       "extensions": {
         "JIG_recipe": {
           "mesh": "lamp",
           "translation": [0.12, "height / 2 - 0.85", 0.2],
           "thickness": 0.003,
           "light": 0,
-          "joint": { "ball": { "limits": [-5, 5] } },
+          "joint": {
+            "ball": { "limits": [-5, 5] },
+            "drive": {
+              "turn_x": { "stiffness": 40, "damping": 4 },
+              "turn_y": { "stiffness": 40, "damping": 4 }
+            }
+          },
           "body": { "motion": "dynamic", "mass": 6 }
         }
       }
@@ -285,6 +291,25 @@
       "name": "blind",
       "extensions": {
         "JIG_recipe": { "mesh": "blind", "translation": [0, "0.14 * arm / 45", 0], "collider": false }
+      }
+    },
+    {
+      "name": "catch",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": "weight",
+          "translation": [0, -0.2, 0],
+          "scale": [0.5, 0.25, 0.5],
+          "joint": {
+            "turn": [false, false, false],
+            "slide": [[-0.01, 0.01], false, [0, 0.03]],
+            "drive": {
+              "slide_x": { "stiffness": 80, "damping": 5 },
+              "slide_z": { "velocity": 0.01, "max_force": 20 }
+            }
+          },
+          "collider": "box"
+        }
       }
     },
     {

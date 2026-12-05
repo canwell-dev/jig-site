@@ -1,7 +1,7 @@
 // JIG 0.1 reader and baker. Pure: a glTF document with the JIG_recipe extension + parameter values in, a plain
 // shape description (read) or the baked glTF (bake) out. No three.js here.
 
-import * as JM from './jmath.js?v=e1e3225'; // D-357: the same bits in every engine
+import * as JM from './jmath.js?v=7b6f553'; // D-357: the same bits in every engine
 export const VERSION = '0.1';
 export const EXT = 'JIG_recipe';
 export const UNITS = ['m', 'deg', '%', 's']; // draft f25: a value is stored in its unit; % is a 0..1 fraction shown as 0..100
@@ -17,6 +17,7 @@ export const LIMITS = { copies: 100000 }; // draft f52 (D-297): copies one read 
 // placed from there), so a placed document's own uris resolve next to it (loadFiles names them the same way).
 export function read(doc, values = {}, { files = {}, stack = [], rest = false, memo = new Map(), dir = '', physics: withPhysics = true } = {}) {
   need(isObj(doc), '', 'document must be an object');
+  seedsFrom(doc, files); // f93: a prebuilt bake's shapes are taken, not built
   need(isObj(doc.asset) && doc.asset.version === '2.0', '/asset/version', 'must be "2.0" (a glTF 2.0 document)');
   need(Array.isArray(doc.extensionsUsed) && doc.extensionsUsed.includes(EXT), '/extensionsUsed', `must list "${EXT}"`);
   need(!(Array.isArray(doc.extensionsRequired) && doc.extensionsRequired.includes(EXT)), '/extensionsRequired',
@@ -26,7 +27,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   const rat = `/extensions/${EXT}`;
   const r = doc.extensions?.[EXT];
   need(isObj(r), rat, 'must be an object');
-  only(r, ['version', 'params', 'sets', 'vars', 'functions', 'floor', 'meshes', 'models', 'skins', 'clips', 'poses', 'expressions', 'placement', 'physics', 'baked_values', 'baked_set'], rat);
+  only(r, ['version', 'params', 'sets', 'vars', 'functions', 'floor', 'meshes', 'models', 'skins', 'clips', 'poses', 'expressions', 'placement', 'physics', 'baked_values', 'baked_set', 'asserts'], rat);
   need(r.version === VERSION, `${rat}/version`, `must be "${VERSION}"`);
 
   need(r.params === undefined || isObj(r.params), `${rat}/params`, 'must be an object');
@@ -72,8 +73,9 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       params[name] = { ...p, value: !!(values[name] ?? baked?.[name] ?? p.default) };
       continue;
     }
-    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'label', 'group', 'live', 'track', ...(p.type === undefined ? ['morph'] : [])], at);
-    need(p.morph === undefined || p.morph === true, `${at}/morph`, 'must be true, or left out'); // D-252: checked by the bake
+    only(p, ['type', 'default', 'min', 'max', 'step', 'unit', 'doc', 'label', 'group', 'live', 'track', ...(p.type === undefined ? ['morph'] : []), ...(p.type === 'int' ? ['levels'] : [])], at);
+    need(p.levels === undefined || (p.levels === true && name === 'lod'), `${at}/levels`, name === 'lod' ? 'must be true, or left out' : 'only the well-known `lod` parameter has levels (D-599)'); // checked by the bake
+    need(p.morph === undefined || p.morph === true || (Number.isInteger(p.morph) && p.morph >= 2 && p.morph <= 64), `${at}/morph`, 'must be true, a whole number of targets 2..64, or left out'); // D-252, D-593: checked by the bake
     need(p.track === undefined || p.track === false || (p.type === undefined && Number.isInteger(p.track) && p.track >= 1 && p.track <= 1024), `${at}/track`,
       p.type === 'int' ? 'must be false, or left out (an int track keys each whole value)' : 'must be a whole number of segments 1..1024, or false'); // D-356
     const int = p.type === 'int'; // draft f25: whole numbers, rounded half away from zero
@@ -126,7 +128,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   scope[ROOT] = scope;
   // Draft f43 Q-1: hit(mesh, ...) builds recipe mesh `mesh` (index or name) at the parameters and vars, once.
   const hitMeshes = Array.isArray(r.meshes) ? r.meshes : [], hitGeo = new Map(), hitting = new Set();
-  scope[HIT] = (ref, o, d) => {
+  scope[HIT] = (ref, o, d, kind = 'hit') => {
     const i = typeof ref === 'string' ? hitMeshes.findIndex((m) => m?.name === ref) : ref;
     if (typeof ref === 'string') { if (i < 0 || hitMeshes.findIndex((m, k) => k > i && m?.name === ref) >= 0) throw new Error(`hit: "${ref}" must name exactly one recipe mesh`); }
     else if (!(Number.isInteger(i) && i >= 0 && i < hitMeshes.length)) throw new Error(`hit: ${JSON.stringify(ref)} is not a recipe mesh index 0..${hitMeshes.length - 1} or name`);
@@ -136,10 +138,12 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       try {
         const m = mesh({ ...hitMeshes[i], material: undefined }, scope, `${rat}/meshes/${i}`);
         if (m.to !== undefined || m.project) throw new Error(`hit: mesh ${i} depends on the scene (a loft's "to" or a projection)`);
-        hitGeo.set(i, hitPrep(geometry(m)));
+        const g = geometry(m);
+        hitGeo.set(i, { ...hitPrep(g), g, closed: isClosed(g) });
       } finally { hitting.delete(i); }
     }
-    return rayHit(hitGeo.get(i), o, d);
+    const h = hitGeo.get(i);
+    return kind === 'distance' ? meshDistance(h, o) : kind === 'bound' ? meshBound(h.g, o, d) : rayHit(h, o, d);
   };
   const vars = {};
   for (const [name, e] of Object.entries(r.vars ?? {})) {
@@ -150,6 +154,17 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(!Object.hasOwn(FUNCS, name), at, 'name is a built-in function');
     need(!scope[USER][name], at, 'name is a function');
     vars[name] = scope[name] = typeof e === 'number' ? e : Array.isArray(e) ? color(e, 4, scope, at) : value(e, scope, at); // a list: linear channels, as a color slot
+  }
+  if (r.asserts !== undefined) { // draft f75 (D-475..D-477): the author's checks, after vars
+    need(Array.isArray(r.asserts), `${rat}/asserts`, 'must be a list of { "that": expression, "message": text }');
+    r.asserts.forEach((a, i) => {
+      const at = `${rat}/asserts/${i}`;
+      need(isObj(a), at, 'must be { "that": expression, "message": text }'); only(a, ['that', 'message'], at);
+      need(typeof a.that === 'string', `${at}/that`, 'must be an expression'); need(typeof a.message === 'string', `${at}/message`, 'must be text');
+      if (num(a.that, scope, `${at}/that`)) return;
+      const names = [...new Set(a.that.match(/[a-z_][a-z0-9_]*/g) ?? [])].filter((n) => Object.hasOwn(scope, n) && typeof scope[n] === 'number');
+      need(false, at, `${a.message} (${a.that}${names.length ? `, with ${names.map((n) => `${n} = ${scope[n]}`).join(', ')}` : ''})`);
+    });
   }
 
   // Draft f6: a core glTF material's JIG_recipe sets its color and factor slots; the core slots are the bake's
@@ -198,7 +213,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // a copy whose evaluated shape differs gets an entry after them. Equal evaluated shapes share one entry.
   const recipeMeshes = r.meshes === undefined ? [] : list(r.meshes, `${rat}/meshes`) /* D-166: a library may have none */, meshes = new Array(recipeMeshes.length), meshKey = new Map();
   const intern = (m, key, slot) => {
-    if (!meshKey.has(key)) { meshKey.set(key, slot !== undefined && meshes[slot] === undefined ? (meshes[slot] = m, slot) : meshes.push(m) - 1); SHAPE_KEY.set(m, key); }
+    if (!meshKey.has(key)) { meshKey.set(key, slot !== undefined && meshes[slot] === undefined ? (meshes[slot] = m, slot) : meshes.push(m) - 1); }
     return meshKey.get(key);
   };
   let own;
@@ -245,7 +260,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     let hits = false;
     const visit = (src) => (src.match(TOKENS) ?? []).forEach((w, k, t) => {
       if (t[k + 1] !== '(') return;
-      if (w === 'hit') hits = true;
+      if (SCENE_FNS.includes(w)) hits = true;
       const f = Object.hasOwn(fns, w) && isObj(fns[w]) && typeof fns[w].return === 'string' ? fns[w] : null;
       if (!f || called.has(w)) return;
       called.add(w);
@@ -601,13 +616,15 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   const dropOf = (v, s, n, xat) => {
     const at = `${xat}/drop`;
     need(isObj(v), at, 'must be { "of", "direction", "align" }');
-    only(v, ['of', 'direction', 'align'], at);
+    only(v, ['of', 'direction', 'align', 'gap'], at);
     need(n.jig.floor === undefined, at, 'cannot stand next to floor');
     need(seen.has(v.of), `${at}/of`, 'must be a node of the default scene (its index or name)');
     need(v.align === undefined || typeof v.align === 'boolean', `${at}/align`, 'must be true or false');
     const dir = vec(v.direction, 3, s, `${at}/direction`);
     need(JM.hypot(...dir) > 0, `${at}/direction`, 'must not be 0');
-    return { of: v.of, dir, align: !!v.align, at };
+    const gap = v.gap === undefined ? 0 : num(v.gap, s, `${at}/gap`); // draft f83 (D-527): metres left along the direction
+    need(gap >= 0, `${at}/gap`, `must be ≥ 0, is ${gap}`);
+    return { of: v.of, dir, align: !!v.align, gap, at };
   };
   let copies = 0; // D-297: records built, placed documents' included
   const count = (recs) => recs.reduce((a, q) => a + 1 + count(q.kids), 0);
@@ -1168,7 +1185,7 @@ function bakeSlots(r, src, valueSinks, params, jointOf, skinnedPlaced) {
   const deps = new Map(params.map((k) => [k, new Set([k])]));
   // Draft f43: a call of a recipe function reads what its body reads; hit reads what the recipe meshes read (any of them).
   const fns = isObj(r.functions) ? r.functions : {};
-  const callsOf = (src) => { const t = src.match(TOKENS) ?? []; return t.filter((w, i) => t[i + 1] === '(' && (Object.hasOwn(fns, w) || w === 'hit')).map((w) => (w === 'hit' ? '#hit' : `#fn ${w}`)); };
+  const callsOf = (src) => { const t = src.match(TOKENS) ?? []; return t.filter((w, i) => t[i + 1] === '(' && (Object.hasOwn(fns, w) || SCENE_FNS.includes(w))).map((w) => (SCENE_FNS.includes(w) ? '#hit' : `#fn ${w}`)); };
   const expr = (src) => [...namesIn(src), ...callsOf(src)];
   const reads = (v, text) => (typeof v !== 'string' ? [] : text ? [...v.matchAll(/\{([^}]*)\}/g)].flatMap((m) => expr(m[1].replace(FORMAT, ''))) : expr(v));
   const from = (names) => new Set(names.flatMap((n) => [...(deps.get(n) ?? [])]));
@@ -1337,6 +1354,12 @@ export async function loadFiles(doc, load, files = {}, dir = '') {
   const lightLibs = (Array.isArray(doc?.nodes) ? doc.nodes : []).map((n) => n?.extensions?.[EXT]?.light); // D-246: lights from another document
   for (const m of [...(Array.isArray(doc?.materials) ? doc.materials : []).map((x) => x?.extensions?.[EXT]), ...lightLibs]) await add(m?.from?.uri); // draft f34: library materials
   if (Array.isArray(doc?.extensions?.[EXT]?.models)) for (const m of doc.extensions[EXT].models) if (m?.document) await loadFiles(m.document, load, files, dir);
+  if ((Array.isArray(doc?.meshes) ? doc.meshes : []).some((x) => typeof x?.extensions?.[EXT]?.shape === 'string')) { // f93: a prebuilt bake's own buffers, as bytes
+    for (const b of Array.isArray(doc.buffers) ? doc.buffers : []) {
+      const name = typeof b?.uri === 'string' && !b.uri.startsWith('data:') ? joinUri(dir, b.uri) : null;
+      if (name && !Object.hasOwn(files, name)) { try { files[name] = new Uint8Array(await load(name, true)); } catch { /* a cache: a buffer that does not load is built instead */ } }
+    }
+  }
   return files;
 }
 
@@ -1854,13 +1877,31 @@ function skinColliders({ rec, own, dens, thick, filter, trigger }, out, bodyAt) 
   }
   const { collider: _, ...ownMat } = own ?? {}, material = { ...PHYS_MATERIAL, ...ownMat, ...(dens !== undefined && { density: dens }), ...(thick !== undefined && { thickness: thick }) };
   for (const [k, pts] of [...groups].sort((a, b) => a[0] - b[0])) {
-    const j = js[k], toJoint = invert(out.restJoints?.[s][k] ?? j.world), body = bodyAt.get(j);
-    const geo = convexHull(pts.map((p) => [0, 1, 2].map((a) => toJoint[a] * p[0] + toJoint[4 + a] * p[1] + toJoint[8 + a] * p[2] + toJoint[12 + a])));
+    const j = js[k];
+    if (!j) continue; // a hidden joint is no part of its skin (shown joints only): the shape it drives has no collider
+    const toJoint = invert(out.restJoints?.[s][k] ?? j.world), body = bodyAt.get(j);
+    const geo = hullKept(pts.map((p) => [0, 1, 2].map((a) => toJoint[a] * p[0] + toJoint[4 + a] * p[1] + toJoint[8 + a] * p[2] + toJoint[12 + a])));
     if (!geo || !body) continue; // flat: nothing to collide with
     body.colliders.push({ node: j.i, rec: j, shape: { type: 'hull', geo }, local: IDENTITY, world: j.world, matrix: mul(invert(body.world), j.world), material, trigger, filter: filter ?? body.filter, geo });
   }
 }
 
+// convexHull of points a read has hulled before: the same geometry back, so what is kept per geometry (closed, solid,
+// integrals) is kept too. By content: a hash of the coordinates, then every coordinate compared.
+const HULLS = new Map(); // hash -> [[Float64Array of the points, hull]]
+function hullKept(pts) {
+  const f = new Float64Array(3 * pts.length);
+  pts.forEach((p, i) => { f[3 * i] = p[0]; f[3 * i + 1] = p[1]; f[3 * i + 2] = p[2]; });
+  const w = new Uint32Array(f.buffer);
+  let h1 = 2166136261, h2 = 0x9747b28c;
+  for (let i = 0; i < w.length; i++) { h1 = Math.imul(h1 ^ w[i], 16777619); h2 = Math.imul(h2 ^ w[i], 0x5bd1e995) ^ (h2 >>> 15); }
+  const key = `${h1 >>> 0}:${h2 >>> 0}:${pts.length}`, list = HULLS.get(key) ?? [];
+  for (const [q, geo] of list) if (q.every((x, i) => Object.is(x, f[i]))) return geo;
+  if (HULLS.size > 4096) HULLS.clear(); // shortcut: dropped all at once, as TOKS; an LRU when a host holds more skins
+  const geo = convexHull(pts);
+  list.push([f, geo]); HULLS.set(key, list);
+  return geo;
+}
 // Draft f49 (D-271): the convex hull of points [[x, y, z], …] as a geometry wound outward, or null when they are flat.
 // Quickhull: every point waits on one face it is above; the farthest point of a face goes first, the faces it sees
 // (found by walking across edges from that face, so they are one patch) give way to a fan from their horizon.
@@ -1962,13 +2003,14 @@ function solidOf(g) {
 }
 function isClosed(g) {
   if (CLOSED.has(g)) return CLOSED.get(g);
-  const id = new Map(), key = (i) => { const k = [0, 1, 2].map((a) => g.positions[3 * i + a].toFixed(6)).join(); if (!id.has(k)) id.set(k, id.size); return id.get(k); };
+  const id = new Map(), N = g.positions.length / 3, of = new Int32Array(N); // each vertex's place, by its position to 6 decimals
+  for (let i = 0; i < N; i++) { const k = [0, 1, 2].map((a) => g.positions[3 * i + a].toFixed(6)).join(); if (!id.has(k)) id.set(k, id.size); of[i] = id.get(k); }
   const edges = new Map(), I = g.indices;
   for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {
-    const u = key(I[t + e]), v = key(I[t + (e + 1) % 3]);
-    if (u !== v) edges.set(`${u},${v}`, (edges.get(`${u},${v}`) ?? 0) + 1);
+    const u = of[I[t + e]], v = of[I[t + (e + 1) % 3]];
+    if (u !== v) edges.set(u * N + v, (edges.get(u * N + v) ?? 0) + 1);
   }
-  const closed = [...edges].every(([k, n]) => { const [u, v] = k.split(','); return edges.get(`${v},${u}`) === n; });
+  const closed = [...edges].every(([k, n]) => edges.get((k % N) * N + Math.floor(k / N)) === n);
   CLOSED.set(g, closed);
   return closed;
 }
@@ -2035,10 +2077,10 @@ export function eulerQuat(deg) {
 
 function mesh(m, scope, at, materialNames = [], end, recipe = []) { // end: a loft's `to`, worked out by read (D-220); recipe: the recipe meshes, for a combine's references (f63)
   need(isObj(m), at, 'must be an object');
-  only(m, ['box', 'loft', 'extrude', 'lathe', 'text', ...ROUND, 'combine', 'material', 'uv', 'name', 'faces', 'solid', 'bevel'], at);
+  only(m, ['box', 'loft', 'extrude', 'lathe', 'text', ...ROUND, 'combine', 'polyhedron', 'surface', 'material', 'uv', 'name', 'faces', 'solid', 'bevel', 'inset', 'subdivide', 'deform', 'reduce', 'normal_map'], at);
   need(m.name === undefined || typeof m.name === 'string', `${at}/name`, 'must be a string'); // draft f42 (D-215): what other items call it
-  need(Object.keys(m).filter((k) => !k.startsWith('//') && !['material', 'uv', 'name', 'faces', 'solid', 'bevel'].includes(k)).length === 1, at, `must have one shape: box, loft, extrude, lathe, text, ${ROUND.join(', ')}, combine`);
-  if (m.faces !== undefined || m.solid !== undefined || m.bevel !== undefined || isObj(m.material)) return faceMaterials(m, scope, at, materialNames, end, recipe);
+  need(Object.keys(m).filter((k) => !k.startsWith('//') && !['material', 'uv', 'name', 'faces', 'solid', 'bevel', 'inset', 'subdivide', 'deform', 'reduce', 'normal_map'].includes(k)).length === 1, at, `must have one shape: box, loft, extrude, lathe, text, ${ROUND.join(', ')}, combine, polyhedron, surface`);
+  if (m.faces !== undefined || m.solid !== undefined || m.bevel !== undefined || m.inset !== undefined || m.subdivide !== undefined || m.deform !== undefined || m.reduce !== undefined || m.normal_map !== undefined || isObj(m.material)) return faceMaterials(m, scope, at, materialNames, end, recipe);
   if (m.uv !== undefined) { // draft f11 (D-80): texture coordinates as fractions of the shape, or in meters
     need(UV.includes(m.uv), `${at}/uv`, `must be one of ${UV.map((u) => `"${u}"`).join(', ')}`);
     return { ...mesh({ ...m, uv: undefined }, scope, at, materialNames, end, recipe), uv: m.uv };
@@ -2052,6 +2094,8 @@ function mesh(m, scope, at, materialNames = [], end, recipe = []) { // end: a lo
   if (m.extrude !== undefined) return extrude(m.extrude, scope, `${at}/extrude`);
   if (m.lathe !== undefined) return lathe(m.lathe, scope, `${at}/lathe`);
   if (m.text !== undefined) return text(m.text, scope, `${at}/text`);
+  if (m.polyhedron !== undefined) return polyhedron(m.polyhedron, scope, `${at}/polyhedron`);
+  if (m.surface !== undefined) return surface(m.surface, scope, `${at}/surface`);
   const k = ROUND.find((r) => m[r] !== undefined);
   if (k) return round(k, m[k], scope, `${at}/${k}`);
   const b = m.box;
@@ -2071,10 +2115,10 @@ function mesh(m, scope, at, materialNames = [], end, recipe = []) { // end: a lo
 // order (D-349: JavaScript lists integer-like keys first, other readers in document order).
 const keysOf = (o) => Object.keys(o).filter((k) => !k.startsWith('//')).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 function faceMaterials(m, scope, at, materialNames, end, recipe) {
-  const { faces, solid, material, bevel, ...rest } = m;
+  const { faces, solid, material, bevel, inset, subdivide, deform, reduce, normal_map, ...rest } = m;
   const shape = mesh({ ...rest, ...(material !== undefined && !isObj(material) && { material }) }, scope, at, materialNames, end, recipe);
   need(solid === undefined || typeof solid === 'boolean', `${at}/solid`, 'must be true or false');
-  const names = faceNamesOf(bevel === undefined ? shape : { ...shape, edgeBevel: true }), gen = new Set(names), count = names.length;
+  const names = faceNamesOf({ ...shape, ...(inset !== undefined && { faceInset: true }), ...(bevel !== undefined && { edgeBevel: true }) }), gen = new Set(names), count = names.length;
   const list = `faces 0..${count - 1}, named ${[...gen].join(', ')}`;
   const own = new Map(); // author name -> its faces
   if (faces !== undefined) {
@@ -2091,8 +2135,20 @@ function faceMaterials(m, scope, at, materialNames, end, recipe) {
       own.set(k, set);
     }
   }
-  const out = { ...shape, ...(solid && { solid: `${at}/solid` }), ...(bevel !== undefined && { edgeBevel: bevelOf(bevel, scope, `${at}/bevel`, names, own, list) }) };
-  if (solid || bevel !== undefined) checkGeometry(out); // not closed, too wide: an error at read, not first at the bake
+  const out = { ...shape, ...(solid && { solid: `${at}/solid` }), ...(inset !== undefined && { faceInset: insetOf(inset, scope, `${at}/inset`, names, own, list) }),
+    ...(bevel !== undefined && { edgeBevel: bevelOf(bevel, scope, `${at}/bevel`, names, own, list) }),
+    ...(subdivide !== undefined && { subdiv: subdivideOf(subdivide, scope, `${at}/subdivide`, names, own, list) }),
+    ...(deform !== undefined && { deforms: deformOf(deform, scope, `${at}/deform`) }) };
+  if (reduce !== undefined) { // draft f70 (D-439): a ratio of triangles
+    out.ratio = num(reduce, scope, `${at}/reduce`);
+    need(out.ratio > 0 && out.ratio <= 1, `${at}/reduce`, `must be more than 0 and at most 1, is ${out.ratio}`);
+  }
+  if (normal_map !== undefined) { // draft f72 (D-455): texels a side
+    need(m.uv === 'unwrap', `${at}/normal_map`, 'needs "uv": "unwrap"');
+    out.mapSize = num(normal_map, scope, `${at}/normal_map`);
+    need(Number.isInteger(out.mapSize) && out.mapSize >= 8 && out.mapSize <= 4096, `${at}/normal_map`, `must be a whole number from 8 to 4096, is ${out.mapSize}`);
+  }
+  if (solid || bevel !== undefined || inset !== undefined || subdivide !== undefined || deform !== undefined || reduce !== undefined) checkGeometry(out); // not closed, too wide: an error at read, not first at the bake
   if (!isObj(material)) return out;
   delete out.material; delete out.parts; // a combine's operand materials give way (f63)
   const by = new Map(), parts = []; // face -> the key that reached it first (D-375)
@@ -2109,17 +2165,19 @@ function faceMaterials(m, scope, at, materialNames, end, recipe) {
 // Draft f65 (D-392..D-394): "bevel": { "edges": ["a/b", …], "width", "segments", "profile" }; an edge "a/b" is every
 // edge between a face reached by a and one reached by b (a face name, a name from `faces`, an index or "*"; "a" alone
 // is "a/*"). Faces as numbers: [[A faces], [B faces]] per entry.
+// A face reference: "*", a name from `faces`, a face name of the shape or an index (a number, or one written as text).
+function faceRef(s, names, own, eat, faceList) {
+  if (s === '*') return names.map((_, f) => f);
+  if (own.has(s)) return [...own.get(s)];
+  if (names.includes(s)) return names.flatMap((n, f) => (n === s ? [f] : []));
+  need((Number.isInteger(s) || /^\d+$/.test(s)) && +s >= 0 && +s < names.length, eat, `"${s}" must be "*", a name from the mesh's faces, or a face of the shape: ${faceList}`);
+  return [+s];
+}
 function bevelOf(b, scope, at, names, own, faceList) {
   need(isObj(b), at, 'must be an object: { "edges", "width", "segments", "profile" }');
   only(b, ['edges', 'width', 'segments', 'profile'], at);
   need(Array.isArray(b.edges) && b.edges.length > 0, `${at}/edges`, 'must be a non-empty list of edges: "face/face"');
-  const side = (s, eat) => {
-    if (s === '*') return names.map((_, f) => f);
-    if (own.has(s)) return [...own.get(s)];
-    if (names.includes(s)) return names.flatMap((n, f) => (n === s ? [f] : []));
-    need(/^\d+$/.test(s) && +s < names.length, eat, `"${s}" must be "*", a name from the mesh's faces, or a face of the shape: ${faceList}`);
-    return [+s];
-  };
+  const side = (s, eat) => faceRef(s, names, own, eat, faceList);
   const edges = b.edges.map((e, k) => {
     const eat = `${at}/edges/${k}`, s = typeof e === 'string' ? e.split('/') : [];
     need(s.length === 1 || s.length === 2, eat, 'must be "face/face" or "face"');
@@ -2132,15 +2190,107 @@ function bevelOf(b, scope, at, names, own, faceList) {
   need(profile > 0 && profile <= 1, `${at}/profile`, 'must be more than 0 and at most 1 (0.5 round, 0.25 straight, 1 square)');
   return { edges, width, segments, profile, at };
 }
+// Draft f67 (D-411, D-412, D-415): "subdivide": { "levels", "creases": { edge: sharpness } }; edges as bevel names them,
+// as face lists [A, B]; sharpness 10 is infinite. An edge reached by two keys is an error at the later (as D-375).
+function subdivideOf(b, scope, at, names, own, faceList) {
+  need(isObj(b), at, 'must be an object: { "levels", "creases" }');
+  only(b, ['levels', 'creases'], at);
+  const levels = b.levels === undefined ? 2 : num(b.levels, scope, `${at}/levels`);
+  need(Number.isInteger(levels) && levels >= 0 && levels <= 5, `${at}/levels`, `must be a whole number from 0 to 5, is ${levels}`);
+  need(b.creases === undefined || isObj(b.creases), `${at}/creases`, 'must be an object: edge ("face/face" or "face") -> sharpness 0..10');
+  const creases = keysOf(b.creases ?? {}).map((k) => {
+    const kat = `${at}/creases/${k}`, sd = k.split('/'), s = num(b.creases[k], scope, kat);
+    need(sd.length === 1 || sd.length === 2, kat, 'must be "face/face" or "face"');
+    need(s >= 0 && s <= 10, kat, `must be from 0 to 10 (10: infinitely sharp), is ${s}`);
+    return { A: faceRef(sd[0], names, own, kat, faceList), B: faceRef(sd[1] ?? '*', names, own, kat, faceList), s: s >= 10 ? Infinity : s, at: kat };
+  });
+  return { levels, creases, at };
+}
+// Draft f68 (D-423..D-425, D-427, D-429): "deform": a list of { "bend", "toward" }, { "twist" }, { "taper" } or
+// { "path" }, each with "axis" and "origin" (and "from", "to" but a path); angles in degrees.
+const DIRS = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], '-x': [-1, 0, 0], '-y': [0, -1, 0], '-z': [0, 0, -1] };
+function deformOf(v, scope, at) {
+  need(Array.isArray(v) && v.length > 0, at, 'must be a non-empty list of deformers: { "bend" }, { "twist" }, { "taper" }, { "path" }, { "lattice" }');
+  return v.map((d, k) => {
+    const dat = `${at}/${k}`;
+    need(isObj(d), dat, 'must be an object: { "bend" }, { "twist" }, { "taper" } or { "path" }');
+    const kinds = ['bend', 'twist', 'taper', 'path', 'lattice'].filter((x) => d[x] !== undefined);
+    need(kinds.length === 1, dat, 'must have one of "bend", "twist", "taper", "path", "lattice"');
+    const kind = kinds[0], range = kind === 'path' ? [] : ['from', 'to'];
+    if (kind === 'lattice') { // draft f73 (D-463..D-468)
+      only(d, ['lattice', 'move', 'from', 'to'], dat);
+      const n = vec(d.lattice, 3, scope, `${dat}/lattice`);
+      n.forEach((x) => need(Number.isInteger(x) && x >= 2 && x <= 8, `${dat}/lattice`, `must be 3 whole numbers from 2 to 8, is ${n}`));
+      const out = { kind, n, at: dat, moves: [] }, seen = new Set();
+      for (const r of ['from', 'to']) if (d[r] !== undefined) out[r] = vec(d[r], 3, scope, `${dat}/${r}`);
+      if (out.from && out.to) out.from.forEach((x, a) => need(x < out.to[a], `${dat}/to`, 'must be more than from on every axis'));
+      need(Array.isArray(d.move) && d.move.length > 0, `${dat}/move`, 'must be a non-empty list of { "at": [i, j, k], "by": [dx, dy, dz] }');
+      d.move.forEach((m, k) => {
+        const mat = `${dat}/move/${k}`;
+        need(isObj(m), mat, 'must be { "at": [i, j, k], "by": [dx, dy, dz] }'); only(m, ['at', 'by'], mat);
+        const ijk = vec(m.at, 3, scope, `${mat}/at`);
+        ijk.forEach((x, a) => need(Number.isInteger(x) && x >= 0 && x < n[a], `${mat}/at`, `must be whole numbers from 0 to ${n.map((x2) => x2 - 1)}, is ${ijk}`));
+        need(!seen.has(`${ijk}`), `${mat}/at`, `point ${ijk} is moved twice`); seen.add(`${ijk}`);
+        out.moves.push({ ijk, by: vec(m.by, 3, scope, `${mat}/by`) });
+      });
+      return out;
+    }
+    only(d, [kind, 'axis', 'origin', ...range, ...(kind === 'bend' ? ['toward'] : [])], dat);
+    need(['x', 'y', 'z'].includes(d.axis), `${dat}/axis`, 'must be "x", "y" or "z"');
+    const out = { kind, axis: d.axis, origin: d.origin === undefined ? [0, 0, 0] : vec(d.origin, 3, scope, `${dat}/origin`), at: dat };
+    for (const r of range) if (d[r] !== undefined) out[r] = num(d[r], scope, `${dat}/${r}`);
+    need(out.from === undefined || out.to === undefined || out.from < out.to, `${dat}/to`, 'must be more than from');
+    if (kind === 'bend') {
+      out.angle = num(d.bend, scope, `${dat}/bend`);
+      need(typeof d.toward === 'string' && DIRS[d.toward] && !d.toward.endsWith(d.axis), `${dat}/toward`, `must be an axis across "${d.axis}": "x", "-x", "y", "-y", "z" or "-z"`);
+      out.toward = d.toward;
+    } else if (kind === 'twist') out.angle = num(d.twist, scope, `${dat}/twist`);
+    else if (kind === 'taper') {
+      out.scale = Array.isArray(d.taper) ? vec(d.taper, 2, scope, `${dat}/taper`) : [num(d.taper, scope, `${dat}/taper`)].flatMap((x) => [x, x]);
+      out.scale.forEach((x) => need(x > 0, `${dat}/taper`, `must be more than 0, is ${x}`));
+    } else {
+      const { path, radius, arcs } = pathOf(d.path, false, scope, `${dat}/path`);
+      out.curve = loftCurve({ path, radius, arcs, closed: false }); out.length = curveLength(out.curve);
+      need(out.length > 0, `${dat}/path`, 'must have a length');
+    }
+    return out;
+  });
+}
+// Draft f66 (D-398..D-400, D-406, D-409): "inset": an object or a list of them, { "faces", "width", "depth",
+// "individual" }, taken in order; faces as numbers.
+function insetOf(v, scope, at, names, own, faceList) {
+  const list = Array.isArray(v) ? v : [v];
+  need(list.length > 0, at, 'must be an object or a non-empty list: { "faces", "width", "depth", "individual" }');
+  return list.map((b, k) => {
+    const bat = Array.isArray(v) ? `${at}/${k}` : at;
+    need(isObj(b), bat, 'must be an object: { "faces", "width", "depth", "individual" }');
+    only(b, ['faces', 'width', 'depth', 'individual', 'clamp'], bat);
+    need(Array.isArray(b.faces) && b.faces.length > 0, `${bat}/faces`, 'must be a non-empty list of face names or indices');
+    const faces = [...new Set(b.faces.flatMap((s, i) => faceRef(s, names, own, `${bat}/faces/${i}`, faceList)))].sort((x, y) => x - y);
+    const width = b.width === undefined ? 0 : num(b.width, scope, `${bat}/width`), depth = b.depth === undefined ? 0 : num(b.depth, scope, `${bat}/depth`);
+    need(width >= 0, `${bat}/width`, `must be >= 0, is ${width}`);
+    need(width > 0 || depth !== 0, bat, 'needs a width or a depth other than 0');
+    need(b.individual === undefined || typeof b.individual === 'boolean', `${bat}/individual`, 'must be true or false');
+    need(b.clamp === undefined || typeof b.clamp === 'boolean', `${bat}/clamp`, 'must be true or false');
+    need(b.clamp !== false || width > 0, `${bat}/clamp`, 'false needs a width > 0');
+    return { faces, width, depth, individual: b.individual === true, ...(b.clamp === false && { split: true }), at: bat };
+  });
+}
 // The triangles of shape m (its geometry g, or one with g's indices) by material, the faces no part takes first:
 // [{ m: the record holding the material (m or a part), indices }], groups with no triangles left out (D-370).
 export function materialGroups(m, g) {
   if (!m.parts) return [{ m, indices: g.indices }];
-  const faces = geometry(m).faces, part = new Map(), lists = [[], ...m.parts.map(() => [])];
+  const group = trianglesByGroup(m, geometry(m).faces), lists = [[], ...m.parts.map(() => [])];
+  group.forEach((k, t) => lists[k].push(g.indices[3 * t], g.indices[3 * t + 1], g.indices[3 * t + 2]));
+  return lists.map((ix, k) => ({ m: k ? m.parts[k - 1] : m, indices: Uint32Array.from(ix) })).filter((x) => x.indices.length);
+}
+// Each triangle's material group: 0 the shape's own, k part k − 1's; parts with equal materials share the first's.
+function trianglesByGroup(m, faces) {
+  if (!m.parts) return Array.from(faces, () => 0);
+  const part = new Map();
   m.parts.forEach((p, k) => { for (const f of p.faces) part.set(f, k + 1); });
   const same = [m, ...m.parts].map((x) => JSON.stringify([x.material, x.placed, x.stub])), first = same.map((s) => same.indexOf(s)); // one group per material
-  for (let t = 0; t < g.indices.length; t += 3) lists[first[part.get(faces[t / 3]) ?? 0]].push(g.indices[t], g.indices[t + 1], g.indices[t + 2]);
-  return lists.map((ix, k) => ({ m: k ? m.parts[k - 1] : m, indices: Uint32Array.from(ix) })).filter((x) => x.indices.length);
+  return Array.from(faces, (f) => first[part.get(f) ?? 0]);
 }
 // A material of this document by index or name (draft f42, D-201); a mesh's `material` may be an expression giving either (D-211).
 function materialOf(v, names, scope, at, expr = true) {
@@ -2258,6 +2408,7 @@ function clipStates(keys, at) {
       return;
     }
     const mid = (a + b) >> 1;
+    S(mid); // a count that changes skips the probes: the middle is still a key of its own
     span(a, mid); span(mid, b);
   };
   S(0); S(vs.length - 1); span(0, vs.length - 1);
@@ -2324,17 +2475,24 @@ function dropAll(drops, tree, meshes, instances, path, keep, built = () => null,
     }
     return { positions: P, indices: T, open };
   };
+  const soups = new Map(); // a target's soup by its shapes and places: drops onto one target, and an align's second try, share it
+  const soupKept = (recs) => {
+    if (recs.some((r) => r.shown && (meshes[r.mesh]?.project || meshes[r.mesh]?.to !== undefined))) return soup(recs);
+    const key = recs.map((r) => (r.shown && meshes[r.mesh] ? `${r.mesh}@${r.world.join()}` : '-')).join('|');
+    if (!soups.has(key)) soups.set(key, soup(recs));
+    return soups.get(key);
+  };
   // the least distance along unit d at which own touches tgt, with the contact's normal facing back along d;
   // null when no ray meets, 'overlap' when an edge of either passes through a triangle of the other, or a vertex of
   // either lies inside the other (the first triangle its ray meets faces away from it: shapes wind outward). An open
   // shape has no inside: its back is a surface like its front (D-282).
   const contact = (own, tgt, d) => {
     if (!own.indices.length || !tgt.indices.length) return null;
-    const A = { ...hitPrep(own), open: own.open }, B = { ...hitPrep(tgt), open: tgt.open };
+    const A = prepOf(own), B = prepOf(tgt);
     for (const [{ positions: q, indices: ix }, g] of [[own, B], [tgt, A]]) {
       for (let k = 0; k < ix.length; k++) {
         const a = 3 * ix[k], b = 3 * ix[k % 3 === 2 ? k - 2 : k + 1], e = [q[b] - q[a], q[b + 1] - q[a + 1], q[b + 2] - q[a + 2]], l = JM.hypot(...e);
-        const h = l > 1e-9 && rayScan(g, [q[a], q[a + 1], q[a + 2]], e);
+        const h = l > 1e-9 && mayHit(g.all, q[a], q[a + 1], q[a + 2], e, 1) && rayScan(g, [q[a], q[a + 1], q[a + 2]], e);
         if (h && h.t < l - 1e-9) return 'overlap';
       }
     }
@@ -2342,7 +2500,7 @@ function dropAll(drops, tree, meshes, instances, path, keep, built = () => null,
     for (const [pts, g, dir] of [[own.positions, B, d], [tgt.positions, A, scale(d, -1)]]) {
       for (let k = 0; k < pts.length; k += 3) {
         const o = [pts[k], pts[k + 1], pts[k + 2]];
-        const h = rayScan(g, o, dir);
+        const h = mayHit(g.all, o[0], o[1], o[2], dir, Infinity) && rayScan(g, o, dir);
         if (!h) continue;
         if (dot(face(g, h.k), dir) > 1e-12 && !g.open[h.k]) return 'overlap';
         if (!best || h.t < best.t) best = { t: h.t, g, k: h.k };
@@ -2371,15 +2529,18 @@ function dropAll(drops, tree, meshes, instances, path, keep, built = () => null,
       }
       return out;
     };
-    const B = edges(tgt);
+    const B = (tgt.edges ??= new Map()).get(d.join()) ?? tgt.edges.set(d.join(), edges(tgt)).get(d.join()), mine = edges(own);
     if (!B.length) return null;
-    const gx0 = Math.min(...B.map((E) => E.x0)), gy0 = Math.min(...B.map((E) => E.y0));
-    const cell = Math.max(1e-9, B.reduce((a, E) => a + Math.max(E.x1 - E.x0, E.y1 - E.y0), 0) / B.length) * 2, grid = new Map();
+    B.span ??= [Math.min(...B.map((E) => E.x0)), Math.min(...B.map((E) => E.y0)), Math.max(1e-9, B.reduce((a, E) => a + Math.max(E.x1 - E.x0, E.y1 - E.y0), 0) / B.length) * 2];
+    const [gx0, gy0, cell] = B.span, grid = new Map(); // corner and cell of all the target's edges
     const cells = (x0, x1, y0, y1, f) => { for (let i = Math.floor((x0 - gx0) / cell); i <= Math.floor((x1 - gx0) / cell); i++) for (let j = Math.floor((y0 - gy0) / cell); j <= Math.floor((y1 - gy0) / cell); j++) f(`${i},${j}`); };
-    B.forEach((E, k) => cells(E.x0 - 1e-9, E.x1 + 1e-9, E.y0 - 1e-9, E.y1 + 1e-9, (c) => { if (!grid.has(c)) grid.set(c, []); grid.get(c).push(k); }));
+    // an edge across from none of own's (their extents apart by more than the 1e-9 below) cannot pair: left out of the grid,
+    // whose cell and corner stay those of all the edges, so the pairs tried come in the same order
+    const X0 = Math.min(...mine.map((A) => A.x0)), X1 = Math.max(...mine.map((A) => A.x1)), Y0 = Math.min(...mine.map((A) => A.y0)), Y1 = Math.max(...mine.map((A) => A.y1));
+    B.forEach((E, k) => E.x1 < X0 - 1e-9 || X1 < E.x0 - 1e-9 || E.y1 < Y0 - 1e-9 || Y1 < E.y0 - 1e-9 || cells(E.x0 - 1e-9, E.x1 + 1e-9, E.y0 - 1e-9, E.y1 + 1e-9, (c) => { if (!grid.has(c)) grid.set(c, []); grid.get(c).push(k); }));
     let best = null;
     const tried = new Int32Array(B.length).fill(-1);
-    for (const [ai, A] of edges(own).entries()) {
+    for (const [ai, A] of mine.entries()) {
       const near = [];
       cells(A.x0, A.x1, A.y0, A.y1, (c) => { for (const k of grid.get(c) ?? []) if (tried[k] !== ai) { tried[k] = ai; near.push(B[k]); } });
       for (const E of near) {
@@ -2403,24 +2564,43 @@ function dropAll(drops, tree, meshes, instances, path, keep, built = () => null,
   };
   for (const d of order) {
     const n = d.rec.node, P = d.up.at(-1)?.world ?? IDENTITY, F = invert(P), dw = norm(lin(P, d.dir));
-    const tgt = soup([...d.target]), own = () => soup([...under(d.rec)]);
-    let c = contact(own(), tgt, dw);
+    const tgt = soupKept([...d.target]), own = () => soup([...under(d.rec)]);
+    let c = contactKept(own(), tgt, dw, contact);
     if (isObj(c) && d.align) { // turn about its own origin, at its own place, then drop again
       // a normal goes to the parent's frame by the transpose of the parent's matrix (the inverse transpose of its inverse)
       const y = norm(lin(compose([0, 0, 0], n.rotation, [1, 1, 1]), [0, 1, 0])), to = norm([0, 1, 2].map((a) => P[4 * a] * c.n[0] + P[4 * a + 1] * c.n[1] + P[4 * a + 2] * c.n[2]));
       const w = 1 + dot(y, to), ax = w < 1e-9 ? norm(Math.abs(y[0]) < 0.9 ? cross(y, [1, 0, 0]) : cross(y, [0, 1, 0])) : cross(y, to);
       n.rotation = qmul(norm([...ax, w < 1e-9 ? 0 : w]), n.rotation); n.matrix = compose(n.translation, n.rotation, n.scale);
       moveTo(d.rec, mul(P, n.matrix));
-      c = contact(own(), tgt, dw);
+      c = contactKept(own(), tgt, dw, contact);
     }
+    if (isObj(c) && c.t < d.gap) c = 'near'; // D-527: closer than the gap already; it stays
     if (isObj(c)) {
-      const step = lin(F, scale(dw, c.t));
+      const step = lin(F, scale(dw, c.t - d.gap));
       n.translation = n.translation.map((v, a) => v + step[a]); n.matrix = compose(n.translation, n.rotation, n.scale);
       moveTo(d.rec, mul(P, n.matrix));
     } else misses.push({ node: d.rec.i, at: d.at, why: c ?? 'miss' });
     keep(d.rec.i, n);
   }
   return misses;
+}
+
+// A drop's contact is a function of the two soups and the direction alone: kept by their content across reads, so a
+// reread (another bake parameter, a clip key, a track) casts no ray again. A hash, then every number compared, as hullKept.
+const CONTACTS = new Map(); // hash -> [[Float64Array of the inputs, result]]
+function contactKept(own, tgt, d, contact) {
+  const parts = [own.positions, own.indices, own.open, tgt.positions, tgt.indices, tgt.open, d], f = new Float64Array(parts.reduce((a, x) => a + x.length + 1, 0));
+  let o = 0;
+  for (const x of parts) { f[o++] = x.length; for (const v of x) f[o++] = +v; }
+  const w = new Uint32Array(f.buffer);
+  let h1 = 2166136261, h2 = 0x9747b28c;
+  for (let i = 0; i < w.length; i++) { h1 = Math.imul(h1 ^ w[i], 16777619); h2 = Math.imul(h2 ^ w[i], 0x5bd1e995) ^ (h2 >>> 15); }
+  const key = `${h1 >>> 0}:${h2 >>> 0}:${f.length}`, list = CONTACTS.get(key) ?? [];
+  for (const [q, c] of list) if (q.every((x, i) => Object.is(x, f[i]))) return c;
+  if (CONTACTS.size > 4096) CONTACTS.clear(); // shortcut: dropped all at once, as HULLS; an LRU when a host holds more
+  const c = contact(own, tgt, d);
+  list.push([f, c]); CONTACTS.set(key, list);
+  return c;
 }
 
 function settle(n, L, at) {
@@ -2590,6 +2770,7 @@ export function strip(doc) {
     if (!d[k].length) delete d[k];
   }
   if (d.extensions?.[EXT]?.clips !== undefined && Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== KHR_AP); // draft f31: cache of the clips
+  if (d.extensions?.[EXT]?.params?.lod?.levels === true && Array.isArray(d.extensionsUsed)) d.extensionsUsed = d.extensionsUsed.filter((e) => e !== 'MSFT_lod'); // D-599
   if (isObj(d.extensions?.[VRMC]) && (d.nodes ?? []).some((n) => n?.extensions?.[EXT]?.role !== undefined)) delete d.extensions[VRMC].humanoid; // the roles' cache (D-247)
   if (isObj(d.extensions?.[VRMC]) && d.extensions?.[EXT]?.expressions !== undefined) delete d.extensions[VRMC].expressions; // draft f55: cache of the expressions
   if ((d.nodes ?? []).some((n) => n?.extensions?.[EXT]?.on_select !== undefined) && isObj(d.extensions)) delete d.extensions[KHR_INTERACT]; // draft f57: cache of on_select
@@ -2624,6 +2805,7 @@ export function strip(doc) {
     if (isObj(x) && PLACE_KEYS.some((k) => x[k] !== undefined) && isObj(n.extensions)) { delete n.extensions[JIG_PLACEMENT]; delete n.extensions[OMI_SEAT]; } // draft f36
     if (x?.clip !== undefined && isObj(n.extensions)) delete n.extensions[JIG_CLIP]; // its twin (D-263)
     if (x?.model !== undefined && isObj(n.extensions)) delete n.extensions[XMP]; // the placed document's credit (D-304)
+    if (d.extensions?.[EXT]?.params?.lod?.levels === true && isObj(n.extensions)) delete n.extensions.MSFT_lod; // D-599: the levels' cache
   }
   if (d.extensions?.[EXT]?.placement !== undefined) delete d.extensions[JIG_PLACEMENT];
   if (d.extensions?.[EXT]?.physics !== undefined) { // draft f37: all physics comes from the recipe
@@ -2747,7 +2929,8 @@ export function hoist(doc) {
 // left out, baked_set stays as it is.
 // morphs: false skips the morph target search (D-232), for a test that only asks whether a bake goes through
 // instancing (draft f52, D-299): equal plain leaf copies under one parent as one node with EXT_mesh_gpu_instancing
-export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true, instancing = false, memo = new Map() } = {}) {
+export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true, instancing = false, memo = new Map(), prebuilt = false } = {}) {
+  seedsFrom(doc, files); // f93: before the cache goes, so a rebake builds only the shapes that changed
   const d = strip(hoist(doc));
   const ownExts = [...(Array.isArray(d.extensionsUsed) ? d.extensionsUsed : [])]; // what the bake adds comes after, sorted, so a rebake of the strip is the same
   const clean = quick ? d : structuredClone(d); // the recipe without its cache, for the clip keys' bakes below
@@ -2781,7 +2964,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     return l;
   };
   names.forEach((name, v) => {
-    const so = read(d, { ...r.baked_values, ...out.sets[name] }, { files, rest: true }), mats = so.materials; // materials only: no projections, physics or skin pose
+    const so = read(d, { ...r.baked_values, ...out.sets[name] }, { files, rest: true, memo }), mats = so.materials; // materials only: no projections, physics or skin pose
     // Draft f34 (D-167): a stub's material at the set's values, per baked mesh, matched by the record's path. D-214: the
     // set may change any parameter; a shape the set does not draw, or draws in no stub, keeps its material.
     const b = shapes(so), sat = `/extensions/${EXT}/sets/${name}`;
@@ -2808,7 +2991,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   const chunks = [];
   let offset = 0;
   const view = (array, target) => {
-    const bytes = new Uint8Array(array.buffer);
+    const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength); // the view only: an array may share a bigger buffer (a subarray, a deserialized cache file)
     const padded = new Uint8Array(Math.ceil(bytes.byteLength / 4) * 4); // keep every view 4-byte aligned
     padded.set(bytes);
     chunks.push(padded);
@@ -2844,20 +3027,20 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
   const drawn = [];
   (function all(recs) { for (const rec of recs) if (rec.drawn) { drawn.push(rec); all(rec.kids); } })(out.tree);
   const used = new Set(drawn.filter((rec) => rec.mesh !== undefined && !rec.bound).map((rec) => rec.mesh)), meshAt = {};
-  const targets = quick || !search ? new Map() : morphs(d, out, used, files); // draft f44 (D-232)
+  const targets = quick || !search ? new Map() : morphs(d, out, used, files, memo); // draft f44 (D-232)
   const skinTargets = new Map(); // draft f55 (D-322): skinned shape -> its expression targets in bind space
   if (!quick && search) {
-    const ex = expressionTargets(d, out, used, files);
+    const ex = expressionTargets(d, out, used, files, memo); // the bake's memo: a rebake reads only what changed
     for (const [mi, ts] of ex.meshes) targets.set(mi, [...(targets.get(mi) ?? []), ...ts]); // after the parameters'
     for (const [x, ts] of ex.skinned) skinTargets.set(x, ts);
   }
   const matByMesh = {}; // recipe mesh -> its baked material: a clip key's quick bake is lined up with this one by it
-  for (const [mi, m] of out.meshes.entries()) {
-    if (!used.has(mi)) continue;
-    if (quick) { matByMesh[mi] = matIndex(m); m.parts?.forEach(matIndex); continue; } // no shapes, but a stub's finished material, for clips; parts' in the same order
+  const withMap = []; // draft f72: [primitive, its material, the map's texture, path], their materials copied once the cache is in
+  // One baked mesh of recipe mesh mi evaluated as m; a level's (D-599) carries no targets and is not the mesh's own.
+  const writeMesh = (mi, m, level = false) => {
     const { positions, normals, uvs, indices: all } = shapeGeo(m);
-    if (!positions.length) continue; // glTF needs count >= 1: an empty shape (a hidden projection, D-197) leaves its node meshless
-    meshAt[mi] = base.meshes + Object.keys(meshAt).length;
+    if (!positions.length) return; // glTF needs count >= 1: an empty shape (a hidden projection, D-197) leaves its node meshless
+    if (!level) meshAt[mi] = base.meshes + Object.keys(meshAt).length;
     const short = positions.length / 3 <= 65535; // glTF reserves 65535 in 16-bit indices
     const min = [0, 1, 2].map((a) => Math.min(...positions.filter((_, i) => i % 3 === a)));
     const max = [0, 1, 2].map((a) => Math.max(...positions.filter((_, i) => i % 3 === a)));
@@ -2867,20 +3050,40 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     const tex = add('accessors', { bufferView: view(uvs, 34962), componentType: 5126, count: uvs.length / 2, type: 'VEC2' });
     const groups = materialGroups(m, { indices: all }); // f62 (D-370): a primitive per material, the shape's own first
     const idxs = groups.map(({ indices: ix }) => add('accessors', { bufferView: view(short ? Uint16Array.from(ix) : ix, 34963), componentType: short ? 5123 : 5125, count: ix.length, type: 'SCALAR' }));
-    const mat = matIndex(m), ts = targets.get(mi);
-    matByMesh[mi] = mat;
+    const mat = matIndex(m), ts = level ? undefined : targets.get(mi);
+    if (!level) matByMesh[mi] = mat;
     const morph = ts && ts.map(({ dp, dn }) => ({
       POSITION: add('accessors', { bufferView: view(dp, 34962), componentType: 5126, count: dp.length / 3, type: 'VEC3', ...rangeOf(dp) }),
       ...(dn && { NORMAL: add('accessors', { bufferView: view(dn, 34962), componentType: 5126, count: dn.length / 3, type: 'VEC3' }) }) }));
+    const nm = shapeGeo(m).normalMap; // draft f72 (D-457): the map as a PNG in the buffer
+    const nmTex = nm && add('textures', { source: add('images', { bufferView: view(pngOf(nm.size, nm.size, nm.rgb)), mimeType: 'image/png' }) });
     const tan = groups.some((x) => anisotropic(x.m)) && { TANGENT: add('accessors', { bufferView: view(tangents({ positions, normals, uvs, indices: all }), 34962), componentType: 5126, count: positions.length / 3, type: 'VEC4' }) };
-    add('meshes', { primitives: groups.map((x, k) => {
+    const g = shapeGeo(m), seed = prebuilt && Object.keys(g).every((k) => SEED_FIELDS.includes(k)) && { // f93 Q-3: the shape as built, for a reader to take back
+      shape: shapeKey(m), faces: add('accessors', { bufferView: view(g.faces), componentType: 5125, count: g.faces.length, type: 'SCALAR' }),
+      ...(g.polys && { polys: add('accessors', { bufferView: view(g.polys), componentType: 5125, count: g.polys.length, type: 'SCALAR' }) }) };
+    const meshIndex = add('meshes', { primitives: groups.map((x, k) => {
       const pm = matIndex(x.m), maps = x.m === m ? variantsOf(mi) : x.m.stub === undefined ? mapping[x.m.material] : undefined; // shortcut: a part's stub material gets no variant mappings, upgrade when a model needs them
-      return { attributes: { POSITION: pos, NORMAL: nor, TEXCOORD_0: tex, ...tan }, indices: idxs[k], ...(pm !== undefined && { material: pm }),
+      const prim = { attributes: { POSITION: pos, NORMAL: nor, TEXCOORD_0: tex, ...tan }, indices: idxs[k], ...(pm !== undefined && { material: pm }),
         ...(maps && { extensions: { [KHR_VARIANTS]: { mappings: maps } } }), ...(morph && { targets: morph }) };
+      if (nm) withMap.push([prim, pm, nmTex, `/extensions/${EXT}/meshes/${mi}/normal_map`]);
+      return prim;
     }),
       ...(ts && { weights: ts.map(() => 0), extras: { targetNames: ts.map((t) => t.name) } }) });
+    if (seed) d.meshes[meshIndex].extensions[EXT] = { baked: true, ...seed };
+    return meshIndex;
+  };
+  for (const [mi, m] of out.meshes.entries()) {
+    if (!used.has(mi)) continue;
+    if (quick) { matByMesh[mi] = matIndex(m); m.parts?.forEach(matIndex); continue; } // no shapes, but a stub's finished material, for clips; parts' in the same order
+    writeMesh(mi, m);
   }
   out.materials.forEach((m, i) => { if (m) slots(d.materials[i], m); }); // the material cache (D-57)
+  const mapCopy = {}; // draft f72 (D-460): a copy of each material with the map, so other meshes keep theirs
+  for (const [prim, pm, t, at] of withMap) prim.material = mapCopy[`${pm} ${t}`] ??= (() => {
+    const src = pm === undefined ? {} : structuredClone(d.materials[pm]);
+    need(src.normalTexture === undefined, at, `material ${pm} has a normalTexture already`);
+    return add('materials', { ...src, ...(src.name !== undefined && { name: `${src.name} (normal map)` }), normalTexture: { index: t } });
+  })();
   out.cameras.forEach((c, i) => { if (c) slots(d.cameras[i], c); }); // D-243
   out.skies.forEach((k, i) => { if (k) slots(d.extensions[OMI_SKY].skies[i], k); }); // draft f59 (D-338)
   if (d.extensions?.[OMI_SKY] && !d.extensionsUsed.includes(OMI_SKY)) d.extensionsUsed.push(OMI_SKY);
@@ -3062,12 +3265,59 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     if (out.expressions.length) d.extensions[VRMC].expressions = { ...(Object.keys(preset).length && { preset }), ...(Object.keys(custom).length && { custom }) };
   }
 
+  // D-599: with `"levels": true` on lod, each level coarser than the baked one as MSFT_lod: per node whose mesh a level
+  // changes, a baked node per level (outside the scene, the node's transform) with that level's mesh, listed in order
+  // in the node's MSFT_lod.ids. A level may change shapes only: anything a quick bake writes (nodes, counts, moves,
+  // materials, lights) is an error at `levels`, as is a skinned shape, a copy's own shape or a mesh's material.
+  if (!quick && r.params?.lod?.levels === true) {
+    const at = `/extensions/${EXT}/params/lod/levels`, P = out.params.lod, L0 = P.value;
+    need(!P.live, at, 'lod is live here: no level changes a mesh, so there is nothing to write');
+    const frame = (k) => { const g = bake(clean, { ...r.baked_values, lod: k }, { set: null, files, quick: true, memo }).gltf; delete g.extensions[EXT].baked_values; return g; };
+    const firstDiff = (a, b, path = '') => {
+      if (JSON.stringify(a) === JSON.stringify(b)) return null;
+      if (!isObj(a) || !isObj(b)) return path || '/';
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const q = firstDiff(a[k], b[k], `${path}/${k}`); if (q) return q; }
+      return path;
+    };
+    const J = JSON.stringify, f0 = frame(L0), byLevel = []; // evaluated meshes are plain JSON (the geometry cache keys them so)
+    for (let L = L0 + 1; L <= P.max; L++) {
+      const q = firstDiff(f0, frame(L));
+      need(!q, at, `level ${L} changes more than shapes (${q}); a level may only change meshes (D-599)`);
+      const o = read(d, { ...values, lod: L }, { files, memo }), mats = (m) => JSON.stringify([m?.material, m?.placed, m?.parts?.map((x) => x.material)]);
+      need(J(o.instances.filter((x) => typeof x.mesh !== 'number').map((x) => x.mesh)) === J(out.instances.filter((x) => typeof x.mesh !== 'number').map((x) => x.mesh)), at, `level ${L} changes a copy's own shape or a placed shape (D-599)`); // shortcut: recipe meshes only, upgrade when a model needs copies' levels
+      need(out.skinned.every((x) => J(o.meshes[x.mesh]) === J(out.meshes[x.mesh])), at, `level ${L} changes a shape bound to a skin (D-599)`);
+      const own = {};
+      for (const mi of Object.keys(meshAt).map(Number)) {
+        if (J(o.meshes[mi]) === J(out.meshes[mi])) continue;
+        need(mats(o.meshes[mi]) === mats(out.meshes[mi]), at, `level ${L} changes the material of mesh ${mi} (D-599)`);
+        own[meshAt[mi]] = writeMesh(mi, o.meshes[mi], true) ?? null; // null: an empty shape, the level draws nothing there
+      }
+      byLevel.push(own);
+    }
+    const changed = new Set(byLevel.flatMap((own) => Object.keys(own).map(Number)));
+    const count = d.nodes.length;
+    for (let i = 0; i < count; i++) {
+      const n = d.nodes[i];
+      if (n.skin !== undefined || !changed.has(n.mesh)) continue;
+      const ids = byLevel.map((own, j) => { const mesh = Object.hasOwn(own, n.mesh) ? own[n.mesh] : n.mesh;
+        return add('nodes', { ...(n.name !== undefined && { name: `${n.name} lod ${L0 + 1 + j}` }), ...(mesh !== null && { mesh }), ...['translation', 'rotation', 'scale', 'matrix'].reduce((o, k) => (n[k] === undefined ? o : { ...o, [k]: n[k] }), {}) }); });
+      n.extensions = { ...n.extensions, MSFT_lod: { ids } };
+    }
+    if (changed.size && !d.extensionsUsed.includes('MSFT_lod')) d.extensionsUsed.push('MSFT_lod');
+  }
+
   // Draft f31 (D-153, D-155): each clip as a glTF animation. The document is baked quickly at every key; a node
   // whose translation, rotation or scale changes gets a LINEAR channel, and a material colour or factor, a light's
   // colour or intensity, or a node's visibility that changes gets a KHR_animation_pointer channel.
   // each key bakes the clean recipe: stripping the whole cached document again per key took most of a big bake
   const keyMemo = new Map(); // D-347: every key bake below reads the same recipe, so it keeps the meshes
+  const states = new Map(); // by values: a track's ends are the pairwise check's single states
   const stateAt = (k, cat) => {
+    const sk = JSON.stringify(k);
+    if (!states.has(sk)) states.set(sk, stateOf(k, cat));
+    return states.get(sk);
+  };
+  const stateOf = (k, cat) => {
     const q = bake(clean, { ...r.baked_values, ...k }, { set: null, files, quick: true, memo: keyMemo }), g = q.gltf, mats = (g.materials ?? []).slice(0, base.materials);
     // a stub's finished material at this bake's index for the same mesh (a quick bake writes no variants before it)
     for (const [mi, qi] of Object.entries(q.matByMesh)) if (qi !== undefined && matByMesh[mi] !== undefined) mats[matByMesh[mi]] = g.materials[qi];
@@ -3106,14 +3356,32 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     if (pointers.some((q) => q.includes(KHR_NV)) && !d.extensionsUsed.includes(KHR_NV)) d.extensionsUsed.push(KHR_NV);
   };
   if (!quick) for (const clip of out.clips) animate(clip.name, `/extensions/${EXT}/clips/${clip.name}`, clip.keys, clip.times, clip.length, { loop: clip.loop });
-  // D-356: a track per live parameter a clip drives, time 0..1 over min..max, so a host without a reader sets the
-  // parameter by seeking it; tracks are additive over the baked values, which the bake checks pair by pair.
+  // D-598: a morph parameter's track sets its targets' weights over 0..1 (min..max): `true`, value − baked value on its
+  // one target; `"morph": n`, each segment's weight at the keys (D-593), so seeking it gives the shape at every key.
+  const weightsTrack = (c) => {
+    const keys = c.keys, w = c.weights ?? ((v) => [v - c.v0]), names = c.weights ? keys.slice(1).map((_, j) => `${c.name} ${j}`) : [c.name];
+    const input = add('accessors', { bufferView: view(new Float32Array(keys.map((v) => (v - c.lo) / (c.hi - c.lo)))), componentType: 5126, count: keys.length, type: 'SCALAR', min: [0], max: [1] });
+    const samplers = [], channels = [];
+    for (const bm of new Set(Object.values(meshAt))) {
+      const all = d.meshes[bm].extras?.targetNames ?? [], at = names.map((nm) => all.indexOf(nm));
+      if (at.every((i) => i < 0)) continue;
+      const data = new Float32Array(keys.length * all.length);
+      keys.forEach((v, q) => w(v).forEach((x, j) => { if (at[j] >= 0) data[q * all.length + at[j]] = x; }));
+      samplers.push({ input, output: add('accessors', { bufferView: view(data), componentType: 5126, count: data.length, type: 'SCALAR' }), interpolation: 'LINEAR' });
+      d.nodes.forEach((n, i) => { if (n.mesh === bm && n.skin === undefined) channels.push({ sampler: samplers.length - 1, target: { node: i, path: 'weights' } }); });
+    }
+    if (channels.length) add('animations', { name: `param ${c.name}`, samplers, channels, extras: { param: c.name, min: c.lo, max: c.hi } });
+  };
+  // D-356, D-591: a track per live parameter, time 0..1 over min..max, so a host without a reader sets the
+  // parameter by seeking it; tracks of parameters clips drive are additive over the baked values, which the bake
+  // checks pair by pair (D-596: only those, the pairs clips mix; n² quick bakes over every live parameter).
   if (!quick) {
     const driven = new Set(out.clips.flatMap((c) => Object.keys(c.keys[0] ?? {})));
-    const tracked = Object.entries(out.params).filter(([k, P]) => driven.has(k) && P.live !== false && P.track !== false && P.type !== 'color' && P.type !== 'choice' && (P.type === 'bool' || P.max > P.min));
+    const tracked = Object.entries(out.params).filter(([, P]) => P.live !== false && P.track !== false && P.type !== 'color' && P.type !== 'choice' && (P.type === 'bool' || P.max > P.min));
     const ends = (P) => (P.type === 'bool' ? [false, true] : [P.min, P.max]);
-    const base0 = tracked.length > 1 ? stateAt({}, `/extensions/${EXT}/params`) : null;
-    tracked.forEach(([a, A], i) => tracked.slice(i + 1).forEach(([b, B]) => {
+    const mixed = tracked.filter(([k]) => driven.has(k));
+    const base0 = mixed.length > 1 ? stateAt({}, `/extensions/${EXT}/params`) : null;
+    mixed.forEach(([a, A], i) => mixed.slice(i + 1).forEach(([b, B]) => {
       for (const x of ends(A)) for (const y of ends(B)) {
         const at = `/extensions/${EXT}/params/${a}`, sa = stateAt({ [a]: x }, at), sb = stateAt({ [b]: y }, at), sab = stateAt({ [a]: x, [b]: y }, at);
         for (const [key, v0] of base0) {
@@ -3122,7 +3390,12 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
         }
       }
     }));
-    for (const [k, P] of tracked) {
+    const morphed = new Map((targets.params ?? []).filter((c) => r.params[c.name].track !== false).map((c) => [c.name, c]));
+    const liveTrack = new Map(tracked);
+    for (const k of Object.keys(out.params)) {
+      if (morphed.has(k)) { weightsTrack(morphed.get(k)); continue; }
+      const P = liveTrack.get(k);
+      if (!P) continue;
       const bool = P.type === 'bool', int = P.type === 'int', n = bool ? 1 : int ? P.max - P.min : P.track ?? 32;
       const vals = Array.from({ length: n + 1 }, (_, i) => (bool ? i === 1 : int ? P.min + i : P.min + (i / n) * (P.max - P.min)));
       try { animate(`param ${k}`, `/extensions/${EXT}/params/${k}`, vals.map((v) => ({ [k]: v })), vals.map((_, i) => i / n), 1, { param: k, min: bool ? 0 : P.min, max: bool ? 1 : P.max }, bool || int); }
@@ -3226,7 +3499,7 @@ const rangeOf = (P) => {
 
 // Draft f44 (D-232, D-252): the number parameters marked `"morph": true`, written as morph targets. Each must be bake and,
 // read at its min, its max and the baked value (half way when the baked value is an end), keep the meshes' list,
-// triangles and uvs, move every baked unskinned mesh's positions and normals along one straight line through the three,
+// triangles and uvs, move every baked unskinned mesh's positions along one straight line through the three (D-592: the normals by their move min to max),
 // and change nothing else the bake writes from shapes (skinned shapes, joints, physics, placement); else an error at its
 // `morph`. Moved all at once they must give the sum of their moves. mesh index -> [{ name, dp, dn }]: the move per unit of the parameter (dn null when the
 // normals stay); the bake writes them as targets named in extras.targetNames, weight = value - baked value.
@@ -3245,11 +3518,12 @@ const sign = (o) => plain([o.skinned.map((x) => [x.mesh, x.matrix]), o.skins.map
 
 // Draft f55 (D-321): each expression one morph target per mesh it moves, the shapes read at its values minus the baked
 // shapes; the read must keep the meshes' list, triangles and uvs and what `sign` covers. mesh index -> [{ name, dp, dn }].
-function expressionTargets(d, out, used, files) {
-  const memo = new Map(); // D-347: meshes no expression changes are built once
+function expressionTargets(d, out, used, files, memo = new Map()) { // D-347: meshes no expression changes are built once
   const res = new Map(), skinned = new Map(), values = Object.fromEntries(Object.entries(out.params).map(([k, p]) => [k, p.value]));
   const s0 = plain([out.skinned.map((y) => y.mesh), out.skins.map((js) => js.map((j) => j.world)), out.placement]);
   const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const bound = new Map(); // the baked skinned shapes at the bind pose: the same for every expression
+  const atDefaults = Object.values(out.params).every((p) => plain(p.value) === plain(p.default));
   for (const { name, values: vs } of out.expressions) {
     const at = `/extensions/${EXT}/expressions/${name}`, no = (why) => need(false, at, why);
     for (const k of Object.keys(vs)) need(!out.params[k].live, `${at}/${k}`, 'is a live parameter: an expression needs bake parameters (a live one changes no baked mesh)');
@@ -3273,7 +3547,12 @@ function expressionTargets(d, out, used, files) {
     out.skinned.forEach((x, k) => {
       const y = o.skinned[k];
       if (!x.rec.drawn) return;
-      const a = bindGeo(x, (mi) => geometry(out.meshes[mi])), b = bindGeo(y, (mi) => geometry(o.meshes[mi]));
+      // the same triangles under the same matrix: every difference would be ±0, so it moves nothing (bindGeo skipped)
+      const gx = x.restGeo ?? geometry(out.meshes[x.mesh]), gy = y.restGeo ?? geometry(o.meshes[y.mesh]);
+      const mx = x.restGeo ? IDENTITY : x.rest ?? x.matrix, my = y.restGeo ? IDENTITY : y.rest ?? y.matrix;
+      if (same(mx, my) && (gx === gy || (same(gx.indices, gy.indices) && same(gx.positions, gy.positions) && same(gx.normals, gy.normals)))) return;
+      if (!bound.has(x)) bound.set(x, bindGeo(x, (mi) => geometry(out.meshes[mi])));
+      const a = bound.get(x), b = bindGeo(y, (mi) => geometry(o.meshes[mi]));
       if (!same(a.g.indices, b.g.indices) || a.positions.length !== b.positions.length) no(`it changes the triangles of the shape of node ${x.node}`);
       const dp = b.positions.map((v, i) => v - a.positions[i]), dn = b.normals.map((v, i) => v - a.normals[i]);
       if (!dp.some((v) => Math.abs(v) > 1e-7) && !dn.some((v) => Math.abs(v) > 1e-7)) return;
@@ -3281,7 +3560,8 @@ function expressionTargets(d, out, used, files) {
       if (!skinned.has(x)) skinned.set(x, []);
       skinned.get(x).push({ name, dp, dn: dn.some((v) => v !== 0) ? dn : null });
     });
-    if (!moved) no('it moves no baked mesh');
+    // at other values a look may hide what it moves (passenger's plan hides the face): then it writes no target
+    if (!moved && atDefaults) no('it moves no baked mesh');
   }
   return { meshes: res, skinned };
 }
@@ -3300,7 +3580,7 @@ function bindGeo(x, geo) {
   }
   return { g, m, positions, normals };
 }
-function morphs(d, out, used, files) {
+function morphs(d, out, used, files, memo = new Map()) {
   const r = d.extensions[EXT], base = out.params, res = new Map();
   const values = Object.fromEntries(Object.entries(base).map(([k, p]) => [k, p.value]));
   const s0 = sign(out), same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -3308,13 +3588,14 @@ function morphs(d, out, used, files) {
   const cands = [];
   for (const [k, p] of Object.entries(base)) {
     const rp = r.params[k], mat = `/extensions/${EXT}/params/${k}/morph`, no = (why) => need(false, mat, why);
-    if (rp.morph !== true) continue;
+    if (rp.morph === undefined) continue;
     if (p.live) no('the parameter is live: a host sets it with a JIG reader, no morph target needed');
     const v0 = p.value, lo = rp.min, hi = rp.max;
     if (!(hi > lo)) no('needs max > min');
+    if (rp.morph !== true) { cands.push(piecewise(k, rp.morph, v0, lo, hi, no)); continue; } // D-593
     const vs = [lo, v0 === lo || v0 === hi ? (lo + hi) / 2 : v0, hi];
     let outs;
-    try { outs = vs.map((v) => (v === v0 ? out : read(d, { ...values, [k]: v }, { files }))); } catch (e) { no(`the document does not read at every value: ${e.message}`); }
+    try { outs = vs.map((v) => (v === v0 ? out : read(d, { ...values, [k]: v }, { files, memo }))); } catch (e) { no(`the document does not read at every value: ${e.message}`); }
     if (outs.some((o) => o.meshes.length !== out.meshes.length || sign(o) !== s0)) no('it changes the list of meshes, a skinned shape, a joint, physics or placement');
     const moves = new Map(), t = (vs[1] - vs[0]) / (vs[2] - vs[0]);
     const line = (A, B, C) => { // B on the line A..C at t: the move per unit, null when nothing moves, undefined off the line
@@ -3337,33 +3618,69 @@ function morphs(d, out, used, files) {
       if (!words.every((w) => w === words[0]) || !nums.every((n) => n.length === nums[0].length) || line(nums[0].map(Number), nums[1].map(Number), nums[2].map(Number)) === undefined) { ok = false; break; }
       const g = geometry(out.meshes[mi]), [a, b, c] = outs.map((o) => geometry(o.meshes[mi]));
       if (![a, b, c].every((x) => same(x.indices, g.indices) && x.positions.length === g.positions.length)) { ok = false; break; } // uvs stay the baked ones (D-336)
-      const dp = line(a.positions, b.positions, c.positions), dn = dp === undefined ? undefined : line(a.normals, b.normals, c.normals);
-      if (dp === undefined || dn === undefined) { ok = false; break; }
+      // D-592: positions on the line; the normals' move is min to max per unit, on the line or not (renderers normalise)
+      const dp = line(a.positions, b.positions, c.positions);
+      if (dp === undefined) { ok = false; break; }
+      const nt = tolOf(a.normals, c.normals), dn = a.normals.some((v, i) => Math.abs(c.normals[i] - v) > nt) ? a.normals.map((v, i) => (c.normals[i] - v) / (vs[2] - vs[0])) : null;
       if (dp || dn) moves.set(mi, { dp: dp ?? new Float32Array(a.positions.length), dn });
     }
     if (!ok) no('it does not move the meshes along a straight line (or changes their triangles or uvs)');
     if (!moves.size) no('it moves no baked mesh');
-    cands.push({ name: k, moves, v0, step: (hi - lo) / 2 });
+    cands.push({ name: k, moves, v0, lo, hi, step: (hi - lo) / 2, keys: [lo, hi], at: (m, v) => m.dp.map((x) => (v - v0) * x) });
   }
-  // They add up: all moved at once (each by half its range) against the sum of their moves, on every mesh.
+  // They add up: all moved at once (each by half its range, clamped as a read clamps) against the sum of their moves, on every mesh.
+  const to = (c) => { // a piecewise one at its key nearest there (exact only at keys, D-593)
+    const v = Math.min(c.hi, Math.max(c.lo, c.v0 + c.step));
+    return c.weights ? c.keys.filter((x) => x !== c.v0).reduce((a, x) => (Math.abs(x - v) < Math.abs(a - v) ? x : a)) : v;
+  };
   const sums = (list) => {
     let o;
-    try { o = read(d, { ...values, ...Object.fromEntries(list.map((c) => [c.name, c.v0 + c.step])) }, { files }); } catch { return false; }
+    try { o = read(d, { ...values, ...Object.fromEntries(list.map((c) => [c.name, to(c)])) }, { files, memo }); } catch { return false; }
     return [...new Set(list.flatMap((c) => [...c.moves.keys()]))].every((mi) => {
       const a = geometry(out.meshes[mi]), b = o.meshes[mi] && geometry(o.meshes[mi]);
       if (!b || !same(b.indices, a.indices)) return false;
       const tol = tolOf(a.positions, b.positions);
       for (let i = 0; i < a.positions.length; i++) {
         let want = a.positions[i];
-        for (const c of list) { const m = c.moves.get(mi); if (m) want += c.step * m.dp[i]; }
+        for (const c of list) { const m = c.moves.get(mi); if (m) want += (m.sum ??= c.at(m, to(c)))[i]; }
         if (Math.abs(want - b.positions[i]) > tol) return false;
       }
       return true;
     });
   };
   need(cands.length < 2 || sums(cands), `/extensions/${EXT}/params/${cands[0]?.name}/morph`, `the morph parameters ${cands.map((c) => c.name).join(', ')} do not add up: moved at once they give other shapes than the sum of their moves`);
-  for (const c of cands) for (const [mi, m] of c.moves) { if (!res.has(mi)) res.set(mi, []); res.get(mi).push({ name: c.name, ...m }); }
+  for (const c of cands) for (const [mi, m] of c.moves) { if (!res.has(mi)) res.set(mi, []); res.get(mi).push(...(m.segs ? m.segs.map((g, j) => ({ name: `${c.name} ${j}`, ...g })) : [{ name: c.name, dp: m.dp, dn: m.dn }])); }
+  res.params = cands; // for the tracks (D-598)
   return res;
+
+  // D-593: `"morph": n`, n targets between n + 1 evenly spaced keys over min..max, and the baked value a key too (the
+  // baked mesh is the shape there, not one between keys). Target j is the move from key j to key j + 1; at value v its
+  // weight is clamp((v − key j) / (key j+1 − key j), 0, 1) minus the same at the baked value: exact at every key.
+  function piecewise(k, n, v0, lo, hi, no) {
+    const even = Array.from({ length: n + 1 }, (_, j) => (j === n ? hi : lo + ((hi - lo) * j) / n)).map((v) => (Math.abs(v - v0) <= 1e-9 * (hi - lo) ? v0 : v)); // 0.1 + 0.4 / 2 is the baked 0.3
+    const keys = [...new Set([...even, v0])].sort((a, b) => a - b);
+    let outs;
+    try { outs = keys.map((v) => (v === v0 ? out : read(d, { ...values, [k]: v }, { files, memo }))); } catch (e) { no(`the document does not read at every key: ${e.message}`); }
+    if (outs.some((o) => o.meshes.length !== out.meshes.length || sign(o) !== s0)) no('it changes the list of meshes, a skinned shape, a joint, physics or placement');
+    const moves = new Map();
+    for (const mi of used) {
+      const key = plain(out.meshes[mi]);
+      if (outs.every((o) => plain(o.meshes[mi]) === key)) continue;
+      const g = geometry(out.meshes[mi]), gs = outs.map((o) => geometry(o.meshes[mi]));
+      if (!gs.every((x) => same(x.indices, g.indices) && x.positions.length === g.positions.length)) no(`it changes the triangles of mesh ${mi} between keys`);
+      const segs = keys.slice(1).map((_, j) => {
+        const A = gs[j], B = gs[j + 1], nt = tolOf(A.normals, B.normals);
+        return { dp: B.positions.map((x, i) => x - A.positions[i]), dn: A.normals.some((x, i) => Math.abs(B.normals[i] - x) > nt) ? B.normals.map((x, i) => x - A.normals[i]) : null };
+      });
+      const pt = tolOf(g.positions, gs.at(-1).positions);
+      if (segs.some((s) => s.dp.some((x) => Math.abs(x) > pt) || s.dn)) moves.set(mi, { segs });
+    }
+    if (!moves.size) no('it moves no baked mesh');
+    const c = (j, v) => Math.min(1, Math.max(0, (v - keys[j]) / (keys[j + 1] - keys[j])));
+    const weights = (v) => keys.slice(1).map((_, j) => c(j, v) - c(j, v0));
+    return { name: k, moves, v0, lo, hi, step: (hi - lo) / 2, keys, weights,
+      at: (m, v) => { const w = weights(v), o = new Float32Array(m.segs[0].dp.length); m.segs.forEach((s, j) => { if (w[j]) for (let i = 0; i < o.length; i++) o[i] += w[j] * s.dp[i]; }); return o; } };
+  }
 }
 
 // Triangles of a recipe mesh: { positions, normals, uvs, indices } (Float32Array x 3, Uint32Array). uvs are
@@ -3397,32 +3714,119 @@ export function tangents({ positions, normals, uvs, indices }) {
 // the same layout in meters.
 const NO_GEOMETRY = { positions: new Float32Array(0), normals: new Float32Array(0), uvs: new Float32Array(0), indices: new Uint32Array(0), faces: new Uint32Array(0) };
 // A shape's triangles, built once per shape object (callers only read the arrays), and once per evaluated shape across
-// reads: read makes fresh objects each time, so an interned shape also finds its triangles by its JSON (SHAPE_KEY).
-const GEOMETRY = new WeakMap(), SHAPE_KEY = new WeakMap(), BY_KEY = new Map();
+// reads and within one (f93 Q-1): read makes fresh objects each time, so every shape, an operand inside a combine too,
+// finds its triangles by its JSON (D-347: a change rebuilds only the shapes it reaches). The newest 256 MB are kept.
+// A store (f93 Q-2: geometryStore, a disk cache of a tool) is asked before building and given what was built.
+// Draft f93 Q-3..Q-6: a shape's key, the same in every reader that mirrors this one (the C# port): FNV-1a 64 over a
+// canonical encoding of [GEOMETRY_VERSION, the evaluated shape]: null 0; false 1; true 2; a number 3 and its 8 bytes
+// (IEEE 754, little-endian); a string 4, its UTF-8 length (uint32 LE) and bytes; an array 5, its length and items; an
+// object 6, its count and each key (as a string) and value, keys sorted by UTF-16 code units, undefined values left
+// out. 16 hex digits. GEOMETRY_VERSION goes up whenever a shape builds to other bytes (test/geometry_version).
+export const GEOMETRY_VERSION = 2;
+export function shapeKey(m) {
+  let a = 0x2325, b = 0x8422, c = 0x9ce4, d = 0xcbf2; // 0xcbf29ce484222325 in 16-bit limbs, low first
+  const byte = (x) => { // h ^= x; h *= 0x100000001b3 (mod 2⁶⁴): h · 0x1b3 + h · 2⁴⁰
+    a ^= x;
+    const t0 = a * 435; let t1 = b * 435, t2 = c * 435 + a * 256, t3 = d * 435 + b * 256;
+    a = t0 % 65536; t1 += (t0 - a) / 65536; b = t1 % 65536; t2 += (t1 - b) / 65536; c = t2 % 65536; t3 += (t2 - c) / 65536; d = t3 % 65536;
+  };
+  const u32 = (n) => { for (let k = 0; k < 4; k++) byte(Math.floor(n / 2 ** (8 * k)) % 256); };
+  const f64 = new DataView(new ArrayBuffer(8)), utf8 = new TextEncoder();
+  const put = (v) => {
+    if (v === null) return byte(0);
+    if (v === false || v === true) return byte(v ? 2 : 1);
+    if (typeof v === 'number') { byte(3); f64.setFloat64(0, v, true); for (let k = 0; k < 8; k++) byte(f64.getUint8(k)); return; }
+    if (typeof v === 'string') { const u = utf8.encode(v); byte(4); u32(u.length); for (const x of u) byte(x); return; }
+    if (Array.isArray(v)) { byte(5); u32(v.length); v.forEach(put); return; }
+    const ks = Object.keys(v).filter((k) => v[k] !== undefined).sort();
+    byte(6); u32(ks.length);
+    for (const k of ks) { put(k); put(v[k]); }
+  };
+  put([GEOMETRY_VERSION, m]);
+  return [d, c, b, a].map((x) => x.toString(16).padStart(4, '0')).join('');
+}
+// Shapes a prebuilt bake carries (§7, f93): by key, as its accessors hold them; a shape with that key is taken from
+// them, not built. Only these fields: a shape with others (a normal map) is never prebuilt.
+const SEEDS = new Map(), SEED_FIELDS = ['positions', 'normals', 'uvs', 'indices', 'faces', 'polys'];
+// The typed array an accessor holds (tightly packed, as a bake writes it), or null if it cannot be read.
+function accessorArray(doc, i, files) {
+  const acc = doc.accessors?.[i], bv = doc.bufferViews?.[acc?.bufferView], buf = doc.buffers?.[bv?.buffer];
+  const T = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array }[acc?.componentType], n = { SCALAR: 1, VEC2: 2, VEC3: 3 }[acc?.type];
+  if (!T || !n || !Number.isInteger(acc.count) || typeof buf?.uri !== 'string') return null;
+  let bytes;
+  const data = /^data:[^,]*;base64,(.*)$/s.exec(buf.uri);
+  if (data) { const all = atob(data[1]); bytes = Uint8Array.from(all, (ch) => ch.charCodeAt(0)); } else bytes = files[buf.uri];
+  if (!(bytes instanceof Uint8Array)) return null;
+  const o = (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0), len = acc.count * n * T.BYTES_PER_ELEMENT;
+  if (o + len > bytes.length || (bv.byteStride !== undefined && bv.byteStride !== n * T.BYTES_PER_ELEMENT)) return null;
+  return new T(bytes.slice(o, o + len).buffer);
+}
+// A document's prebuilt shapes into SEEDS (a cache: anything that does not read is skipped). files[uri]: a buffer's bytes.
+function seedsFrom(doc, files = {}) {
+  for (const mesh of Array.isArray(doc?.meshes) ? doc.meshes : []) {
+    const e = mesh?.extensions?.[EXT];
+    if (typeof e?.shape !== 'string' || SEEDS.has(e.shape) || !Array.isArray(mesh.primitives) || !mesh.primitives.length) continue;
+    const a = mesh.primitives[0].attributes ?? {}, get = (i) => (Number.isInteger(i) ? accessorArray(doc, i, files) : null);
+    const s = { positions: get(a.POSITION), normals: get(a.NORMAL), uvs: get(a.TEXCOORD_0), prims: mesh.primitives.map((p) => get(p.indices)), faces: get(e.faces), polys: e.polys === undefined ? undefined : get(e.polys) };
+    const tris = s.prims.reduce((k, x) => k + (x?.length ?? NaN), 0) / 3;
+    if (!s.positions || !s.normals || !s.uvs || !s.faces || s.polys === null || s.faces.length !== tris || (s.polys && s.polys.length !== tris) || s.normals.length !== s.positions.length || s.uvs.length * 3 !== s.positions.length * 2) continue;
+    SEEDS.set(e.shape, s);
+    if (SEEDS.size > 4096) SEEDS.delete(SEEDS.keys().next().value);
+  }
+}
+// A shape from its seed: the primitives' triangles back in build order (materialGroups splits them by material, each in order).
+function fromSeed(m, s) {
+  const group = trianglesByGroup(m, s.faces), used = [...new Set(group)].sort((x, y) => x - y), next = used.map(() => 0);
+  if (used.length !== s.prims.length) return null;
+  const indices = new Uint32Array(s.faces.length * 3);
+  group.forEach((gi, t) => { const k = used.indexOf(gi), p = s.prims[k], j = next[k]; next[k] += 3; indices[3 * t] = p[j]; indices[3 * t + 1] = p[j + 1]; indices[3 * t + 2] = p[j + 2]; });
+  return { positions: s.positions, normals: s.normals, uvs: s.uvs, indices, faces: s.faces, ...(s.polys && { polys: s.polys }) };
+}
+const GEOMETRY = new WeakMap(), BY_KEY = new Map(), KEPT_BYTES = 256 * 2 ** 20;
+let byKeyBytes = 0, STORE = null;
+const bytesOf = (g) => Object.values(g).reduce((a, v) => a + (ArrayBuffer.isView(v) ? v.byteLength : 0), 0);
+export function geometryStore(store) { STORE = store; } // { get(key) → shape or undefined, set(key, shape) }, or null
+export function forgetShapes() { BY_KEY.clear(); byKeyBytes = 0; SEEDS.clear(); CONVEX_OF.clear(); HULLS.clear(); CONTACTS.clear(); PROJECTIONS.clear(); } // every shape kept in memory (a host short of it; tests)
 export function geometry(m) {
   let g = GEOMETRY.get(m);
   if (g) return g;
-  const key = SHAPE_KEY.get(m);
-  g = (key !== undefined && BY_KEY.get(key)) || (m.clip ? cutGeometry(m) : buildGeometry(m)); // D-216
+  const key = JSON.stringify(m);
+  g = BY_KEY.get(key);
+  if (g) BY_KEY.delete(key); // re-set below, as the newest (a Map keeps insertion order)
+  else {
+    if (SEEDS.size) { const s = SEEDS.get(shapeKey(m)); if (s) g = fromSeed(m, s); } // f93: from a prebuilt bake
+    g ??= STORE?.get(key);
+    if (!g) { g = m.clip ? cutGeometry(m) : buildGeometry(m); STORE?.set(key, g); } // D-216
+    byKeyBytes += bytesOf(g);
+  }
+  BY_KEY.set(key, g);
+  for (const [k, old] of BY_KEY) { if (byKeyBytes <= KEPT_BYTES || k === key) break; BY_KEY.delete(k); byKeyBytes -= bytesOf(old); } // the least recently used go first
   GEOMETRY.set(m, g);
-  if (key !== undefined) { BY_KEY.delete(key); BY_KEY.set(key, g); if (BY_KEY.size > 20000) BY_KEY.delete(BY_KEY.keys().next().value); } // least recently used goes first (a Map keeps insertion order)
   return g;
 }
-// A shape built only to check that it can be (D-66), keyed by its content so the next read finds it built (D-347:
-// a live change rebuilds no geometry).
-const checkGeometry = (m) => { SHAPE_KEY.set(m, `check ${JSON.stringify(m)}`); return geometry(m); };
+// A shape built only to check that it can be (D-66): kept by its content, so the next read finds it built.
+const checkGeometry = geometry;
 function buildGeometry(m) {
   const fit = (m.uv ?? 'fit') === 'fit';
   let g;
   if (m.type === 'loft' || m.type === 'lathe') {
     const { tu, length, ...h } = (m.type === 'loft' ? loftGeometry : latheGeometry)(m, fit);
-    g = shell(m.dents ? dent(h, m.dents, tu, length) : h, m.thickness, faceNamesOf({ ...m, clip: undefined, edgeBevel: undefined }).length - 2); // f62: inside, rim
+    g = shell(m.dents ? dent(h, m.dents, tu, length) : h, m.thickness, faceNamesOf({ ...m, clip: undefined, edgeBevel: undefined, faceInset: undefined }).length - 2); // f62: inside, rim
   } else if (m.type === 'extrude') g = extrudeGeometry(m, fit);
   else if (m.type === 'superellipsoid') g = superellipsoidGeometry(m, fit);
   else if (m.type === 'text') g = textGeometry(m, fit);
+  else if (m.type === 'polyhedron') g = polyhedronGeometry(m, fit);
+  else if (m.type === 'surface') g = surfaceGeometry(m, fit);
   else if (m.type === 'combine') g = combineGeometry(m);
   else { const b = m.radius ? roundedBoxGeometry(m.size, m.radius, fit) : boxGeometry(m.size, fit); g = { ...b, indices: Uint32Array.from(b.indices) }; }
+  if (m.faceInset) g = insetGeometry(g, m.faceInset, faceNamesOf({ ...m, clip: undefined, edgeBevel: undefined, faceInset: undefined }).length); // f66, before the bevel (D-404)
   if (m.edgeBevel) g = bevelGeometry(g, m.edgeBevel, faceNamesOf({ ...m, clip: undefined, edgeBevel: undefined }).length); // f65; m.bevel is an extrude's own
+  if (m.subdiv?.levels) g = subdivideGeometry(g, m.subdiv); // f67, after the bevel (D-413)
+  if (m.deforms) g = deformGeometry(g, m.deforms); // f68, after the subdivision (D-426)
+  const high = g;
+  if (m.ratio < 1) g = reduceGeometry(g, m.ratio); // f70 (D-440)
+  if (m.uv === 'unwrap') g = unwrapGeometry(g); // f71, last (D-452)
+  if (m.mapSize && m.ratio < 1) g = { ...g, normalMap: { size: m.mapSize, rgb: normalBake(high, g, m.mapSize) } }; // f72 (D-455)
   if (m.solid) solidCheck(g, m.solid); // m.solid: the key's JSON path
   return g;
 }
@@ -3439,12 +3843,15 @@ export function faceNamesOf(m) {
   const edgeCount = (pts) => flatten(pts).starts.length;
   const names = m.type === 'box' ? BOX_FACES
     : m.type === 'loft' ? [...Array(edgeCount(m.sections[0].points)).fill('side'), 'start', 'end']
-    : m.type === 'lathe' ? [...Array(m.kind === 'sphere' || m.kind === 'capsule' ? 1 : m.profile.length - 1).fill('side'), 'start', 'end']
+    : m.type === 'lathe' ? [...Array(m.kind === 'sphere' || m.kind === 'capsule' ? 1 : m.profile.length - 1).fill('side'), 'start', 'end', ...(m.angle ? ['from', 'to'] : [])]
     : m.type === 'extrude' ? (m.pieces || m.project ? ['front', 'back', 'wall'] : ['front', 'back', ...Array(edgeCount(m.outline)).fill('wall'), ...m.holes.flatMap((h) => Array(edgeCount(h)).fill('hole'))])
     : m.type === 'text' ? ['front', 'back', 'wall']
-    : m.type === 'combine' ? m.of.flatMap((o) => faceNamesOf(o.shape)) : ['side']; // f63 (D-380): each operand's, in order
+    : m.type === 'polyhedron' ? m.faces.map(() => 'face')
+    : m.type === 'surface' ? ['top', 'bottom', 'side']
+    : m.type === 'combine' ? (m.op === 'hull' || m.op === 'minkowski' || m.op === 'skin' ? [m.op] : m.of.flatMap((o) => faceNamesOf(o.shape))) : ['side']; // f63 (D-380): each operand's, in order
   const all = m.thickness ? [...names, 'inside', 'rim'] : names;
-  return m.edgeBevel ? [...all, 'bevel'] : all; // f65 (D-395)
+  const inset = m.faceInset ? [...all, 'inset'] : all; // f66 (D-403)
+  return m.edgeBevel ? [...inset, 'bevel'] : inset; // f65 (D-395)
 }
 // D-371: a shape marked solid must be one closed surface: every edge between two places used by exactly two
 // triangles, turning opposite ways. Places are positions to 1 µm, as `dent` and `shell` match them.
@@ -3462,8 +3869,98 @@ function solidCheck(g, at, what = 'the shape is not closed') {
   for (const { n, turn } of edges.values()) { if (n === 1) open++; else if (n > 2) more++; else if (turn) same++; }
   need(edges.size && !open && !more && !same, at, `${what}: ${[open && `${open} open edges`, more && `${more} edges shared by more than two triangles`, same && `${same} edges between triangles facing opposite ways`].filter(Boolean).join(', ') || 'no triangles'}`);
 }
-const UV = ['fit', 'meters'];
+const UV = ['fit', 'meters', 'unwrap']; // f71: an atlas (D-447)
 
+// Draft f77 (D-482..D-486): points and faces written out; a face's points counter-clockwise seen from outside.
+function polyhedron(p, scope, at) {
+  need(isObj(p), at, 'must be { "points": [[x, y, z], …], "faces": [[i, j, k, …], …] }');
+  only(p, ['points', 'faces'], at);
+  const points = expanded(p.points, scope, `${at}/points`).map(({ p: q, scope: s, at: pat }) => vec(q, 3, s, pat));
+  need(points.length >= 4, `${at}/points`, 'needs at least 4 points');
+  const faces = expanded(p.faces, scope, `${at}/faces`).map(({ p: f, scope: s, at: fat }) => {
+    need(Array.isArray(f) && f.length >= 3, fat, 'must be a list of 3 or more point indices');
+    const ix = f.map((x, k) => { const i = num(x, s, `${fat}/${k}`); need(Number.isInteger(i) && i >= 0 && i < points.length, `${fat}/${k}`, `must be a point index 0..${points.length - 1}, is ${i}`); return i; });
+    need(new Set(ix).size === ix.length, fat, 'names a point twice');
+    const n = newell(ix.map((i) => points[i]));
+    need(Math.sqrt(dot(n, n)) > 1e-12, fat, 'has no area');
+    const u = norm(n), d = dot(u, points[ix[0]]);
+    ix.forEach((i, k) => need(Math.abs(dot(u, points[i]) - d) <= 1e-6, `${fat}/${k}`, `is ${Math.abs(dot(u, points[i]) - d)} m off the face's plane (faces must be flat)`));
+    return ix;
+  });
+  need(faces.length >= 1, `${at}/faces`, 'needs at least 1 face');
+  const uses = new Map(); let vol = 0; // closed and inside out: the faces were listed clockwise (OpenSCAD's way)
+  for (const f of faces) f.forEach((i, k) => { const j = f[(k + 1) % f.length], key = i < j ? `${i}/${j}` : `${j}/${i}`; uses.set(key, (uses.get(key) ?? 0) + 1); if (k > 0 && k + 1 < f.length) vol += dot(points[f[0]], cross(points[i], points[f[k + 1]])); });
+  need(![...uses.values()].every((c) => c === 2) || vol > 0, `${at}/faces`, 'turn inward: list each face counter-clockwise seen from outside (OpenSCAD lists them clockwise)');
+  return { type: 'polyhedron', points, faces };
+}
+// Draft f81 (D-508..D-514): a height field as a closed solid (OpenSCAD's surface): `size` [w, d] centred on the
+// origin in x and z, `height` an expression in u, v (0..1 along +x and +z) over `cells` [nx, nz] (default 32 × 32),
+// or `heights` rows of numbers (row j at v = j / (rows − 1), along +x); the top at y = height, the bottom at y = 0.
+function surface(v, scope, at) {
+  need(isObj(v), at, 'must be { "size": [w, d], "height": expression, "cells" } or { "size", "heights": [[…], …] }');
+  only(v, ['size', 'height', 'heights', 'cells'], at);
+  const size = vec(v.size, 2, scope, `${at}/size`);
+  size.forEach((x, a) => need(x > 0, `${at}/size/${a}`, `must be > 0, is ${x}`));
+  need((v.height === undefined) !== (v.heights === undefined), at, 'needs one of "height" (an expression in u, v) or "heights" (rows of numbers)');
+  let H;
+  if (v.heights !== undefined) {
+    need(v.cells === undefined, `${at}/cells`, 'comes from "heights"');
+    const rows = list(v.heights, `${at}/heights`);
+    need(rows.length >= 2 && rows.length <= 513, `${at}/heights`, 'must be 2 to 513 rows');
+    H = rows.map((r, j) => { const row = list(r, `${at}/heights/${j}`); need(row.length === list(rows[0], `${at}/heights/0`).length && row.length >= 2 && row.length <= 513, `${at}/heights/${j}`, `must be as long as row 0 (2 to 513 numbers)`); return row.map((x, i) => num(x, scope, `${at}/heights/${j}/${i}`)); });
+  } else {
+    const cells = v.cells === undefined ? [32, 32] : vec(v.cells, 2, scope, `${at}/cells`).map((c) => Math.min(512, Math.max(1, Math.round(c))));
+    for (const n of ['u', 'v']) need(!Object.hasOwn(scope, n) && !scope[USER]?.[n], `${at}/height`, `"${n}" is already a name here: the height reads u and v`);
+    H = Array.from({ length: cells[1] + 1 }, (_, j) => Array.from({ length: cells[0] + 1 }, (_, i) => num(v.height, { ...scope, u: i / cells[0], v: j / cells[1] }, `${at}/height`)));
+  }
+  H.forEach((r, j) => r.forEach((h, i) => need(h > 0, `${at}/${v.heights !== undefined ? `heights/${j}/${i}` : 'height'}`, `must be > 0 (the base is at 0), is ${h}${v.heights === undefined ? ` at u ${i / (r.length - 1)}, v ${j / (H.length - 1)}` : ''}`)));
+  return { type: 'surface', size, H };
+}
+function surfaceGeometry(m, fit) {
+  const { size: [w, d], H } = m, nz = H.length - 1, nx = H[0].length - 1, X = (i) => -w / 2 + (w * i) / nx, Z = (j) => -d / 2 + (d * j) / nz;
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [];
+  const quad = (a, b, c, e, f, p) => { polys.push(p ?? faces.length, p ?? faces.length); indices.push(a, b, c, a, c, e); faces.push(f, f); };
+  // top: smooth normals from central differences (one-sided at the rim)
+  const top = positions.length / 3;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const i0 = Math.max(0, i - 1), i1 = Math.min(nx, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nz, j + 1);
+    const dx = (H[j][i1] - H[j][i0]) / (X(i1) - X(i0)), dz = (H[j1][i] - H[j0][i]) / (Z(j1) - Z(j0));
+    positions.push(X(i), H[j][i], Z(j)); normals.push(...norm([0 - dx, 1, 0 - dz])); // 0 - x: no -0 on a flat top
+    uvs.push(fit ? i / nx : X(i), fit ? j / nz : Z(j)); // f93: this line had slipped into the comment above, so the top had no uvs
+  }
+  const T = (i, j) => top + j * (nx + 1) + i;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) quad(T(i, j), T(i, j + 1), T(i + 1, j + 1), T(i + 1, j), 0); // counter-clockwise from above
+  // bottom: the same grid at y = 0, facing down
+  const bot = positions.length / 3;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { positions.push(X(i), 0, Z(j)); normals.push(0, -1, 0); uvs.push(fit ? i / nx : X(i), fit ? 1 - j / nz : -Z(j)); }
+  const B = (i, j) => bot + j * (nx + 1) + i, p0 = faces.length;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) quad(B(i, j), B(i + 1, j), B(i + 1, j + 1), B(i, j + 1), 1, p0);
+  // sides: four walls, each one polygon, its points along the rim
+  for (const [n, pts] of [[[0, 0, -1], Array.from({ length: nx + 1 }, (_, i) => [nx - i, 0])], [[1, 0, 0], Array.from({ length: nz + 1 }, (_, j) => [nx, nz - j])],
+    [[0, 0, 1], Array.from({ length: nx + 1 }, (_, i) => [i, nz])], [[-1, 0, 0], Array.from({ length: nz + 1 }, (_, j) => [0, j])]]) {
+    const first = positions.length / 3, k = pts.length, wp = faces.length, along = (q) => (q * (n[0] ? d : w)) / (k - 1);
+    for (const [i, j] of pts) { positions.push(X(i), 0, Z(j)); normals.push(...n); }
+    for (const [i, j] of pts) { positions.push(X(i), H[j][i], Z(j)); normals.push(...n); }
+    const top2 = Math.max(...pts.map(([i, j]) => H[j][i]));
+    for (let q = 0; q < k; q++) uvs.push(fit ? q / (k - 1) : along(q), fit ? 1 : 0);
+    pts.forEach(([i, j], q) => uvs.push(fit ? q / (k - 1) : along(q), fit ? 1 - H[j][i] / top2 : -H[j][i]));
+    for (let q = 0; q + 1 < k; q++) quad(first + q, first + q + 1, first + k + q + 1, first + k + q, 2, wp);
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
+}
+const newell = (P) => P.reduce((n, p, k) => { const q = P[(k + 1) % P.length]; return [n[0] + (p[1] - q[1]) * (p[2] + q[2]), n[1] + (p[2] - q[2]) * (p[0] + q[0]), n[2] + (p[0] - q[0]) * (p[1] + q[1])]; }, [0, 0, 0]);
+function polyhedronGeometry(m, fit) {
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [];
+  m.faces.forEach((ix, f) => {
+    const P = ix.map((i) => m.points[i]), n = norm(newell(P)), up = Math.abs(n[1]) > 0.999999 ? [0, 0, -1] : [0, 1, 0];
+    const e1 = norm(cross(up, n)), e2 = cross(n, e1), flat = P.map((p) => [dot(p, e1), dot(p, e2)]), first = positions.length / 3, p0 = faces.length;
+    P.forEach((p) => { positions.push(...p); normals.push(...n); });
+    uvs.push(...planarUv(flat, fit).flat());
+    const tris = triangulate([flat]);
+    for (let t = 0; t < tris.length; t += 3) { indices.push(first + tris[t], first + tris[t + 1], first + tris[t + 2]); faces.push(f); polys.push(p0); }
+  });
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
+}
 // A flat face's coordinates: (u, v) in its own plane, seen from outside with +v up; fit to its bounds or in meters.
 function planarUv(pts, fit) {
   const lo = [0, 1].map((a) => Math.min(...pts.map((p) => p[a]))), hi = [0, 1].map((a) => Math.max(...pts.map((p) => p[a])));
@@ -3588,7 +4085,7 @@ function textGeometry(m, fit = true) {
 
 // Box centred on the origin: 6 faces x 4 corners, outward normals, counter-clockwise seen from outside.
 function boxGeometry(size, fit = true) {
-  const positions = [], normals = [], uvs = [], indices = [], faces = [];
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [];
   for (let a = 0; a < 3; a++) for (const s of [1, -1]) {
     const u = (a + 1) % 3, v = (a + 2) % 3, first = positions.length / 3;
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; // counter-clockwise around +a, since u x v = a
@@ -3600,16 +4097,17 @@ function boxGeometry(size, fit = true) {
     }
     // seen from outside: u runs along +u on a + face, back along it on a − face
     uvs.push(...planarUv(corners.map(([cu, cv]) => [(s * cu * size[u]) / 2, (cv * size[v]) / 2]), fit).flat());
+    polys.push(faces.length, faces.length); // f67: one quad
     indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(2 * a + (s < 0), 2 * a + (s < 0)); // BOX_FACES
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint16Array(indices), faces: Uint32Array.from(faces) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint16Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
 }
 
 // Rounded box (D-98): each face a 6 x 6 grid whose outer two rows on each side are half the rounding (0°, 22.5°,
 // 45° from the face), so faces meet at 45° with equal positions and normals. A point is the inner box's nearest
 // point plus r along the normal; edges are quarter circles of BEVEL_STEPS segments, corners sphere octants.
 function roundedBoxGeometry(size, r, fit = true) {
-  const positions = [], normals = [], uvs = [], indices = [], faces = [], t = JM.tan(Math.PI / 8);
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [], t = JM.tan(Math.PI / 8);
   // Along a face axis of half-size h: [inner coordinate, normal component before normalizing].
   const steps = (h) => [[-(h - r), -1], [-(h - r), -t], [-(h - r), 0], [h - r, 0], [h - r, t], [h - r, 1]];
   for (let a = 0; a < 3; a++) for (const s of [1, -1]) {
@@ -3627,15 +4125,15 @@ function roundedBoxGeometry(size, r, fit = true) {
       const q = first + j * 6 + i; // u x v = a: counter-clockwise on a + face, reversed on a − face
       if (s > 0) indices.push(q, q + 1, q + 7, q, q + 7, q + 6);
       else indices.push(q, q + 7, q + 1, q, q + 6, q + 7);
-      faces.push(2 * a + (s < 0), 2 * a + (s < 0));
+      polys.push(faces.length, faces.length); faces.push(2 * a + (s < 0), 2 * a + (s < 0));
     }
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
 }
 
 function base64(bytes) {
   let s = '';
-  for (const b of bytes) s += String.fromCharCode(b);
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); // chunks: an argument list has a limit
   return btoa(s);
 }
 
@@ -3747,7 +4245,7 @@ function inverse3([[a, b, c], [d, e, f], [g, h, i]]) {
 
 function loft(l, scope, at, end) {
   need(isObj(l), at, 'must be an object');
-  only(l, ['path', 'sections', 'sides', 'steps', 'blend', 'caps', 'cap_depth', 'closed', 'dents', 'thickness', 'to', 'scale'], at);
+  only(l, ['path', 'sections', 'sides', 'steps', 'tolerance', 'angle', 'blend', 'caps', 'cap_depth', 'closed', 'dents', 'thickness', 'to', 'scale'], at);
   need(l.to === undefined || (Number.isInteger(l.to) && l.to >= 0), `${at}/to`, 'must be a node index'); // D-220: read() ends the path there
   need(l.closed === undefined || typeof l.closed === 'boolean', `${at}/closed`, 'must be true or false');
   const closed = l.closed === true;
@@ -3788,11 +4286,16 @@ function loft(l, scope, at, end) {
   need(capDepth > 0, `${at}/cap_depth`, `must be > 0, is ${capDepth}`);
   const m = { type: 'loft', path, sections, sides: int('sides', 24, 3, 256), steps: int('steps', 48, 1, 1024), blend, ...(caps && { caps }), ...(dome && { capDepth }),
     ...(radius && { radius }), ...(arcs && { arcs }), ...(closed && { closed }), ...(l.to !== undefined && { to: l.to }), ...dentsOf(l, scope, at, length) };
+  for (const [k, hi] of [['tolerance', Infinity], ['angle', 180]]) { // draft f69 (D-431): rings by curvature, opt in (D-434)
+    if (l[k] === undefined) continue;
+    m[k] = num(l[k], scope, `${at}/${k}`);
+    need(m[k] > 0 && m[k] <= hi, `${at}/${k}`, `must be more than 0${hi < Infinity ? ` and at most ${hi}` : ''}, is ${m[k]}`);
+  }
   need(!m.thickness || capKind(caps, 'start') === 'none' || capKind(caps, 'end') === 'none', `${at}/thickness`, 'needs an open end (caps "none")');
   if (l.scale !== undefined) { // draft f43 Q-3: [su, sv] at every ring's t, the name t seen in the expressions
     const sat = `${at}/scale`, two = Array.isArray(l.scale);
     need(!two || l.scale.length === 2, sat, 'must be a number, an expression, or [su, sv]');
-    m.scale = ringTs(m).map((t) => {
+    m.scale = evenTs(m).map((t) => { // the even rings: the kept ones are among them (D-435)
       const s = Object.create(scope);
       s.t = t;
       const v = two ? l.scale.map((e, k) => num(e, s, `${sat}/${k}`)) : Array(2).fill(num(l.scale, s, sat));
@@ -3864,12 +4367,26 @@ const capKind = (caps, end) => caps?.[end] ?? 'flat';
 // a point with a radius [x, y, z, { radius }], or an arc or spiral that stands for its points.
 // Draft f42 (D-217): `arcs[i]`, when any, is the arc piece from point i to the next, which the curve follows exactly.
 // D-220: `end` (a loft's `to`) replaces the last point; the curve runs into it, not along an arc.
-function pathOf(items, closed, scope, at, end) {
+// Draft f76 (D-478..D-481): a list's items, an item { "repeat", "point" } one per copy, its index (and each row,
+// vars) seen by the copy's point: [{ p, scope, at, j }], j the item's place in the list.
+function expanded(x, scope, at) {
+  const out = [];
+  list(x, at).forEach((p, j) => {
+    if (!isObj(p) || p.repeat === undefined) { out.push({ p, scope, at: `${at}/${j}`, j }); return; }
+    only(p, ['repeat', 'point'], `${at}/${j}`);
+    need(p.point !== undefined, `${at}/${j}/point`, 'is needed: the point each copy makes');
+    const rep = repeat(p.repeat, scope, `${at}/${j}/repeat`);
+    for (let k = 0; k < rep.count; k++) out.push({ p: p.point, scope: repeatVars(rep.vars, { ...scope, [rep.index]: k, ...rep.rows?.[k] }, `${at}/${j}/repeat/vars`), at: `${at}/${j}/point`, j });
+  });
+  return out;
+}
+function pathOf(items, closed, scope0, at, end) {
   const path = [], radius = [], from = [], arcs = []; // from: the item each point came from, for errors
-  list(items, at).forEach((p, i) => {
-    const pat = `${at}/${i}`;
+  let curved = false;
+  expanded(items, scope0, at).forEach(({ p, scope, at: pat }) => {
     if (isObj(p)) {
-      const { pts: q, pieces } = curvePoints(p, scope, pat);
+      curved = true;
+      const { pts: q, pieces } = p.nurbs !== undefined ? { pts: nurbsPoints(p, 3, scope, pat), pieces: [] } : curvePoints(p, scope, pat);
       if (path.length && dist(q[0], path[path.length - 1]) <= 1e-9) { q.shift(); arcs[path.length - 1] = pieces.shift(); } // an arc may start on the point before it
       q.forEach((x, k) => { path.push(x); radius.push(undefined); from.push(pat); arcs[path.length - 1] = pieces[k]; });
       return;
@@ -3891,7 +4408,7 @@ function pathOf(items, closed, scope, at, end) {
   path.forEach((p, i) => need(i === 0 || dist(p, path[i - 1]) > 1e-9, from[i], 'repeats the point before it'));
   if (radius.every((r) => r === undefined)) return { path, ...(arcs.some(Boolean) && { arcs: path.map((_, i) => arcs[i] ?? null) }) };
   const n = path.length, ends = (i) => !closed && (i === 0 || i === n - 1);
-  need(!from.some((f, i) => f !== `${at}/${i}`), at, 'a path with a corner radius takes no arc or spiral (D-99)');
+  need(!curved, at, 'a path with a corner radius takes no arc or spiral (D-99)');
   const lens = path.map((p, i) => {
     if (ends(i)) { need(radius[i] === undefined, `${at}/${i}/3`, 'an end of an open path is no corner'); return 0; }
     const a = norm(sub(path[(i + n - 1) % n], p)), b = norm(sub(path[(i + 1) % n], p)), c = dot(a, b);
@@ -4012,12 +4529,13 @@ function points(x, scope, at) {
 // (or, closed, on the first or last point round the seam) is one point: the in handle of the earlier, the out
 // handle of the later.
 // D-277: the list carries `src` (not enumerable): each point's item as written, so later errors (crossings) name it.
-function pointList(x, scope, at, closed = false) {
+function pointList(x, scope0, at, closed = false) {
   const pts = [], arc = [], src = [];
-  list(x, at).forEach((p, j) => {
-    if (isObj(p)) { const q = arcPoints(p, scope, `${at}/${j}`); pts.push(...q); arc.push(...q.map((_, k) => k === 0 || k === q.length - 1)); src.push(...q.map(() => j)); return; }
-    need(Array.isArray(p) && [2, 4, 6].includes(p.length), `${at}/${j}`, 'must be [u, v], [u, v, hu, hv] or [u, v, ou, ov, iu, iv], or an arc');
-    pts.push(p.map((e, k) => num(e, scope, `${at}/${j}/${k}`))); arc.push(false); src.push(j);
+  expanded(x, scope0, at).forEach(({ p, scope, at: pat, j }) => {
+    if (isObj(p) && p.nurbs !== undefined) { const q = nurbsPoints(p, 2, scope, pat); q.forEach((x, k) => { pts.push(k === 0 || k === q.length - 1 ? x : [...x, 0, 0]); arc.push(false); src.push(j); }); return; } // f86: inner points smooth
+    if (isObj(p)) { const q = arcPoints(p, scope, pat); pts.push(...q); arc.push(...q.map((_, k) => k === 0 || k === q.length - 1)); src.push(...q.map(() => j)); return; }
+    need(Array.isArray(p) && [2, 4, 6].includes(p.length), pat, 'must be [u, v], [u, v, hu, hv] or [u, v, ou, ov, iu, iv], an arc, or { "repeat", "point" }');
+    pts.push(p.map((e, k) => num(e, scope, `${pat}/${k}`))); arc.push(false); src.push(j);
   });
   const join = (a, b) => { // a before b, at the same place
     const [ou, ov] = b.length >= 4 ? [b[2], b[3]] : [0, 0], [iu, iv] = inHandle(a);
@@ -4025,10 +4543,52 @@ function pointList(x, scope, at, closed = false) {
   };
   const same = (a, b) => Math.abs(a[0] - b[0]) <= 1e-9 && Math.abs(a[1] - b[1]) <= 1e-9;
   for (let k = pts.length - 1; k > 0; k--) if ((arc[k] || arc[k - 1]) && same(pts[k - 1], pts[k])) { pts.splice(k - 1, 2, join(pts[k - 1], pts[k])); arc.splice(k, 1); src.splice(arc[k - 1] ? k - 1 : k, 1); }
+  if (closed && pts.length > 1 && src[src.length - 1] === src[0] && list(x, at)[src[0]]?.nurbs !== undefined && same(pts[pts.length - 1], pts[0])) { pts.pop(); arc.pop(); src.pop(); } // f86: a nurbs closing on itself
   if (closed && pts.length > 1 && (arc[0] || arc[pts.length - 1]) && same(pts[pts.length - 1], pts[0])) { pts[0] = join(pts.pop(), pts[0]); const last = src.pop(); if (arc[0]) src[0] = last; }
   return Object.defineProperty(pts, 'src', { value: src });
 }
 
+// Draft f86 (D-536..D-542): { "nurbs": { "degree", "points", "weights", "knots", "steps" } } in a point list (2D) or
+// a path (3D): a rational B-spline (Piegl–Tiller), sampled `steps` (1..64, default 8) evenly in u per knot span,
+// both ends included. degree 1..9 (default 3); weights > 0 (default 1); knots non-decreasing, as many as points +
+// degree + 1, none repeated more than degree + 1 times (default clamped and uniform). Points by de Boor in
+// homogeneous coordinates.
+function nurbsPoints(p, dim, scope, at) {
+  only(p, ['nurbs'], at);
+  const v = p.nurbs, nat = `${at}/nurbs`;
+  need(isObj(v), nat, 'must be { "degree", "points", "weights", "knots", "steps" }');
+  only(v, ['degree', 'points', 'weights', 'knots', 'steps'], nat);
+  const deg = v.degree === undefined ? 3 : num(v.degree, scope, `${nat}/degree`);
+  need(Number.isInteger(deg) && deg >= 1 && deg <= 9, `${nat}/degree`, `must be a whole number 1..9, is ${deg}`);
+  const P = list(v.points, `${nat}/points`).map((q, k) => vec(q, dim, scope, `${nat}/points/${k}`)), n = P.length;
+  need(n >= deg + 1, `${nat}/points`, `needs at least degree + 1 (${deg + 1}) points, has ${n}`);
+  const W = v.weights === undefined ? P.map(() => 1) : list(v.weights, `${nat}/weights`).map((w, k) => num(w, scope, `${nat}/weights/${k}`));
+  need(W.length === n, `${nat}/weights`, `must have one weight per point (${n}), has ${W.length}`);
+  W.forEach((w, k) => need(w > 0, `${nat}/weights/${k}`, `must be > 0, is ${w}`));
+  const U = v.knots === undefined ? [...Array(deg + 1).fill(0), ...Array.from({ length: n - deg - 1 }, (_, k) => (k + 1) / (n - deg)), ...Array(deg + 1).fill(1)]
+    : list(v.knots, `${nat}/knots`).map((u, k) => num(u, scope, `${nat}/knots/${k}`));
+  need(U.length === n + deg + 1, `${nat}/knots`, `must have points + degree + 1 (${n + deg + 1}) knots, has ${U.length}`);
+  U.forEach((u, k) => need(k === 0 || u >= U[k - 1], `${nat}/knots/${k}`, `must not be less than the knot before it (${U[k - 1]})`));
+  U.forEach((u, k) => need(k < deg + 1 || u !== U[k - deg - 1], `${nat}/knots/${k}`, `repeats a knot more than degree + 1 (${deg + 1}) times`));
+  need(U[n] > U[deg], `${nat}/knots`, 'leave the curve no span: the knots from degree to the point count are all equal');
+  const steps = Math.min(64, Math.max(1, Math.round(v.steps === undefined ? 8 : num(v.steps, scope, `${nat}/steps`))));
+  const H = P.map((q, k) => [...q.map((x) => x * W[k]), W[k]]); // homogeneous
+  const at_ = (u, span) => { // de Boor on span (U[span] <= u <= U[span + 1])
+    const d = Array.from({ length: deg + 1 }, (_, j) => [...H[span - deg + j]]);
+    for (let r = 1; r <= deg; r++) for (let j = deg; j >= r; j--) {
+      const i = span - deg + j, a = (u - U[i]) / (U[i + deg + 1 - r] - U[i]);
+      d[j] = d[j].map((x, c) => (1 - a) * d[j - 1][c] + a * x);
+    }
+    const h = d[deg];
+    return h.slice(0, dim).map((x) => x / h[dim]);
+  };
+  const out = [];
+  for (let span = deg; span < n; span++) {
+    if (U[span + 1] === U[span]) continue;
+    for (let k = out.length ? 1 : 0; k <= steps; k++) out.push(at_(U[span] + ((U[span + 1] - U[span]) * k) / steps, span));
+  }
+  return out.filter((q, k) => k === 0 || dist(q, out[k - 1]) > 1e-9);
+}
 // Draft f21: { "arc": { center, radius, from, to } } in an outline: the elliptical arc (u, v) = center +
 // (rx cos a, ry sin a) from angle `from` to `to` (degrees, from +u toward +v; to < from runs clockwise), as
 // ceil(|to − from| / 90) bezier pieces with handles (4/3)·tan(θ/4) of the tangent: free-handle ends (no handle
@@ -4062,6 +4622,17 @@ function extrude(e, scope, at) {
     return projected(e, scope, at);
   }
   if (stroke) return stroked(e, scope, at);
+  if (isObj(e.outline) && REGION_OPS.some((k) => e.outline[k] !== undefined)) { // draft f79: an outline made by 2D booleans or offset
+    need(e.holes === undefined, `${at}/holes`, 'cannot stand next to an outline operation: cut holes with "difference"');
+    const pieces = regionOf(e.outline, scope, `${at}/outline`);
+    const depth = num(e.depth, scope, `${at}/depth`);
+    need(depth > 0, `${at}/depth`, `must be > 0, is ${depth}`);
+    const bevel = e.bevel === undefined ? 0 : num(e.bevel, scope, `${at}/bevel`);
+    need(bevel >= 0 && bevel <= depth / 2, `${at}/bevel`, `must be in 0..depth / 2 (${depth / 2}), is ${bevel}`);
+    const m = { type: 'extrude', pieces, frame: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], depth, ...(bevel > 0 && { bevel }) };
+    try { checkGeometry(m); } catch (err) { need(false, `${at}/outline`, `its region can't be built (${err.message.replace(/^\/: /, '')})`); }
+    return m;
+  }
   const out = points(e.outline, scope, `${at}/outline`);
   const holes = e.holes === undefined ? [] : list(e.holes, `${at}/holes`).map((h, i) => points(h, scope, `${at}/holes/${i}`));
   const poly = outline(out);
@@ -4078,6 +4649,249 @@ function extrude(e, scope, at) {
   const m = { type: 'extrude', outline: out, holes, depth, ...(bevel > 0 && { bevel }) };
   try { checkGeometry(m); } catch (err) { need(false, at, err.message.replace(/^\/: /, '')); } // caps that cannot be triangulated (D-66)
   return m;
+}
+// Draft f79 (D-493..D-500): outlines made by 2D booleans and offset, exactly (boolean2, on the 2⁻²⁴ m grid). A region:
+// [{ outline, holes }], each loop's points on the grid, points exactly on a line dropped, a point smooth (shaded
+// round, [u, v, 0, 0]) where the loop turns less than 30° there.
+const REGION_OPS = ['union', 'difference', 'intersection', 'offset', 'svg'];
+const KEEP2 = { union: (w) => w.some((x) => x > 0), intersection: (w) => w.every((x) => x > 0), difference: (w) => w[0] > 0 && w.slice(1).every((x) => x <= 0) };
+// A region's loops as drawn (curves sampled as extrude samples them), outlines counter-clockwise, holes clockwise.
+const loops2 = (pieces) => pieces.flatMap((pc) => [pc.outline, ...pc.holes].map((l, i) => { const q = flatten(l).poly; return (area(q) > 0) === (i === 0) ? q : q.reverse(); }));
+function regionOf(x, scope, at) {
+  const op = isObj(x) ? REGION_OPS.find((k) => x[k] !== undefined) : undefined;
+  if (!op) { const pts = points(x, scope, at); return [{ outline: pts, holes: [] }]; }
+  if (op === 'offset') return offsetRegion(x.offset, scope, `${at}/offset`, x);
+  if (op === 'svg') { only(x, ['svg'], at); return svgRegion(x.svg, scope, `${at}/svg`); }
+  only(x, [op], at);
+  need(Array.isArray(x[op]) && x[op].length >= 2, `${at}/${op}`, 'must be a list of two or more outlines');
+  const ops = x[op].map((o, k) => loops2(regionOf(o, scope, `${at}/${op}/${k}`)));
+  return boolean2(ops, KEEP2[op], `${at}/${op}`);
+}
+// The 2D boolean (PLAN_PORT A2): operands are lists of loops, a point inside one where its loops wind round it more
+// than 0 times; keep(w), from the operands' windings at a point, says whether the point is in the result. Each edge is
+// split exactly (BigInt, on the grid) where another crosses or touches it; each part, with its windings on both sides
+// (a ray to +x, or to +y for a part along x, from its middle: crossings counted half-open), is kept where keep differs
+// on its two sides, facing the kept side on its left; its ends rounded to the grid, then chained by regionFrom.
+function boolean2(ops, keep, at) {
+  const E = [];
+  ops.forEach((loops, k) => loops.forEach((l) => {
+    const L = l.map((p) => [BigInt(Math.round(p[0] * GRID)), BigInt(Math.round(p[1] * GRID))]);
+    L.forEach((a, j) => { const b = L[(j + 1) % L.length]; if (a[0] !== b[0] || a[1] !== b[1]) E.push({ a, b, op: k, cuts: [] }); });
+  }));
+  const cr = (u, v) => u[0] * v[1] - u[1] * v[0], sb = (u, v) => [u[0] - v[0], u[1] - v[1]], dt = (u, v) => u[0] * v[0] + u[1] * v[1];
+  const lo = (e, q) => (e.a[q] < e.b[q] ? e.a[q] : e.b[q]), hi = (e, q) => (e.a[q] > e.b[q] ? e.a[q] : e.b[q]);
+  const cut = (e, t, d) => { if (t > 0n && t < d) e.cuts.push([t, d]); }; // at a + (b − a) t / d, 0 < t / d < 1
+  const byX = [...E].sort((e, f) => (lo(e, 0) < lo(f, 0) ? -1 : lo(e, 0) > lo(f, 0) ? 1 : 0));
+  for (let i = 0; i < byX.length; i++) for (let j = i + 1; j < byX.length && lo(byX[j], 0) <= hi(byX[i], 0); j++) {
+    const e = byX[i], f = byX[j];
+    if (lo(e, 1) > hi(f, 1) || lo(f, 1) > hi(e, 1)) continue;
+    const r = sb(e.b, e.a), s = sb(f.b, f.a), ca = sb(f.a, e.a);
+    let d = cr(r, s);
+    if (d !== 0n) {
+      let t = cr(ca, s), u = cr(ca, r);
+      if (d < 0n) { d = -d; t = -t; u = -u; }
+      if (t >= 0n && t <= d && u >= 0n && u <= d) { cut(e, t, d); cut(f, u, d); }
+    } else if (cr(ca, r) === 0n) { // on one line: each split where the other ends
+      const rr = dt(r, r), ss = dt(s, s);
+      cut(e, dt(ca, r), rr); cut(e, dt(sb(f.b, e.a), r), rr); cut(f, dt(sb(e.a, f.a), s), ss); cut(f, dt(sb(e.b, f.a), s), ss);
+    }
+  }
+  const gcd = (x, y) => { x = x < 0n ? -x : x; y = y < 0n ? -y : y; while (y) [x, y] = [y, x % y]; return x; };
+  const point = (e, [t, d]) => { const X = e.a[0] * d + (e.b[0] - e.a[0]) * t, Y = e.a[1] * d + (e.b[1] - e.a[1]) * t, g = gcd(gcd(X, Y), d) || 1n; return [X / g, Y / g, d / g]; };
+  const parts = new Map(); // a part (two exact points) → its ends, its direction and each operand's net count along it
+  for (const e of E) {
+    const ts = [[0n, 1n], ...e.cuts.sort((x, y) => (x[0] * y[1] < y[0] * x[1] ? -1 : x[0] * y[1] > y[0] * x[1] ? 1 : 0)), [1n, 1n]].map((c) => point(e, c));
+    for (let q = 0; q + 1 < ts.length; q++) {
+      const p0 = ts[q], p1 = ts[q + 1], k0 = p0.join(','), k1 = p1.join(',');
+      if (k0 === k1) continue;
+      const fwd = k0 < k1, key = fwd ? `${k0}|${k1}` : `${k1}|${k0}`;
+      if (!parts.has(key)) parts.set(key, { p: fwd ? p0 : p1, q: fwd ? p1 : p0, r: fwd ? sb(e.b, e.a) : sb(e.a, e.b), n: ops.map(() => 0) });
+      parts.get(key).n[e.op] += fwd ? 1 : -1;
+    }
+  }
+  // the operands' windings at a point m (X, Y, D), by a ray to +x, or to +y when `up` (the plane turned by −90°)
+  const turn = (v, up) => (up ? [v[1], -v[0]] : v);
+  const wind = (m, up) => {
+    const M = turn(m, up), D = m[2], w = ops.map(() => 0);
+    for (const e of E) {
+      const a = turn(e.a, up), b = turn(e.b, up), ya = a[1] * D - M[1], yb = b[1] * D - M[1];
+      if ((ya > 0n) === (yb > 0n)) continue;
+      const o = (b[0] - a[0]) * (M[1] - a[1] * D) - (b[1] - a[1]) * (M[0] - a[0] * D);
+      if (yb > 0n && o > 0n) w[e.op]++; else if (ya > 0n && o < 0n) w[e.op]--;
+    }
+    return w;
+  };
+  const rnd = (X, D) => { const n = 2n * X + D, d = 2n * D, f = n / d; return Number(n % d < 0n ? f - 1n : f); }; // floor(X / D + 1/2)
+  const xy = new Map(), dir = new Set();
+  for (const { p, q, r, n } of parts.values()) {
+    const up = r[1] === 0n, m = [p[0] * q[2] + q[0] * p[2], p[1] * q[2] + q[1] * p[2], 2n * p[2] * q[2]];
+    const ws = wind(m, up), left = cr(r, up ? [0n, 1n] : [1n, 0n]) > 0n; // the ray leaves to the part's left?
+    const wl = left ? ws : ws.map((x, k) => x + n[k]), wr = wl.map((x, k) => x - n[k]), kl = keep(wl), kr = keep(wr);
+    if (kl === kr) continue;
+    const [A, B] = (kl ? [p, q] : [q, p]).map((c) => [rnd(c[0], c[2]), rnd(c[1], c[2])]), ka = A.join(','), kb = B.join(',');
+    if (ka === kb) continue;
+    xy.set(ka, A); xy.set(kb, B); dir.add(`${ka}|${kb}`);
+  }
+  return regionFrom(xy, dir, at);
+}
+// Directed edges (grid points, inside on the left) as regions: chained into loops, turning rightmost at a shared
+// point; loops with area > 0 outlines, the others holes of the smallest outline round their first point.
+function regionFrom(xy, dir, at) {
+  const next = new Map();
+  for (const e of dir) { const [a, b] = e.split('|'); if (!dir.has(`${b}|${a}`)) { if (!next.has(a)) next.set(a, []); next.get(a).push(b); } }
+  const loops = [], ang = (a, b) => JM.atan2(xy.get(b)[1] - xy.get(a)[1], xy.get(b)[0] - xy.get(a)[0]);
+  for (const s0 of [...next.keys()].sort()) {
+    while (next.get(s0).length) {
+      const loop = [s0];
+      let prev = s0, cur = next.get(s0).shift();
+      while (cur !== s0) {
+        loop.push(cur);
+        const outs = next.get(cur), inA = ang(prev, cur);
+        let best = 0, bestTurn = Infinity; // the rightmost turn: the smallest left turn from the way in
+        outs.forEach((b, j) => { let d = ang(cur, b) - inA; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI; if (d < bestTurn) { bestTurn = d; best = j; } });
+        prev = cur; cur = outs.splice(best, 1)[0];
+      }
+      const B = loop.map((k) => xy.get(k).map(BigInt)), keep = loop.filter((_, j) => { const p = B[(j + B.length - 1) % B.length], q = B[j], r = B[(j + 1) % B.length]; return (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) !== 0n; });
+      const pts = keep.map((k) => xy.get(k).map((c) => c / GRID));
+      if (pts.length >= 3 && Math.abs(area(pts)) > 1e-12) loops.push(pts.map((p, j) => { // f90: slivers under 1 µm² dropped // smooth where the loop turns less than 30°
+        const a = pts[(j + pts.length - 1) % pts.length], b = pts[(j + 1) % pts.length], d1 = norm(sub(p, a)), d2 = norm(sub(b, p));
+        return dot(d1, d2) > JM.cos(Math.PI / 6) ? [p[0], p[1], 0, 0] : p;
+      }));
+    }
+  }
+  const outs = loops.filter((l) => area(l) > 0), holes = loops.filter((l) => area(l) < 0);
+  const pieces = outs.map((outline) => ({ outline, holes: [] }));
+  for (const h of holes) {
+    const round = pieces.filter((pc) => inside(h[0], pc.outline)).sort((a, b) => area(a.outline) - area(b.outline))[0];
+    if (round) round.holes.push(h);
+  }
+  need(pieces.length, at, 'leaves nothing');
+  return pieces;
+}
+// Offset (OpenSCAD's offset): `r` rounds, `delta` keeps corners (mitred; `chamfer` cuts them). Growing: the region
+// with, on each loop's outer side, every edge swept by |d| and a corner piece at each corner bulging out (round: the
+// slice of a disc between the two edges' normals, its arc in ceil(angle · sides / 360°) steps; delta: the mitred
+// quad; chamfer: its triangle); shrinking: the region minus the same on the inner side at each corner bulging in.
+function offsetRegion(o, scope, at, whole) {
+  only(whole, ['offset'], at.replace(/\/offset$/, ''));
+  need(isObj(o), at, 'must be { "of": outline, "r" or "delta", "chamfer", "sides" }');
+  only(o, ['of', 'r', 'delta', 'chamfer', 'sides'], at);
+  need((o.r === undefined) !== (o.delta === undefined), at, 'needs one of "r" (round) or "delta" (sharp)');
+  need(o.chamfer === undefined || (typeof o.chamfer === 'boolean' && o.delta !== undefined), `${at}/chamfer`, 'must be true or false, with delta');
+  const d = num(o.r ?? o.delta, scope, `${at}/${o.r !== undefined ? 'r' : 'delta'}`), round = o.r !== undefined;
+  const sides = Math.min(256, Math.max(3, Math.round(o.sides === undefined ? 24 : num(o.sides, scope, `${at}/sides`))));
+  need(o.of !== undefined, `${at}/of`, 'is needed: the outline to offset');
+  const plain = (l) => l.every((p) => p.length === 2 || (p.length === 4 && !p[2] && !p[3])), st = (l) => (plain(l) ? straightened(flat2(l)) : l);
+  const region = regionOf(o.of, scope, `${at}/of`).map((pc) => ({ outline: st(pc.outline), holes: pc.holes.map(st) })); // f90: the region and its bands from the same points
+  if (d === 0) return region;
+  const g = Math.abs(d), sgnd = Math.sign(d), cut = [], own = [];
+  for (const pc of region) for (const loop of [pc.outline, ...pc.holes]) {
+    const L0 = straightened(flatten(loop).poly.map((p) => p.slice(0, 2))), L = (area(L0) > 0) === (loop === pc.outline) ? L0 : [...L0].reverse(), n = L.length; // curves as drawn; f90: points a boolean left within 1 µm of a line make sliver pieces
+    own.push(L); // the region by the same points as its bands, on each loop's left (outlines counter-clockwise, holes clockwise)
+    // the region's outer side of edge a→b: its right
+    const out = (a, b) => { const e = norm(sub(b, a)); return [e[1], -e[0]]; };
+    L.forEach((a, j) => {
+      const b = L[(j + 1) % n], nn = scale(out(a, b), sgnd * g);
+      cut.push([a, b, add2(b, nn), add2(a, nn)]);
+      const prev = L[(j + n - 1) % n], n0 = scale(out(prev, a), sgnd * g), turn = (a[0] - prev[0]) * (b[1] - a[1]) - (a[1] - prev[1]) * (b[0] - a[0]);
+      if (sgnd > 0 ? turn > 0 : turn < 0) { // a corner bulging to that side (a left turn, for growing)
+        if (round) { // the slice of a disc between the two edges' normals, its arc in steps of at most a turn / sides
+          const t0 = JM.atan2(n0[1], n0[0]); let dt = JM.atan2(nn[1], nn[0]) - t0;
+          while (dt <= -Math.PI) dt += 2 * Math.PI; while (dt > Math.PI) dt -= 2 * Math.PI;
+          const K = Math.max(1, Math.ceil(Math.abs(dt) * sides / (2 * Math.PI)));
+          cut.push([a, ...Array.from({ length: K + 1 }, (_, k) => add2(a, k === 0 ? n0 : k === K ? nn : [g * JM.cos(t0 + dt * k / K), g * JM.sin(t0 + dt * k / K)]))]); // f90: ends exactly the bands' corners, no sliver between
+        }
+        else if (o.chamfer) cut.push([a, add2(a, n0), add2(a, nn)]);
+        else { const bis = norm(add2(n0, nn)), m = scale(bis, g / Math.max(1e-6, dot(bis, norm(nn)))); cut.push([a, add2(a, n0), add2(a, m), add2(a, nn)]); }
+      }
+    });
+  }
+  const pieces = cut.filter((q) => Math.abs(area(q)) > 1e-14).map((q) => (area(q) > 0 ? q : [...q].reverse()));
+  if (pieces.length === 0) return region;
+  return boolean2([own, pieces], KEEP2[sgnd > 0 ? 'union' : 'difference'], at);
+}
+const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const flat2 = (l) => l.map((p) => [p[0], p[1]]);
+// A loop without its points that lie within 1 µm of the line through the points beside them, between them.
+function straightened(l) {
+  for (let i = 0; i < l.length && l.length > 3; i++) {
+    const a = l[(i + l.length - 1) % l.length], b = l[i], c = l[(i + 1) % l.length], e = [c[0] - a[0], c[1] - a[1]], len = JM.hypot(e[0], e[1]);
+    if (len > 0 && Math.abs(e[0] * (b[1] - a[1]) - e[1] * (b[0] - a[0])) / len < 1e-6 && (b[0] - a[0]) * e[0] + (b[1] - a[1]) * e[1] > 0 && (c[0] - b[0]) * e[0] + (c[1] - b[1]) * e[1] > 0) { l = [...l.slice(0, i), ...l.slice(i + 1)]; i = Math.max(-1, i - 2); }
+  }
+  return l;
+}
+// Regions (pieces) as an outline in JSON again, for regionOf: one piece's outline minus its holes, several joined.
+const regionJson = (pieces) => { const f = (l) => straightened(flat2(l)), one = pieces.map((pc) => (pc.holes.length ? { difference: [f(pc.outline), ...pc.holes.map(f)] } : f(pc.outline))); return one.length > 1 ? { union: one } : one[0]; };
+// Draft f80 (D-501..D-507): SVG path data (SVG 1.1 §8.3) as an outline: { "d", "scale" (m per unit, default 0.001),
+// "fill": "nonzero" (default) | "evenodd", "steps" (per curve, default 8) }. y is flipped (SVG's runs down). Each
+// subpath is closed; curves (C S Q T, arcs A by SVG's endpoint-to-centre conversion, F.6.5) are sampled in `steps`
+// even parameter steps. evenodd: the subpaths' regions folded by exclusive or; nonzero: the union of those turning as
+// the largest one turns minus the union of the others.
+function svgRegion(v, scope, at) {
+  need(isObj(v), at, 'must be { "d": path data, "scale", "fill", "steps" }');
+  only(v, ['d', 'scale', 'fill', 'steps'], at);
+  need(typeof v.d === 'string', `${at}/d`, 'must be SVG path data, as a string');
+  const k = v.scale === undefined ? 0.001 : num(v.scale, scope, `${at}/scale`);
+  need(k > 0, `${at}/scale`, `must be > 0, is ${k}`);
+  need(v.fill === undefined || ['nonzero', 'evenodd'].includes(v.fill), `${at}/fill`, 'must be "nonzero" or "evenodd"');
+  const steps = Math.min(64, Math.max(1, Math.round(v.steps === undefined ? 8 : num(v.steps, scope, `${at}/steps`))));
+  const subs = svgPath(v.d, steps, `${at}/d`).map((l) => l.map(([x, y]) => [x * k, -y * k])).map((l) => l.filter((p, j) => j === 0 || dist(p, l[j - 1]) > 1e-9))
+    .map((l) => (l.length > 1 && dist(l[0], l[l.length - 1]) <= 1e-9 ? l.slice(0, -1) : l)).filter((l) => l.length >= 3 && Math.abs(area(l)) > 1e-14);
+  need(subs.length, `${at}/d`, 'draws no area');
+  const ccw = (l) => (area(l) > 0 ? l : [...l].reverse());
+  if (subs.length === 1) return [{ outline: ccw(subs[0]), holes: [] }]; // one subpath: its points as drawn
+  if (v.fill === 'evenodd') return boolean2([subs.map(ccw)], (w) => w[0] % 2 !== 0, at); // the subpaths folded by exclusive or: covered an odd number of times
+  return boolean2([subs], (w) => w[0] !== 0, at); // D-578: SVG's nonzero, the subpaths as drawn winding round a point
+}
+// SVG path data to subpaths of points (user units, y down).
+function svgPath(d, steps, at) {
+  const tok = d.match(/[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) ?? [];
+  need(tok.join('').length === d.replace(/[\s,]/g, '').length, at, 'has something that is not path data');
+  const subs = [];
+  let i = 0, cmd = null, cur = [0, 0], start = [0, 0], sub = null, lastC = null, lastQ = null;
+  const isNum = (t) => t !== undefined && !/^[A-Za-z]$/.test(t), n = () => { need(isNum(tok[i]), at, `command ${cmd} needs a number at ${i}`); return +tok[i++]; };
+  const flag = () => { const t = tok[i]; need(t === '0' || t === '1' || /^[01]/.test(t), at, `an arc flag must be 0 or 1`); if (t.length > 1) { tok[i] = t.slice(1); return +t[0]; } i++; return +t; };
+  const to = (p) => { sub.push(p); cur = p; };
+  const cubic = (p1, p2, p3) => { const p0 = cur; for (let s = 1; s <= steps; s++) { const t = s / steps, u = 1 - t; to([0, 1].map((a) => u * u * u * p0[a] + 3 * u * u * t * p1[a] + 3 * u * t * t * p2[a] + t * t * t * p3[a])); } };
+  const quad = (p1, p2) => { const p0 = cur; for (let s = 1; s <= steps; s++) { const t = s / steps, u = 1 - t; to([0, 1].map((a) => u * u * p0[a] + 2 * u * t * p1[a] + t * t * p2[a])); } };
+  const arc = (rx, ry, phi, large, sweep, p) => { // SVG F.6.5
+    const p0 = cur;
+    if (dist(p0, p) === 0) return;
+    if (!rx || !ry) { to(p); return; }
+    rx = Math.abs(rx); ry = Math.abs(ry);
+    const f = phi * Math.PI / 180, cf = JM.cos(f), sf = JM.sin(f), dx = (p0[0] - p[0]) / 2, dy = (p0[1] - p[1]) / 2;
+    const x1 = cf * dx + sf * dy, y1 = -sf * dx + cf * dy, L = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
+    if (L > 1) { rx *= Math.sqrt(L); ry *= Math.sqrt(L); }
+    const num2 = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1, co = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, num2 / (rx * rx * y1 * y1 + ry * ry * x1 * x1)));
+    const cx1 = co * rx * y1 / ry, cy1 = -co * ry * x1 / rx, cx = cf * cx1 - sf * cy1 + (p0[0] + p[0]) / 2, cy = sf * cx1 + cf * cy1 + (p0[1] + p[1]) / 2;
+    const ang = (ux, uy, vx, vy) => JM.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    const t1 = ang(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
+    let dt = ang((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
+    if (!sweep && dt > 0) dt -= 2 * Math.PI; else if (sweep && dt < 0) dt += 2 * Math.PI;
+    const K = Math.max(1, Math.ceil(steps * Math.abs(dt) / (Math.PI / 2)));
+    for (let s = 1; s < K; s++) { const t = t1 + dt * s / K, ex = rx * JM.cos(t), ey = ry * JM.sin(t); to([cf * ex - sf * ey + cx, sf * ex + cf * ey + cy]); }
+    to(p);
+  };
+  while (i < tok.length) {
+    if (!isNum(tok[i])) cmd = tok[i++];
+    else need(cmd && !/[Zz]/.test(cmd), at, 'starts with a number, not a command');
+    const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase(), P = () => { const x = n(), y = n(); return rel ? [cur[0] + x, cur[1] + y] : [x, y]; };
+    if (C !== 'M' && !sub) { need(subs.length, at, `draws (${cmd}) before a move (M)`); sub = [cur]; subs.push(sub); } // after Z: a new subpath at the start point
+    if (C === 'M') { const p = P(); sub = [p]; subs.push(sub); cur = start = p; cmd = rel ? 'l' : 'L'; }
+    else if (C === 'L') to(P());
+    else if (C === 'H') { const x = n(); to([rel ? cur[0] + x : x, cur[1]]); }
+    else if (C === 'V') { const y = n(); to([cur[0], rel ? cur[1] + y : y]); }
+    else if (C === 'C') { const a = P(), b = P(), c = P(); cubic(a, b, c); lastC = b; }
+    else if (C === 'S') { const r = lastC ? [2 * cur[0] - lastC[0], 2 * cur[1] - lastC[1]] : cur, b = P(), c = P(); cubic(r, b, c); lastC = b; }
+    else if (C === 'Q') { const a = P(), c = P(); quad(a, c); lastQ = a; }
+    else if (C === 'T') { const r = lastQ ? [2 * cur[0] - lastQ[0], 2 * cur[1] - lastQ[1]] : cur, c = P(); quad(r, c); lastQ = r; }
+    else if (C === 'A') { const rx = n(), ry = n(), phi = n(), large = flag(), sweep = flag(), x = n(), y = n(); arc(rx, ry, phi, large, sweep, rel ? [cur[0] + x, cur[1] + y] : [x, y]); }
+    else if (C === 'Z') { cur = start; sub = null; }
+    if (C !== 'C' && C !== 'S') lastC = null;
+    if (C !== 'Q' && C !== 'T') lastQ = null;
+    if (C === 'Z' && i < tok.length && isNum(tok[i])) need(false, at, 'has numbers after Z');
+  }
+  return subs;
 }
 // Draft f42 (D-199): `line: w`, a band w wide centred on the outline, closed or (`open: true`) not, cut into dashes
 // `dash: [on, off]` long from point 0 along it. Each band is an outline (a closed one's inner edge its hole); its points
@@ -4210,7 +5024,7 @@ function extrudeGeometry(m, fit = true) {
     face0 += starts.length;
     return { poly: order.map((k) => poly[k]), hard: order.map((k) => hard.has(k)), face: (k) => first + starts.findLastIndex((st) => st <= segment(k)) };
   });
-  const positions = [], normals = [], uvs = [], indices = [], faces = [], h = m.depth / 2, r = m.bevel ?? 0;
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [], h = m.depth / 2, r = m.bevel ?? 0;
   // Each loop's outward edge normals and, per point, the miter: the offset that moves both edges by 1.
   for (const l of loops) {
     const L = l.poly.length;
@@ -4228,7 +5042,9 @@ function extrudeGeometry(m, fit = true) {
     const first = positions.length / 3;
     for (const [x, y] of flat) { positions.push(x, y, z); normals.push(0, 0, s); }
     uvs.push(...planarUv(flat.map(([x, y]) => [s * x, y]), fit).flat()); // seen from outside
+    const p0 = faces.length; // f67: a cap is one polygon (with holes: its triangles, D-420)
     for (let k = 0; k < tris.length; k += 3) {
+      polys.push(p0);
       const t = s > 0 ? [tris[k], tris[k + 1], tris[k + 2]] : [tris[k], tris[k + 2], tris[k + 1]];
       indices.push(...t.map((i) => first + i)); faces.push(s > 0 ? 0 : 1);
     }
@@ -4253,11 +5069,11 @@ function extrudeGeometry(m, fit = true) {
           const g = rings[r];
           positions.push(ring[r][i][0], ring[r][i][1], g.z); normals.push(...tilt(nn, g)); uvs.push(U(e), V(g.z));
         }
-        indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(l.face(k), l.face(k));
+        polys.push(faces.length, faces.length); indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(l.face(k), l.face(k));
       }
     }
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
 }
 
 // --- Projection (§5.10, D-186..D-195) ---
@@ -4296,6 +5112,9 @@ function projected(e, scope, at) {
 // `project` (D-254), shapes count, shown or hidden, when it is true and never when false; a copy hidden by its own
 // `visible` counts only with its own `"project": true` (D-202). Copies a repeat
 // leaves out never count, nor do other projections.
+const PROJECTIONS = new Map(), GEO_IDS = new WeakMap();
+let geoIds = 0;
+const idOf = (g) => GEO_IDS.get(g) ?? (GEO_IDS.set(g, ++geoIds), geoIds);
 function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
   const p = m.project;
   need(p.of < nodeCount, `${p.at}/of`, `must be a node index 0..${nodeCount - 1}`);
@@ -4303,7 +5122,7 @@ function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
   let u = sub([1, 0, 0], scale(w, w[0]));
   if (JM.hypot(...u) < 1e-6) u = sub([0, 0, -1], scale(w, -w[2])); // looking along x: u is −z
   u = norm(u);
-  const v = cross(w, u), tris = [], geo = new Map();
+  const v = cross(w, u), tris = [], geo = new Map(), taken = [];
   // forced: what the nearest `project` above says (D-254); without one, shown shapes count
   const take = (r, forced, shown) => {
     if (!r.drawn) return;
@@ -4313,20 +5132,27 @@ function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
     const own = shown && !r.hidden, here = forced ?? own;
     if (here && r.mesh !== undefined && !skip.has(r.mesh)) {
       if (!geo.has(r.mesh)) geo.set(r.mesh, geometry(meshes[r.mesh]));
-      const { positions: q, indices: ix } = geo.get(r.mesh), M = mul(inv, r.world);
-      const at = (k) => {
-        const x = q[3 * k], y = q[3 * k + 1], z = q[3 * k + 2];
-        const s = [0, 1, 2].map((a) => M[a] * x + M[4 + a] * y + M[8 + a] * z + M[12 + a]);
-        return [dot(s, u), dot(s, v), dot(s, w)];
-      };
-      for (let t = 0; t < ix.length; t += 3) tris.push([at(ix[t]), at(ix[t + 1]), at(ix[t + 2])]);
+      taken.push([geo.get(r.mesh), mul(inv, r.world)]);
     }
     for (const k of r.kids) take(k, forced, own);
   };
   (function find(recs) { for (const r of recs) { if (r.i === p.of && !r.foreign) take(r, undefined, true); else find(r.kids); } })(tree);
+  // kept across reads by what it reads: the shapes (built shapes are the same objects while their recipe is) and their places
+  const key = JSON.stringify([p, m.depth, m.bevel, u, v, w, taken.map(([g, M]) => [idOf(g), M])]), kept = PROJECTIONS.get(key);
+  if (kept) return kept;
+  for (const [{ positions: q, indices: ix }, M] of taken) {
+    const at = (k) => {
+      const x = q[3 * k], y = q[3 * k + 1], z = q[3 * k + 2];
+      const s = [0, 1, 2].map((a) => M[a] * x + M[4 + a] * y + M[8 + a] * z + M[12 + a]);
+      return [dot(s, u), dot(s, v), dot(s, w)];
+    };
+    for (let t = 0; t < ix.length; t += 3) tris.push([at(ix[t]), at(ix[t + 1]), at(ix[t + 2])]);
+  }
   const pieces = tris.length ? traceRegion(tris, p) : [];
   const out = { type: 'extrude', pieces, frame: [u, v, w], depth: m.depth, ...(m.bevel && { bevel: m.bevel }) };
   try { geometry(out); } catch (err) { need(false, p.at, `its outline can't be built (${err.message.replace(/^\/: /, '')}); try a larger cell or line`); }
+  if (PROJECTIONS.size > 256) PROJECTIONS.clear(); // shortcut: dropped all at once, as HULLS
+  PROJECTIONS.set(key, out);
   return out;
 }
 
@@ -4475,7 +5301,15 @@ function joinGeometry(gs) {
   const indices = new Uint32Array(gs.reduce((s, g) => s + g.indices.length, 0));
   let at = 0, base = 0;
   for (const g of gs) { for (let k = 0; k < g.indices.length; k++) indices[at + k] = g.indices[k] + base; at += g.indices.length; base += g.positions.length / 3; }
-  return { positions: cat('positions', Float32Array), normals: cat('normals', Float32Array), uvs: cat('uvs', Float32Array), indices, faces: cat('faces', Uint32Array) };
+  const polys = new Uint32Array(indices.length / 3); // f67: each shape's own, after the ones before
+  let t0 = 0;
+  for (const g of gs) { const q = polysOf(g); for (let k = 0; k < q.length; k++) polys[t0 + k] = q[k] + t0; t0 += q.length; }
+  return { positions: cat('positions', Float32Array), normals: cat('normals', Float32Array), uvs: cat('uvs', Float32Array), indices, faces: cat('faces', Uint32Array), polys };
+}
+// Draft f67 (D-414): a geometry's polygon per triangle (triangles with one number are one polygon); none given, each
+// triangle is its own.
+function polysOf(g) {
+  return g.polys ?? Uint32Array.from({ length: g.indices.length / 3 }, (_, t) => t);
 }
 function framed(g, [u, v, w]) {
   for (const k of ['positions', 'normals']) {
@@ -4493,7 +5327,7 @@ function framed(g, [u, v, w]) {
 
 function lathe(l, scope, at) {
   need(isObj(l), at, 'must be an object');
-  only(l, ['profile', 'sides', 'caps', 'dents', 'thickness'], at);
+  only(l, ['profile', 'sides', 'caps', 'dents', 'thickness', 'angle'], at);
   const profile = pointList(l.profile, scope, `${at}/profile`);
   need(profile.length >= 2, `${at}/profile`, 'needs at least 2 points');
   profile.forEach((p, j) => {
@@ -4507,6 +5341,11 @@ function lathe(l, scope, at) {
   const sides = Math.min(256, Math.max(3, Math.round(l.sides === undefined ? 24 : num(l.sides, scope, `${at}/sides`))));
   const caps = capsOf(l.caps, `${at}/caps`);
   const m = { type: 'lathe', profile, sides, ...(caps && { caps }), ...dentsOf(l, scope, at, poly.reduce((a, q, i) => (i ? a + dist(q, poly[i - 1]) : 0), 0)) };
+  if (l.angle !== undefined) { // draft f74 (D-470..D-474): part of a turn
+    const a = num(l.angle, scope, `${at}/angle`);
+    need(a > 0 && a <= 360, `${at}/angle`, `must be more than 0 and at most 360, is ${a}`);
+    if (a < 360) { m.angle = a; need(!m.thickness, `${at}/thickness`, 'cannot go with an angle below 360'); }
+  }
   const open = (i, end) => poly[i][0] > 1e-9 && capKind(caps, end) === 'none';
   need(!m.thickness || open(0, 'start') || open(poly.length - 1, 'end'), `${at}/thickness`, 'needs an open end (r > 0, caps "none")');
   return m;
@@ -4574,6 +5413,7 @@ function superellipsoidGeometry({ radius: [a, b, c], exponents: [e1, e2], sides:
     const p = k * w + j, p1 = p + 1, q = p + w, q1 = p1 + w;
     indices.push(p, p1, q1, p, q1, q);
   }
+  const polys = Array.from({ length: indices.length / 3 }, (_, t) => t - (t % 2)); // f67: quads
   const home = (i) => (i % w === n ? i - n : i), normals = new Array(positions.length).fill(0);
   for (let k = 0; k < indices.length; k += 3) {
     const [p, q, r] = [indices[k], indices[k + 1], indices[k + 2]], f = cross(sub(at(q), at(p)), sub(at(r), at(p)));
@@ -4581,7 +5421,7 @@ function superellipsoidGeometry({ radius: [a, b, c], exponents: [e1, e2], sides:
   }
   for (let i = 0; i < normals.length; i += 3) normals.splice(i, 3, ...norm(normals.slice(3 * home(i / 3), 3 * home(i / 3) + 3)));
   for (let j = 0; j < w; j++) { normals.splice(3 * j, 3, 0, -1, 0); normals.splice(3 * (rows * w + j), 3, 0, 1, 0); }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: new Uint32Array(indices.length / 3) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: new Uint32Array(indices.length / 3), polys: Uint32Array.from(polys) };
 }
 
 // The open profile as a polyline (the closing edge left out), the polyline indices of its inner corners, and
@@ -4595,13 +5435,13 @@ const closeOnAxis = (poly) => [...poly, [0, poly[poly.length - 1][1]], [0, poly[
 // A strip of rings per run of the profile between corners (so normals split there), each ring closed by a seam
 // copy of its point 0; normals square to the profile. uv as a loft's (D-80): u round the ring, v along the profile.
 function latheGeometry(m, fit = true) {
-  const { poly, hard, starts } = profileLine(m.profile), n = m.sides, w = n + 1;
-  const one = m.kind === 'sphere' || m.kind === 'capsule', E = one ? 1 : m.profile.length - 1, faces = []; // f62: a strip per profile edge, then start and end
+  const { poly, hard, starts } = profileLine(m.profile), A = (m.angle ?? 360) * Math.PI / 180, n = m.angle ? Math.max(1, Math.ceil(m.sides * m.angle / 360)) : m.sides, w = n + 1;
+  const one = m.kind === 'sphere' || m.kind === 'capsule', E = one ? 1 : m.profile.length - 1, faces = [], polys = []; // f62: a strip per profile edge, then start and end
   const edgeAt = (i) => (one ? 0 : starts.findLastIndex((st) => st <= i));
   const out = area(closeOnAxis(poly)) > 0; // counter-clockwise round the solid: quads as listed face out
   const along = [0];
   for (let i = 1; i < poly.length; i++) along.push(along[i - 1] + dist(poly[i], poly[i - 1]));
-  const L = along[along.length - 1], ang = (j) => (2 * Math.PI * j) / n;
+  const L = along[along.length - 1], ang = (j) => (A * j) / n;
   const positions = [], normals = [], uvs = [], indices = [], tu = [];
   const cuts = [0, ...hard, poly.length - 1];
   for (let c = 0; c + 1 < cuts.length; c++) {
@@ -4612,24 +5452,40 @@ function latheGeometry(m, fit = true) {
         const [r, y] = poly[i], a = ang(j), cs = JM.cos(a), sn = JM.sin(a);
         positions.push(r * cs, y, -r * sn); normals.push(nr * cs, ny, -nr * sn);
         uvs.push(fit ? j / n : r * a, fit ? along[i] / L : along[i]);
-        tu.push([along[i] / L, j / n, 2 * Math.PI * r]);
+        tu.push([along[i] / L, j / n, A * r]);
       }
     }
     for (let i = 0; i < e - s; i++) for (let j = 0; j < n; j++) {
       const a = first + i * w + j, a1 = a + 1, b = a + w, b1 = a1 + w;
-      indices.push(...(out ? [a, a1, b1, a, b1, b] : [a, b1, a1, a, b, b1])); faces.push(edgeAt(s + i), edgeAt(s + i));
+      polys.push(faces.length, faces.length); indices.push(...(out ? [a, a1, b1, a, b1, b] : [a, b1, a1, a, b, b1])); faces.push(edgeAt(s + i), edgeAt(s + i));
     }
   }
   // Flat caps at ends off the axis, facing away from the solid; coordinates as a loft cap's.
   for (const [i, end, s] of [[0, 'start', out ? -1 : 1], [poly.length - 1, 'end', out ? 1 : -1]]) {
     const [r, y] = poly[i];
     if (r < 1e-9 || capKind(m.caps, end) !== 'flat') continue;
-    const first = positions.length / 3, ring = Array.from({ length: n }, (_, j) => [r * JM.cos(ang(j)), r * JM.sin(ang(j))]);
+    const k = m.angle ? n + 1 : n, ring = Array.from({ length: k }, (_, j) => [r * JM.cos(ang(j)), r * JM.sin(ang(j))]); // part of a turn: a sector, its centre last
+    if (m.angle) ring.push([0, 0]);
+    const first = positions.length / 3;
     for (const [u, v] of ring) { positions.push(u, y, -v); normals.push(0, s, 0); tu.push(null); }
     uvs.push(...planarUv(ring.map(([u, v]) => [s * u, v]), fit).flat());
-    for (let j = 1; j + 1 < n; j++) { indices.push(...(s > 0 ? [0, j, j + 1] : [0, j + 1, j]).map((k) => first + k)); faces.push(end === 'start' ? E : E + 1); } // a fan faces +y
+    const p0 = faces.length, c = m.angle ? k : 0; // the fan's hub: the axis for a sector, else point 0
+    for (let j = m.angle ? 0 : 1; j + 1 < k; j++) { polys.push(p0); indices.push(...(s > 0 ? [c, j, j + 1] : [c, j + 1, j]).map((q) => first + q)); faces.push(end === 'start' ? E : E + 1); } // a fan faces +y
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), tu, length: L };
+  if (m.angle) { // f74 (D-473): the cut ends, the profile closed on the axis, flat at θ = 0 (from) and θ = angle (to)
+    const loop = closeOnAxis(poly).filter((p, i, l) => dist(p, l[(i + 1) % l.length]) > 1e-12), ccw = area(loop) > 0 ? loop : [...loop].reverse(), tris = triangulate([ccw]);
+    for (const [th, f, nrm] of [[0, E + 2, [0, 0, 1]], [A, E + 3, [-JM.sin(A), 0, -JM.cos(A)]]]) {
+      const first = positions.length / 3, cs = JM.cos(th), sn = JM.sin(th), p0 = faces.length;
+      for (const [r, y] of ccw) { positions.push(r * cs, y, -r * sn); normals.push(...nrm); tu.push(null); }
+      uvs.push(...planarUv(ccw.map(([r, y]) => [th ? -r : r, y]), fit).flat());
+      for (let t = 0; t < tris.length; t += 3) {
+        const q = [tris[t], tris[t + 1], tris[t + 2]].map((x) => first + x), P = (i) => [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]];
+        if (dot(cross(sub(P(q[1]), P(q[0])), sub(P(q[2]), P(q[0]))), nrm) < 0) q.reverse();
+        polys.push(p0); indices.push(...q); faces.push(f);
+      }
+    }
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys), tu, length: L };
 }
 
 // Draft f27 (D-140): each dent moves the side's vertices against their undented normal by depth·f(s), s the
@@ -4638,7 +5494,7 @@ function latheGeometry(m, fit = true) {
 // faces again, kept apart where they were split (corners, cap edges).
 const FALL = { smooth: (s) => JM.pow(1 - s * s, 2), sphere: (s) => Math.sqrt(1 - s * s), linear: (s) => 1 - s };
 const posKey = (p, i) => `${Math.round(p[3 * i] * 1e6)},${Math.round(p[3 * i + 1] * 1e6)},${Math.round(p[3 * i + 2] * 1e6)}`;
-function dent({ positions, normals, uvs, indices, faces }, dents, tu, length) {
+function dent({ positions, normals, uvs, indices, faces, polys }, dents, tu, length) {
   const N = positions.length / 3, move = new Map(), pos = Float32Array.from(positions);
   for (let i = 0; i < N; i++) {
     if (!tu[i]) continue;
@@ -4661,7 +5517,7 @@ function dent({ positions, normals, uvs, indices, faces }, dents, tu, length) {
   }
   const nrm = new Float32Array(3 * N);
   for (let i = 0; i < N; i++) nrm.set(norm(sums.get(group[i]) ?? [normals[3 * i], normals[3 * i + 1], normals[3 * i + 2]]), 3 * i);
-  return { positions: pos, normals: nrm, uvs, indices, faces };
+  return { positions: pos, normals: nrm, uvs, indices, faces, polys };
 }
 
 // Draft f27 (D-142): a wall w thick. The inner surface is every vertex moved inward: where faces meet at a crease (a
@@ -4670,7 +5526,7 @@ function dent({ positions, normals, uvs, indices, faces }, dents, tu, length) {
 function shell(g, w, F) {
   if (!w) return g;
   const { positions: P, normals: Nm, uvs, indices: I } = g, N = P.length / 3, tris = I.length / 3; // F: the inside's face (f62), the rim's F + 1
-  const faces = [...g.faces];
+  const faces = [...g.faces], polys = [...polysOf(g)];
   const key = Array.from({ length: N }, (_, i) => posKey(P, i)), dirs = new Map();
   for (let i = 0; i < N; i++) {
     const n = [Nm[3 * i], Nm[3 * i + 1], Nm[3 * i + 2]], d = dirs.get(key[i]) ?? [];
@@ -4689,7 +5545,7 @@ function shell(g, w, F) {
     normals.push(-Nm[3 * i], -Nm[3 * i + 1], -Nm[3 * i + 2]); uv.push(uvs[2 * i], uvs[2 * i + 1]);
   }
   for (let k = 0; k < I.length; k += 3) indices.push(N + I[k], N + I[k + 2], N + I[k + 1]);
-  for (let k = 0; k < tris; k++) faces.push(F);
+  for (let k = 0; k < tris; k++) { faces.push(F); polys.push(polys[k] + tris); } // the inside: the outside's polygons
   // Open edges: an edge between two places used by one triangle only (seam and corner copies share their places).
   const edges = new Map();
   for (let k = 0; k < I.length; k += 3) for (let e = 0; e < 3; e++) {
@@ -4702,9 +5558,9 @@ function shell(g, w, F) {
     if (n !== 1 || key[a] === key[b]) continue;
     const f = norm(cross(sub(at(a), at(b)), sub(at(N + a), at(b)))), first = positions.length / 3;
     for (const i of [b, a, N + a, N + b]) { positions.push(...at(i)); normals.push(...f); uv.push(uvs[2 * (i % N)], uvs[2 * (i % N) + 1]); }
-    indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(F + 1, F + 1);
+    polys.push(faces.length, faces.length); indices.push(first, first + 1, first + 2, first, first + 2, first + 3); faces.push(F + 1, F + 1);
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uv), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uv), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
 }
 
 // Triangles over loops[0] (counter-clockwise) minus the other loops (clockwise), as indices into all loops' points
@@ -4857,8 +5713,51 @@ function frameQuat([m00, m10, m20], [m01, m11, m21], [m02, m12, m22]) {
 }
 const qmul = ([ax, ay, az, aw], [bx, by, bz, bw]) => [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz];
 
-// The t of every ring a loft builds: `steps` evenly, and each section's.
-const ringTs = (m) => [...new Set([...Array.from({ length: m.steps + 1 }, (_, i) => i / m.steps), ...m.sections.map((s) => s.t)])].sort((a, b) => a - b);
+// The t of every ring a loft builds: `steps` evenly, and each section's. D-597: a section inside the curve has a ring of
+// its own even where an even ring stands at its t (the band between them is flat), so the count never depends on values.
+const evenTs = (m) => [...Array.from({ length: m.steps + 1 }, (_, i) => i / m.steps), ...new Set(m.sections.map((s) => s.t).filter((t) => t > 0 && t < 1))].sort((a, b) => a - b);
+const ringTs = (m) => (m.tolerance || m.angle ? thinTs(m) : evenTs(m));
+// Draft f69 (D-431..D-438): the even rings thinned, Douglas–Peucker over whole rings: between two kept rings (the ends
+// and the sections' are always kept) the ring whose points lie farthest from the straight runs between the kept
+// rings' same points is kept while that gap is over `tolerance`; then, while the path turns more than `angle`
+// between them, the middle ring. Rings measured as built, dents and all (D-436, D-438).
+function thinTs(m) {
+  const ts = evenTs(m), curve = loftCurve(m), length = curveLength(curve), rings = new Map();
+  const ring = (i) => {
+    if (rings.has(i)) return rings.get(i);
+    const t = ts[i], r = loftRing(m, t), f = loftFrame(curve, t), n = r.length, round = [0];
+    for (let j = 1; j <= n; j++) round.push(round[j - 1] + dist(r[j % n], r[j - 1]));
+    const pts = r.map(([u, v], j) => {
+      let d = 0;
+      for (const q of m.dents ?? []) {
+        const uu = round[n] > 0 ? round[j] / round[n] : j / n, du = ((((uu - q.u) % 1) + 1.5) % 1) - 0.5;
+        const sd = JM.hypot(((t - q.t) * length) / q.radius[0], (du * round[n]) / q.radius[1]);
+        if (sd < 1) d += q.depth * FALL[q.falloff](sd);
+      }
+      const a = r[(j + n - 1) % n], b = r[(j + 1) % n], o = norm([b[1] - a[1], a[0] - b[0], 0]); // outward: the ring runs counter-clockwise
+      return [0, 1, 2].map((k) => f.p[k] + (u - d * o[0]) * f.x[k] + (v - d * o[1]) * f.y[k]);
+    });
+    rings.set(i, { pts, z: f.z });
+    return rings.get(i);
+  };
+  const gap = (p, a, b) => { const ab = sub(b, a), l2 = dot(ab, ab), s = l2 > 0 ? Math.min(1, Math.max(0, dot(sub(p, a), ab) / l2)) : 0; return dist(p, add3(a, scale(ab, s))); };
+  const turn = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += JM.acos(Math.min(1, Math.max(-1, dot(ring(i).z, ring(i + 1).z)))) * 180 / Math.PI; return s; };
+  const keep = new Set([0, ts.length - 1, ...m.sections.map((x) => ts.indexOf(x.t))]);
+  const span = (a, b) => {
+    if (b - a < 2) return;
+    let worst = -1, we = -1;
+    if (m.tolerance) for (let i = a + 1; i < b; i++) {
+      const A = ring(a).pts, B = ring(b).pts, e = Math.max(...ring(i).pts.map((p, j) => gap(p, A[j], B[j])));
+      if (e > we) { we = e; worst = i; }
+    }
+    const k = m.tolerance && we > m.tolerance ? worst : m.angle && turn(a, b) > m.angle ? (a + b) >> 1 : -1;
+    if (k < 0) return;
+    keep.add(k); span(a, k); span(k, b);
+  };
+  const fixed = [...keep].sort((x, y) => x - y);
+  for (let i = 0; i + 1 < fixed.length; i++) span(fixed[i], fixed[i + 1]);
+  return [...keep].sort((x, y) => x - y).map((i) => ts[i]);
+}
 // Draft f43 Q-3: a loft's [su, sv] at t: as evaluated at a ring's t, linear between rings; [1, 1] without `scale`.
 function scaleAt(m, t) {
   const S = m.scale;
@@ -4870,10 +5769,12 @@ function scaleAt(m, t) {
 }
 const scaled = (ring, [su, sv]) => (su === 1 && sv === 1 ? ring : ring.map(([u, v]) => [u * su, v * sv]));
 // A loft's ring at t as its geometry builds it: resampled, scaled, turned, counter-clockwise (so the surface faces out).
+const LOFT_RINGS = new WeakMap(); // per evaluated loft: what every ring shares (sections sorted, spans, winding)
 function loftRing(m, t) {
-  const sorted = [...m.sections].sort((a, b) => a.t - b.t), spans = edgeSpans(sorted, m.sides);
-  const { points, twist } = blendAt(sorted, m.blend, t, m.closed), ring = turn(scaled(resample(points, spans), scaleAt(m, t)), twist);
-  return area(outline(sorted[0].points)) > 0 ? ring : [ring[0], ...ring.slice(1).reverse()];
+  let L = LOFT_RINGS.get(m);
+  if (!L) { const sorted = [...m.sections].sort((a, b) => a.t - b.t); L = { sorted, spans: edgeSpans(sorted, m.sides), ccw: area(outline(sorted[0].points)) > 0 }; LOFT_RINGS.set(m, L); }
+  const { points, twist } = blendAt(L.sorted, m.blend, t, m.closed), ring = turn(scaled(resample(points, L.spans), scaleAt(m, t)), twist);
+  return L.ccw ? ring : [ring[0], ...ring.slice(1).reverse()];
 }
 // D-100, D-275: the centre [u, v] a dome over this ring shrinks toward, and its vertices' mean distance R from it.
 export function domeBase(ring) {
@@ -4925,10 +5826,10 @@ function loftGeometry(m, fit = true) {
       uvs.push(fit ? share(j) : round[j], fit ? (m.capDepth ? vv / total : t) : vv);
     });
   });
-  const E = spans.length, edgeOf = spans.flatMap((c, e) => Array(c).fill(e)), faces = []; // f62: strip e per section edge, then start and end
+  const E = spans.length, edgeOf = spans.flatMap((c, e) => Array(c).fill(e)), faces = [], polys = []; // f62: strip e per section edge, then start and end
   for (let r = 0; r < rows.length - 1; r++) for (let j = 0; j < n; j++) {
     const a = r * w + j, a1 = a + 1, b = a + w, b1 = a1 + w, f = r < r0 ? E : r >= r1 ? E + 1 : edgeOf[j];
-    indices.push(a, a1, b1, a, b1, b); faces.push(f, f);
+    polys.push(faces.length, faces.length); indices.push(a, a1, b1, a, b1, b); faces.push(f, f);
   }
   // Smooth normals on the side: area-weighted face normals summed per vertex, the seam's two copies together, and
   // a closed loft's last ring with its first (D-93).
@@ -4950,9 +5851,10 @@ function loftGeometry(m, fit = true) {
     const first = positions.length / 3, tris = triangulate([rings[r]]), row = r ? r1 : r0;
     for (let j = 0; j < n; j++) { positions.push(...at(row * w + j)); normals.push(...scale(frames[r].z, s)); }
     uvs.push(...planarUv(rings[r].map(([u, v]) => [s * u, v]), fit).flat());
-    for (let k = 0; k < tris.length; k += 3) { indices.push(...(s < 0 ? [tris[k], tris[k + 2], tris[k + 1]] : tris.slice(k, k + 3)).map((i) => first + i)); faces.push(s < 0 ? E : E + 1); }
+    const p0 = faces.length;
+    for (let k = 0; k < tris.length; k += 3) { polys.push(p0); indices.push(...(s < 0 ? [tris[k], tris[k + 2], tris[k + 1]] : tris.slice(k, k + 3)).map((i) => first + i)); faces.push(s < 0 ? E : E + 1); }
   }
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), tu, length };
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys), tu, length };
 }
 
 const CURVE_STEPS = 16; // polygon edges per bezier edge
@@ -4988,6 +5890,7 @@ const inHandle = (p) => (p.length === 6 ? [p[4], p[5]] : [-(p[2] ?? 0), -(p[3] ?
 // Section points as [u, v, ou, ov, iu, iv] (a corner has zero handles; a point whose handles are opposite comes back
 // as [u, v, hu, hv]), and twist, at t: held before the first and after the
 // last section; between them blended linearly or by centripetal Catmull-Rom over the sections (D-35, D-41, D-42).
+const FULL = new WeakMap(); // a section's points as numbers, per points array
 function blendAt(sorted, blend, t, closed) {
   // Closed (D-93): the sections go on round the seam, two before t 0 and two after t 1, so t 0 and t 1 blend alike.
   if (closed && sorted.length > 1) {
@@ -4997,7 +5900,8 @@ function blendAt(sorted, blend, t, closed) {
   const n = sorted.length, j = sorted.findIndex((s) => s.t > t);
   // The in handle is blended as its offset from the mirrored out handle, zero for symmetric points, so it leaves
   // the centripetal knots of 4-number sections as they were.
-  const full = (s) => s.points.flatMap((p) => { const [iu, iv] = inHandle(p); return [p[0], p[1], p[2] ?? 0, p[3] ?? 0, iu + (p[2] ?? 0), iv + (p[3] ?? 0)]; }).concat([s.twist]);
+  const nums = (pts) => FULL.get(pts) ?? FULL.set(pts, pts.flatMap((p) => { const [iu, iv] = inHandle(p); return [p[0], p[1], p[2] ?? 0, p[3] ?? 0, iu + (p[2] ?? 0), iv + (p[3] ?? 0)]; })).get(pts);
+  const full = (s) => nums(s.points).concat([s.twist]);
   const pt = (p) => (Math.abs(p[4]) + Math.abs(p[5]) < 1e-12 ? p.slice(0, 4) : [...p.slice(0, 4), p[4] - p[2], p[5] - p[3]]);
   const out = (v) => ({ points: Array.from({ length: (v.length - 1) / 6 }, (_, k) => pt(v.slice(6 * k, 6 * k + 6))), twist: v[v.length - 1] });
   if (j <= 0) return out(full(sorted[j < 0 ? n - 1 : 0]));
@@ -5011,15 +5915,16 @@ function blendAt(sorted, blend, t, closed) {
   };
   const mix = (tw) => (blend === 'smooth'
     ? catmullRom(at(j - 2, tw), at(j - 1, tw), at(j, tw), at(j + 1, tw), f)
-    : at(j - 1, tw).map((c, q) => c + (at(j, tw)[q] - c) * f));
+    : ((B) => at(j - 1, tw).map((c, q) => c + (B[q] - c) * f))(at(j, tw)));
   return out([...mix(false), ...mix(true)]);
 }
 
 // Points per edge: `sides` in all, each edge by its mean share of the perimeter over the sections (at least 1).
+// D-597: `sides` split over the edges by their count, not their lengths, so a value that changes a section's shape keeps
+// every ring's vertex count (a morph needs the same triangles). Edge e gets the vertices between e/E and (e+1)/E of sides.
 function edgeSpans(sections, sides) {
-  const shares = sections.map((s) => { const L = edges(s.points).map(polyLength), sum = L.reduce((a, b) => a + b, 0); return L.map((x) => x / sum); });
-  // + 1e-9: equal spans round alike despite float error (a quarter of 6 is 1.5 or 1.4999...).
-  return shares[0].map((_, e) => Math.max(1, Math.round((sides * shares.reduce((a, s) => a + s[e], 0)) / shares.length + 1e-9)));
+  const E = sections[0].points.length, at = (e) => Math.floor((sides * e) / E + 1e-9); // + 1e-9: e/E of sides exact despite float error
+  return Array.from({ length: E }, (_, e) => Math.max(1, at(e + 1) - at(e)));
 }
 
 // Each edge (point k to point k + 1) as an open polyline from its start to its end.
@@ -5151,22 +6056,105 @@ const namesIn = (src) => { const t = src.match(TOKENS) ?? []; return t.filter((w
 // (D-212) as a string. Operators and built-ins work per component on vec4s, a number standing for every component;
 // each vec4 is clamped to 0..1. Text takes only +, ==, !=, pick and the text functions.
 const TOKS = new Map(); // src -> its tokens: a clip bake evaluates the same sources at every key
+// src -> its compiled form, (scope) => value, or null when it does not parse: the interpreter then gives the error, so
+// an expression's errors stay as they were, in the order they were met (a name unknown before a syntax error after it).
+const COMPILED = new Map();
 export function evaluate(src, scope) {
+  let f = COMPILED.get(src);
+  if (f === undefined) { if (COMPILED.size > 50000) COMPILED.clear(); COMPILED.set(src, (f = compileExpression(src))); } // editing makes new sources forever
+  const v = f ? f(scope) : interpret(src, scope);
+  if (typeof v !== 'string' && ![v].flat().every(Number.isFinite)) throw new Error(`"${src}": is not a finite number`);
+  return v;
+}
+const noText = (src, args, what) => { const t = args.find((a) => typeof a === 'string'); if (t !== undefined) throw new Error(`"${src}": ${what} takes numbers or colors, not text '${t}'`); return args; };
+// A GLSL swizzle: one letter gives a number, four a vec4; letters rgba or xyzw, not both
+function swizzle(src, v, s) {
+  const set = /^[rgba]+$/.test(s) ? 'rgba' : /^[xyzw]+$/.test(s) ? 'xyzw' : null;
+  if (!Array.isArray(v) || !set || (s.length !== 1 && s.length !== 4)) throw new Error(`"${src}": ".${s}" needs a color (vec4) and 1 or 4 of the letters rgba or xyzw`);
+  const c = [...s].map((l) => v[set.indexOf(l)]);
+  return c.length === 1 ? c[0] : c;
+}
+const ARITH = { '*': (a, b) => a * b, '/': (a, b) => a / b, '+': (a, b) => a + b, '-': (a, b) => a - b };
+// A recipe function (draft f43 Q-2): its body sees its arguments, the parameters, vars and functions
+function callUser(src, scope, name, user, args) {
+  if (args.length !== user.args.length) throw new Error(`"${src}": ${name} takes ${user.args.length} arguments, got ${args.length}`);
+  const s = Object.create(scope[ROOT]);
+  user.args.forEach((a, k) => { s[a] = args[k]; });
+  try { return evaluate(user.body, s); } catch (err) { throw new Error(`"${src}": in ${name}: ${err.message}`); }
+}
+// A built-in function f of FUNCS on its evaluated arguments.
+function callBuiltin(src, scope, name, f, args) {
+  if (name === 'pick') { // D-210: the argument at floor(i), clamped to the list; any value kind
+    if (args.length < 2) throw new Error(`"${src}": pick takes an index and at least 1 value, got ${args.length} arguments`);
+    if (typeof args[0] !== 'number' || Number.isNaN(args[0])) throw new Error(`"${src}": pick's index must be a number`);
+    return args[1 + Math.min(Math.max(Math.floor(args[0]), 0), args.length - 2)];
+  }
+  if (name === 'hit') { // draft f43 Q-1: distance along a ray to a recipe mesh, in its own frame, or -1
+    if (args.length !== 7) throw new Error(`"${src}": hit takes a mesh and 6 numbers (x, y, z, dx, dy, dz), got ${args.length} arguments`);
+    if (args.slice(1).some((a) => typeof a !== 'number')) throw new Error(`"${src}": hit takes numbers after the mesh`);
+    if (!scope[HIT]) throw new Error(`"${src}": hit needs a document`);
+    try { return scope[HIT](args[0], args.slice(1, 4), args.slice(4)); } catch (err) { throw new Error(`"${src}": ${err.message}`); }
+  }
+  if (name === 'distance' || name === 'bound') { // draft f83: the signed distance from a point to a recipe mesh; its box
+    const n = name === 'distance' ? 4 : 3;
+    if (args.length !== n) throw new Error(`"${src}": ${name} takes a mesh and ${n - 1} numbers (${name === 'distance' ? 'x, y, z' : 'axis 0..2, f: 0 min, 0.5 centre, 1 max'}), got ${args.length} arguments`);
+    if (args.slice(1).some((a) => typeof a !== 'number')) throw new Error(`"${src}": ${name} takes numbers after the mesh`);
+    if (!scope[HIT]) throw new Error(`"${src}": ${name} needs a document`);
+    try { return scope[HIT](args[0], name === 'distance' ? args.slice(1) : args[1], args[2], name); } catch (err) { throw new Error(`"${src}": ${err.message}`); }
+  }
+  const arity = name === 'atan' ? [1, 2] : name === 'hash' ? [1, 2, 3] : [f.length];
+  if (!arity.includes(args.length)) throw new Error(`"${src}": ${name} takes ${arity.join(' or ')} arguments, got ${args.length}`);
+  noText(src, args, name);
+  if (name === 'roman') { // D-212: standard subtractive form, 1..3999
+    const n = args[0];
+    if (!Number.isInteger(n) || n < 1 || n > 3999) throw new Error(`"${src}": roman takes a whole number 1..3999, got ${n}`);
+    return f(n);
+  }
+  if (name === 'vec4' && args.some(Array.isArray)) throw new Error(`"${src}": vec4 takes 4 numbers`);
+  if (name === 'hash' && args.some(Array.isArray)) throw new Error(`"${src}": hash takes numbers, not a color (vec4)`); // D-95: scalars only
+  return name === 'vec4' || name === 'hash' ? f(...args) : each(f, args);
+}
+// D-212: name(p), a choice parameter's option name
+function optionName(src, scope, p) {
+  if (!scope[CHOICES]?.[p]) throw new Error(`"${src}": name takes a choice parameter`);
+  return scope[CHOICES][p][scope[p]];
+}
+// Draft f21: a comparison of two numbers is 1 or 0, as a bool parameter (D-47). Draft f24 (D-115): a side of == or !=
+// may be text (D-212: any text value) or a lone choice parameter. `more`: another comparison follows (an error).
+function compareSides(src, a, op, b, more) {
+  if (a.text !== undefined || b.text !== undefined) {
+    if (op !== '==' && op !== '!=') throw new Error(`"${src}": ${op} compares numbers; text takes == or !=`);
+    const name = (x, o) => {
+      if (x.text !== undefined) return x.text;
+      if (!x.choice) throw new Error(`"${src}": text compares with text or a choice parameter, not a number or color`);
+      if (!x.options.includes(o.text)) throw new Error(`"${src}": "${o.text}" is not an option of ${x.choice} (${JSON.stringify(x.options)})`);
+      return x.options[x.index];
+    };
+    const eq = name(a, b) === name(b, a);
+    if (more) throw new Error(`"${src}": a comparison of a comparison needs parentheses`);
+    return (op === '==') === eq ? 1 : 0;
+  }
+  if (a.choice) a = a.index;
+  if (b.choice) b = b.index;
+  if (Array.isArray(a) || Array.isArray(b)) throw new Error(`"${src}": ${op} compares numbers, not a color (vec4)`);
+  if (more) throw new Error(`"${src}": a comparison of a comparison needs parentheses`);
+  return CMP[op](a, b) ? 1 : 0;
+}
+const sideOf = (v) => (typeof v === 'string' ? { text: v } : v);
+const sideValue = (a) => (a.choice ? a.index : a.text ?? a);
+// A side's tokens are one lone name: then it may be a choice parameter (decided at evaluation, by the scope).
+const loneAt = (toks, i) => { const nx = toks[i + 1]; return nx === undefined || nx in CMP || nx === ')' || nx === ','; };
+
+// The interpreter: an expression's value read straight off its tokens. Used for the sources that do not compile.
+function interpret(src, scope) {
   let toks = TOKS.get(src);
-  if (!toks) { if (TOKS.size > 50000) TOKS.clear(); TOKS.set(src, (toks = src.match(TOKENS) ?? [])); } // editing makes new sources forever
+  if (!toks) { if (TOKS.size > 50000) TOKS.clear(); TOKS.set(src, (toks = src.match(TOKENS) ?? [])); }
   let i = 0;
   const peek = () => toks[i], take = () => toks[i++];
-  const noText = (args, what) => { const t = args.find((a) => typeof a === 'string'); if (t !== undefined) throw new Error(`"${src}": ${what} takes numbers or colors, not text '${t}'`); return args; };
   const atom = () => {
-    if (peek() === '-') { take(); return each((x) => -x, noText([atom()], 'unary -')); }
+    if (peek() === '-') { take(); return each((x) => -x, noText(src, [atom()], 'unary -')); }
     let v = primary();
-    while (peek() === '.') { // a GLSL swizzle: one letter gives a number, four a vec4; letters rgba or xyzw, not both
-      take();
-      const s = take() ?? '', set = /^[rgba]+$/.test(s) ? 'rgba' : /^[xyzw]+$/.test(s) ? 'xyzw' : null;
-      if (!Array.isArray(v) || !set || (s.length !== 1 && s.length !== 4)) throw new Error(`"${src}": ".${s}" needs a color (vec4) and 1 or 4 of the letters rgba or xyzw`);
-      const c = [...s].map((l) => v[set.indexOf(l)]);
-      v = c.length === 1 ? c[0] : c;
-    }
+    while (peek() === '.') { take(); v = swizzle(src, v, take() ?? ''); }
     return v;
   };
   const primary = () => {
@@ -5183,98 +6171,123 @@ export function evaluate(src, scope) {
     }
     throw new Error(`"${src}": unexpected "${t}"`);
   };
+  const args = (name) => {
+    const out = [];
+    if (peek() !== ')') do out.push(compare()); while (peek() === ',' && take());
+    if (take() !== ')') throw new Error(`"${src}": missing ) after ${name}(`);
+    return out;
+  };
   const call = (name) => {
     const user = scope[USER]?.[name];
-    if (user) { // draft f43 Q-2: a recipe function; its body sees its arguments, the parameters, vars and functions
-      take(); // (
-      const args = [];
-      if (peek() !== ')') do args.push(compare()); while (peek() === ',' && take());
-      if (take() !== ')') throw new Error(`"${src}": missing ) after ${name}(`);
-      if (args.length !== user.args.length) throw new Error(`"${src}": ${name} takes ${user.args.length} arguments, got ${args.length}`);
-      const s = Object.create(scope[ROOT]);
-      user.args.forEach((a, k) => { s[a] = args[k]; });
-      try { return evaluate(user.body, s); } catch (err) { throw new Error(`"${src}": in ${name}: ${err.message}`); }
-    }
+    if (user) { take(); return callUser(src, scope, name, user, args(name)); }
     const f = Object.hasOwn(FUNCS, name) ? FUNCS[name] : undefined;
     if (!f) throw new Error(`"${src}": unknown function "${name}"`);
     take(); // (
-    if (name === 'name') { // D-212: a choice parameter's option name
-      const p = take();
-      if (!scope[CHOICES]?.[p] || take() !== ')') throw new Error(`"${src}": name takes a choice parameter`);
-      return scope[CHOICES][p][scope[p]];
-    }
-    const args = [];
-    if (peek() !== ')') do args.push(compare()); while (peek() === ',' && take());
-    if (take() !== ')') throw new Error(`"${src}": missing ) after ${name}(`);
-    if (name === 'pick') { // D-210: the argument at floor(i), clamped to the list; any value kind
-      if (args.length < 2) throw new Error(`"${src}": pick takes an index and at least 1 value, got ${args.length} arguments`);
-      if (typeof args[0] !== 'number' || Number.isNaN(args[0])) throw new Error(`"${src}": pick's index must be a number`);
-      return args[1 + Math.min(Math.max(Math.floor(args[0]), 0), args.length - 2)];
-    }
-    if (name === 'hit') { // draft f43 Q-1: distance along a ray to a recipe mesh, in its own frame, or -1
-      if (args.length !== 7) throw new Error(`"${src}": hit takes a mesh and 6 numbers (x, y, z, dx, dy, dz), got ${args.length} arguments`);
-      if (args.slice(1).some((a) => typeof a !== 'number')) throw new Error(`"${src}": hit takes numbers after the mesh`);
-      if (!scope[HIT]) throw new Error(`"${src}": hit needs a document`);
-      try { return scope[HIT](args[0], args.slice(1, 4), args.slice(4)); } catch (err) { throw new Error(`"${src}": ${err.message}`); }
-    }
-    const arity = name === 'atan' ? [1, 2] : name === 'hash' ? [1, 2, 3] : [f.length];
-    if (!arity.includes(args.length)) throw new Error(`"${src}": ${name} takes ${arity.join(' or ')} arguments, got ${args.length}`);
-    noText(args, name);
-    if (name === 'roman') { // D-212: standard subtractive form, 1..3999
-      const n = args[0];
-      if (!Number.isInteger(n) || n < 1 || n > 3999) throw new Error(`"${src}": roman takes a whole number 1..3999, got ${n}`);
-      return f(n);
-    }
-    if (name === 'vec4' && args.some(Array.isArray)) throw new Error(`"${src}": vec4 takes 4 numbers`);
-    if (name === 'hash' && args.some(Array.isArray)) throw new Error(`"${src}": hash takes numbers, not a color (vec4)`); // D-95: scalars only
-    return name === 'vec4' || name === 'hash' ? f(...args) : each(f, args);
+    if (name === 'name') { const p = take(); if (!scope[CHOICES]?.[p] || take() !== ')') throw new Error(`"${src}": name takes a choice parameter`); return optionName(src, scope, p); }
+    return callBuiltin(src, scope, name, f, args(name));
   };
-  const ops = { '*': (a, b) => a * b, '/': (a, b) => a / b, '+': (a, b) => a + b, '-': (a, b) => a - b };
-  const product = () => { let v = atom(); while (peek() === '*' || peek() === '/') { const o = take(); v = each(ops[o], noText([v, atom()], o)); } return v; };
+  const product = () => { let v = atom(); while (peek() === '*' || peek() === '/') { const o = take(); v = each(ARITH[o], noText(src, [v, atom()], o)); } return v; };
   const sum = () => {
     let v = product();
     while (peek() === '+' || peek() === '-') {
       const o = take(), w = product();
       if (o === '+' && typeof v === 'string' && typeof w === 'string') v += w; // D-212: + joins two texts
-      else v = each(ops[o], noText([v, w], o));
+      else v = each(ARITH[o], noText(src, [v, w], o));
     }
     return v;
   };
-  // Draft f21: a comparison of two numbers is 1 or 0, as a bool parameter (D-47); one per level, as in GLSL.
-  // Draft f24 (D-115): a side of == or != may be text (D-212: any text value) or a lone choice parameter.
   const side = () => {
-    const t = peek(), nx = toks[i + 1], lone = (nx === undefined || nx in CMP || nx === ')' || nx === ',') && scope[CHOICES]?.[t];
+    const t = peek(), lone = loneAt(toks, i) && scope[CHOICES]?.[t];
     if (lone) { take(); return { choice: t, options: scope[CHOICES][t], index: scope[t] }; }
-    const v = sum();
-    return typeof v === 'string' ? { text: v } : v;
+    return sideOf(sum());
   };
   const compare = () => {
-    let a = side();
-    if (!(peek() in CMP)) return a.choice ? a.index : a.text ?? a;
-    const op = take();
-    let b = side();
-    if (a.text !== undefined || b.text !== undefined) {
-      if (op !== '==' && op !== '!=') throw new Error(`"${src}": ${op} compares numbers; text takes == or !=`);
-      const name = (x, o) => {
-        if (x.text !== undefined) return x.text;
-        if (!x.choice) throw new Error(`"${src}": text compares with text or a choice parameter, not a number or color`);
-        if (!x.options.includes(o.text)) throw new Error(`"${src}": "${o.text}" is not an option of ${x.choice} (${JSON.stringify(x.options)})`);
-        return x.options[x.index];
-      };
-      const eq = name(a, b) === name(b, a);
-      if (peek() in CMP) throw new Error(`"${src}": a comparison of a comparison needs parentheses`);
-      return (op === '==') === eq ? 1 : 0;
-    }
-    if (a.choice) a = a.index;
-    if (b.choice) b = b.index;
-    if (Array.isArray(a) || Array.isArray(b)) throw new Error(`"${src}": ${op} compares numbers, not a color (vec4)`);
-    if (peek() in CMP) throw new Error(`"${src}": a comparison of a comparison needs parentheses`);
-    return CMP[op](a, b) ? 1 : 0;
+    const a = side();
+    if (!(peek() in CMP)) return sideValue(a);
+    const op = take(), b = side();
+    return compareSides(src, a, op, b, peek() in CMP);
   };
   const v = compare();
   if (i < toks.length) throw new Error(`"${src}": unexpected "${toks[i]}"`);
-  if (typeof v !== 'string' && ![v].flat().every(Number.isFinite)) throw new Error(`"${src}": is not a finite number`);
   return v;
+}
+
+// The same grammar, parsed once into closures over the scope; null when the source does not parse. Evaluation goes
+// left to right as the interpreter's does, so values and the errors met while evaluating are the same.
+function compileExpression(src) {
+  const toks = src.match(TOKENS) ?? [], FAIL = {};
+  let i = 0;
+  const peek = () => toks[i], take = () => toks[i++], fail = () => { throw FAIL; };
+  const atom = () => {
+    if (peek() === '-') { take(); const a = atom(); return (s) => each((x) => -x, noText(src, [a(s)], 'unary -')); }
+    let v = primary();
+    while (peek() === '.') { take(); const w = v, l = take() ?? ''; v = (s) => swizzle(src, w(s), l); }
+    return v;
+  };
+  const primary = () => {
+    const t = take();
+    if (t === undefined) fail();
+    if (t === '(') { const v = compare(); if (take() !== ')') fail(); return v; }
+    if (/^\.?\d/.test(t)) { const n = Number(t); return () => n; }
+    if (t[0] === "'" && t.length > 1) { const x = t.slice(1, -1); return () => x; }
+    if (/^[a-z_]/i.test(t)) {
+      if (peek() === '(') return call(t);
+      if (Object.hasOwn(CONSTS, t)) { const c = CONSTS[t]; return () => c; }
+      return (s) => { if (!(t in s)) throw new Error(`"${src}": unknown name "${t}"`); return s[t]; };
+    }
+    return fail();
+  };
+  const call = (name) => {
+    take(); // (
+    if (name === 'name') { // no recipe function takes a built-in's name
+      const p = take();
+      if (take() !== ')') fail();
+      return (s) => optionName(src, s, p);
+    }
+    const as = [];
+    if (peek() !== ')') do as.push(compare()); while (peek() === ',' && take());
+    if (take() !== ')') fail();
+    const f = Object.hasOwn(FUNCS, name) ? FUNCS[name] : undefined;
+    return (s) => {
+      const user = s[USER]?.[name];
+      if (user) return callUser(src, s, name, user, as.map((g) => g(s)));
+      if (!f) throw new Error(`"${src}": unknown function "${name}"`);
+      return callBuiltin(src, s, name, f, as.map((g) => g(s)));
+    };
+  };
+  const product = () => {
+    let v = atom();
+    while (peek() === '*' || peek() === '/') { const o = take(), a = v, b = atom(); v = (s) => { const x = a(s); return each(ARITH[o], noText(src, [x, b(s)], o)); }; }
+    return v;
+  };
+  const sum = () => {
+    let v = product();
+    while (peek() === '+' || peek() === '-') {
+      const o = take(), a = v, b = product();
+      v = (s) => {
+        const x = a(s), w = b(s);
+        if (o === '+' && typeof x === 'string' && typeof w === 'string') return x + w; // D-212: + joins two texts
+        return each(ARITH[o], noText(src, [x, w], o));
+      };
+    }
+    return v;
+  };
+  const side = () => {
+    const t = peek(), lone = loneAt(toks, i), v = sum();
+    if (!lone) return (s) => sideOf(v(s));
+    return (s) => { const o = s[CHOICES]?.[t]; return o ? { choice: t, options: o, index: s[t] } : sideOf(v(s)); };
+  };
+  const compare = () => {
+    const a = side();
+    if (!(peek() in CMP)) return (s) => sideValue(a(s));
+    const op = take(), b = side();
+    if (peek() in CMP) fail(); // a comparison of a comparison: the interpreter says so, after what comes before
+    return (s) => { const x = a(s); return compareSides(src, x, op, b(s), false); };
+  };
+  try {
+    const v = compare();
+    return i < toks.length ? null : v;
+  } catch (e) { if (e === FAIL) return null; throw e; }
 }
 // Editor drags (GAPS editor 1): `src` rewritten so it gives `target` in `scope`. The first number literal, left to
 // right, that the value depends on is solved for (secant steps: exact when linear); with none, `+ c` is appended.
@@ -5336,6 +6349,71 @@ function hitPrep({ positions: P, indices: T }) {
   return { tri, box, n };
 }
 const rayHit = (g, o, d) => rayScan(g, o, d)?.t ?? -1;
+// A soup's ray preparation, kept on it, with the box round all its blocks.
+function prepOf(sp) {
+  if (!sp.prep) {
+    const p = { ...hitPrep(sp), open: sp.open }, all = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let b = 0; b < p.box.length; b += 6) for (let q = 0; q < 3; q++) { all[q] = Math.min(all[q], p.box[b + q]); all[3 + q] = Math.max(all[3 + q], p.box[b + 3 + q]); }
+    sp.prep = { ...p, all };
+  }
+  return sp.prep;
+}
+// Whether o + t d, 0 <= t <= tmax, can meet the box grown by 1e-6 (rayScan grows its blocks' boxes, inside it, by 1e-9):
+// false only when no rayScan hit is possible.
+function mayHit(all, ox, oy, oz, d, tmax) {
+  let t0 = 0, t1 = tmax;
+  for (let q = 0; q < 3; q++) {
+    const o = q === 0 ? ox : q === 1 ? oy : oz, lo = all[q] - 1e-6, hi = all[3 + q] + 1e-6;
+    if (!d[q]) { if (o < lo || o > hi) return false; continue; }
+    const a = (lo - o) / d[q], c = (hi - o) / d[q];
+    t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c));
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+const SCENE_FNS = ['hit', 'distance', 'bound']; // draft f43, f83: they read every recipe mesh
+// Draft f83 (D-522..D-528): the least distance from p to the mesh's triangles, negative inside a closed mesh (inside:
+// the first triangle a ray along INSIDE_RAY meets faces away from it, as drop's overlap test; the ray is oblique so
+// that points on a shape's planes of symmetry, as a grid's often are, do not graze its edges).
+const INSIDE_RAY = [0.9213, 0.3101, 0.2347];
+// Blocks are visited nearest first and skipped once their box lies farther than the best so far.
+// `cap`: no farther than this matters; a point farther from every triangle gets ±cap (the sign as above).
+function meshDistance({ tri, box, n, closed }, p, cap = Infinity) {
+  let best = cap, bk = -1;
+  const order = [];
+  for (let b = 0; b * HIT_BLOCK < n; b++) {
+    const B = 6 * b;
+    let dd = 0;
+    for (let q = 0; q < 3; q++) { const e = Math.max(box[B + q] - p[q], 0, p[q] - box[B + 3 + q]); dd += e * e; }
+    if (dd < best * best) order.push([dd, b]);
+  }
+  order.sort((x, y) => x[0] - y[0] || x[1] - y[1]); // nearest blocks first: the best shrinks soon
+  for (const [dd, b] of order) {
+    if (dd >= best * best) break;
+    for (let k = b * HIT_BLOCK, end = Math.min(n, k + HIT_BLOCK); k < end; k++) {
+      const K = 9 * k, ax = tri[K], ay = tri[K + 1], az = tri[K + 2];
+      closestOnTriangleXYZ(p[0], p[1], p[2], ax, ay, az, ax + tri[K + 3], ay + tri[K + 4], az + tri[K + 5], ax + tri[K + 6], ay + tri[K + 7], az + tri[K + 8], CLOSEST);
+      const ex = p[0] - CLOSEST[0], ey = p[1] - CLOSEST[1], ez = p[2] - CLOSEST[2];
+      if (best > 1e-150 && ex * ex + ey * ey + ez * ez > best * best * (1 + 1e-12)) continue; // surely not nearer (squares far from underflow): the hypot below could not be < best
+      const l = JM.hypot(ex, ey, ez);
+      if (l < best) { best = l; bk = k; }
+    }
+  }
+  if (bk < 0 && cap === Infinity) return -1;
+  if (!closed || best === 0) return best;
+  const h = rayScan({ tri, box, n }, p, INSIDE_RAY);
+  if (!h) return best;
+  const nn = cross([tri[9 * h.k + 3], tri[9 * h.k + 4], tri[9 * h.k + 5]], [tri[9 * h.k + 6], tri[9 * h.k + 7], tri[9 * h.k + 8]]);
+  return dot(nn, INSIDE_RAY) > 0 ? -best : best;
+}
+// Draft f83: the mesh's box on axis a (0 x, 1 y, 2 z) at f (0 its least, 1 its most, between: in between).
+function meshBound(g, a, f) {
+  if (!(Number.isInteger(a) && a >= 0 && a <= 2)) throw new Error(`bound: the axis must be 0, 1 or 2, is ${a}`);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = a; i < g.positions.length; i += 3) { lo = Math.min(lo, g.positions[i]); hi = Math.max(hi, g.positions[i]); }
+  if (lo > hi) throw new Error('bound: the mesh is empty');
+  return lo + (hi - lo) * f;
+}
 // Draft f45: the nearest crossing { t, k } (k its triangle) or null.
 function rayScan({ tri, box, n }, [ox, oy, oz], [dx, dy, dz]) {
   const l = JM.hypot(dx, dy, dz);
@@ -5383,7 +6461,7 @@ const FUNCS = {
   radians: (d) => (d * Math.PI) / 180, degrees: (r) => (r * 180) / Math.PI,
   vec4: (r, g, b, a) => clamp01([r, g, b, a]), // D-91: a color, linear RGBA, clamped
   round: (x) => Math.sign(x) * Math.round(Math.abs(x)) + 0, // D-210: half away from zero; + 0 turns -0 into 0
-  pick: () => {}, name: () => {}, hit: () => {}, // D-210, D-212, draft f43: worked out in evaluate's call
+  pick: () => {}, name: () => {}, hit: () => {}, distance: () => {}, bound: () => {}, // D-210, D-212, draft f43, f83: worked out in evaluate's call
   roman: (n) => [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
     .reduce((s, [v, l]) => { for (; n >= v; n -= v) s += l; return s; }, ''), // D-212
   hash: (x, y, z) => (y === undefined ? pcg(u32(x)) : pcg3d(u32(x), u32(y), u32(z ?? 0))) / 2 ** 32, // D-95
@@ -5429,6 +6507,7 @@ const esc = (k) => k.replace(/~/g, '~0').replace(/\//g, '~1'); // a key inside a
 // The twins of glTF object `core` set in its JIG_recipe `x` (other keys listed in `keep`), evaluated in scope s:
 // { pointer: value }.
 function twinsOf(x, core, s, at, keep = [], ranges = {}) {
+  KEYS_SEEN.on?.([...keep, 'off', '/'], at); // f89: twins are JSON pointers
   const o = {};
   for (const [k, v] of Object.entries(x)) {
     if (k.startsWith('//') || keep.includes(k) || k === 'off') continue; // off: slots a bake left out (D-259)
@@ -5527,7 +6606,10 @@ const twin = (x, k) => x[k] ?? (k === 'rotation' ? x.euler : undefined) ?? (k ==
 // A number in a name: whole numbers as integers, others to 6 significant digits.
 const fmt = (v) => (Number.isInteger(v) ? String(v) : String(+v.toPrecision(6)));
 function need(ok, at, msg) { if (!ok) throw new Error(`${at || '/'}: ${msg}`); }
+// Draft f89: tools/make_schema.mjs listens here for every object's allowed keys; nothing else reads it.
+export const KEYS_SEEN = { on: null };
 function only(o, keys, at) {
+  KEYS_SEEN.on?.(keys, at);
   for (const k of Object.keys(o)) need(keys.includes(k) || k.startsWith('//'), `${at}/${k}`, 'unknown key');
 }
 
@@ -5565,7 +6647,7 @@ const floorDiv = (a, b) => { const q = a / b; return a % b !== 0n && (a < 0n) !=
 
 // An operand as a closed mesh in the combine's frame: grid points P (whole numbers, welded as solidCheck welds),
 // triangles T { v: point ids, c: corners in metres, n: corner normals, uv: corner uvs, face }, faces from `base`.
-function operandMesh(g, M, base) {
+function operandMesh(g, M, base, pbase = 0) {
   const nm = inverse3([0, 1, 2].map((r) => [0, 1, 2].map((c) => M[c * 4 + r]))) ?? [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const det = M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]);
   const pos = (i) => { const [x, y, z] = [g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]]; return [0, 1, 2].map((a) => Math.floor((M[a] * x + M[4 + a] * y + M[8 + a] * z + M[12 + a]) * GRID + 0.5)); };
@@ -5576,11 +6658,12 @@ function operandMesh(g, M, base) {
     if (!id.has(k)) { const p = pos(i), gk = p.join(); if (!grid.has(gk)) grid.set(gk, P.push(p) - 1); id.set(k, grid.get(gk)); }
     return id.get(k);
   };
+  const polys = polysOf(g);
   for (let t = 0; t < g.indices.length; t += 3) {
     const ix = det < 0 ? [g.indices[t], g.indices[t + 2], g.indices[t + 1]] : [g.indices[t], g.indices[t + 1], g.indices[t + 2]]; // D-97
     const v = ix.map(at);
     if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue;
-    T.push({ v, c: v.map((k) => P[k].map((x) => x / GRID)), n: ix.map(nor), uv: ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]), face: base + g.faces[t / 3] });
+    T.push({ v, c: v.map((k) => P[k].map((x) => x / GRID)), n: ix.map(nor), uv: ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]), face: base + g.faces[t / 3], poly: pbase + polys[t / 3], plane: v.map((k) => P[k]) }); // plane: three grid points on it, kept by every piece cut from it (f92)
   }
   return { P, T };
 }
@@ -5621,6 +6704,11 @@ function insideLoop(pt, l) { // crossing number along +x
 function triangulateExact(loops) {
   const crosses = (a, b, c, d) => ![c, d].some((p) => p === a || p === b) && orient2(a, b, c) * orient2(a, b, d) < 0 && orient2(c, d, a) * orient2(c, d, b) < 0;
   const rightOf = (a, b) => a.x * b.w > b.x * a.w;
+  const onOpen2 = (p, a, b) => { // p strictly between a and b on their line
+    if (orient2(a, b, p) !== 0) return false;
+    const lt = (u, v, k) => u[k] * v.w < v[k] * u.w, k = a.x * b.w !== b.x * a.w ? 'x' : 'y';
+    return lt(a, b, k) ? lt(a, p, k) && lt(p, b, k) : lt(b, p, k) && lt(p, a, k);
+  };
   const right = (l) => l.reduce((m, p) => (rightOf(p, m) ? p : m), l[0]);
   let ring = loops[0];
   const holes = loops.slice(1).sort((a, b) => (rightOf(right(a), right(b)) ? -1 : rightOf(right(b), right(a)) ? 1 : 0));
@@ -5628,16 +6716,20 @@ function triangulateExact(loops) {
   holes.forEach((hole, hi) => {
     const M = right(hole), edges = [ring, ...holes.slice(hi)].flatMap((l) => l.map((p, k) => [p, l[(k + 1) % l.length]]));
     const near = ring.map((_, k) => k).sort((a, b) => dd(ring[a], M) - dd(ring[b], M) || a - b);
-    const k = near.find((k) => edges.every(([c, d]) => !crosses(M, ring[k], c, d)));
+    const pts = [ring, ...holes.slice(hi)].flat();
+    const k = near.find((k) => edges.every(([c, d]) => !crosses(M, ring[k], c, d)) && !pts.some((p) => p !== M && p !== ring[k] && onOpen2(p, M, ring[k]))); // f92: nor through a point (it may run through a hole touching only a corner)
     need(k !== undefined, '', 'a hole cannot be joined to the outline');
     const j = hole.indexOf(M);
     ring = [...ring.slice(0, k + 1), ...hole.slice(j), ...hole.slice(0, j), M, ring[k], ...ring.slice(k + 1)];
   });
   const inTri = (p, a, b, c) => orient2(a, b, p) >= 0 && orient2(b, c, p) >= 0 && orient2(c, a, p) >= 0;
+  // f92: a point blocks an ear inside it or on its new edge c–a; one on the ear's own edges (a polygon that touches
+  // itself, as a hole's bridge does) does not, or near-collinear runs can block every ear
+  const blocks = (p, a, b, c) => inTri(p, a, b, c) && (orient2(a, b, p) > 0 || orient2(c, a, p) === 0) && (orient2(b, c, p) > 0 || orient2(c, a, p) === 0);
   const tri = (V, i) => [V[(i + V.length - 1) % V.length], V[i], V[(i + 1) % V.length]];
   const out = [], V = [...ring];
   while (V.length > 3) {
-    let cut = V.findIndex((_, i) => { const [a, b, c] = tri(V, i); return orient2(a, b, c) > 0 && !V.some((x) => x !== a && x !== b && x !== c && inTri(x, a, b, c)); });
+    let cut = V.findIndex((_, i) => { const [a, b, c] = tri(V, i); return orient2(a, b, c) > 0 && !V.some((x) => x !== a && x !== b && x !== c && blocks(x, a, b, c)); });
     if (cut < 0) cut = V.findIndex((_, i) => orient2(...tri(V, i)) === 0); // a flat corner
     need(cut >= 0, '', 'cannot be triangulated (its edges cross)');
     const t = tri(V, cut);
@@ -5648,17 +6740,22 @@ function triangulateExact(loops) {
   return out;
 }
 
-// What a piece of each operand does, by where it lies: inside, outside, or on the other's surface facing the same
-// way or the other way (D-385).
+// Whether a piece of operand k stays, by where it lies against each other operand j: inside, outside, or on its
+// surface facing the same way or the other way (D-385). As the operands folded left (A op B, then op C, …): of two
+// faces on each other facing the same way the first operand's stays; a difference keeps the first operand's pieces
+// outside every cutter (or against one, facing away) and a cutter's inside the first and outside the other cutters.
 const KEEP = {
-  union: { A: ['out', 'same'], B: ['out'] },
-  intersection: { A: ['in', 'same'], B: ['in'] },
-  difference: { A: ['out', 'opposite'], B: ['in'] },
+  union: (k, j, s) => s === 'out' || (s === 'same' && k < j),
+  intersection: (k, j, s) => s === 'in' || (s === 'same' && k < j),
+  difference: (k, j, s) => (k === 0 ? s === 'out' || s === 'opposite' : j === 0 ? s === 'in' : s === 'out' || (s === 'same' && k < j)),
 };
 const RAYS = [[1000n, 371n, 193n], [-229n, 1000n, 411n], [313n, -293n, 1000n], [-1000n, -431n, 271n], [97n, 1000n, -653n]];
 
-// A op B, both closed operand meshes: a mesh of the same form (faces kept). at: the combine's path.
-function combineTwo(A, B, op, at) {
+// The operands (closed operand meshes) combined by op in one go, no rounding between them (PLAN_PORT A4: a fold
+// rounded each step's new corners, and the next step met the slivers that left): a mesh of the same form (faces kept).
+// at: the combine's path.
+const combineTwo = (A, B, op, at) => combineMany([A, B], op, at);
+function combineMany(Ms, op, at) {
   // the points, exact and each kept once: { X: [x, y, z], w } = X / w, reduced, w > 0; d ≈ X / w for ordering only
   const PT = [], byValue = new Map();
   const pid = (X, w) => {
@@ -5670,14 +6767,21 @@ function combineTwo(A, B, op, at) {
     if (!byValue.has(k)) byValue.set(k, PT.push({ X, w, d: X.map((x) => Number(x) / Number(w)) }) - 1);
     return byValue.get(k);
   };
-  const ofA = A.P.map((p) => pid(p.map(BigInt), 1n)), ofB = B.P.map((p) => pid(p.map(BigInt), 1n));
-  const T = [...A.T.map((t) => ({ ...t, v: t.v.map((i) => ofA[i]) })), ...B.T.map((t) => ({ ...t, v: t.v.map((i) => ofB[i]) }))], tA = A.T.length;
+  const T = Ms.flatMap((M, src) => { const of = M.P.map((p) => pid(p.map(BigInt), 1n)); return M.T.map((t) => ({ ...t, v: t.v.map((i) => of[i]), src })); });
   const G = (i) => PT[i].d; // a grid point's whole numbers
   const rel = (p, q) => PT[p].X.map((x, k) => x * PT[q].w - PT[q].X[k] * PT[p].w); // (p − q) · p.w q.w
   const nrm = T.map(({ v }) => crossB(rel(v[1], v[0]), rel(v[2], v[0])));
   const flatOK = nrm.map((n) => n.some((x) => x !== 0n)); // a triangle with area (snapping can flatten one)
   const orientP = (a, b, c, d) => {
     if (PT[a].w === 1n && PT[b].w === 1n && PT[c].w === 1n && PT[d].w === 1n) return orient3d(G(a), G(b), G(c), G(d));
+    // doubles first: each d is within 2⁻⁵¹ M of its point (M the largest coordinate, D the largest difference), so
+    // the determinant within 18 · 2⁻⁴⁹ M D² + 48 · 2⁻⁵³ D³ < 10⁻¹² (M + D) D²; nearer 0, exactly
+    const p = PT[a].d, q = PT[b].d, r = PT[c].d, o = PT[d].d;
+    const ax = p[0] - o[0], ay = p[1] - o[1], az = p[2] - o[2], bx = q[0] - o[0], by = q[1] - o[1], bz = q[2] - o[2], cx = r[0] - o[0], cy = r[1] - o[1], cz = r[2] - o[2];
+    const det = ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
+    const M = Math.max(Math.abs(p[0]), Math.abs(p[1]), Math.abs(p[2]), Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(r[0]), Math.abs(r[1]), Math.abs(r[2]), Math.abs(o[0]), Math.abs(o[1]), Math.abs(o[2]));
+    const D = Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az), Math.abs(bx), Math.abs(by), Math.abs(bz), Math.abs(cx), Math.abs(cy), Math.abs(cz));
+    if (Math.abs(det) > 1e-12 * (M + D) * D * D) return det > 0 ? 1 : -1; // NaN (a point too large for doubles) falls through
     return sgn(detB(rel(a, d), rel(b, d), rel(c, d), [0n, 0n, 0n]));
   };
   // 2D in a triangle's plane: drop its normal's largest axis, keeping counter-clockwise
@@ -5690,6 +6794,8 @@ function combineTwo(A, B, op, at) {
   // r on the open segment pq (exact, 3D)
   const onOpen = (r, p, q) => {
     if (r === p || r === q) return false;
+    const R = PT[r].d, A = PT[p].d, Q = PT[q].d;
+    for (let k = 0; k < 3; k++) if (R[k] < Math.min(A[k], Q[k]) - 1 || R[k] > Math.max(A[k], Q[k]) + 1) return false; // outside their box (d within a grid step of the value)
     const a = rel(r, p), b = rel(q, p);
     if (crossB(a, b).some((x) => x !== 0n)) return false;
     const ab = dotB(a, b);
@@ -5732,13 +6838,12 @@ function combineTwo(A, B, op, at) {
       addSeg(pointAt(t0), pointAt(t1), i, j);
     });
   };
-  const query = boxTree(PT.map((p) => p.d), T.slice(tA));
-  for (let i = 0; i < tA; i++) {
+  const query = boxTree(PT.map((p) => p.d), T);
+  for (let i = 0; i < T.length; i++) {
     if (!flatOK[i]) continue;
     const v = T[i].v.map(G), lo = [0, 1, 2].map((a) => Math.min(...v.map((p) => p[a]))), hi = [0, 1, 2].map((a) => Math.max(...v.map((p) => p[a])));
-    query(lo, hi, (jb) => {
-      const j = tA + jb;
-      if (!flatOK[j]) return;
+    query(lo, hi, (j) => {
+      if (j <= i || T[j].src === T[i].src || !flatOK[j]) return; // each pair of triangles of two operands once
       const sa = T[i].v.map((p) => orientP(...T[j].v, p)), sb = T[j].v.map((p) => orientP(...T[i].v, p));
       if (Math.abs(sa[0] + sa[1] + sa[2]) === 3 || Math.abs(sb[0] + sb[1] + sb[2]) === 3) return; // one wholly on one side
       if (sa.every((s) => s === 0)) { coplanar(i, j); coplanar(j, i); return; }
@@ -5762,10 +6867,34 @@ function combineTwo(A, B, op, at) {
     return S;
   };
   const busy = new Set(T.map((_, t) => t).filter((t) => segsOf[t].size));
+  // two segments in one triangle that cross (a mesh the grid rounded can cut itself a little): each split where they do
+  const det2 = (a, b, c) => a.x * (b.y * c.w - c.y * b.w) - a.y * (b.x * c.w - c.x * b.w) + a.w * (b.x * c.y - c.x * b.y), crossed = new Set();
+  const crossing = (t) => {
+    const ks = [...segsOf[t]];
+    if (ks.length < 2) return false;
+    let more = false;
+    const ax = axes(t);
+    for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
+      const pk = ks[i] < ks[j] ? `${ks[i]}#${ks[j]}` : `${ks[j]}#${ks[i]}`;
+      if (crossed.has(pk)) continue;
+      crossed.add(pk);
+      const s = segs.get(ks[i]), u = segs.get(ks[j]), srcs = (g) => new Set([...g.owners].filter((o) => o !== t).map((o) => T[o].src));
+      const ss = srcs(s), su = srcs(u);
+      if ([u.p, u.q].some((x) => x === s.p || x === s.q) || (ss.size === 1 && su.size === 1 && [...ss][0] === [...su][0])) continue; // one operand's cuts do not cross each other
+      if ([0, 1, 2].some((k) => Math.max(PT[s.p].d[k], PT[s.q].d[k]) < Math.min(PT[u.p].d[k], PT[u.q].d[k]) - 1 || Math.max(PT[u.p].d[k], PT[u.q].d[k]) < Math.min(PT[s.p].d[k], PT[s.q].d[k]) - 1)) continue; // boxes apart
+      const [a, b, c, d] = [s.p, s.q, u.p, u.q].map((k) => flat(k, ax));
+      if (!(orient2(a, b, c) * orient2(a, b, d) < 0 && orient2(c, d, a) * orient2(c, d, b) < 0)) continue;
+      const N = det2(c, d, a) * b.w, D = N - det2(c, d, b) * a.w, wp = PT[s.p].w, wq = PT[s.q].w;
+      const r = pid(PT[s.p].X.map((x, k) => x * wq * (D - N) + PT[s.q].X[k] * wp * N), wp * wq * D);
+      for (const g of [s, u]) if (!g.splits.has(r)) { g.splits.add(r); more = true; }
+    }
+    return more;
+  };
   for (let changed = true, guard = 0; changed; guard++) {
     need(guard < 1000, at, 'could not cut the operands');
     changed = false;
     for (const t of [...busy]) {
+      if (crossing(t)) changed = true;
       const S = pointsOf(t);
       for (const r of S) {
         for (const [p, q] of edgesOf(t)) if (onOpen(r, p, q)) {
@@ -5830,8 +6959,9 @@ function combineTwo(A, B, op, at) {
   });
 
   // 4. Where each piece lies: pieces joined across edges that are no cut make one region; a region's first piece
-  // asks, by its centre, whether it lies on the other mesh, else counts the other's triangles a ray crosses.
-  const side = (tri) => (tri < tA ? 'A' : 'B');
+  // asks, by its centre, whether it lies on each other operand, else counts that one's triangles a ray crosses.
+  const side = (tri) => T[tri].src, bounds = Ms.map(() => [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]), ofSrc = Ms.map(() => []);
+  T.forEach((t, k) => { if (!flatOK[k]) return; ofSrc[t.src].push(k); for (const i of t.v) for (let a = 0; a < 3; a++) { const b = bounds[t.src]; b[a] = Math.min(b[a], PT[i].d[a]); b[a + 3] = Math.max(b[a + 3], PT[i].d[a]); } });
   const up = pieces.map((_, i) => i), find = (x) => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; };
   const open = new Map();
   pieces.forEach((pc, i) => pc.v.forEach((p, e) => {
@@ -5841,11 +6971,12 @@ function combineTwo(A, B, op, at) {
     if (open.has(key)) up[find(i)] = find(open.get(key)); else open.set(key, i);
   }));
   const span = BigInt(Math.max(...PT.filter((p) => p.w === 1n).flatMap((p) => p.d.map(Math.abs)), 1)) * 4n;
-  const where = (pc) => {
+  const where = (pc, j) => {
     const [p, q, r] = pc.v.map((i) => PT[i]);
-    const X = p.X.map((x, k) => x * q.w * r.w + q.X[k] * p.w * r.w + r.X[k] * p.w * q.w), w = 3n * p.w * q.w * r.w;
-    const pt = PT.push({ X, w, d: X.map((x) => Number(x) / Number(w)) }) - 1; // the centre: not kept by value, used here only
-    const others = [...T.keys()].filter((t) => flatOK[t] && (t < tA) !== (pc.tri < tA));
+    const X = p.X.map((x, k) => x * q.w * r.w + q.X[k] * p.w * r.w + r.X[k] * p.w * q.w), w = 3n * p.w * q.w * r.w, d = X.map((x) => Number(x) / Number(w)), b = bounds[j];
+    if (d.some((x, a) => x < b[a] - 1 || x > b[a + 3] + 1)) return 'out'; // beyond its box
+    const pt = PT.push({ X, w, d }) - 1; // the centre: not kept by value, used here only
+    const others = ofSrc[j];
     for (const t of others) {
       if (orientP(...T[t].v, pt) !== 0) continue;
       const ax = axes(t), [a, b, c] = T[t].v.map((k) => flat(k, ax)), o = flat(pt, ax);
@@ -5856,7 +6987,7 @@ function combineTwo(A, B, op, at) {
       }
     }
     for (const dir of RAYS) {
-      const far = PT.push({ X: X.map((x, k) => x + span * dir[k] * w), w, d: [0, 0, 0] }) - 1;
+      const far = PT.push({ X: X.map((x, k) => x + span * dir[k] * w), w, d: d.map((x, k) => x + Number(span * dir[k])) }) - 1;
       let n = 0, ok = true;
       for (const t of others) {
         const s1 = orientP(...T[t].v, pt), s2 = orientP(...T[t].v, far);
@@ -5872,20 +7003,50 @@ function combineTwo(A, B, op, at) {
     }
     need(false, at, 'could not tell inside from outside');
   };
-  const status = new Map(), statusOf = (i) => { const r = find(i); if (!status.has(r)) status.set(r, where(pieces[i])); return status.get(r); };
+  const status = new Map(), statusOf = (i, j) => { const k = `${find(i)}|${j}`; if (!status.has(k)) status.set(k, where(pieces[i], j)); return status.get(k); };
+  const stays = (i) => { const k = side(pieces[i].tri); return Ms.every((_, j) => j === k || KEEP[op](k, j, statusOf(i, j))); };
 
-  // 5. The kept pieces, the cutter's turned inside out in a difference; corners rounded to the grid
-  const id = new Map(), P2 = [], T2 = [];
-  const at2 = (i) => { if (!id.has(i)) { const p = PT[i]; id.set(i, P2.push(p.X.map((x) => Number(floorDiv(2n * x + p.w, 2n * p.w)))) - 1); } return id.get(i); };
+  // 5. The kept pieces, the cutter's turned inside out in a difference; corners rounded to the grid, points that round
+  // to one grid point made one (PLAN_PORT A4: else two corners lie on each other, a pinch), and corners within 1 µm
+  // (f92: faces a grid step off one another leave slivers between them; the earliest such corner, f93)
+  const id = new Map(), onGrid = new Map(), P2 = [], T2 = [];
+  const near = new Map(), cellOf = (g) => g.map((x) => Math.floor(x / 32)); // f92: corners within 16 grid steps (1 µm) made one, the first met
+  const at2 = (i) => {
+    if (!id.has(i)) {
+      const p = PT[i], g = p.X.map((x) => Number(floorDiv(2n * x + p.w, 2n * p.w))), k = g.join();
+      if (!onGrid.has(k)) {
+        const [cx, cy, cz] = cellOf(g), side = (a, c) => (g[a] - 32 * c < 16 ? -1 : 1); // a corner within 16 steps lies in its cell or the next one on its near side, per axis
+        let hit = -1;
+        for (const dx of [0, side(0, cx)]) for (const dy of [0, side(1, cy)]) for (const dz of [0, side(2, cz)]) for (const j of near.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) if ((hit < 0 || j < hit) && Math.abs(P2[j][0] - g[0]) <= 16 && Math.abs(P2[j][1] - g[1]) <= 16 && Math.abs(P2[j][2] - g[2]) <= 16) hit = j; // the earliest
+        if (hit < 0) { hit = P2.push(g) - 1; const c = `${cx},${cy},${cz}`; if (!near.has(c)) near.set(c, []); near.get(c).push(hit); }
+        onGrid.set(k, hit);
+      }
+      id.set(i, onGrid.get(k));
+    }
+    return id.get(i);
+  };
   pieces.forEach((pc, i) => {
-    if (!KEEP[op][side(pc.tri)].includes(statusOf(i))) return;
-    const flip = pc.tri >= tA && op === 'difference', t = T[pc.tri], v = (flip ? [pc.v[0], pc.v[2], pc.v[1]] : pc.v).map(at2);
+    if (!stays(i)) return;
+    const flip = side(pc.tri) > 0 && op === 'difference', t = T[pc.tri], v = (flip ? [pc.v[0], pc.v[2], pc.v[1]] : pc.v).map(at2);
     if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2] || P2[v[0]].join() === P2[v[1]].join() || P2[v[1]].join() === P2[v[2]].join() || P2[v[0]].join() === P2[v[2]].join()) return; // rounded to nothing
     // corners from their triangle: normals and uvs by barycentric weights
     const c = v.map((k) => P2[k].map((x) => x / GRID)), wts = c.map((p) => barycentric(t.c, p));
     const mix = (vals, b) => vals[0].map((_, k) => b[0] * vals[0][k] + b[1] * vals[1][k] + b[2] * vals[2][k]);
-    T2.push({ v, c, n: wts.map((b) => { const x = norm(mix(t.n, b)); return flip ? x.map((y) => -y) : x; }), uv: wts.map((b) => mix(t.uv, b)), face: t.face });
+    T2.push({ v, c, n: wts.map((b) => { const x = norm(mix(t.n, b)); return flip ? x.map((y) => -y) : x; }), uv: wts.map((b) => mix(t.uv, b)), face: t.face, poly: pc.v === t.v ? t.poly : undefined, plane: flip ? [t.plane[0], t.plane[2], t.plane[1]] : t.plane });
   });
+  // two triangles on the same corners, facing apart (a sliver the rounding closed), both go
+  const pair = new Map(), turnOf = (v) => (v[0] < v[1]) + (v[1] < v[2]) + (v[2] < v[0]) === 1; // its turn, as its corners ascend or not
+  for (const t of T2) { const k = [...t.v].sort((a, b) => a - b).join(); if (!pair.has(k)) pair.set(k, []); pair.get(k).push(t); }
+  for (const ts of pair.values()) if (ts.length === 2 && turnOf(ts[0].v) !== turnOf(ts[1].v)) ts.forEach((t) => { t.gone = true; });
+  for (let k = T2.length - 1; k >= 0; k--) if (T2[k].gone) T2.splice(k, 1);
+  const way = new Map(); // closed: each edge as often one way as the other (touching operands leave two and two, D-385)
+  for (const t of T2) t.v.forEach((p, e) => { const q = t.v[(e + 1) % 3], k = p < q ? `${p},${q}` : `${q},${p}`; way.set(k, (way.get(k) ?? 0) + (p < q ? 1 : -1)); });
+  for (const n of way.values()) need(n === 0, at, 'could not combine the operands exactly: the grid left a sliver open (operands that share many planes)');
+  // f67 (D-421): a polygon stays one only if each of its triangles is kept whole
+  const had = new Map(), kept = new Map();
+  for (const t of T) if (t.poly !== undefined) had.set(t.poly, (had.get(t.poly) ?? 0) + 1);
+  for (const t of T2) if (t.poly !== undefined) kept.set(t.poly, (kept.get(t.poly) ?? 0) + 1);
+  for (const t of T2) if (t.poly !== undefined && kept.get(t.poly) !== had.get(t.poly)) t.poly = undefined;
   return { P: P2, T: T2 };
 }
 function barycentric([a, b, c], p) {
@@ -5897,32 +7058,370 @@ function barycentric([a, b, c], p) {
 // A combine's triangles (D-377): its operands built, placed, checked closed (D-383) and folded left by `op`; each
 // keeps its faces, numbered after the operands before it (D-380). Kept by content: a combine checked at read is not
 // built again.
-const COMBINED = new Map();
 function combineGeometry(m) {
-  const key = JSON.stringify(m);
-  if (COMBINED.has(key)) return COMBINED.get(key);
-  let base = 0, acc;
-  m.of.forEach((o, k) => {
+  if (m.op === 'hull') return hullGeometry(m);
+  if (m.op === 'minkowski') return minkowskiGeometry(m);
+  if (m.op === 'skin') return skinGeometry(m);
+  let base = 0, pbase = 0;
+  const meshes = m.of.map((o, k) => {
     const g = geometry(o.shape);
     solidCheck(g, `${m.at}/of/${k}`, 'an operand must be closed (D-383)');
-    const mesh = operandMesh(g, o.matrix, base);
+    const mesh = operandMesh(g, o.matrix, base, pbase);
+    pbase += g.indices.length / 3;
     base += faceNamesOf(o.shape).length;
-    acc = k ? combineTwo(acc, mesh, m.op, m.at) : mesh;
+    return mesh;
   });
-  const g = meshOf(acc);
-  COMBINED.set(key, g);
-  if (COMBINED.size > 200) COMBINED.delete(COMBINED.keys().next().value);
+  const g = meshOf(meshes.length > 1 ? combineMany(meshes, m.op, m.at) : meshes[0]);
   return g;
 }
 
+// Draft f78 (D-487..D-492): the convex hull of the operands' points on the booleans' grid. Points in lexicographic
+// order, duplicates dropped; a first tetrahedron from the first point, the next not equal, the next not on their
+// line, the next not on their plane (else an error); then each point in order: the faces it sees (orient3d < 0)
+// go, and faces from each horizon edge (in the seen face's direction) to the point come in their place. Points on a
+// face's plane are inside. Output: each plane (coplanar neighbours) its outline without points on a line, fanned
+// from its lowest point: one polygon, flat normals, coordinates in its plane.
+function hullGeometry(m) {
+  const keys = new Set(), pts = [];
+  m.of.forEach((o) => {
+    const g = geometry(o.shape), M = o.matrix;
+    for (let i = 0; i < g.positions.length; i += 3) {
+      const [x, y, z] = [g.positions[i], g.positions[i + 1], g.positions[i + 2]], p = [0, 1, 2].map((a) => Math.floor((M[a] * x + M[4 + a] * y + M[8 + a] * z + M[12 + a]) * GRID + 0.5)), k = p.join();
+      if (!keys.has(k)) { keys.add(k); pts.push(p); }
+    }
+  });
+  return gridHull(pts, `${m.at}/of`, (m.uv ?? 'fit') === 'fit');
+}
+// The hull of grid points (whole numbers), as hullGeometry describes; `at` for a flat input's error.
+function gridHull(pts, at, fit) {
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  const P = pts, same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  const i0 = 0, i1 = P.findIndex((p) => !same(p, P[i0]));
+  const line = (p) => crossB(P[i1].map((x, a) => BigInt(x - P[i0][a])), p.map((x, a) => BigInt(x - P[i0][a]))).some((c) => c !== 0n);
+  const i2 = i1 < 0 ? -1 : P.findIndex(line);
+  const i3 = i2 < 0 ? -1 : P.findIndex((p) => orient3d(P[i0], P[i1], P[i2], p) !== 0);
+  need(i3 >= 0, at, 'is flat: its points lie on one plane, so their hull has no volume');
+  const F = [], E = new Map(); // faces [a, b, c], outward: orient3d(a, b, c, inside) > 0; E: a live face's edge a/b → the face
+  const face = (a, b, c) => { const k = F.push({ v: [a, b, c], alive: true, pts: [] }) - 1; E.set(`${a}/${b}`, k); E.set(`${b}/${c}`, k); E.set(`${c}/${a}`, k); };
+  if (orient3d(P[i0], P[i1], P[i2], P[i3]) > 0) { face(i0, i1, i2); face(i0, i3, i1); face(i1, i3, i2); face(i2, i3, i0); }
+  else { face(i0, i2, i1); face(i0, i1, i3); face(i1, i2, i3); face(i2, i0, i3); }
+  const used = new Set([i0, i1, i2, i3]);
+  // Conflicts (f92): each point waiting keeps one live face it sees; the faces it sees then are the ones joined to that
+  // one that it sees (a convex hull's visible faces are connected). A point that sees none is inside for good.
+  const sees = (f, i) => orient3d(P[F[f].v[0]], P[F[f].v[1]], P[F[f].v[2]], P[i]) < 0;
+  const own = new Int32Array(P.length).fill(-1), place = (i, from) => { own[i] = -1; for (const f of from) if (F[f].alive && sees(f, i)) { F[f].pts.push(i); own[i] = f; return; } };
+  P.forEach((_, i) => { if (!used.has(i)) place(i, [0, 1, 2, 3]); });
+  // points in a fixed scrambled order (by i · 2654435761 mod 2³², Knuth's multiplier): in sorted order each comes out
+  // extreme and the waiting points move again and again; the hull's planes are the same in any order
+  const order = P.map((_, i) => i).sort((a, b) => (Math.imul(a, 2654435761) >>> 0) - (Math.imul(b, 2654435761) >>> 0) || a - b), done = new Uint8Array(P.length);
+  order.forEach((i) => {
+    done[i] = 1;
+    const f0 = own[i];
+    if (used.has(i) || f0 < 0) return;
+    const seen = new Set([f0]);
+    for (const stack = [f0]; stack.length;) {
+      const f = stack.pop(), v = F[f].v;
+      v.forEach((a, q) => { const o = E.get(`${v[(q + 1) % 3]}/${a}`); if (o !== undefined && !seen.has(o) && sees(o, i)) { seen.add(o); stack.push(o); } });
+    }
+    const gone = [...seen].sort((a, b) => a - b).map((f) => F[f]), dir = new Set(), n0 = F.length;
+    for (const f of gone) { f.alive = false; f.v.forEach((a, q) => { const k = `${a}/${f.v[(q + 1) % 3]}`; dir.add(k); E.delete(k); }); }
+    for (const f of gone) f.v.forEach((a, q) => { const b = f.v[(q + 1) % 3]; if (!dir.has(`${b}/${a}`)) face(a, b, i); });
+    const fresh = Array.from({ length: F.length - n0 }, (_, k) => n0 + k);
+    for (const f of gone) for (const j of f.pts) if (!done[j]) place(j, fresh); // a point beyond a face that went sees a new face, if any (they cover what went)
+  });
+  const T = F.filter((f) => f.alive).map((f) => f.v), byEdge = new Map();
+  T.forEach((v, t) => v.forEach((a, q) => byEdge.set(`${a}/${v[(q + 1) % 3]}`, t)));
+  const group = new Array(T.length).fill(-1);
+  T.forEach((v, t) => { // coplanar neighbours: one polygon, numbered by its first triangle
+    if (group[t] >= 0) return;
+    group[t] = t;
+    for (const stack = [t]; stack.length;) {
+      const u = stack.pop();
+      T[u].forEach((a, q) => {
+        const o = byEdge.get(`${T[u][(q + 1) % 3]}/${a}`);
+        if (o !== undefined && group[o] < 0 && T[o].every((x) => orient3d(P[v[0]], P[v[1]], P[v[2]], P[x]) === 0)) { group[o] = t; stack.push(o); }
+      });
+    }
+  });
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [];
+  const met = (k) => P[k].map((x) => x / GRID);
+  for (const g0 of [...new Set(group)]) {
+    const ts = T.map((_, t) => t).filter((t) => group[t] === g0), [a, b, c] = T[g0].map(met), n = norm(cross(sub(b, a), sub(c, a)));
+    const up = Math.abs(n[1]) > 0.999999 ? [0, 0, -1] : [0, 1, 0], e1 = norm(cross(up, n)), e2 = cross(n, e1), at = new Map();
+    // the plane's outline (its convex boundary, from its lowest point), points exactly on a line dropped, as a fan
+    const inner = new Set(ts.flatMap((t) => T[t].map((x, q) => `${x}/${T[t][(q + 1) % 3]}`))), next = new Map();
+    for (const t of ts) T[t].forEach((x, q) => { const y = T[t][(q + 1) % 3]; if (!inner.has(`${y}/${x}`)) next.set(x, y); });
+    const start = Math.min(...next.keys()), ring = [start];
+    for (let k = next.get(start); k !== start; k = next.get(k)) ring.push(k);
+    const B = (k) => P[k].map(BigInt), vs = ring.filter((k, j) => { const p = B(ring[(j + ring.length - 1) % ring.length]), q = B(k), r = B(ring[(j + 1) % ring.length]); return crossB(q.map((x, i) => x - p[i]), r.map((x, i) => x - q[i])).some((c) => c !== 0n); });
+    const flat = vs.map((k) => { const p = met(k); return [dot(p, e1), dot(p, e2)]; }), uv = planarUv(flat, fit), p0 = faces.length;
+    vs.forEach((k, j) => { at.set(k, positions.length / 3); positions.push(...met(k)); normals.push(...n); uvs.push(...uv[j]); });
+    for (let j = 1; j + 1 < vs.length; j++) { indices.push(at.get(vs[0]), at.get(vs[j]), at.get(vs[j + 1])); faces.push(0); polys.push(p0); }
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
+}
+// Draft f92 (D-579..D-584): a closed shape (an operand mesh) cut into convex parts, exactly: while a connected part has
+// a reflex edge (the far corner of the triangle beside it more than 1 µm outside the other's plane, exact; a piece's
+// plane is the one of the triangle it was cut from), the part is cut by that plane: intersected (§5.12, exact) with each half-space, a prism with one face in the
+// plane (corners on the grid, from a reduced basis of the plane's grid points). The first reflex edge in triangle
+// order goes first. Each convex part's points; more than 256 parts is an error.
+const CONVEX_PARTS = 256, REFLEX_TOL = 16n, CONVEX_OF = new Map(); // CONVEX_OF: a shape's parts by [shape, placing], the newest 64 // 16 grid steps ≈ 0.95 µm, as convex to 1 µm
+function convexParts(mesh, at) {
+  const out = [], todo = [{ H: [], part: mesh }]; // the half-spaces cutting a part out of the shape, and the part
+  while (todo.length) {
+    const { H, part } = todo.pop();
+    if (!part.T.length) continue;
+    const cut = reflexPlane(part);
+    if (cut) {
+      for (const side of [1, -1]) { // cut from the part (small, fast); where the grid's rounding left that too thin to cut, the shape cut by every half-space in one pass
+        const H2 = [...H, [cut, side]];
+        let next;
+        try { next = combineMany([part, halfSpace(mesh, cut, side)], 'intersection', at); } catch { next = combineMany([mesh, ...H2.map(([c, sd]) => halfSpace(mesh, c, sd))], 'intersection', at); }
+        todo.push({ H: H2, part: next });
+      }
+      continue;
+    }
+    for (const c of components(part)) out.push([...new Set(c.T.flatMap((t) => t.v))].map((i) => part.P[i]));
+    need(out.length <= CONVEX_PARTS, at, `is cut into more than ${CONVEX_PARTS} convex parts`);
+  }
+  // points of different parts within 16 grid steps of one another made one, the first met (parts in order, points in
+  // order): cuts that meet near one line leave corners a step or two apart, and their sums would leave slivers
+  const seen = new Map(), cell = (p) => p.map((x) => Math.floor(x / 32));
+  return out.map((pts) => pts.map((p) => {
+    const [cx, cy, cz] = cell(p);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const q of seen.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) if (Math.abs(q[0] - p[0]) <= 16 && Math.abs(q[1] - p[1]) <= 16 && Math.abs(q[2] - p[2]) <= 16) return q;
+    const k = `${cx},${cy},${cz}`;
+    if (!seen.has(k)) seen.set(k, []);
+    seen.get(k).push(p);
+    return p;
+  }));
+}
+// A mesh's connected parts (triangles joined by corners).
+function components({ P, T }) {
+  const up = P.map((_, i) => i), root = (i) => (up[i] === i ? i : (up[i] = root(up[i])));
+  for (const t of T) { up[root(t.v[1])] = root(t.v[0]); up[root(t.v[2])] = root(t.v[0]); }
+  const by = new Map();
+  for (const t of T) { const r = root(t.v[0]); if (!by.has(r)) by.set(r, []); by.get(r).push(t); }
+  return [...by.values()].map((T2) => ({ P, T: T2 }));
+}
+// The cut for the deepest reflex edge (the far corner beside it furthest outside the plane of the triangle the piece
+// was cut from; its three grid points, so a sliver the grid left never sets a plane; ties: the first in triangle
+// order): the plane through the edge's ends and its end plus the two planes' unit normals summed (× 2²⁰, rounded to
+// the grid), splitting the reflex angle, else either triangle's plane: the first that leaves corners more than 1 µm on
+// both sides (else the next reflex edge); as [a, b, c] (BigInt), or null if none.
+function reflexPlane({ P, T }) {
+  const B = (i) => P[i].map(BigInt), sb = (x, y) => [x[0] - y[0], x[1] - y[1], x[2] - y[2]], far = new Map(), of = new Map();
+  for (const t of T) t.v.forEach((a, e) => { far.set(`${a},${t.v[(e + 1) % 3]}`, t.v[(e + 2) % 3]); of.set(`${a},${t.v[(e + 1) % 3]}`, t); });
+  const unit = (t) => { const [a, b, c] = t.plane.map((x) => x.map(BigInt)), n = crossB(sb(b, a), sb(c, a)).map(Number), l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]); return n.map((x) => x / l); };
+  const reflex = [];
+  for (const t of T) for (let e = 0; e < 3; e++) {
+    const key = `${t.v[(e + 1) % 3]},${t.v[e]}`, d = far.get(key);
+    if (d === undefined) continue;
+    const [a, b, c] = t.plane.map((x) => x.map(BigInt)), n = crossB(sb(b, a), sb(c, a)), h = dotB(n, sb(B(d), a));
+    if (h > 0n && h * h > REFLEX_TOL * REFLEX_TOL * dotB(n, n)) reflex.push({ t, e, u: of.get(key), depth: Number(h) / Math.sqrt(Number(dotB(n, n))) });
+  }
+  reflex.sort((x, y) => y.depth - x.depth); // stable: ties stay in triangle order
+  const pts = [...new Set(T.flatMap((t) => t.v))].map(B);
+  const splits = ([a, b, c]) => { // corners more than 1 µm on each side, else the cut takes nothing off
+    const n = crossB(sb(b, a), sb(c, a)), lim = REFLEX_TOL * REFLEX_TOL * dotB(n, n);
+    let lo = false, hi = false;
+    for (const p of pts) { const h = dotB(n, sb(p, a)); if (h * h > lim) { if (h > 0n) hi = true; else lo = true; } if (lo && hi) return true; }
+    return false;
+  };
+  for (const { t, e, u } of reflex) {
+    const p = B(t.v[e]), q = B(t.v[(e + 1) % 3]), m = unit(t).map((x, k) => BigInt(Math.round((x + unit(u)[k]) * 2 ** 20)));
+    const cut = [[p, q, p.map((x, k) => x + m[k])], t.plane.map((x) => x.map(BigInt)), u.plane.map((x) => x.map(BigInt))].find(splits);
+    if (cut) return cut;
+  }
+  return null; // reflex edges that no cut through them splits: within the grid's reach of convex
+}
+// The half-space on `side` (−1: behind the normal, +1: in front) of plane [a, b, c], as a closed operand mesh covering
+// the shape: a square in the plane round a from a reduced basis of its grid points, and the same square moved 4 D
+// (D the part's box diagonal, on the grid) along the axis nearest the normal.
+function halfSpace({ P, T }, [a, b, c], side) {
+  const used = [...new Set(T.flatMap((t) => t.v))].map((i) => P[i]), lo = [0, 1, 2].map((k) => Math.min(...used.map((p) => p[k]))), hi = [0, 1, 2].map((k) => Math.max(...used.map((p) => p[k])));
+  const D = Math.ceil(Math.sqrt(lo.reduce((s, x, k) => s + (hi[k] - x) * (hi[k] - x), 0))) + 1;
+  const sb = (x, y) => [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+  let p = sb(b, a), q = sb(c, a); // the plane's grid points a + i p + j q, the basis reduced (Lagrange) to short, square-ish steps
+  const n = crossB(p, q);
+  if (dotB(p, p) > dotB(q, q)) [p, q] = [q, p];
+  for (;;) {
+    const pp = dotB(p, p), m = floorDiv(2n * dotB(p, q) + pp, 2n * pp);
+    q = q.map((c, k) => c - m * p[k]);
+    if (dotB(q, q) >= pp) break;
+    [p, q] = [q, p];
+  }
+  const len = (x) => Math.sqrt(Number(dotB(x, x))), Kp = BigInt(Math.ceil((2.4 * D) / len(p)) + 1), Kq = BigInt(Math.ceil((2.4 * D) / len(q)) + 1);
+  const sq = [[-1n, -1n], [1n, -1n], [1n, 1n], [-1n, 1n]].map(([s, t]) => a.map((c, k) => c + s * Kp * p[k] + t * Kq * q[k]));
+  const ax = n.map((c) => (c < 0n ? -c : c)), k = ax[0] >= ax[1] && ax[0] >= ax[2] ? 0 : ax[1] >= ax[2] ? 1 : 2, push = [0n, 0n, 0n];
+  push[k] = BigInt(4 * D) * (n[k] > 0n ? 1n : -1n) * BigInt(side);
+  const V = [...sq, ...sq.map((c) => c.map((x, j) => x + push[j]))].map((c) => c.map(Number));
+  let F = [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 4, 0]];
+  const vol = F.reduce((s2, [x, y, z]) => s2 + dotB(V[x].map(BigInt), crossB(V[y].map(BigInt), V[z].map(BigInt))), 0n);
+  if (vol < 0n) F = F.map(([x, y, z]) => [x, z, y]);
+  const g = { positions: Float64Array.from(V.flat().map((x) => x / GRID)), normals: new Float64Array(24), uvs: new Float64Array(16), indices: Uint32Array.from(F.flat()), faces: new Uint32Array(12) };
+  return operandMesh(g, IDENTITY, 0);
+}
+// Draft f82 (D-515..D-521): the Minkowski sum of the first operand and each later one (a tool), on the grid. A tool
+// counts as the convex hull of its points, placed by its own matrix (a tool off its origin moves the result). The
+// shape: convex to 1 µm (every point within 1 µm inside every triangle's plane) gives the hull of every sum of a shape
+// point and a point of each tool; a union combine is summed part by part (a sum distributes over a union) and the
+// sums joined (exact booleans); any other shape is an error. One face, `minkowski`.
+function minkowskiGeometry(m) {
+  const tools = m.of.slice(1).map((o) => operandMesh(geometry(o.shape), o.matrix, 0).P), fit = (m.uv ?? 'fit') === 'fit';
+  const parts = (shape, M, at) => {
+    if (shape.type === 'combine' && shape.op === 'union') return shape.of.flatMap((o, k) => parts(o.shape, mul(M, o.matrix), `${at}/of/${k}`));
+    const key = JSON.stringify([shape, M]); // f93 Q-1: a shape's parts do not depend on the tool
+    if (CONVEX_OF.has(key)) { const c = CONVEX_OF.get(key); CONVEX_OF.delete(key); CONVEX_OF.set(key, c); return c; }
+    const c = convexOf(shape, M, at);
+    CONVEX_OF.set(key, c);
+    if (CONVEX_OF.size > 64) CONVEX_OF.delete(CONVEX_OF.keys().next().value);
+    return c;
+  };
+  const convexOf = (shape, M, at) => {
+    const g = geometry(shape), P = [], T = [];
+    for (let i = 0; i < g.positions.length; i += 3) { const [x, y, z] = [g.positions[i], g.positions[i + 1], g.positions[i + 2]]; P.push([0, 1, 2].map((a) => M[a] * x + M[4 + a] * y + M[8 + a] * z + M[12 + a])); }
+    const det = M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]);
+    for (let t = 0; t < g.indices.length; t += 3) T.push(det < 0 ? [g.indices[t], g.indices[t + 2], g.indices[t + 1]] : [g.indices[t], g.indices[t + 1], g.indices[t + 2]]);
+    const convex = T.every((v) => { const c = cross(sub(P[v[1]], P[v[0]]), sub(P[v[2]], P[v[0]])), l = Math.sqrt(dot(c, c)); if (!l) return true; const n = scale(c, 1 / l), d = dot(n, P[v[0]]); return P.every((p) => dot(n, p) - d <= 1e-6); });
+    if (convex) return [P.map((p) => p.map((x) => Math.floor(x * GRID + 0.5)))];
+    solidCheck(g, at, 'a concave minkowski shape must be closed'); // f92: cut into convex parts
+    return convexParts(operandMesh(g, M, 0), at);
+  };
+  const sums = parts(m.of[0].shape, m.of[0].matrix, `${m.at}/of/0`).map((pts) => {
+    for (const B of tools) { const out = new Map(); for (const a of pts) for (const b of B) { const q = [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; out.set(q.join(), q); } pts = [...out.values()]; }
+    return gridHull(pts, `${m.at}/of/0`, fit);
+  });
+  let pbase = 0;
+  let acc = sums.map((g) => { const mesh = operandMesh(g, IDENTITY, 0, pbase); pbase += g.indices.length / 3; return mesh; });
+  const g = sums.length === 1 ? sums[0] : meshOf(combineMany(acc, 'union', m.at));
+  return { ...g, faces: new Uint32Array(g.faces.length) }; // one face (D-519)
+}
+// Draft f88 (D-550..D-556): one skin over the operands (G2 voxel remesh): Surface Nets (Gibson 1998) on a grid of
+// spacing `voxel` over the operands' box grown by voxel + blend, of the field min over the operands of their signed
+// distance (meshDistance, negative inside; each must be closed), the min smoothed by `blend` (quadratic smooth min).
+// A vertex per cell the surface crosses, at the mean of its edges' crossings (linear); a quad per grid edge it crosses,
+// split 0-1-2, 0-2-3, facing out. Normals: the triangles' areas summed at each vertex. One face `skin`, uv 0 (unwrap
+// for a texture, §5.5.1). At most 160 cells along an axis.
+// A tunnel thinner than a voxel through a cell face leaves an edge with four triangles: its first end is split, one
+// copy per fan of triangles joined round it by edges with two, each copy moved voxel / 100 toward its fan's middle.
+function untunnel(positions, indices, h) {
+  const n = () => positions.length / 3, key = (a, b) => (a < b ? a * 2 ** 26 + b : b * 2 ** 26 + a), count = new Map(), at = new Map();
+  for (let t = 0; t < indices.length; t += 3) for (let q = 0; q < 3; q++) {
+    const a = indices[t + q], b = indices[t + (q + 1) % 3], k = key(a, b);
+    count.set(k, (count.get(k) ?? 0) + 1);
+    if (!at.has(a)) at.set(a, []);
+    at.get(a).push(t);
+  }
+  const done = new Set();
+  for (const [k, c] of count) {
+    const v = Math.floor(k / 2 ** 26);
+    if (c <= 2 || done.has(v)) continue;
+    done.add(v);
+    const ts = at.get(v), up = ts.map((_, i) => i), root = (i) => (up[i] === i ? i : (up[i] = root(up[i])));
+    const others = (t) => [0, 1, 2].map((q) => indices[t + q]).filter((x) => x !== v);
+    ts.forEach((t, i) => ts.forEach((u, j) => { if (j > i && others(t).some((x) => others(u).includes(x) && count.get(key(v, x)) === 2)) up[root(i)] = root(j); }));
+    const fans = new Map();
+    ts.forEach((t, i) => { if (!fans.has(root(i))) fans.set(root(i), []); fans.get(root(i)).push(t); });
+    if (fans.size < 2) continue;
+    const p = positions.slice(3 * v, 3 * v + 3);
+    [...fans.values()].forEach((fan, f) => {
+      const mid = [0, 1, 2].map((a) => fan.reduce((s, t) => s + [0, 1, 2].reduce((s2, q) => s2 + positions[3 * indices[t + q] + a], 0) / 3, 0) / fan.length);
+      const d = norm(sub(mid, p)), w = f === 0 ? v : n();
+      if (f > 0) positions.push(0, 0, 0);
+      for (let a = 0; a < 3; a++) positions[3 * w + a] = p[a] + (d[a] * h) / 100;
+      for (const t of fan) for (let q = 0; q < 3; q++) if (indices[t + q] === v) indices[t + q] = w;
+    });
+  }
+}
+const CELL_EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]; // corner k at (k & 1, k >> 1 & 1, k >> 2)
+const CELL_FACES = [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]]; // each face's corners in turn
+function skinGeometry(m) {
+  const ops = m.of.map((o, k) => {
+    const g = geometry(o.shape), M = o.matrix, P = new Float64Array(g.positions.length);
+    solidCheck(g, `${m.at}/of/${k}`, 'a skin operand must be closed');
+    for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) P[i + a] = M[a] * g.positions[i] + M[4 + a] * g.positions[i + 1] + M[8 + a] * g.positions[i + 2] + M[12 + a];
+    const det = M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]);
+    const I = det < 0 ? g.indices.map((_, t) => g.indices[t - (t % 3) + [0, 2, 1][t % 3]]) : g.indices;
+    return { ...hitPrep({ positions: P, indices: I }), closed: true, P };
+  });
+  const { voxel: h, blend: k } = m, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const o of ops) for (let i = 0; i < o.P.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], o.P[i + a]); hi[a] = Math.max(hi[a], o.P[i + a]); }
+  // the grid starts 0.3183 voxel off the box, so faces on round coordinates do not lie on grid planes (signs at 0 flicker)
+  const pad = h + k, N = [0, 1, 2].map((a) => Math.ceil((hi[a] - lo[a] + 2 * pad) / h) + 2), o0 = lo.map((x) => x - pad - 0.3183 * h);
+  N.forEach((n, a) => need(n - 1 <= 160, `${m.at}/voxel`, `is too small: ${n - 1} cells along ${'xyz'[a]} (at most 160)`));
+  const smin = (a, b) => { if (!k) return Math.min(a, b); const e = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - (e * e * k) / 4; };
+  const F = new Float64Array(N[0] * N[1] * N[2]), id = (i, j, l) => (l * N[1] + j) * N[0] + i, X = (i, a) => o0[a] + i * h;
+  for (let l = 0; l < N[2]; l++) for (let j = 0; j < N[1]; j++) for (let i = 0; i < N[0]; i++) {
+    const p = [X(i, 0), X(j, 1), X(l, 2)];
+    F[id(i, j, l)] = ops.reduce((acc, o) => smin(acc, meshDistance(o, p, 2 * pad)), Infinity); // farther than 2 (voxel + blend): its sign is enough
+  }
+  const inside = (i, j, l) => F[id(i, j, l)] < 0, V = new Map(), positions = [];
+  const vert = (i, j, l, e) => { // the cell from grid point (i, j, l) to (i + 1, j + 1, l + 1): a vertex per patch of it (PLAN_PORT A3), the one of its edge e
+    const c = id(i, j, l);
+    if (!V.has(c)) {
+      const f = (k) => F[id(i + (k & 1), j + ((k >> 1) & 1), l + (k >> 2))], cut = CELL_EDGES.map(([a, b]) => (f(a) < 0) !== (f(b) < 0));
+      const up = CELL_EDGES.map((_, k) => k), root = (k) => (up[k] === k ? k : (up[k] = root(up[k])));
+      for (const ring of CELL_FACES) { // the patches meet across the cell's faces: a face cut at 4 edges pairs them round the corners its centre (the corners' mean) is not with
+        const es = ring.map((k, q) => CELL_EDGES.findIndex(([a, b]) => (a === k && b === ring[(q + 1) % 4]) || (b === k && a === ring[(q + 1) % 4])));
+        const on = es.filter((k) => cut[k]);
+        if (on.length === 2) up[root(on[0])] = root(on[1]);
+        else if (on.length === 4) {
+          const mid = ring.reduce((sum, k) => sum + f(k), 0) < 0, q0 = (f(ring[0]) < 0) !== mid ? 0 : 1; // ring[q0] stands apart: its two edges are one patch
+          up[root(es[(q0 + 3) % 4])] = root(es[q0]); up[root(es[(q0 + 1) % 4])] = root(es[(q0 + 2) % 4]);
+        }
+      }
+      const at = new Map();
+      CELL_EDGES.forEach(([a, b], k) => {
+        if (!cut[k]) return;
+        const r = root(k), pa = [i + (a & 1), j + ((a >> 1) & 1), l + (a >> 2)], pb = [i + (b & 1), j + ((b >> 1) & 1), l + (b >> 2)], fa = f(a), t = fa / (fa - f(b));
+        if (!at.has(r)) at.set(r, [0, 0, 0, 0]);
+        const s = at.get(r);
+        for (let q = 0; q < 3; q++) s[q] += X(pa[q] + (pb[q] - pa[q]) * t, q);
+        s[3]++;
+      });
+      const ids = new Map();
+      for (const [r, s] of at) { ids.set(r, positions.length / 3); positions.push(s[0] / s[3], s[1] / s[3], s[2] / s[3]); }
+      V.set(c, CELL_EDGES.map((_, k) => (cut[k] ? ids.get(root(k)) : -1)));
+    }
+    return V.get(c)[e];
+  };
+  const indices = [];
+  for (let l = 1; l < N[2] - 1; l++) for (let j = 1; j < N[1] - 1; j++) for (let i = 1; i < N[0] - 1; i++) {
+    const s0 = inside(i, j, l);
+    for (const [a, cells] of [[0, [[0, -1, -1], [0, 0, -1], [0, 0, 0], [0, -1, 0]]], [1, [[-1, 0, -1], [-1, 0, 0], [0, 0, 0], [0, 0, -1]]], [2, [[-1, -1, 0], [0, -1, 0], [0, 0, 0], [-1, 0, 0]]]]) {
+      const q = [i, j, l]; q[a]++;
+      if (q[a] >= N[a] || s0 === inside(...q)) continue;
+      const v = cells.map(([di, dj, dl]) => { const c0 = -di | (-dj << 1) | (-dl << 2); return vert(i + di, j + dj, l + dl, CELL_EDGES.findIndex(([x, y]) => x === c0 && y === (c0 | (1 << a)))); });
+      if (s0) indices.push(v[0], v[1], v[2], v[0], v[2], v[3]); else indices.push(v[0], v[2], v[1], v[0], v[3], v[2]);
+    }
+  }
+  untunnel(positions, indices, h);
+  const normals = new Float64Array(positions.length);
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((q) => [positions[3 * indices[t + q]], positions[3 * indices[t + q] + 1], positions[3 * indices[t + q] + 2]]), n = cross(sub(b, a), sub(c, a));
+    for (let q = 0; q < 3; q++) for (let e = 0; e < 3; e++) normals[3 * indices[t + q] + e] += n[e];
+  }
+  for (let v = 0; v < normals.length; v += 3) { const n = norm([normals[v], normals[v + 1], normals[v + 2]]); normals.set(n, v); }
+  const nt = indices.length / 3;
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(positions.length / 3 * 2), indices: new Uint32Array(indices), faces: new Uint32Array(nt), polys: Uint32Array.from({ length: nt }, (_, t) => t) };
+}
 // Draft f63: a combine's record (D-378..D-384): { type: 'combine', op, of: [{ shape, matrix }], at }, with parts for
 // the operands' materials, their faces numbered after the operands before them (D-380).
-const OPS = ['union', 'difference', 'intersection'], COMBINING = [];
+const OPS = ['union', 'difference', 'intersection', 'hull', 'minkowski', 'skin'], COMBINING = [];
 function combineShape(c, scope, at, materialNames, recipe) {
   need(isObj(c), at, 'must be an object');
-  only(c, ['op', 'of'], at);
+  only(c, ['op', 'of', ...(c.op === 'skin' ? ['voxel', 'blend'] : [])], at);
   need(OPS.includes(c.op), `${at}/op`, `must be one of ${OPS.map((o) => `"${o}"`).join(', ')}`);
-  need(Array.isArray(c.of) && c.of.length >= 2, `${at}/of`, 'must be a list of two or more operands');
+  let skin;
+  if (c.op === 'skin') { // draft f88 (D-550..D-556)
+    const voxel = num(c.voxel, scope, `${at}/voxel`), blend = c.blend === undefined ? 0 : num(c.blend, scope, `${at}/blend`);
+    need(voxel > 0, `${at}/voxel`, `must be > 0 (metres: the grid's spacing), is ${voxel}`);
+    need(blend >= 0, `${at}/blend`, `must be ≥ 0, is ${blend}`);
+    skin = { voxel, blend };
+  }
+  const least = c.op === 'hull' || c.op === 'skin' ? 1 : 2; // f78 (D-487): a hull of one shape is its convex skin
+  need(Array.isArray(c.of) && c.of.length >= least, `${at}/of`, `must be a list of ${least === 1 ? 'one' : 'two'} or more operands`);
   need(!COMBINING.includes(c), at, 'uses itself');
   COMBINING.push(c);
   try {
@@ -5947,6 +7446,7 @@ function combineShape(c, scope, at, materialNames, recipe) {
       return { shape, matrix: compose(t, q, s) };
     });
     parts.sort((a, b) => a.faces[0] - b.faces[0]);
+    if (c.op === 'hull' || c.op === 'minkowski' || c.op === 'skin') return { type: 'combine', op: c.op, of, at, ...skin }; // D-490, D-519, D-555: the operands' materials give way
     return { type: 'combine', op: c.op, of, at, ...(parts.length && { parts }) };
   } finally { COMBINING.pop(); }
 }
@@ -5973,7 +7473,7 @@ function partsAfter(parts, base, n, material, ps = []) {
 function nodeCombineOf(c, i, mesh, count, at) {
   need(isObj(c), at, 'must be an object');
   only(c, ['op', 'of'], at);
-  need(OPS.includes(c.op), `${at}/op`, `must be one of ${OPS.map((o) => `"${o}"`).join(', ')}`);
+  need(OPS.includes(c.op) && c.op !== 'skin', `${at}/op`, `must be one of ${OPS.filter((o) => o !== 'skin').map((o) => `"${o}"`).join(', ')} (a skin is a mesh's combine, D-556)`);
   need(mesh !== undefined, at, 'needs mesh: the shape the others combine with');
   need(Array.isArray(c.of) && c.of.length >= 1, `${at}/of`, 'must be a list of nodes');
   c.of.forEach((o, k) => need(Number.isInteger(o) && o >= 0 && o < count && o !== i, `${at}/of/${k}`, 'must be another node'));
@@ -5994,7 +7494,7 @@ function combineAll(tree, meshes, nodes, instances) {
       return { shape, matrix };
     });
     parts.sort((a, b) => a.faces[0] - b.faces[0]);
-    const m = { type: 'combine', op, of: list, at, ...(parts.length && { parts }) };
+    const m = { type: 'combine', op, of: list, at, ...(op !== 'hull' && op !== 'minkowski' && parts.length && { parts }) }; // D-490, D-519
     checkGeometry(m);
     r.mesh = meshes.push(m) - 1;
     if (!r.rep && nodes[r.i]) nodes[r.i].mesh = r.mesh;
@@ -6005,15 +7505,21 @@ function combineAll(tree, meshes, nodes, instances) {
 }
 // A combined mesh as a geometry: three corners per triangle.
 function meshOf(acc) {
-  const positions = [], normals = [], uvs = [], indices = [], faces = [];
-  acc.T.forEach((t) => { for (let q = 0; q < 3; q++) { positions.push(...t.c[q]); normals.push(...t.n[q]); uvs.push(...t.uv[q]); } indices.push(indices.length, indices.length + 1, indices.length + 2); faces.push(t.face); });
-  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [], first = new Map(); // t.poly: any key; none: a polygon of its own
+  acc.T.forEach((t, k) => {
+    for (let q = 0; q < 3; q++) { positions.push(...t.c[q]); normals.push(...t.n[q]); uvs.push(...t.uv[q]); }
+    indices.push(indices.length, indices.length + 1, indices.length + 2); faces.push(t.face);
+    if (t.poly !== undefined && !first.has(t.poly)) first.set(t.poly, k);
+    polys.push(t.poly === undefined ? k : first.get(t.poly));
+  });
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
 }
 // Draft f64 (D-387, D-388): a shape cut by its clips in order; a capping clip on a closed shape intersects it with the
 // clip's region (or takes the region away, a box keeping its outside) by the boolean core, the region's faces as one
 // face `cap` after the shape's own; on an open shape it cuts as any clip.
 function cutGeometry(m) {
-  let g = buildGeometry(m), F = faceNamesOf({ ...m, clip: undefined }).length;
+  const built = buildGeometry(m);
+  let g = built, F = faceNamesOf({ ...m, clip: undefined }).length;
   for (const c of m.clip) {
     if (!c.cap) { g = clipGeometry(g, [c]); continue; }
     const P = g.positions, val = (h, i) => h[0] * P[i] + h[1] * P[i + 1] + h[2] * P[i + 2] + h[3];
@@ -6025,7 +7531,7 @@ function cutGeometry(m) {
     g = closed ? capGeometry(g, c, F) : clipGeometry(g, [c]);
     F++;
   }
-  return g;
+  return g.normalMap || !built.normalMap ? g : { ...g, normalMap: built.normalMap }; // a cut keeps the texture coordinates the map was baked for
 }
 // Draft f65 (D-391..D-394): the chosen edges bevelled. Around each end of a chosen edge, the triangles between two
 // chosen edges (a sector) take one new corner: where the two edges' lines, moved `width` into their triangles, meet;
@@ -6037,21 +7543,46 @@ function cutGeometry(m) {
 // is that face's. Too wide for the faces somewhere (a face would fold over itself): the whole shape takes the widest
 // width that fits, found by halving (D-397).
 const TOO_WIDE = {};
-function bevelGeometry(g, bev, F) {
-  const tryAt = (w) => { try { return bevelAt(g, bev, F, w); } catch (e) { if (e === TOO_WIDE) return null; throw e; } };
-  const full = tryAt(bev.width);
+const bevelGeometry = (g, bev, F) => clamped(g, bev.width, (w) => bevelAt(g, bev, F, w));
+// build(width), or at the widest width that fits, found by halving (D-397, D-405); g if none does
+function clamped(g, width, build) {
+  const tryAt = (w) => { try { return build(w); } catch (e) { if (e === TOO_WIDE) return null; throw e; } };
+  const full = tryAt(width);
   if (full) return full;
-  let lo = 0, hi = bev.width, best = g;
+  let lo = 0, hi = width, best = g;
   for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2, r = tryAt(mid); if (r) { lo = mid; best = r; } else hi = mid; }
   return best;
 }
-function bevelAt(g, { edges, segments: n, profile, at }, F, w) {
+// g's corners welded to 1 µm: points P, and its triangles T ({ v: points, ix: g's indices, face }) less the degenerate
+function welded(g) {
   const P = [], ids = new Map(), T = [];
   const id = (i) => { const k = posKey(g.positions, i); if (!ids.has(k)) ids.set(k, P.push([g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]]) - 1); return ids.get(k); };
   for (let t = 0; t < g.indices.length; t += 3) {
     const ix = [g.indices[t], g.indices[t + 1], g.indices[t + 2]], v = ix.map(id);
-    if (v[0] !== v[1] && v[1] !== v[2] && v[0] !== v[2]) T.push({ v, ix, face: g.faces[t / 3] });
+    if (v[0] !== v[1] && v[1] !== v[2] && v[0] !== v[2]) T.push({ v, ix, face: g.faces[t / 3], t: t / 3 });
   }
+  return { P, T };
+}
+// Loops of points in one plane (xy: point -> [x, y]; outlines counter-clockwise, holes clockwise) as triangles of
+// points, each outline with the holes inside it; null if the triangles do not cover the loops' area (crossed loops).
+function fillLoops(loops, xy) {
+  const area2 = (l) => l.reduce((s, j, i) => { const p = xy(j), q = xy(l[(i + 1) % l.length]); return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const outers = loops.filter((l) => area2(l) > 0), holes = loops.filter((l) => area2(l) <= 0);
+  const inside = (p, l) => { let r = false; for (let i = 0, k = l.length - 1; i < l.length; k = i++) { const a = xy(l[i]), b = xy(l[k]); if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
+  const out = [];
+  let total = 0;
+  for (const o of outers) {
+    const group = [o, ...holes.filter((h) => inside(xy(h[0]), o) && !outers.some((o2) => o2 !== o && inside(xy(h[0]), o2) && inside(xy(o2[0]), o)))];
+    let tris;
+    try { tris = triangulate(group.map((l) => l.map(xy))); } catch { return null; } // loops that cross: too wide (the clamp narrows it)
+    const ids = group.flat();
+    for (let i = 0; i < tris.length; i += 3) { const c = [ids[tris[i]], ids[tris[i + 1]], ids[tris[i + 2]]]; total += area2(c); out.push(c); }
+  }
+  const want = loops.reduce((s, l) => s + area2(l), 0);
+  return Math.abs(total - want) <= 1e-9 * Math.max(1, Math.abs(want)) && want > 0 ? out : null;
+}
+function bevelAt(g, { edges, segments: n, profile, at }, F, w) {
+  const { P, T } = welded(g), polys = polysOf(g);
   const dir = new Map(), around = new Map(); // "a/b" -> the triangle with edge a->b; vertex -> its triangles
   T.forEach((t, k) => t.v.forEach((a, e) => { dir.set(`${a}/${t.v[(e + 1) % 3]}`, dir.has(`${a}/${t.v[(e + 1) % 3]}`) ? -1 : k); around.set(a, [...(around.get(a) ?? []), k]); }));
   const used = edges.map(() => false), chosen = new Set();
@@ -6125,7 +7656,7 @@ function bevelAt(g, { edges, segments: n, profile, at }, F, w) {
     if (kc === 1) { const sec = sectors[0], i = sec.slice(0, -1).map((x, j) => (T[x.k].face !== T[sec[j + 1].k].face ? j : -1)).filter((j) => j >= 0).pop(); extra.push([poly, T[sec[i].k].face]); }
     else extra.push([poly, F]);
   }
-  const out = [], tri = (c, face, nn, uv) => out.push({ i: c, c: c.map((j) => P[j]), face, n: nn, uv });
+  const out = [], tri = (c, face, nn, uv, poly) => out.push({ i: c, c: c.map((j) => P[j]), face, n: nn, uv, poly });
   const flat = (c) => { const nt = norm(cross(sub(P[c[1]], P[c[0]]), sub(P[c[2]], P[c[0]]))); return [nt, nt, nt]; };
   // The faces' triangles with their new corners, and the fills that belong to a face. A flat face that changed is
   // triangulated again from its outline (a long thin triangle may turn over when one corner moves); a curved one keeps
@@ -6146,7 +7677,7 @@ function bevelAt(g, { edges, segments: n, profile, at }, F, w) {
         const ok = dot(before, after) > 0 && [0, 1, 2].every((q) => dot(sub(P[t.v[(q + 1) % 3]], P[t.v[q]]), sub(P[c[(q + 1) % 3]], P[c[q]])) > 0); // not turned over, no side reversed
         if (!(ok)) throw TOO_WIDE;
       }
-      tri(c, face, t.ix.map((i) => [g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]]), t.ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]));
+      tri(c, face, t.ix.map((i) => [g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]]), t.ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]), `o${polys[t.t]}`);
     });
     if (!changed.has(face)) { keep(); continue; }
     const areas = own.map(({ t }) => cross(sub(P[t.v[1]], P[t.v[0]]), sub(P[t.v[2]], P[t.v[0]])));
@@ -6163,36 +7694,739 @@ function bevelAt(g, { edges, segments: n, profile, at }, F, w) {
     const ax = Math.abs(N[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], e1 = norm(cross(ax, N)), e2 = cross(N, e1), flat2 = (j) => [dot(P[j], e1), dot(P[j], e2)];
     const loops = [], seen = new Set();
     for (const a of next.keys()) if (!seen.has(a)) { const l = []; for (let j = a; !seen.has(j); j = next.get(j)) { seen.add(j); l.push(j); } loops.push(l); }
-    const area2 = (l) => l.reduce((s, j, i) => { const p = flat2(j), q = flat2(l[(i + 1) % l.length]); return s + p[0] * q[1] - q[0] * p[1]; }, 0);
-    const outers = loops.filter((l) => area2(l) > 0), holes = loops.filter((l) => area2(l) <= 0);
-    const inside = (p, l) => { let r = false; for (let i = 0, k = l.length - 1; i < l.length; k = i++) { const a = flat2(l[i]), b = flat2(l[k]); if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
     // texture coordinates: the face's own mapping, from its largest triangle (an affine map of the plane)
     const tb = own[big].t, U = tb.ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]), X = tb.v.map(flat2);
     const d1 = sub(X[1], X[0]), d2 = sub(X[2], X[0]), det = d1[0] * d2[1] - d1[1] * d2[0];
     const uvAt = (j) => { const p = sub(flat2(j), X[0]), s = (p[0] * d2[1] - p[1] * d2[0]) / det, r = (d1[0] * p[1] - d1[1] * p[0]) / det; return [0, 1].map((a) => U[0][a] + s * (U[1][a] - U[0][a]) + r * (U[2][a] - U[0][a])); };
-    let total = 0;
-    for (const o of outers) {
-      const group = [o, ...holes.filter((h) => inside(flat2(h[0]), o) && !outers.some((o2) => o2 !== o && inside(flat2(h[0]), o2) && inside(flat2(o2[0]), o)))];
-      const ids = group.flat(), tris = triangulate(group.map((l) => l.map(flat2)));
-      for (let i = 0; i < tris.length; i += 3) { const c = [ids[tris[i]], ids[tris[i + 1]], ids[tris[i + 2]]]; total += area2(c); tri(c, face, [N, N, N], c.map(uvAt)); }
-    }
-    const want = loops.reduce((s, l) => s + area2(l), 0);
-    if (!(Math.abs(total - want) <= 1e-9 * Math.max(1, Math.abs(want)) && want > 0)) throw TOO_WIDE;
+    const tris = fillLoops(loops, flat2);
+    if (!tris) throw TOO_WIDE;
+    for (const c of tris) tri(c, face, [N, N, N], c.map(uvAt), `f${face}`); // f67: the face again one polygon (with holes: its triangles)
   }
   const smooth = [];
   for (const d of chosen) {
     const [a, b] = d.split('/').map(Number), [x, y] = dir.get(`${a}/${b}`) !== undefined ? [prof.get(`${a}/${b}`).slice().reverse(), prof.get(`${b}/${a}`)] : [];
-    for (let i = 0; i < n; i++) smooth.push([y[i], x[i], x[i + 1]], [y[i], x[i + 1], y[i + 1]]);
+    for (let i = 0; i < n; i++) { const q = `s${smooth.length}`; smooth.push(Object.assign([y[i], x[i], x[i + 1]], { poly: q }), Object.assign([y[i], x[i + 1], y[i + 1]], { poly: q })); } // f67: quads
   }
-  for (const [poly, face] of extra) {
-    if (face !== F) continue; // a face's own fill: with its face above
-    const m = poly.length > 3 ? add(scale(poly.reduce((s, j) => add3(s, P[j]), [0, 0, 0]), 1 / poly.length)) : null;
-    for (let i = 0; i < poly.length; i++) if (m !== null) smooth.push([m, poly[i], poly[(i + 1) % poly.length]]); else if (i > 0 && i + 1 < poly.length) smooth.push([poly[0], poly[i], poly[i + 1]]);
-  }
+  extra.forEach(([poly, face], k) => {
+    if (face !== F) return; // a face's own fill: with its face above
+    const m = poly.length > 3 ? add(scale(poly.reduce((s, j) => add3(s, P[j]), [0, 0, 0]), 1 / poly.length)) : null, q = `c${k}`; // f67: one polygon round its middle
+    for (let i = 0; i < poly.length; i++) if (m !== null) smooth.push(Object.assign([m, poly[i], poly[(i + 1) % poly.length]], { poly: q })); else if (i > 0 && i + 1 < poly.length) smooth.push(Object.assign([poly[0], poly[i], poly[i + 1]], { poly: q }));
+  });
   const acc = new Map(); // smooth normals over the bevel's own triangles
   for (const c of smooth) { const nt = cross(sub(P[c[1]], P[c[0]]), sub(P[c[2]], P[c[0]])); for (const j of c) acc.set(j, add3(acc.get(j) ?? [0, 0, 0], nt)); }
-  for (const c of smooth) tri(c, F, c.map((j) => norm(acc.get(j))), [[0, 0], [0, 0], [0, 0]]);
+  for (const c of smooth) tri([...c], F, c.map((j) => norm(acc.get(j))), [[0, 0], [0, 0], [0, 0]], c.poly);
   return meshOf({ T: out });
+}
+// Draft f90 (D-564..D-570): an inset past the clamp (`"clamp": false`). The region (outline and holes, in the plane's
+// e1, e2) shrinks by the exact 2D offset (f79, mitred: `delta` −width), so it may narrow, split into pieces or vanish;
+// the ring (region minus what is left) is face F, flat in the plane; what is left keeps its faces, moved `depth`
+// along N on straight walls of face F (none at depth 0). Texture coordinates by the face under each triangle.
+function insetSplit(loops, xy, under, N, e1, e2, d0, { width, depth, at }, F, P, tri, poly) {
+  const json = (l) => l.map((j) => xy(j));
+  const outers = loops.filter((l) => area(json(l)) > 0), holes = loops.filter((l) => area(json(l)) <= 0);
+  const region = { difference: [outers.length > 1 ? { union: outers.map(json) } : json(outers[0]), ...holes.map(json)] };
+  const R = holes.length ? region : region.difference[0];
+  let left = (() => { try { return regionOf({ offset: { of: R, delta: -width } }, {}, `${at}/width`); } catch (e) { if (/leaves nothing/.test(e.message)) return []; throw e; } })();
+  let ring = left.length ? (() => { try { return regionOf({ difference: [R, regionJson(left)] }, {}, `${at}/width`); } catch (e) { if (/leaves nothing/.test(e.message)) return []; throw e; } })() : regionOf(R, {}, `${at}/width`);
+  const rim = loops.flat(), at3 = (p, h) => add3(add3(scale(e1, p[0]), scale(e2, p[1])), scale(N, d0 + h));
+  const put = (p, h) => { // a point on the old outline is that point (the grid moved it by up to 2⁻²⁴ m), so the walls beside still meet it
+    if (h === 0) for (const j of rim) { const q = xy(j); if (Math.abs(q[0] - p[0]) <= 1e-6 && Math.abs(q[1] - p[1]) <= 1e-6) return j; }
+    return P.push(at3(p, h)) - 1;
+  };
+  const fill = (pc, h, face) => {
+    const L = [pc.outline, ...pc.holes].map((l) => l.map((p) => put(p, h)));
+    const tris = fillLoops(L, (j) => [dot(P[j], e1), dot(P[j], e2)]);
+    need(tris, `${at}/width`, 'leaves a piece that cannot be filled');
+    for (const c of tris) { const { t, uv } = under(c); tri(c, face ?? t.face, [N, N, N], uv, `${poly}/${face ?? t.face}`); }
+    return L;
+  };
+  const st = (pcs) => pcs.map((pc) => ({ outline: straightened(flat2(pc.outline)), holes: pc.holes.map((h) => straightened(flat2(h))) })); // no points the booleans left on a line: they would be T-junctions
+  ring = st(ring); left = st(left);
+  for (const pc of ring) fill(pc, 0, F);
+  for (const pc of left) {
+    const top = fill(pc, depth);
+    if (depth === 0) continue;
+    [pc.outline, ...pc.holes].forEach((l, i) => l.forEach((p, q) => { // walls, facing out of what is left
+      const r = (q + 1) % l.length, a = put(p, 0), b = put(l[r], 0), at2 = top[i][q], bt = top[i][r];
+      const n = norm(scale(cross(sub(P[b], P[a]), N), Math.sign(depth))), len = dist(P[a], P[b]), uv = [[0, 0], [len, 0], [len, Math.abs(depth)], [0, Math.abs(depth)]];
+      tri([a, b, bt], F, [n, n, n], [uv[0], uv[1], uv[2]], `w${poly}/${i}/${q}`); tri([a, bt, at2], F, [n, n, n], [uv[0], uv[2], uv[3]], `w${poly}/${i}/${q}`); // (b − a) × depth N: out either way
+    }));
+  }
+}
+// Draft f66 (D-398..D-409): each entry in order insets its flat faces. Touching faces in one plane are one region
+// (each face its own with `individual`); a region's outline loops (holes too) move `width` into it, where the edges'
+// moved lines meet, and `depth` along its normal; the region is triangulated again inside them, each triangle in the
+// face under its middle, texture coordinates by that face's mapping; the ring between old and new outline is the face
+// `inset` (F), flat per quad, u along the outline, v across. Too wide (an edge would turn round, loops cross): clamped.
+function insetGeometry(g, entries, F) {
+  for (const e of entries) { const h = g; g = e.split ? insetAt(h, e, F, e.width) : e.width > 0 ? clamped(h, e.width, (w) => insetAt(h, e, F, w)) : insetAt(h, e, F, 0); }
+  return g;
+}
+function insetAt(g, { faces, depth, individual, split, at }, F, w) {
+  const { P, T } = welded(g), sel = new Set(faces), S = [], polys = polysOf(g);
+  T.forEach((t, k) => { if (sel.has(t.face)) S.push(k); });
+  need(S.length, `${at}/faces`, 'reaches no triangles of the shape');
+  const area = (t) => cross(sub(P[t.v[1]], P[t.v[0]]), sub(P[t.v[2]], P[t.v[0]]));
+  const plane = new Map(); // face -> its normal
+  for (const k of S) plane.set(T[k].face, add3(plane.get(T[k].face) ?? [0, 0, 0], area(T[k])));
+  const at0 = new Map(); // face -> a point of it
+  for (const [f, a] of plane) plane.set(f, norm(a));
+  for (const k of S) {
+    const t = T[k], N = plane.get(t.face);
+    if (!at0.has(t.face)) at0.set(t.face, P[t.v[0]]);
+    need(dot(norm(area(t)), N) >= 1 - 1e-9 && t.v.every((j) => Math.abs(dot(sub(P[j], at0.get(t.face)), N)) <= 1e-6), `${at}/faces`,
+      `reaches face ${t.face}, which is not flat: only flat faces can be inset`);
+  }
+  const dir = new Map(); // "a/b" -> the selected triangle with edge a->b
+  for (const k of S) T[k].v.forEach((a, q) => dir.set(`${a}/${T[k].v[(q + 1) % 3]}`, dir.has(`${a}/${T[k].v[(q + 1) % 3]}`) ? -1 : k));
+  const up = new Map(S.map((k) => [k, k])), root = (k) => { while (up.get(k) !== k) k = up.get(k); return k; };
+  for (const k of S) T[k].v.forEach((a, q) => {
+    const o = dir.get(`${T[k].v[(q + 1) % 3]}/${a}`), f = T[k].face;
+    if (o === undefined || o < 0 || dir.get(`${a}/${T[k].v[(q + 1) % 3]}`) < 0) return;
+    if (individual ? T[o].face === f : dot(plane.get(T[o].face), plane.get(f)) >= 1 - 1e-9) { const r1 = root(k), r2 = root(o); if (r1 !== r2) up.set(Math.max(r1, r2), Math.min(r1, r2)); }
+  });
+  const regions = new Map(); // lowest triangle -> its region's triangles
+  for (const k of S) { const r = root(k); if (!regions.has(r)) regions.set(r, []); regions.get(r).push(k); }
+  const out = [], add = (p) => P.push(p) - 1, tri = (c, face, n, uv, poly) => out.push({ c: c.map((j) => P[j]), face, n, uv, poly });
+  const where = (v) => `[${P[v].map((c) => +c.toFixed(4)).join(', ')}]`;
+  const gone = new Set(S);
+  T.forEach((t, k) => { if (!gone.has(k)) tri(t.v, t.face, t.ix.map((i) => [g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]]), t.ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]), `o${polys[t.t]}`); });
+  for (const R of regions.values()) {
+    const N = plane.get(T[R[0]].face), ax = Math.abs(N[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], e1 = norm(cross(ax, N)), e2 = cross(N, e1);
+    const xy = (j) => [dot(P[j], e1), dot(P[j], e2)];
+    const bary = (t, p) => { const [a, b, c] = t.v.map(xy), d1 = sub(b, a), d2 = sub(c, a), det = d1[0] * d2[1] - d1[1] * d2[0], r = sub(p, a), s = (r[0] * d2[1] - r[1] * d2[0]) / det, u = (d1[0] * r[1] - d1[1] * r[0]) / det; return [1 - s - u, s, u]; };
+    const under = (c) => { // the region's triangle under a new triangle's middle, and the new corners' uvs by its mapping
+      const mid = scale(c.map(xy).reduce((s, p) => [s[0] + p[0], s[1] + p[1]], [0, 0]), 1 / 3);
+      const k = R.reduce((b, x) => (Math.min(...bary(T[x], mid)) > Math.min(...bary(T[b], mid)) ? x : b), R[0]), t = T[k], U = t.ix.map((i) => [g.uvs[2 * i], g.uvs[2 * i + 1]]);
+      return { t, uv: c.map((j) => { const b = bary(t, xy(j)); return [0, 1].map((a) => b[0] * U[0][a] + b[1] * U[1][a] + b[2] * U[2][a]); }) };
+    };
+    const count = new Map(), next = new Map(); // the outline: edges not matched by an edge the other way
+    for (const k of R) for (let q = 0; q < 3; q++) { const c = T[k].v, a = `${c[q]}/${c[(q + 1) % 3]}`, b = `${c[(q + 1) % 3]}/${c[q]}`; if (count.get(b)) count.set(b, count.get(b) - 1); else count.set(a, (count.get(a) ?? 0) + 1); }
+    for (const [d, m] of count) if (m) { const [a, b] = d.split('/').map(Number); need(m === 1 && !next.has(a), `${at}/faces`, `reaches a region whose outline touches itself at ${where(a)}`); next.set(a, b); }
+    const loops = [], seen = new Set();
+    for (const a of next.keys()) if (!seen.has(a)) { const l = []; for (let j = a; !seen.has(j); j = next.get(j)) { seen.add(j); l.push(j); } loops.push(l); }
+    if (split) { insetSplit(loops, xy, under, N, e1, e2, dot(P[loops[0][0]], N), { width: w, depth, at }, F, P, tri, `r${R[0]}`); continue; }
+    const inner = loops.map((l) => l.map((v, i) => { // the region is left of each edge, seen from N
+      const s1 = cross(N, norm(sub(P[v], P[l[(i + l.length - 1) % l.length]]))), s2 = cross(N, norm(sub(P[l[(i + 1) % l.length]], P[v]))), den = 1 + dot(s1, s2);
+      if (w > 0 && !(den > 1e-9)) throw TOO_WIDE; // an outline that turns straight back
+      return add(add3(P[v], add3(w > 0 ? scale(add3(s1, s2), w / den) : [0, 0, 0], scale(N, depth))));
+    }));
+    loops.forEach((l, i) => l.forEach((v, q) => { const b = (q + 1) % l.length; if (!(dot(sub(P[l[b]], P[v]), sub(P[inner[i][b]], P[inner[i][q]])) > 0)) throw TOO_WIDE; }));
+    const tris = fillLoops(inner, xy);
+    if (!tris) throw TOO_WIDE;
+    for (const c of tris) { const { t, uv } = under(c); tri(c, t.face, [N, N, N], uv, `r${R[0]}/${t.face}`); } // f67: the region's part of a face, one polygon
+    loops.forEach((l, i) => {
+      let u = 0;
+      l.forEach((a, q) => {
+        const r = (q + 1) % l.length, b = l[r], a2 = inner[i][q], b2 = inner[i][r], len = dist(P[a], P[b]);
+        const n = norm(cross(sub(P[b], P[a]), sub(P[b2], P[a]))), uv = [[u, 0], [u + len, 0], [u + len, dist(P[b], P[b2])], [u, dist(P[a], P[a2])]];
+        tri([a, b, b2], F, [n, n, n], [uv[0], uv[1], uv[2]], `q${out.length}`); tri([a, b2, a2], F, [n, n, n], [uv[0], uv[2], uv[3]], `q${out.length - 1}`);
+        u += len;
+      });
+    });
+  }
+  return meshOf({ T: out });
+}
+// Draft f67 (D-410..D-420): Catmull–Clark, `levels` times, on the cage's polygons (triangles with one polygon number
+// whose outline is one simple loop; otherwise each triangle, D-420), with semi-sharp creases (DeRose et al. 1998): an
+// edge of sharpness s is split at its middle while s >= 1, blended by s below 1, its halves s − 1; a vertex with two
+// sharp edges follows them (6v + a + b) / 8, with more stays, blended by their mean sharpness below 1. Open borders are
+// infinitely sharp, a corner with two border edges and no others stays (edgeAndCorner, D-416). Texture coordinates
+// are linear in each polygon (D-417); each polygon keeps its face (D-419). Normals: averaged, split along edges whose
+// sharpness reached the last level (D-418).
+function subdivideGeometry(g, { levels, creases, at }) {
+  const { P, T } = welded(g), pg = polysOf(g), where = (v) => `[${P[v].map((c) => +c.toFixed(4)).join(', ')}]`;
+  const uvOf = (t, q) => [g.uvs[2 * t.ix[q]], g.uvs[2 * t.ix[q] + 1]];
+  const groups = new Map();
+  for (const t of T) { const k = pg[t.t]; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
+  let polys = [];
+  for (const ts of groups.values()) {
+    const next = new Map(), count = new Map(), uv = new Map();
+    for (const t of ts) for (let q = 0; q < 3; q++) {
+      const a = t.v[q], b = t.v[(q + 1) % 3];
+      if (!uv.has(a)) uv.set(a, uvOf(t, q));
+      if (count.get(`${b}/${a}`)) count.set(`${b}/${a}`, count.get(`${b}/${a}`) - 1); else count.set(`${a}/${b}`, (count.get(`${a}/${b}`) ?? 0) + 1);
+    }
+    let simple = true;
+    for (const [d, m] of count) if (m) { const [a, b] = d.split('/').map(Number); if (m > 1 || next.has(a)) simple = false; next.set(a, b); }
+    const loop = [];
+    if (simple && next.size) for (let j = next.keys().next().value; loop.length <= next.size && !(loop.length && j === loop[0]); j = next.get(j)) loop.push(j);
+    if (simple && loop.length === next.size && loop.length >= 3) polys.push({ v: loop, uv: loop.map((j) => uv.get(j)), face: ts[0].face });
+    else for (const t of ts) polys.push({ v: t.v, uv: [0, 1, 2].map((q) => uvOf(t, q)), face: t.face });
+  }
+  const ekey = (a, b) => (a < b ? `${a}/${b}` : `${b}/${a}`);
+  let pts = P, sharp = new Map(); // edge -> sharpness left: Infinity a border, -Infinity none
+  const edgesOf = () => {
+    const E = new Map();
+    polys.forEach((p, i) => p.v.forEach((a, q) => { const b = p.v[(q + 1) % p.v.length], k = ekey(a, b); if (!E.has(k)) E.set(k, { a, b, ps: [] }); E.get(k).ps.push(i); }));
+    return E;
+  };
+  let E = edgesOf();
+  const used = creases.map(() => false), by = new Map();
+  for (const [k, e] of E) {
+    need(e.ps.length <= 2, at, `the shape is not one surface at ${where(e.a)}: an edge of more than two polygons`);
+    if (e.ps.length === 1) { sharp.set(k, Infinity); continue; }
+    const f = polys[e.ps[0]].face, h = polys[e.ps[1]].face;
+    sharp.set(k, -Infinity);
+    if (f === h) continue; // inside one face: no name (D-392)
+    creases.forEach((c, j) => {
+      if (!((c.A.includes(f) && c.B.includes(h)) || (c.A.includes(h) && c.B.includes(f)))) return;
+      used[j] = true;
+      need(!by.has(k), c.at, `reaches an edge at ${where(e.a)} that "${by.get(k)}" reaches already`);
+      by.set(k, c.at.split('/').pop()); sharp.set(k, c.s);
+    });
+  }
+  used.forEach((u, j) => need(u, creases[j].at, 'meets no edge of the shape: those faces do not touch'));
+  const avg = (list) => scale(list.reduce(add3, [0, 0, 0]), 1 / list.length), lerp = (a, b, s) => add3(a, scale(sub(b, a), s));
+  for (let level = 0; level < levels; level++) {
+    const fp = polys.map((p) => avg(p.v.map((j) => pts[j]))), np = pts.slice(), ep = new Map(), nsharp = new Map();
+    const around = pts.map(() => []); // vertex -> its edges
+    for (const [k, e] of E) {
+      const s = sharp.get(k), mid = scale(add3(pts[e.a], pts[e.b]), 0.5);
+      around[e.a].push(k); around[e.b].push(k);
+      const smooth = e.ps.length === 2 ? avg([pts[e.a], pts[e.b], fp[e.ps[0]], fp[e.ps[1]]]) : mid;
+      ep.set(k, np.push(s >= 1 ? mid : s > 0 ? lerp(smooth, mid, s) : smooth) - 1);
+    }
+    pts.forEach((V, v) => {
+      const ks = around[v];
+      if (!ks.length) return;
+      const hard = ks.filter((k) => sharp.get(k) > 0), border = ks.filter((k) => sharp.get(k) === Infinity);
+      const ps = [...new Set(ks.flatMap((k) => E.get(k).ps))], n = ks.length;
+      const soft = border.length ? V : scale(add3(add3(avg(ps.map((i) => fp[i])), scale(avg(ks.map((k) => { const e = E.get(k); return scale(add3(pts[e.a], pts[e.b]), 0.5); })), 2)), scale(V, n - 3)), 1 / n);
+      let rule = soft;
+      if (border.length === 2 && n === 2) rule = V; // a corner of the border
+      else if (hard.length === 2) { const o = hard.map((k) => { const e = E.get(k); return pts[e.a === v ? e.b : e.a]; }); rule = scale(add3(scale(V, 6), add3(o[0], o[1])), 1 / 8); }
+      else if (hard.length > 2) rule = V;
+      const vs = hard.length >= 2 ? hard.reduce((s, k) => s + sharp.get(k), 0) / hard.length : 0;
+      np[v] = hard.length < 2 ? soft : vs >= 1 ? rule : lerp(soft, rule, vs);
+    });
+    const fid = fp.map((p) => np.push(p) - 1), next = [];
+    const avg2 = (l) => [0, 1].map((a) => l.reduce((x, u) => x + u[a], 0) / l.length); // texture coordinates
+    polys.forEach((p, i) => {
+      const m = p.v.length, cuv = avg2(p.uv);
+      for (let q = 0; q < m; q++) {
+        const a = p.v[q], b = p.v[(q + 1) % m], z = p.v[(q + m - 1) % m];
+        const e1 = ep.get(ekey(a, b)), e0 = ep.get(ekey(z, a)), mid = (x, y) => avg2([x, y]);
+        next.push({ v: [a, e1, fid[i], e0], uv: [p.uv[q], mid(p.uv[q], p.uv[(q + 1) % m]), cuv, mid(p.uv[(q + m - 1) % m], p.uv[q])], face: p.face });
+        const s = sharp.get(ekey(a, b));
+        nsharp.set(ekey(a, e1), s === Infinity ? s : s - 1); nsharp.set(ekey(e1, b), s === Infinity ? s : s - 1);
+        nsharp.set(ekey(e1, fid[i]), -Infinity);
+      }
+    });
+    pts = np; polys = next; sharp = nsharp; E = edgesOf();
+  }
+  // triangles, each quad split 0-2; normals averaged per vertex over the corners not parted by a sharp edge
+  const tris = polys.flatMap((p, i) => [[0, 1, 2], [0, 2, 3]].map((c) => ({ v: c.map((q) => p.v[q]), uv: c.map((q) => p.uv[q]), face: p.face, poly: i })));
+  const corner = new Map(), up = [], root = (x) => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; };
+  tris.forEach((t, k) => t.v.forEach((v, q) => { up.push(up.length); corner.set(`${k}/${q}`, up.length - 1); }));
+  const byEdge = new Map();
+  tris.forEach((t, k) => t.v.forEach((a, q) => { const b = t.v[(q + 1) % 3], key = ekey(a, b); if (!byEdge.has(key)) byEdge.set(key, []); byEdge.get(key).push([k, q]); }));
+  for (const [key, list] of byEdge) {
+    if (list.length !== 2 || sharp.get(key) >= 0) continue; // a border, or a crease sharp to the end
+    const [[k1, q1], [k2, q2]] = list, a1 = tris[k1].v[q1], b1 = tris[k1].v[(q1 + 1) % 3];
+    for (const v of [a1, b1]) { const x = root(corner.get(`${k1}/${tris[k1].v.indexOf(v)}`)), y = root(corner.get(`${k2}/${tris[k2].v.indexOf(v)}`)); if (x !== y) up[Math.max(x, y)] = Math.min(x, y); }
+  }
+  const sum = new Map();
+  tris.forEach((t, k) => { const n = cross(sub(pts[t.v[1]], pts[t.v[0]]), sub(pts[t.v[2]], pts[t.v[0]])); t.v.forEach((_, q) => { const r = root(corner.get(`${k}/${q}`)); sum.set(r, add3(sum.get(r) ?? [0, 0, 0], n)); }); });
+  return meshOf({ T: tris.map((t, k) => ({ c: t.v.map((j) => pts[j]), n: t.v.map((_, q) => norm(sum.get(root(corner.get(`${k}/${q}`))))), uv: t.uv, face: t.face, poly: t.poly })) });
+}
+// Draft f68 (D-423..D-430): each deformer in order, a map of space in the shape's frame. Along the axis a (from
+// `origin`) s, across it u and v as a loft's section lies (v up made square to a, −z when a is y; u = v × a). Bend
+// (Barr 1984): the range [from, to] (default the shape's extent along a) becomes an arc of `bend` degrees toward
+// `toward`, radius (to − from) / angle; twist: (u, v) turned by the angle times the share of the range, from u toward
+// v; taper: u, v scaled from 1 at `from` to su, sv at `to`; past the range each carries on as the range's end leaves
+// it (D-428). Path: s becomes arc length along the path, (u, v) the section point in the loft's frame there (§5.2);
+// past the ends along the end tangent (D-429). Normals by the inverse-transpose Jacobian, from central differences
+// of 1 µm (D-430).
+function deformGeometry(g, deforms) {
+  let P = Float64Array.from(g.positions), N = Float64Array.from(g.normals);
+  for (const d of deforms) {
+    if (d.kind === 'lattice') { // f73 (D-463..D-468): p + Σ Bernstein weights of the clamped box coordinates × the moves
+      let lo = d.from, hi = d.to;
+      if (!lo || !hi) {
+        const l = [Infinity, Infinity, Infinity], h = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { l[a] = Math.min(l[a], P[i + a]); h[a] = Math.max(h[a], P[i + a]); }
+        lo ??= l; hi ??= h;
+      }
+      const bern = (n, i, t) => { let c = 1; for (let k = 0; k < i; k++) c = c * (n - k) / (k + 1); for (let k = 0; k < i; k++) c *= t; for (let k = 0; k < n - i; k++) c *= 1 - t; return c; };
+      const map = (p) => {
+        const c = [0, 1, 2].map((a) => (hi[a] > lo[a] ? Math.min(1, Math.max(0, (p[a] - lo[a]) / (hi[a] - lo[a]))) : 0));
+        let q = p;
+        for (const { ijk, by } of d.moves) q = add3(q, scale(by, bern(d.n[0] - 1, ijk[0], c[0]) * bern(d.n[1] - 1, ijk[1], c[1]) * bern(d.n[2] - 1, ijk[2], c[2])));
+        return q;
+      };
+      ({ P, N } = mapped(P, N, map));
+      continue;
+    }
+    const A = DIRS[d.axis], V = d.axis === 'y' ? [0, 0, -1] : [0, 1, 0], U = cross(V, A), o = d.origin;
+    const local = (p) => { const r = sub(p, o); return [dot(r, A), dot(r, U), dot(r, V)]; };
+    const world = (s, u, v) => add3(o, add3(scale(A, s), add3(scale(U, u), scale(V, v))));
+    let from = d.from, to = d.to;
+    if (d.kind !== 'path' && (from === undefined || to === undefined)) {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < P.length; i += 3) { const s = local([P[i], P[i + 1], P[i + 2]])[0]; lo = Math.min(lo, s); hi = Math.max(hi, s); }
+      from ??= lo; to ??= hi;
+      need(from < to, `${d.at}/to`, `must be more than from: the shape's extent along ${d.axis} is ${from}..${to}`);
+    }
+    const L = to - from, th = (d.angle ?? 0) * Math.PI / 180;
+    let map;
+    if (d.kind === 'bend') {
+      const B = DIRS[d.toward], R = L / th;
+      map = (p) => {
+        const r = sub(p, o), s = dot(r, A), w = dot(r, B), rest = sub(r, add3(scale(A, s), scale(B, w)));
+        const c = Math.min(Math.max(s, from), to), f = th * (c - from) / L, sn = JM.sin(f), cs = JM.cos(f);
+        return add3(o, add3(rest, add3(scale(A, from + (R - w) * sn + (s - c) * cs), scale(B, R - (R - w) * cs + (s - c) * sn))));
+      };
+      if (th === 0) map = null;
+    } else if (d.kind === 'twist') map = th === 0 ? null : (p) => {
+      const [s, u, v] = local(p), c = Math.min(Math.max(s, from), to), f = th * (c - from) / L, sn = JM.sin(f), cs = JM.cos(f);
+      return world(s, u * cs - v * sn, u * sn + v * cs);
+    };
+    else if (d.kind === 'taper') map = (p) => {
+      const [s, u, v] = local(p), k = (Math.min(Math.max(s, from), to) - from) / L;
+      return world(s, u * (1 + (d.scale[0] - 1) * k), v * (1 + (d.scale[1] - 1) * k));
+    };
+    else map = (p) => {
+      const [s, u, v] = local(p), c = Math.min(Math.max(s, 0), d.length), f = loftFrame(d.curve, c / d.length);
+      return add3(f.p, add3(scale(f.z, s - c), add3(scale(f.x, u), scale(f.y, v))));
+    };
+    if (!map) continue;
+    ({ P, N } = mapped(P, N, map));
+  }
+  return { ...g, positions: Float32Array.from(P), normals: Float32Array.from(N) };
+}
+function mapped(P, N, map) { // positions through map, normals by the inverse-transpose Jacobian (D-430)
+  const Q = new Float64Array(P.length), M = new Float64Array(N.length), h = 1e-6;
+  for (let i = 0; i < P.length; i += 3) {
+    const p = [P[i], P[i + 1], P[i + 2]], q = map(p);
+    Q.set(q, i);
+    const J = [0, 1, 2].map((a) => { const e = [0, 0, 0]; e[a] = h; return scale(sub(map(add3(p, e)), map(sub(p, e))), 1 / (2 * h)); }); // columns
+    const n = [N[i], N[i + 1], N[i + 2]], cof = [cross(J[1], J[2]), cross(J[2], J[0]), cross(J[0], J[1])]; // rows of the cofactor matrix: J^-T up to det J
+    M.set(norm(add3(scale(cof[0], n[0]), add3(scale(cof[1], n[1]), scale(cof[2], n[2])))), i);
+  }
+  return { P: Q, N: M };
+}
+// Draft f70 (D-439..D-446): half-edge collapses, cheapest first by Garland–Heckbert's quadric (the planes of the
+// triangles round a place, with planes square to each locked edge, weighted 1000, holding it), until round(ratio ×
+// triangles) are left or no collapse is allowed. Places are positions welded to 1 µm. An edge is locked where the
+// shape is open, between two faces, or where the corners' normals or texture coordinates differ across it at both
+// its ends (a seam; at one end only, that end is a pole, which stays as no collapse fits all its sides) (D-442); a
+// place on no locked edge may move to any neighbour, one on two locked edges only along them, any other stays. A
+// collapse is refused if a triangle would turn over or the surface would stop being one (the link condition). Ties go
+// to the lower places. Vertices keep their attributes; the triangles left keep their faces (D-443..D-446).
+function reduceGeometry(g, ratio) {
+  const nT = g.indices.length / 3, ix = Array.from(g.indices), pos = new Map(), at = []; // at: vertex -> place
+  for (let i = 0; i < g.positions.length / 3; i++) { const k = posKey(g.positions, i); if (!pos.has(k)) pos.set(k, pos.size); at.push(pos.get(k)); }
+  const P = []; at.forEach((p, i) => { P[p] ??= [g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]]; });
+  const attr = (i) => `${g.normals[3 * i]},${g.normals[3 * i + 1]},${g.normals[3 * i + 2]},${g.uvs[2 * i]},${g.uvs[2 * i + 1]}`;
+  const alive = new Array(nT).fill(true), tris = P.map(() => new Set()); // place -> its triangles
+  const pl = (t) => [0, 1, 2].map((q) => at[ix[3 * t + q]]);
+  for (let t = 0; t < nT; t++) { const v = pl(t); if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) alive[t] = false; else v.forEach((p) => tris[p].add(t)); }
+  let count = alive.filter(Boolean).length;
+  const target = Math.round(ratio * count), ekey = (a, b) => (a < b ? `${a}/${b}` : `${b}/${a}`);
+  const Q = P.map(() => new Array(10).fill(0)), addQ = (q, n, d, w) => { const [a, b, c] = n, r = [a * a, a * b, a * c, a * d, b * b, b * c, b * d, c * c, c * d, d * d]; for (let k = 0; k < 10; k++) q[k] += w * r[k]; };
+  const err = (q, [x, y, z]) => q[0] * x * x + 2 * q[1] * x * y + 2 * q[2] * x * z + 2 * q[3] * x + q[4] * y * y + 2 * q[5] * y * z + 2 * q[6] * y + q[7] * z * z + 2 * q[8] * z + q[9];
+  const tn = (v) => cross(sub(P[v[1]], P[v[0]]), sub(P[v[2]], P[v[0]]));
+  const edges = new Map(); // edge -> its triangles
+  for (let t = 0; t < nT; t++) if (alive[t]) {
+    const v = pl(t), n = norm(tn(v));
+    v.forEach((p) => addQ(Q[p], n, -dot(n, P[p]), 1));
+    v.forEach((a, q) => { const k = ekey(a, v[(q + 1) % 3]); if (!edges.has(k)) edges.set(k, []); edges.get(k).push(t); });
+  }
+  const locked = new Set(), lockedAt = P.map(() => []);
+  for (const [k, ts] of edges) {
+    const [a, b] = k.split('/').map(Number);
+    let lock = ts.length !== 2 || g.faces[ts[0]] !== g.faces[ts[1]];
+    if (!lock) lock = [a, b].every((p) => { const c = ts.map((t) => ix[3 * t + pl(t).indexOf(p)]); return c[0] !== c[1] && attr(c[0]) !== attr(c[1]); }); // a seam: both ends differ (one end alone is a pole)
+    if (!lock) continue;
+    locked.add(k); lockedAt[a].push(b); lockedAt[b].push(a);
+    const n = norm(tn(pl(ts[0]))), e = norm(sub(P[b], P[a])), m = norm(cross(e, n)); // a plane square to the face, through the edge
+    for (const p of [a, b]) addQ(Q[p], m, -dot(m, P[a]), 1000);
+  }
+  const ver = P.map(() => 0), heap = [];
+  const less = (x, y) => x[0] < y[0] || (x[0] === y[0] && (x[1] < y[1] || (x[1] === y[1] && x[2] < y[2])));
+  const push = (e) => { heap.push(e); for (let i = heap.length - 1; i > 0;) { const j = (i - 1) >> 1; if (!less(heap[i], heap[j])) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && less(heap[l], heap[m])) m = l; if (r < heap.length && less(heap[r], heap[m])) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
+  const ring = (p) => { const s = new Set(); for (const t of tris[p]) for (const q of pl(t)) if (q !== p) s.add(q); return s; };
+  const canMove = (u, v) => { const L = lockedAt[u]; return L.length === 0 || (L.length === 2 && locked.has(ekey(u, v))); };
+  const offer = (u) => { for (const v of ring(u)) if (canMove(u, v)) push([err(Q[u], P[v]) + err(Q[v], P[v]), u, v, ver[u], ver[v]]); };
+  P.forEach((_, u) => offer(u));
+  const collapse = (u, v) => {
+    const gone = [...tris[u]].filter((t) => pl(t).includes(v)), stay = [...tris[u]].filter((t) => !gone.includes(t));
+    if (!gone.length) return false;
+    const common = [...ring(u)].filter((x) => ring(v).has(x)); // the link condition: as many shared neighbours as triangles on the edge
+    if (common.length !== gone.length) return false;
+    const map = new Map(); // u's corner attributes -> v's vertex on that side
+    for (const t of gone) {
+      const v3 = pl(t), a = attr(ix[3 * t + v3.indexOf(u)]), j = ix[3 * t + v3.indexOf(v)];
+      if (map.has(a) && attr(map.get(a)) !== attr(j)) return false; // one side of u onto two different corners of v (a pole)
+      map.set(a, j);
+    }
+    for (const t of stay) {
+      const v3 = pl(t), before = tn(v3), after = tn(v3.map((x) => (x === u ? v : x)));
+      if (!(dot(before, after) > 0) || !map.has(attr(ix[3 * t + v3.indexOf(u)]))) return false; // turned over; a side with no vertex of v
+    }
+    for (const t of gone) { alive[t] = false; for (const p of pl(t)) tris[p].delete(t); count--; }
+    for (const t of stay) { const q = pl(t).indexOf(u); ix[3 * t + q] = map.get(attr(ix[3 * t + q])); tris[v].add(t); }
+    tris[u].clear();
+    for (const w of lockedAt[u]) { lockedAt[w] = lockedAt[w].filter((x) => x !== u); if (w !== v) { lockedAt[w].push(v); lockedAt[v].push(w); locked.add(ekey(w, v)); } }
+    lockedAt[v] = lockedAt[v].filter((x) => x !== u);
+    for (let k = 0; k < 10; k++) Q[v][k] += Q[u][k];
+    ver[u]++; ver[v]++;
+    for (const w of ring(v)) ver[w]++;
+    offer(v); for (const w of ring(v)) offer(w);
+    return true;
+  };
+  while (count > target && heap.length) {
+    const [, u, v, vu, vv] = pop();
+    if (vu !== ver[u] || vv !== ver[v] || !tris[u].size) continue;
+    collapse(u, v);
+  }
+  const keep = [], faces = [];
+  for (let t = 0; t < nT; t++) if (alive[t]) { keep.push(ix[3 * t], ix[3 * t + 1], ix[3 * t + 2]); faces.push(g.faces[t]); }
+  const used = new Map(), positions = [], normals = [], uvs = [];
+  const indices = keep.map((i) => { if (!used.has(i)) { used.set(i, used.size); positions.push(g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]); normals.push(g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]); uvs.push(g.uvs[2 * i], g.uvs[2 * i + 1]); } return used.get(i); });
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces) };
+}
+// Draft f71 (D-447..D-454): one atlas. Charts: from each face's lowest triangle not yet in one, its neighbours across
+// shared edges (places to 1 µm) of the same face whose normals are within the limit of the first's, breadth first
+// (66°, D-449). Each chart flattened by LSCM (Lévy et al. 2002): two places pinned, the farthest apart along the
+// chart's longest extent, the rest by conjugate gradients on the normal equations; a chart with a triangle turned
+// over is grown again inside itself at half the limit (D-454). Each chart scaled to its own area (one density, D-450),
+// turned so +y runs up the image (−z on a chart facing up or down, D-453), boxes packed MaxRects (best short side,
+// turned 90° only where unturned fits nowhere), the atlas grown by 1.05 until all fit with 1/256 of it between
+// charts (D-451), and the whole fitted to 0..1.
+function unwrapGeometry(g) {
+  const nT = g.indices.length / 3, place = [], ids = new Map();
+  for (let i = 0; i < g.positions.length / 3; i++) { const k = posKey(g.positions, i); if (!ids.has(k)) ids.set(k, ids.size); place.push(ids.get(k)); }
+  const P = []; place.forEach((p, i) => { P[p] ??= [g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]]; });
+  const tv = (t) => [0, 1, 2].map((q) => place[g.indices[3 * t + q]]), N = [], area = [];
+  for (let t = 0; t < nT; t++) { const v = tv(t), c = cross(sub(P[v[1]], P[v[0]]), sub(P[v[2]], P[v[0]])), l = JM.hypot(...c); area.push(l / 2); N.push(l > 0 ? scale(c, 1 / l) : [0, 0, 0]); }
+  const byEdge = new Map(), ek = (a, b) => (a < b ? `${a}/${b}` : `${b}/${a}`);
+  for (let t = 0; t < nT; t++) if (area[t] > 0) tv(t).forEach((a, q, v) => { const k = ek(a, v[(q + 1) % 3]); if (!byEdge.has(k)) byEdge.set(k, []); byEdge.get(k).push(t); });
+  const grow = (ts, limit) => { // charts of the triangles ts (sorted), as lists of triangles
+    const mine = new Set(ts), seen = new Set(), out = [], c = JM.cos(limit * Math.PI / 180);
+    for (const s of ts) {
+      if (seen.has(s)) continue;
+      const chart = [s], n0 = N[s];
+      seen.add(s);
+      for (let i = 0; i < chart.length; i++) for (const [a, b] of tv(chart[i]).map((x, q, v) => [x, v[(q + 1) % 3]])) {
+        const two = byEdge.get(ek(a, b));
+        if (two.length !== 2) continue;
+        const o = two[0] === chart[i] ? two[1] : two[0];
+        if (mine.has(o) && !seen.has(o) && g.faces[o] === g.faces[s] && dot(N[o], n0) >= c) { seen.add(o); chart.push(o); }
+      }
+      out.push(chart.sort((x, y) => x - y));
+    }
+    return out;
+  };
+  const flat = (chart) => { // LSCM: place -> [u, v]; null when a triangle turns over
+    const pl = [...new Set(chart.flatMap(tv))].sort((x, y) => x - y), at = new Map(pl.map((p, i) => [p, i])), n = pl.length;
+    if (chart.length === 1) { const v = tv(chart[0]), e1 = norm(sub(P[v[1]], P[v[0]])), e2 = cross(N[chart[0]], e1); return new Map(v.map((p) => [p, [dot(sub(P[p], P[v[0]]), e1), dot(sub(P[p], P[v[0]]), e2)]])); }
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of pl) { lo = lo.map((x, a) => Math.min(x, P[p][a])); hi = hi.map((x, a) => Math.max(x, P[p][a])); }
+    const ax = [0, 1, 2].reduce((m, a) => (hi[a] - lo[a] > hi[m] - lo[m] ? a : m), 0);
+    let p0 = pl[0], p1 = pl[0];
+    for (const p of pl) { if (P[p][ax] < P[p0][ax]) p0 = p; if (P[p][ax] > P[p1][ax]) p1 = p; }
+    const pin = new Map([[p0, [0, 0]], [p1, [dist(P[p0], P[p1]), 0]]]);
+    const rows = []; // [[var index (2·place + 0 u / 1 v), coefficient], …] per equation
+    for (const t of chart) {
+      const v = tv(t), e1 = norm(sub(P[v[1]], P[v[0]])), e2 = cross(N[t], e1), q = v.map((p) => [dot(sub(P[p], P[v[0]]), e1), dot(sub(P[p], P[v[0]]), e2)]), w = 1 / Math.sqrt(2 * area[t]);
+      const W = [0, 1, 2].map((j) => { const k = (j + 1) % 3, l = (j + 2) % 3; return [(q[l][0] - q[k][0]) * w, (q[l][1] - q[k][1]) * w]; });
+      rows.push(v.flatMap((p, j) => [[2 * at.get(p), W[j][0]], [2 * at.get(p) + 1, -W[j][1]]]));
+      rows.push(v.flatMap((p, j) => [[2 * at.get(p), W[j][1]], [2 * at.get(p) + 1, W[j][0]]]));
+    }
+    const fixed = (x) => pin.has(pl[x >> 1]), fval = (x) => pin.get(pl[x >> 1])[x & 1];
+    const b = new Float64Array(2 * n), x = new Float64Array(2 * n);
+    for (const r of rows) { let c = 0; for (const [i, a] of r) if (fixed(i)) c += a * fval(i); for (const [i, a] of r) if (!fixed(i)) b[i] -= a * c; }
+    const mul = (y) => { const o = new Float64Array(2 * n); for (const r of rows) { let c = 0; for (const [i, a] of r) if (!fixed(i)) c += a * y[i]; for (const [i, a] of r) if (!fixed(i)) o[i] += a * c; } return o; };
+    let r = Float64Array.from(b), d = Float64Array.from(b), rr = r.reduce((s2, y) => s2 + y * y, 0);
+    const stop = rr * 1e-24;
+    for (let it = 0; it < 4 * n && rr > stop; it++) { // conjugate gradients
+      const Ad = mul(d), a = rr / d.reduce((s2, y, i) => s2 + y * Ad[i], 0);
+      for (let i = 0; i < 2 * n; i++) { x[i] += a * d[i]; r[i] -= a * Ad[i]; }
+      const r2 = r.reduce((s2, y) => s2 + y * y, 0), beta = r2 / rr;
+      for (let i = 0; i < 2 * n; i++) d[i] = r[i] + beta * d[i];
+      rr = r2;
+    }
+    const uv = new Map(pl.map((p, i) => [p, pin.get(p) ?? [x[2 * i], x[2 * i + 1]]]));
+    for (const t of chart) { const v = tv(t).map((p) => uv.get(p)); if (!((v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1]) > 0)) return null; }
+    return uv;
+  };
+  const charts = [], todo = [], all = [...Array(nT).keys()].filter((t) => area[t] > 0);
+  for (const c of grow(all, 66)) todo.push([c, 66]);
+  while (todo.length) {
+    const [c, limit] = todo.shift(), uv = flat(c);
+    if (uv) { charts.push({ tris: c, uv }); continue; }
+    for (const part of grow(c, limit / 2)) todo.push([part, limit / 2]);
+  }
+  const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  for (const ch of charts) { // one density, then +y up the image (v down): mirrored, so the image reads unmirrored from outside, then the uv gradient of height turned to (0, −1)
+    for (const [p, [x, y]] of ch.uv) ch.uv.set(p, [x, -y]);
+    let a2 = 0, a3 = 0, gy = [0, 0], gz = [0, 0];
+    for (const t of ch.tris) {
+      const v = tv(t), u = v.map((p) => ch.uv.get(p)), d1 = sub(u[1], u[0]), d2 = sub(u[2], u[0]), det = d1[0] * d2[1] - d1[1] * d2[0];
+      a2 -= det / 2; a3 += area[t];
+      const grad = (h) => { const h1 = h(P[v[1]]) - h(P[v[0]]), h2 = h(P[v[2]]) - h(P[v[0]]); return [(h1 * d2[1] - h2 * d1[1]) / det * area[t], (h2 * d1[0] - h1 * d2[0]) / det * area[t]]; };
+      gy = add2(gy, grad((p) => p[1])); gz = add2(gz, grad((p) => -p[2]));
+    }
+    const k = Math.sqrt(a3 / a2), gv = JM.hypot(...gy) > 1e-6 * a3 ? gy : gz, l = JM.hypot(...gv) || 1, c = -gv[1] / l, s2 = -gv[0] / l; // turn gv onto (0, −1)
+    for (const [p, [x, y]] of ch.uv) ch.uv.set(p, [k * (c * x - s2 * y), k * (s2 * x + c * y)]);
+    const xs = [...ch.uv.values()];
+    ch.lo = [Math.min(...xs.map((q) => q[0])), Math.min(...xs.map((q) => q[1]))];
+    ch.size = [Math.max(...xs.map((q) => q[0])) - ch.lo[0], Math.max(...xs.map((q) => q[1])) - ch.lo[1]];
+  }
+  const order = charts.map((_, i) => i).sort((i, j) => Math.max(...charts[j].size) - Math.max(...charts[i].size) || i - j);
+  let S = Math.sqrt(charts.reduce((s2, ch) => s2 + ch.size[0] * ch.size[1], 0)) * 1.1 || 1;
+  for (;; S *= 1.05) { // MaxRects, best short side fit
+    const m = S / 256;
+    let free = [[0, 0, S, S]], ok = true;
+    for (const i of order) {
+      const ch = charts[i];
+      let best = null;
+      for (const turned of [false, true]) {
+        const [w, h] = turned ? [ch.size[1] + m, ch.size[0] + m] : [ch.size[0] + m, ch.size[1] + m];
+        free.forEach((f, k) => { if (w <= f[2] && h <= f[3]) { const sc = Math.min(f[2] - w, f[3] - h); if (!best || sc < best.sc) best = { sc, x: f[0], y: f[1], w, h, turned, k }; } });
+        if (best) break;
+      }
+      if (!best) { ok = false; break; }
+      Object.assign(ch, { x: best.x, y: best.y, turned: best.turned });
+      const r = [best.x, best.y, best.w, best.h], next = [];
+      for (const f of free) {
+        if (r[0] >= f[0] + f[2] || r[0] + r[2] <= f[0] || r[1] >= f[1] + f[3] || r[1] + r[3] <= f[1]) { next.push(f); continue; }
+        if (r[0] > f[0]) next.push([f[0], f[1], r[0] - f[0], f[3]]);
+        if (r[0] + r[2] < f[0] + f[2]) next.push([r[0] + r[2], f[1], f[0] + f[2] - r[0] - r[2], f[3]]);
+        if (r[1] > f[1]) next.push([f[0], f[1], f[2], r[1] - f[1]]);
+        if (r[1] + r[3] < f[1] + f[3]) next.push([f[0], r[1] + r[3], f[2], f[1] + f[3] - r[1] - r[3]]);
+      }
+      free = next.filter((a, i) => !next.some((b2, j) => j !== i && a[0] >= b2[0] && a[1] >= b2[1] && a[0] + a[2] <= b2[0] + b2[2] && a[1] + a[3] <= b2[1] + b2[3] && (j < i || a.some((x, q) => x !== b2[q]))));
+    }
+    if (ok) break;
+  }
+  const positions = [], normals = [], uvs = [], indices = [], faces = [], polys = [], made = new Map(), src = polysOf(g);
+  charts.forEach((ch, c) => {
+    const m = S / 512; // half the margin round each chart
+    const at = (p) => { const [x, y] = ch.uv.get(p), lx = x - ch.lo[0], ly = y - ch.lo[1]; return ch.turned ? [(ch.x + m + ly) / S, (ch.y + m + ch.size[0] - lx) / S] : [(ch.x + m + lx) / S, (ch.y + m + ly) / S]; };
+    for (const t of ch.tris) {
+      for (let q = 0; q < 3; q++) {
+        const i = g.indices[3 * t + q], k = `${place[i]}/${c}/${g.normals[3 * i]},${g.normals[3 * i + 1]},${g.normals[3 * i + 2]}`; // one vertex per place, chart and normal
+        if (!made.has(k)) { made.set(k, positions.length / 3); positions.push(g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]); normals.push(g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]); uvs.push(...at(place[i])); }
+        indices.push(made.get(k));
+      }
+      faces.push(g.faces[t]); polys.push(src[t]);
+    }
+  });
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: new Uint32Array(indices), faces: Uint32Array.from(faces), polys: Uint32Array.from(polys) };
+}
+// Draft f72 (D-455..D-462): the high shape's normals as a tangent-space map on the low shape's atlas. Each texel whose
+// centre lies in a low triangle (texel centres (x + ½, y + ½) / size in uv; the first triangle in order wins) casts a
+// ray from the interpolated position along the normalised interpolated normal, out and in, to the nearest high
+// triangle within 1.5 × the largest distance of a high vertex to the low shape (D-458); the hit's interpolated,
+// normalised normal h is written as the t with t.x·T + t.y·B + t.z·N ∝ h, normalised, where N and T are the
+// interpolated normal and MikkTSpace tangent and B = w·N × T (the per-pixel convention of MikkTSpace); a miss writes
+// (0, 0, 1) (D-462). Bytes are round((c + 1) / 2 × 255). Empty texels then take the rounded mean of their filled
+// 8 neighbours, all at once per pass, until none are empty (D-459).
+function normalBake(high, low, size) {
+  const pts = (g) => Array.from({ length: g.positions.length / 3 }, (_, i) => [g.positions[3 * i], g.positions[3 * i + 1], g.positions[3 * i + 2]]);
+  const tri = (g) => Array.from({ length: g.indices.length / 3 }, (_, t) => ({ v: [g.indices[3 * t], g.indices[3 * t + 1], g.indices[3 * t + 2]] }));
+  const HP = pts(high), HT = tri(high), LP = pts(low), LT = tri(low), hTree = boxTree(HP, HT), lTree = boxTree(LP, LT);
+  const nOf = (g, i) => [g.normals[3 * i], g.normals[3 * i + 1], g.normals[3 * i + 2]];
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of HP) { lo = lo.map((x, a) => Math.min(x, p[a])); hi = hi.map((x, a) => Math.max(x, p[a])); }
+  const diag = Math.sqrt(dot(sub(hi, lo), sub(hi, lo))) || 1;
+  let far = 0; // the largest distance of a high vertex to the low shape
+  for (const p of HP) {
+    let best = Infinity;
+    for (let r = diag / 1024; best === Infinity; r *= 2) {
+      const look = (R) => lTree(p.map((x) => x - R), p.map((x) => x + R), (t) => { const [a, b, c] = LT[t].v.map((i) => LP[i]), q = closestOnTriangle(p, a, b, c), d = sub(p, q); best = Math.min(best, dot(d, d)); });
+      look(r);
+      if (best !== Infinity) { best = Infinity; look(r * Math.sqrt(3)); } // within r·√3 the nearest is surely met
+      if (r > 4 * diag) break;
+    }
+    if (best !== Infinity) far = Math.max(far, Math.sqrt(best));
+  }
+  const reach = 1.5 * far || diag * 1e-6;
+  const tan = mikkTangents(low), rgb = new Uint8Array(3 * size * size), filled = new Uint8Array(size * size);
+  const put = (k, t) => { const l = Math.sqrt(dot(t, t)); for (let a = 0; a < 3; a++) rgb[3 * k + a] = Math.round((t[a] / l + 1) / 2 * 255); filled[k] = 1; };
+  for (const { v } of LT) {
+    const U = v.map((i) => [low.uvs[2 * i] * size, low.uvs[2 * i + 1] * size]);
+    const area = (U[1][0] - U[0][0]) * (U[2][1] - U[0][1]) - (U[2][0] - U[0][0]) * (U[1][1] - U[0][1]);
+    if (!area) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(...U.map((u) => u[0])))), x1 = Math.min(size - 1, Math.ceil(Math.max(...U.map((u) => u[0]))));
+    const y0 = Math.max(0, Math.floor(Math.min(...U.map((u) => u[1])))), y1 = Math.min(size - 1, Math.ceil(Math.max(...U.map((u) => u[1]))));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const k = y * size + x;
+      if (filled[k]) continue;
+      const c = [x + 0.5, y + 0.5], e = (a, b) => ((U[b][0] - U[a][0]) * (c[1] - U[a][1]) - (c[0] - U[a][0]) * (U[b][1] - U[a][1])) / area;
+      const w = [e(1, 2), e(2, 0), e(0, 1)];
+      if (w.some((x2) => x2 < 0)) continue;
+      const mix = (f) => { const r = [0, 0, 0]; v.forEach((i, j) => { const q = f(i); for (let a = 0; a < 3; a++) r[a] += w[j] * q[a]; }); return r; };
+      const P = mix((i) => LP[i]), N = mix((i) => nOf(low, i)), T = mix((i) => [tan[4 * i], tan[4 * i + 1], tan[4 * i + 2]]), B = scale(cross(N, T), tan[4 * v[0] + 3]);
+      const dir = scale(N, 1 / Math.sqrt(dot(N, N)));
+      let hit = null;
+      hTree(P.map((x2, a) => Math.min(x2 - reach * dir[a], x2 + reach * dir[a])), P.map((x2, a) => Math.max(x2 - reach * dir[a], x2 + reach * dir[a])), (t) => {
+        const h = rayTriangle(P, dir, ...HT[t].v.map((i) => HP[i]));
+        if (h && Math.abs(h[0]) <= reach && (!hit || Math.abs(h[0]) < Math.abs(hit.s) || (Math.abs(h[0]) === Math.abs(hit.s) && t < hit.t))) hit = { s: h[0], b: h, t };
+      });
+      if (!hit) { put(k, [0, 0, 1]); continue; }
+      const hv = HT[hit.t].v, hb = [1 - hit.b[1] - hit.b[2], hit.b[1], hit.b[2]], hn = [0, 0, 0];
+      hv.forEach((i, j) => { const q = nOf(high, i); for (let a = 0; a < 3; a++) hn[a] += hb[j] * q[a]; });
+      const det = dot(T, cross(B, N)); // t = [T B N]⁻¹ hn by Cramer's rule
+      put(k, det ? [dot(hn, cross(B, N)) / det, dot(T, cross(hn, N)) / det, dot(T, cross(B, hn)) / det] : [0, 0, 1]);
+    }
+  }
+  if (!filled.some(Boolean)) { for (let k = 0; k < size * size; k++) put(k, [0, 0, 1]); return rgb; }
+  for (;;) { // dilation
+    const next = [];
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const k = y * size + x;
+      if (filled[k]) continue;
+      const sum = [0, 0, 0];
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy, j = Y * size + X;
+        if ((dx || dy) && X >= 0 && Y >= 0 && X < size && Y < size && filled[j]) { n++; for (let a = 0; a < 3; a++) sum[a] += rgb[3 * j + a]; }
+      }
+      if (n) next.push([k, sum.map((x2) => Math.round(x2 / n))]);
+    }
+    if (!next.length) break;
+    for (const [k, c] of next) { rgb.set(c, 3 * k); filled[k] = 1; }
+  }
+  return rgb;
+}
+function closestOnTriangle(p, a, b, c) { // Ericson 2004, 5.1.5
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) return a;
+  const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) return b;
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return add3(a, scale(ab, d1 / (d1 - d3)));
+  const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
+  if (d6 >= 0 && d5 <= d6) return c;
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return add3(a, scale(ac, d2 / (d2 - d6)));
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return add3(b, scale(sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6))));
+  const den = 1 / (va + vb + vc);
+  return add3(a, add3(scale(ab, vb * den), scale(ac, vc * den)));
+}
+// closestOnTriangle on plain numbers into out (meshDistance runs it per grid point per triangle): the same operations
+// in the same order, so the same bits (a dot product starts from 0, as dot's reduce does).
+const CLOSEST = new Float64Array(3);
+function closestOnTriangleXYZ(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz, out) {
+  const put = (x, y, z) => { out[0] = x; out[1] = y; out[2] = z; };
+  const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az, apx = px - ax, apy = py - ay, apz = pz - az;
+  const d1 = 0 + abx * apx + aby * apy + abz * apz, d2 = 0 + acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return put(ax, ay, az);
+  const bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = 0 + abx * bpx + aby * bpy + abz * bpz, d4 = 0 + acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return put(bx, by, bz);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) { const t = d1 / (d1 - d3); return put(ax + abx * t, ay + aby * t, az + abz * t); }
+  const cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = 0 + abx * cpx + aby * cpy + abz * cpz, d6 = 0 + acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return put(cx, cy, cz);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) { const t = d2 / (d2 - d6); return put(ax + acx * t, ay + acy * t, az + acz * t); }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const t = (d4 - d3) / ((d4 - d3) + (d5 - d6)); return put(bx + (cx - bx) * t, by + (cy - by) * t, bz + (cz - bz) * t); }
+  const den = 1 / (va + vb + vc), s = vb * den, w = vc * den;
+  return put(ax + (abx * s + acx * w), ay + (aby * s + acy * w), az + (abz * s + acz * w));
+}
+function rayTriangle(o, d, a, b, c) { // Möller–Trumbore on the whole line: [s, β, γ] or null
+  const e1 = sub(b, a), e2 = sub(c, a), pv = cross(d, e2), det = dot(e1, pv);
+  if (!det) return null;
+  const tv = sub(o, a), u = dot(tv, pv) / det;
+  if (u < 0 || u > 1) return null;
+  const qv = cross(tv, e1), v = dot(d, qv) / det;
+  if (v < 0 || u + v > 1) return null;
+  return [dot(e2, qv) / det, u, v];
+}
+// MikkTSpace (Mikkelsen 2008) with its default settings, on texture coordinates (u, 1 − v) as glTF's +Y up asks: per
+// triangle the directions of rising s and t; per corner the s direction made square to the vertex normal, normalised,
+// weighted by the corner's angle between its two edges made square to the normal; summed per vertex and normalised;
+// w = +1 where the triangle's (s, t) area is positive, else −1. shortcut: a vertex is one group (the reference splits a
+// vertex whose triangles disagree in orientation or are not joined round it); upgrade when a shape has mirrored charts.
+export function mikkTangents({ positions, normals, uvs, indices }) {
+  const n = positions.length / 3, acc = new Float64Array(3 * n), w = new Float64Array(n).fill(1);
+  const P = (i) => [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]], N = (i) => [normals[3 * i], normals[3 * i + 1], normals[3 * i + 2]], S = (i) => [uvs[2 * i], 1 - uvs[2 * i + 1]];
+  const unit = (v) => { const l = Math.sqrt(dot(v, v)); return l > 0 ? scale(v, 1 / l) : v; };
+  for (let t = 0; t < indices.length; t += 3) {
+    const v = [indices[t], indices[t + 1], indices[t + 2]], p = v.map(P), st = v.map(S);
+    const d1 = sub(p[1], p[0]), d2 = sub(p[2], p[0]), t21 = sub(st[1], st[0]), t31 = sub(st[2], st[0]);
+    const area = t21[0] * t31[1] - t21[1] * t31[0], os = unit(sub(scale(d1, t31[1]), scale(d2, t21[1])));
+    const sign = area > 0 ? 1 : -1;
+    for (let q = 0; q < 3; q++) {
+      const nv = N(v[q]), flat = (x) => unit(sub(x, scale(nv, dot(nv, x))));
+      const e1 = flat(sub(p[(q + 1) % 3], p[q])), e2 = flat(sub(p[(q + 2) % 3], p[q]));
+      const angle = JM.acos(Math.max(-1, Math.min(1, dot(e1, e2)))), ts = flat(os);
+      for (let a = 0; a < 3; a++) acc[3 * v[q] + a] += angle * ts[a];
+      w[v[q]] = sign;
+    }
+  }
+  const out = new Float32Array(4 * n);
+  for (let i = 0; i < n; i++) { const t = unit([acc[3 * i], acc[3 * i + 1], acc[3 * i + 2]]); out.set([...t, w[i]], 4 * i); }
+  return out;
+}
+// Draft f72 (D-457): a PNG (RGB, 8 bits, no interlace), every row filtered Sub (1), compressed by one fixed-Huffman
+// deflate block: LZ77 greedy over a 32 KiB window, a 3-byte hash ((b0 << 10) ^ (b1 << 5) ^ b2) & 0x7fff whose chain
+// of earlier places (nearest first) is searched 64 deep for the longest match of 3..258 bytes (the first found on a
+// tie); zlib header 78 01.
+function pngOf(w, h, rgb) {
+  const raw = new Uint8Array(h * (3 * w + 1));
+  for (let y = 0; y < h; y++) {
+    const r = y * (3 * w + 1);
+    raw[r] = 1;
+    for (let x = 0; x < 3 * w; x++) raw[r + 1 + x] = (rgb[3 * w * y + x] - (x >= 3 ? rgb[3 * w * y + x - 3] : 0)) & 255;
+  }
+  const z = zlibFixed(raw), out = [137, 80, 78, 71, 13, 10, 26, 10];
+  const u32 = (x) => [(x >>> 24) & 255, (x >>> 16) & 255, (x >>> 8) & 255, x & 255];
+  const chunk = (type, data) => { const body = [...type].map((c) => c.charCodeAt(0)).concat(Array.from(data)); out.push(...u32(data.length)); for (const b of body) out.push(b); out.push(...u32(crc32(body))); };
+  chunk('IHDR', [...u32(w), ...u32(h), 8, 2, 0, 0, 0]);
+  chunk('IDAT', z);
+  chunk('IEND', []);
+  return Uint8Array.from(out);
+}
+function crc32(bytes) {
+  let c = ~0;
+  for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
+  return ~c >>> 0;
+}
+function zlibFixed(data) {
+  const out = [0x78, 0x01];
+  let bits = 0, nb = 0;
+  const put = (v, n) => { bits |= v << nb; nb += n; while (nb >= 8) { out.push(bits & 255); bits >>>= 8; nb -= 8; } };
+  const rev = (v, n) => { let r = 0; for (let k = 0; k < n; k++) r = (r << 1) | ((v >> k) & 1); return r; };
+  const lit = (c) => (c < 144 ? put(rev(0x30 + c, 8), 8) : c < 256 ? put(rev(0x190 + c - 144, 9), 9) : c < 280 ? put(rev(c - 256, 7), 7) : put(rev(0xc0 + c - 280, 8), 8));
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const code = (B, x) => { let k = B.length - 1; while (B[k] > x) k--; return k; };
+  put(1, 1); put(1, 2); // the last block, fixed codes
+  const head = new Int32Array(0x8000).fill(-1), prev = new Int32Array(data.length).fill(-1), n = data.length;
+  const hash = (i) => ((data[i] << 10) ^ (data[i + 1] << 5) ^ data[i + 2]) & 0x7fff;
+  const insert = (i) => { if (i + 2 < n) { const h = hash(i); prev[i] = head[h]; head[h] = i; } };
+  for (let i = 0; i < n;) {
+    let len = 0, dist = 0;
+    if (i + 2 < n) {
+      for (let j = head[hash(i)], k = 0; j >= 0 && i - j <= 32768 && k < 64; j = prev[j], k++) {
+        let l = 0;
+        while (l < 258 && i + l < n && data[j + l] === data[i + l]) l++;
+        if (l > len) { len = l; dist = i - j; }
+      }
+    }
+    if (len >= 3) {
+      const c = code(LB, len); lit(257 + c); put(len - LB[c], LE[c]);
+      const dc = code(DB, dist); put(rev(dc, 5), 5); put(dist - DB[dc], DE[dc]);
+      for (let k = 0; k < len; k++) insert(i + k);
+      i += len;
+    } else { lit(data[i]); insert(i); i++; }
+  }
+  lit(256);
+  if (nb) out.push(bits & 255);
+  let a = 1, b = 0;
+  for (const x of data) { a = (a + x) % 65521; b = (b + a) % 65521; }
+  out.push((b >>> 8) & 255, b & 255, (a >>> 8) & 255, a & 255);
+  return out;
 }
 function capGeometry(g, { all, region: { M, spec } }, F) {
   let size, at;

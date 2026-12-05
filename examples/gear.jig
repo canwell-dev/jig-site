@@ -1,0 +1,126 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "//": "A pair of involute spur gears (f85): a library component written with generated points (D-478), no gear key. Per tooth: the root, the right flank (involute from the base circle), the left flank back down, the root again. Module m, pressure angle 20 degrees, addendum m, dedendum 1.25 m.",
+      "params": {
+        "teeth": {
+          "type": "int",
+          "default": 18,
+          "min": 8,
+          "max": 60,
+          "doc": "Teeth of the first gear."
+        },
+        "teeth2": {
+          "type": "int",
+          "default": 12,
+          "min": 8,
+          "max": 60,
+          "doc": "Teeth of the second gear."
+        },
+        "module": {
+          "default": 0.002,
+          "min": 0.0005,
+          "max": 0.01,
+          "unit": "m",
+          "doc": "Pitch diameter / teeth."
+        },
+        "pressure": { "default": 20, "min": 14.5, "max": 25, "unit": "deg", "doc": "Pressure angle." },
+        "width": { "default": 0.008, "min": 0.002, "max": 0.05, "unit": "m", "doc": "Face width." }
+      },
+      "functions": {
+        "inv": { "args": ["a"], "return": "tan(a) - a", "//": "the involute function" },
+        "flank": {
+          "args": ["rb", "ra", "q"],
+          "return": "sqrt(pow(ra / rb, 2) - 1) * q / 7",
+          "//": "the roll angle of flank point q, 0..7, base to tip"
+        }
+      },
+      "vars": { "alpha": "radians(pressure)" },
+      "meshes": [
+        {
+          "name": "gear",
+          "extrude": {
+            "depth": "width",
+            "outline": [
+              {
+                "repeat": {
+                  "count": "teeth * (18)",
+                  "index": "i",
+                  "vars": {
+                    "j": "mod(i, 18)",
+                    "c": "TAU * floor(i / (18)) / teeth",
+                    "rb": "module * teeth / 2 * cos(alpha)",
+                    "ra": "module * (teeth / 2 + 1)",
+                    "r0": "min(module * (teeth / 2 - 1.25), module * teeth / 2 * cos(alpha))",
+                    "half": "PI / (2 * teeth) + inv(alpha)",
+                    "t": "flank(rb, ra, pick(j, 0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0, 0))",
+                    "r": "pick(j, r0, rb, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, r0) + (j > 0) * (j < 17) * rb * sqrt(1 + t * t) - (j == 1) * rb",
+                    "a": "c + (j <= 8) * (-half + t - atan(t)) + (j > 8) * (half - t + atan(t))"
+                  }
+                },
+                "point": ["r * cos(a)", "r * sin(a)"]
+              }
+            ]
+          },
+          "material": 0
+        },
+        {
+          "name": "gear2",
+          "extrude": {
+            "depth": "width",
+            "outline": [
+              {
+                "repeat": {
+                  "count": "teeth2 * (18)",
+                  "index": "i",
+                  "vars": {
+                    "j": "mod(i, 18)",
+                    "c": "TAU * floor(i / (18)) / teeth2",
+                    "rb": "module * teeth2 / 2 * cos(alpha)",
+                    "ra": "module * (teeth2 / 2 + 1)",
+                    "r0": "min(module * (teeth2 / 2 - 1.25), module * teeth2 / 2 * cos(alpha))",
+                    "half": "PI / (2 * teeth2) + inv(alpha)",
+                    "t": "flank(rb, ra, pick(j, 0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0, 0))",
+                    "r": "pick(j, r0, rb, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, r0) + (j > 0) * (j < 17) * rb * sqrt(1 + t * t) - (j == 1) * rb",
+                    "a": "c + (j <= 8) * (-half + t - atan(t)) + (j > 8) * (half - t + atan(t))"
+                  }
+                },
+                "point": ["r * cos(a)", "r * sin(a)"]
+              }
+            ]
+          },
+          "material": 0
+        }
+      ],
+      "baked_values": { "teeth": 18, "teeth2": 12, "module": 0.002, "pressure": 20, "width": 0.008 }
+    }
+  },
+  "materials": [
+    {
+      "name": "brass",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [0.8, 0.6, 0.25, 1],
+        "metallicFactor": 1,
+        "roughnessFactor": 0.35
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0, 1] }],
+  "nodes": [
+    { "name": "gear", "extensions": { "JIG_recipe": { "mesh": 0 } } },
+    {
+      "name": "gear2",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": ["module * (teeth + teeth2) / 2", 0, 0],
+          "euler": [0, 0, "degrees(PI / teeth2) * (1 - mod(teeth2, 2))"]
+        }
+      }
+    }
+  ]
+}

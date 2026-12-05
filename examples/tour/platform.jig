@@ -96,10 +96,37 @@
         { "uri": "kiosk.jig", "name": "kiosk" },
         { "uri": "signal.jig", "name": "signal" },
         { "uri": "figure.jig", "name": "porter" },
-        { "uri": "goods.gltf", "node": "churn", "name": "churn" }
+        { "uri": "goods.gltf", "node": "churn", "name": "churn" },
+        {
+          "name": "bin",
+          "document": {
+            "asset": { "version": "2.0" },
+            "extensionsUsed": ["JIG_recipe"],
+            "scene": 0,
+            "scenes": [{ "nodes": [0] }],
+            "nodes": [
+              {
+                "name": "bin",
+                "extensions": { "JIG_recipe": { "mesh": "bin", "translation": [0, "height / 2", 0] } }
+              }
+            ],
+            "extensions": {
+              "JIG_recipe": {
+                "version": "0.1",
+                "params": { "height": { "default": 0.7, "min": 0.5, "max": 1, "unit": "m" } },
+                "meshes": [
+                  {
+                    "name": "bin",
+                    "cylinder": { "radius": 0.2, "height": "height", "sides": 16, "caps": "start" }
+                  }
+                ]
+              }
+            }
+          }
+        }
       ],
       "placement": { "mounts": ["floor"], "tags": ["platform", "railway"] },
-      "physics": {},
+      "physics": { "lod": 1 },
       "meshes": [
         { "name": "body", "box": { "size": ["width", 0.9, 3] }, "material": "stone" },
         {
@@ -192,7 +219,7 @@
   "nodes": [
     {
       "name": "platform",
-      "children": [1, 2, 4, 5, 19, 20, 21, 22, 23],
+      "children": [1, 2, 4, 5, 20, 21, 22, 23, 24],
       "extensions": { "JIG_recipe": { "translation": [0, 0, 0] } }
     },
     {
@@ -223,7 +250,7 @@
     },
     {
       "name": "stuff",
-      "children": [6, 9, 10, 11, 12, 14, 15, 16, 17],
+      "children": [6, 9, 10, 11, 12, 14, 15, 16, 17, 18],
       "extensions": { "JIG_recipe": {} }
     },
     {
@@ -325,7 +352,7 @@
         "JIG_recipe": {
           "mesh": "parcel",
           "translation": [3.2, 1.5, -0.8],
-          "drop": { "of": "ramp", "direction": [0, -1, 0], "align": true }
+          "drop": { "of": "ramp", "direction": [0, -1, 0], "align": true, "gap": 0.002 }
         }
       }
     },
@@ -336,6 +363,12 @@
       }
     },
     {
+      "name": "bin",
+      "extensions": {
+        "JIG_recipe": { "model": "bin", "values": { "height": 0.8 }, "translation": [-0.8, 0, 0.9] }
+      }
+    },
+    {
       "name": "loudspeaker",
       "extensions": {
         "JIG_recipe": { "mesh": "speaker", "translation": [-4, 2.6, -1.2], "aim": "porter" }
@@ -343,7 +376,7 @@
     },
     {
       "name": "lamp post",
-      "children": [18],
+      "children": [19],
       "extensions": { "JIG_recipe": { "mesh": "lamp post", "translation": [0, 1.5, -1.2] } }
     },
     {
@@ -397,7 +430,7 @@
     },
     {
       "name": "bench spot",
-      "children": [24],
+      "children": [25],
       "extensions": {
         "JIG_recipe": { "translation": [-0.5, 0.45, -1.1], "support": { "size": [1.5, 0.4] } }
       }

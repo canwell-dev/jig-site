@@ -68,12 +68,13 @@
         "flute": {
           "default": 0.01,
           "min": 0,
-          "max": 0.02,
+          "max": 0.015,
           "unit": "m",
           "doc": "Depth of the column grooves."
         }
       },
       "vars": { "sides": "pick(lod, 32, 16, 8)", "steps": "pick(lod, 48, 24, 12)", "row": 0.32 },
+      "asserts": [{ "that": "plank > 6 * row", "message": "the shelf must hold the row of shapes" }],
       "functions": {
         "wave": {
           "args": ["x"],
@@ -198,7 +199,9 @@
               [0.55, 0.2, 0]
             ],
             "sides": 12,
-            "steps": "steps",
+            "steps": "steps * 4",
+            "tolerance": 0.0002,
+            "angle": 15,
             "sections": [{ "t": 0, "points": { "circle": 0.012 } }]
           },
           "material": "steel"
@@ -382,13 +385,318 @@
                 "scale": [0.5, 0.5, 0.5]
               }
             ]
-          }
+          },
+          "reduce": "pow(0.5, lod)",
+          "uv": "unwrap",
+          "normal_map": 256
         },
         {
           "name": "slab",
           "box": { "size": [0.14, 0.02, 0.08] },
-          "bevel": { "edges": ["+y"], "width": 0.004, "segments": 3 },
+          "inset": [{ "faces": ["+y"], "width": 0.012 }, { "faces": ["+y"], "depth": -0.006 }],
+          "bevel": { "edges": ["inset"], "width": 0.003, "segments": 3 },
           "material": "wood"
+        },
+        {
+          "name": "star",
+          "extrude": {
+            "outline": [
+              {
+                "repeat": {
+                  "count": 10,
+                  "index": "i",
+                  "vars": { "r": "0.03 + 0.03 * (1 - mod(i, 2))" }
+                },
+                "point": ["r * cos(TAU * i / 10)", "r * sin(TAU * i / 10)"]
+              }
+            ],
+            "depth": 0.012
+          },
+          "material": "steel"
+        },
+        {
+          "name": "gem",
+          "polyhedron": {
+            "points": [
+              [0, 0.05, 0],
+              {
+                "repeat": { "count": 6, "index": "i" },
+                "point": ["0.03 * cos(TAU * i / 6)", 0.03, "-0.03 * sin(TAU * i / 6)"]
+              },
+              [0, 0, 0]
+            ],
+            "faces": [
+              {
+                "repeat": { "count": 6, "index": "i" },
+                "point": [0, "i + 1", "mod(i + 1, 6) + 1"]
+              },
+              {
+                "repeat": { "count": 6, "index": "i" },
+                "point": [7, "mod(i + 1, 6) + 1", "i + 1"]
+              }
+            ]
+          },
+          "solid": true,
+          "material": "steel"
+        },
+        {
+          "name": "pebble",
+          "combine": {
+            "op": "hull",
+            "of": [
+              {
+                "sphere": { "radius": 0.012, "sides": 12 },
+                "translation": [-0.025, 0, 0]
+              },
+              {
+                "sphere": { "radius": 0.008, "sides": 12 },
+                "translation": [0.028, -0.002, 0.01]
+              },
+              {
+                "sphere": { "radius": 0.01, "sides": 12 },
+                "translation": [0.005, 0, -0.018]
+              }
+            ]
+          },
+          "material": "clay"
+        },
+        {
+          "name": "gasket",
+          "extrude": {
+            "outline": {
+              "difference": [
+                {
+                  "offset": {
+                    "of": [[-0.035, -0.018], [0.035, -0.018], [0.035, 0.018], [-0.035, 0.018]],
+                    "r": 0.008
+                  }
+                },
+                { "circle": 0.009 },
+                { "circle": 0.004, "center": [-0.03, 0] },
+                { "circle": 0.004, "center": [0.03, 0] }
+              ]
+            },
+            "depth": 0.003
+          },
+          "material": "clay"
+        },
+        {
+          "name": "heart",
+          "extrude": {
+            "outline": {
+              "svg": {
+                "d": "M 0 6 C 0 0 10 0 10 6 C 10 12 0 16 0 22 C 0 16 -10 12 -10 6 C -10 0 0 0 0 6 Z",
+                "scale": 0.0015
+              }
+            },
+            "depth": 0.004,
+            "bevel": 0.001
+          },
+          "material": "clay"
+        },
+        {
+          "name": "tile",
+          "surface": {
+            "size": [0.08, 0.08],
+            "height": "0.006 + 0.002 * sin(TAU * 2 * u) * sin(TAU * 2 * v)",
+            "cells": [24, 24]
+          },
+          "material": "clay"
+        },
+        {
+          "name": "cushion",
+          "combine": {
+            "op": "minkowski",
+            "of": [
+              { "box": { "size": [0.06, 0.008, 0.04] } },
+              { "sphere": { "radius": 0.006, "sides": 12 } }
+            ]
+          },
+          "material": "clay"
+        },
+        {
+          "name": "lens",
+          "extrude": {
+            "outline": [
+              {
+                "nurbs": {
+                  "degree": 2,
+                  "points": [[0.03, 0], [0, 0.02], [-0.03, 0], [0, -0.02], [0.03, 0]],
+                  "weights": [1, 0.5, 1, 0.5, 1],
+                  "knots": [0, 0, 0, 0.5, 0.5, 1, 1, 1]
+                }
+              }
+            ],
+            "depth": 0.005
+          },
+          "material": "clay"
+        },
+        {
+          "name": "sprout",
+          "combine": {
+            "op": "skin",
+            "voxel": 0.003,
+            "blend": 0.008,
+            "of": [
+              { "capsule": { "radius": 0.015, "height": 0.06, "sides": 16 } },
+              {
+                "capsule": { "radius": 0.007, "height": 0.04, "sides": 12 },
+                "translation": [0.015, 0.012, 0],
+                "euler": [0, 0, -50]
+              }
+            ]
+          },
+          "material": "clay"
+        },
+        {
+          "name": "dumbbell",
+          "extrude": {
+            "outline": [
+              [-0.04, -0.016],
+              [-0.008, -0.016],
+              [-0.008, -0.003],
+              [0.008, -0.003],
+              [0.008, -0.016],
+              [0.04, -0.016],
+              [0.04, 0.016],
+              [0.008, 0.016],
+              [0.008, 0.003],
+              [-0.008, 0.003],
+              [-0.008, 0.016],
+              [-0.04, 0.016]
+            ],
+            "depth": 0.006
+          },
+          "inset": { "faces": ["front"], "width": 0.004, "depth": 0.002, "clamp": false },
+          "material": "clay"
+        },
+        {
+          "name": "waffle",
+          "polyhedron": {
+            "points": [
+              {
+                "repeat": { "count": 9, "index": "i" },
+                "point": ["0.03 * (mod(i, 3) - 1)", 0.012, "0.03 * (floor(i / 3) - 1)"]
+              },
+              [-0.03, 0, -0.03],
+              [0.03, 0, -0.03],
+              [0.03, 0, 0.03],
+              [-0.03, 0, 0.03]
+            ],
+            "faces": [
+              [0, 3, 4, 1],
+              [1, 4, 5, 2],
+              [3, 6, 7, 4],
+              [4, 7, 8, 5],
+              [0, 1, 2, 10, 9],
+              [2, 5, 8, 11, 10],
+              [8, 7, 6, 12, 11],
+              [6, 3, 0, 9, 12],
+              [9, 10, 11, 12]
+            ]
+          },
+          "solid": true,
+          "inset": { "faces": [0, 1, 2, 3], "width": 0.003, "depth": -0.004, "individual": true },
+          "material": "wood"
+        },
+        {
+          "name": "tag",
+          "extrude": {
+            "outline": {
+              "offset": {
+                "of": [[-0.03, -0.015], [0.03, -0.015], [0.03, 0.015], [-0.03, 0.015]],
+                "delta": 0.006,
+                "chamfer": true
+              }
+            },
+            "depth": 0.003
+          },
+          "material": "steel"
+        },
+        {
+          "name": "steps",
+          "surface": {
+            "size": [0.06, 0.06],
+            "heights": [
+              [0.004, "0.004 + 0.002 * fract(1.5)", 0.004],
+              ["0.002 * exp2(1)", "0.001 * log2(8)", "0.002 * exp(1)"],
+              ["0.002 * log(10)", "0.004 * asin(1)", "0.004 * acos(0)"],
+              ["0.004 * sign(1)", "0.004 * clamp(2, 0, 1)", 0.004]
+            ]
+          },
+          "material": "clay"
+        },
+        {
+          "name": "bracket",
+          "combine": {
+            "op": "minkowski",
+            "of": [
+              {
+                "extrude": {
+                  "outline": [
+                    [0, 0],
+                    [0.05, 0],
+                    [0.05, 0.012],
+                    [0.012, 0.012],
+                    [0.012, 0.04],
+                    [0, 0.04]
+                  ],
+                  "depth": 0.01
+                }
+              },
+              { "box": { "size": [0.004, 0.004, 0.004] } }
+            ]
+          },
+          "material": "steel"
+        },
+        {
+          "name": "wedge",
+          "lathe": {
+            "profile": [[0, 0], [0.05, 0], [0.05, 0.035], [0, 0.035]],
+            "sides": "sides",
+            "angle": 50
+          },
+          "material": "clay"
+        },
+        {
+          "name": "soap",
+          "box": { "size": [0.07, 0.03, 0.045] },
+          "subdivide": { "levels": "3 - 2 * step(2, lod)", "creases": { "-y": 10, "+y": 1.5 } },
+          "deform": [
+            {
+              "lattice": [3, 2, 2],
+              "move": [
+                { "at": [1, 1, 0], "by": [0, -0.004, 0] },
+                { "at": [1, 1, 1], "by": [0, -0.004, 0] }
+              ]
+            }
+          ],
+          "uv": "unwrap",
+          "material": "clay"
+        },
+        {
+          "name": "spiral horn",
+          "box": { "size": [0.016, 0.12, 0.016] },
+          "subdivide": { "levels": 3, "creases": { "*": 10 } },
+          "deform": [
+            { "twist": 180, "axis": "y" },
+            { "taper": 0.4, "axis": "y" },
+            { "bend": 70, "toward": "-x", "axis": "y", "origin": [0, -0.06, 0] }
+          ],
+          "material": "steel"
+        },
+        {
+          "name": "strap",
+          "box": { "size": [0.012, 0.2, 0.006] },
+          "subdivide": { "levels": 4, "creases": { "*": 10 } },
+          "deform": [
+            {
+              "path": [[0, 0, 0], [0, 0.1, 0, { "radius": 0.03 }], [0.05, 0.1, 0]],
+              "axis": "y",
+              "origin": [0, -0.1, 0]
+            }
+          ],
+          "material": "steel"
         },
         {
           "name": "title",
@@ -408,7 +716,7 @@
   "nodes": [
     {
       "name": "shelf",
-      "children": [1, 11, 21, 28, 29, 30],
+      "children": [1, 11, 21, 42, 47, 48, 49],
       "extensions": { "JIG_recipe": { "mesh": "shelf", "translation": [0, 0.4, 0] } }
     },
     {
@@ -441,7 +749,11 @@
     {
       "name": "pill",
       "extensions": {
-        "JIG_recipe": { "mesh": "pill", "translation": ["3 * row", 0.11, 0], "euler": [0, 0, 90] }
+        "JIG_recipe": {
+          "mesh": "pill",
+          "translation": ["3 * row", "0.02 - bound('pill', 0, 0) + 0 * distance('ball', 0, 1, 0)", 0],
+          "euler": [0, 0, 90]
+        }
       }
     },
     {
@@ -492,8 +804,8 @@
     },
     { "extensions": { "JIG_recipe": { "mesh": "bead" } } },
     {
-      "name": "horn",
-      "extensions": { "JIG_recipe": { "mesh": "horn", "translation": ["4 * row", 0.02, 0] } }
+      "name": "spiral horn",
+      "extensions": { "JIG_recipe": { "mesh": "spiral horn", "translation": ["4 * row", 0.02, 0] } }
     },
     {
       "name": "hook {side}",
@@ -516,7 +828,7 @@
     },
     {
       "name": "flat things",
-      "children": [22, 23, 24, 25, 26, 27],
+      "children": [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41],
       "extensions": { "JIG_recipe": { "translation": ["plank / 2 - 0.25", 0.02, 0.15] } }
     },
     {
@@ -552,6 +864,72 @@
       }
     },
     {
+      "name": "spiral horn",
+      "extensions": { "JIG_recipe": { "mesh": "spiral horn", "translation": [0.02, 0.06, -0.06] } }
+    },
+    {
+      "name": "strap",
+      "extensions": {
+        "JIG_recipe": { "mesh": "strap", "translation": [-0.06, 0.003, -0.03], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "soap",
+      "extensions": {
+        "JIG_recipe": { "mesh": "soap", "translation": [0.08, 0.012, -0.05], "euler": [0, -15, 0] }
+      }
+    },
+    {
+      "name": "wedge",
+      "extensions": { "JIG_recipe": { "mesh": "wedge", "translation": [-0.1, 0, 0.06] } }
+    },
+    {
+      "name": "dumbbell",
+      "extensions": { "JIG_recipe": { "mesh": "dumbbell", "translation": [-0.15, 0.03, 0.17] } }
+    },
+    {
+      "name": "sprout",
+      "extensions": { "JIG_recipe": { "mesh": "sprout", "translation": [-0.05, 0.03, 0.17] } }
+    },
+    {
+      "name": "lens",
+      "extensions": { "JIG_recipe": { "mesh": "lens", "translation": [0.05, 0.02, 0.17] } }
+    },
+    {
+      "name": "cushion",
+      "extensions": { "JIG_recipe": { "mesh": "cushion", "translation": [0.17, 0.01, 0.17] } }
+    },
+    {
+      "name": "tile",
+      "extensions": { "JIG_recipe": { "mesh": "tile", "translation": [-0.17, 0, 0.12] } }
+    },
+    {
+      "name": "heart",
+      "extensions": {
+        "JIG_recipe": { "mesh": "heart", "translation": [0.15, 0.03, 0.05], "euler": [0, -30, 180] }
+      }
+    },
+    {
+      "name": "gasket",
+      "extensions": {
+        "JIG_recipe": { "mesh": "gasket", "translation": [0.11, 0.0015, 0.1], "euler": [-90, 0, 0] }
+      }
+    },
+    {
+      "name": "pebble",
+      "extensions": { "JIG_recipe": { "mesh": "pebble", "translation": [-0.04, 0.012, 0.13] } }
+    },
+    {
+      "name": "gem",
+      "extensions": { "JIG_recipe": { "mesh": "gem", "translation": [-0.16, 0, -0.02] } }
+    },
+    {
+      "name": "star",
+      "extensions": {
+        "JIG_recipe": { "mesh": "star", "translation": [0, 0.006, 0.09], "euler": [-90, 0, 0] }
+      }
+    },
+    {
       "name": "slot",
       "extensions": {
         "JIG_recipe": {
@@ -560,6 +938,29 @@
           "translation": ["0.17 + (k - 1) * 0.04", 0.02, -0.12]
         }
       }
+    },
+    {
+      "name": "workshop",
+      "children": [43, 44, 45, 46],
+      "extensions": { "JIG_recipe": { "translation": [0.3, 0.02, 0] } }
+    },
+    {
+      "name": "waffle",
+      "extensions": { "JIG_recipe": { "mesh": "waffle", "translation": [0, 0, -0.16] } }
+    },
+    {
+      "name": "tag",
+      "extensions": {
+        "JIG_recipe": { "mesh": "tag", "translation": [0, 0.0015, -0.06], "euler": [-90, 0, 0] }
+      }
+    },
+    {
+      "name": "bracket",
+      "extensions": { "JIG_recipe": { "mesh": "bracket", "translation": [-0.027, 0.002, 0] } }
+    },
+    {
+      "name": "steps",
+      "extensions": { "JIG_recipe": { "mesh": "steps", "translation": [0.04, 0, 0.12] } }
     },
     {
       "name": "stud {i}",

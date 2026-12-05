@@ -12,8 +12,8 @@
 // ignored: the bind pose.
 // Triangles, strips and fans (modes 4, 5, 6; points and lines have no triangles), sparse accessors, and morph targets at
 // the node's weights (else the mesh's), as glTF 2.0 §3.6.2.4, §3.7.2.1 and §3.7.2.2 (D-284).
-import { compose, mul } from './jig.js?v=e1e3225';
-import * as JM from './jmath.js?v=e1e3225'; // D-357
+import { compose, mul } from './jig.js?v=7b6f553';
+import * as JM from './jmath.js?v=7b6f553'; // D-357
 
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const GET = { 5120: ['getInt8', 1, 127], 5121: ['getUint8', 1, 255], 5122: ['getInt16', 2, 32767],
@@ -74,7 +74,7 @@ function triangles(mode, idx) {
 // about its origin round world axis [x, y, z] (scan.js levelPose: a head turned upright by its mirror plane). Skinned vertices follow through their weights, so a model can be re-posed
 // before a scan (a T-pose to match a recipe's bind pose).
 export function worldMatrices(gltf, pose = []) {
-  const { json } = gltf, world = [], scene = json.scenes?.[json.scene ?? 0], byName = new Map(json.nodes.map((n, i) => [n.name, i]));
+  const { json } = gltf, world = [], scene = json.scenes?.[json.scene ?? 0], byName = new Map((json.nodes ??= []).map((n, i) => [n.name, i])); // nodes are optional in glTF: a materials-only library
   const local = (n) => n.matrix ?? compose(n.translation ?? [0, 0, 0], n.rotation ?? [0, 0, 0, 1], n.scale ?? [1, 1, 1]);
   const follows = pose.filter((e) => e.length === 2 && typeof e[1] === 'string');
   const turns = new Map(pose.filter((e) => e.length === 2 && e[1]?.turn).map(([j, { turn }]) => {
