@@ -42,29 +42,32 @@
     border-radius: 999px; font-size: 13px; pointer-events: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
   #status:empty { display: none; }
   #status.error { background: #8a1f1fe6; white-space: normal; border-radius: 12px; }
-  #panel { flex: 0 1 auto; max-height: 48%; display: flex; flex-direction: column; background: #fff; border-top: 1px solid var(--line);
+  #panel { flex: 0 1 auto; max-height: 42%; display: flex; flex-direction: column; background: #fff; border-top: 1px solid var(--line);
     border-radius: 16px 16px 0 0; box-shadow: 0 -4px 16px #0000000f; }
   #panel.folded { max-height: none; }
   #panel.folded #controls { display: none; }
-  .phead { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; min-height: 52px; }
+  .phead { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 14px; min-height: 46px; }
   .phead b { flex: 1; font-size: 15px; }
-  .phead button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .phead button { min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
   .phead button.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   .phead button:disabled { opacity: .45; }
   #fold { width: 40px; padding: 0; font-size: 18px; }
   #panel.folded #fold { transform: rotate(180deg); }
   #controls { overflow: auto; overscroll-behavior: contain; padding: 0 14px calc(14px + env(safe-area-inset-bottom)); }
-  #facts { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
-  h3 { margin: 14px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-  .row { padding: 6px 0; border-bottom: 1px solid #f0ede7; }
-  .row label { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-  .row label span { flex: 1; font-size: 14px; }
-  .row output { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .row p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-  input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+  #facts { margin: 0 0 2px; color: var(--muted); font-size: 12px; }
+  h3 { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  /* one line a parameter: name, control, value; its description on a tap of the name */
+  .row { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid #f0ede7; flex-wrap: wrap; }
+  .row .name { flex: 0 0 34%; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .row.doc .name { text-decoration: underline dotted #0004; text-underline-offset: 3px; }
+  .row .ctl { flex: 1; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+  .row output { flex: 0 0 52px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row p { flex: 0 0 100%; margin: -4px 0 6px; font-size: 12px; color: var(--muted); display: none; }
+  .row.open p { display: block; }
+  input[type=range] { width: 100%; height: 36px; margin: 0; accent-color: var(--accent); }
   input[type=checkbox] { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
-  input[type=color] { width: 52px; height: 34px; padding: 0 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-  input[type=number], select { font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); max-width: 60%; }
+  input[type=color] { width: 48px; height: 30px; padding: 0 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  input[type=number], select { font-size: 16px; padding: 4px 8px; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); max-width: 100%; }
   @media (min-width: 760px) and (orientation: landscape), (min-width: 1000px) {
     .body { flex-direction: row; }
     #stage { flex: 1; }
@@ -186,15 +189,19 @@ function dispose(o) {
 function show(obj, name) {
   if (current) { scene.remove(current); dispose(current); }
   current = obj; scene.add(obj);
-  if (framed === name) return; // a rebuild keeps the camera where the user put it
-  framed = name;
+  frame(obj, framed === name); framed = name;
+}
+// a new model: from the front corner, fitted; a rebuild: the user's direction kept, the centre followed, and out only as far as it must
+function frame(obj, rebuilt) {
   const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
   const r = Math.max(size.length() / 2, 0.01), fov = THREE.MathUtils.degToRad(camera.fov / 2);
-  const d = r / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * camera.aspect))); // fits the narrower of the two directions
+  const fit = r / Math.sin(Math.min(fov, Math.atan(Math.tan(fov) * camera.aspect))); // fits the narrower of the two directions
+  const away = rebuilt ? camera.position.clone().sub(orbit.target) : new THREE.Vector3(0.9, 0.55, 1);
+  const d = rebuilt ? Math.max(away.length(), fit) : fit;
   orbit.target.copy(mid);
-  camera.position.copy(mid).add(new THREE.Vector3(0.9, 0.55, 1).normalize().multiplyScalar(d));
+  camera.position.copy(mid).add(away.normalize().multiplyScalar(d));
   camera.near = d / 200; camera.far = d * 20; camera.updateProjectionMatrix();
-  orbit.maxDistance = d * 4; orbit.update();
+  orbit.maxDistance = rebuilt ? Math.max(orbit.maxDistance, fit * 4) : fit * 4; orbit.update();
 }
 function status(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 
@@ -246,32 +253,31 @@ function fmt(p, v) {
   return p.unit === 'deg' ? n + '°' : p.unit ? `${n} ${p.unit}` : n;
 }
 function control(k, p) {
-  const row = el('div', { className: 'row' }), label = el('label'), name = el('span', { textContent: p.label ?? k.replace(/_/g, ' ') });
+  const title = p.label ?? k.replace(/_/g, ' '), name = el('span', { className: 'name', textContent: title }), ctl = el('span', { className: 'ctl' });
+  const row = el('div', { className: p.doc ? 'row doc' : 'row' }, name, ctl);
   const set = (v) => { values[k] = v; changed(); };
-  label.append(name);
+  let input;
   if (p.type === 'bool') {
-    const c = el('input', { type: 'checkbox', checked: !!values[k], onchange: () => set(c.checked) });
-    label.append(c); row.append(label);
+    input = el('input', { type: 'checkbox', checked: !!values[k], onchange: () => set(input.checked) });
   } else if (p.type === 'choice') {
-    const s = el('select', { onchange: () => set(s.value) }, ...p.options.map((o) => el('option', { value: o, textContent: o.replace(/_/g, ' ') })));
-    s.value = values[k]; label.append(s); row.append(label);
+    input = el('select', { onchange: () => set(input.value) }, ...p.options.map((o) => el('option', { value: o, textContent: o.replace(/_/g, ' ') })));
+    input.value = values[k];
   } else if (p.type === 'color' && Array.isArray(values[k])) {
-    const c = el('input', { type: 'color', value: hex(values[k]) });
-    c.oninput = () => set(fromHex(c.value, values[k]));
-    label.append(c); row.append(label);
+    input = el('input', { type: 'color', value: hex(values[k]) });
+    input.oninput = () => set(fromHex(input.value, values[k]));
   } else if (typeof p.min === 'number' && typeof p.max === 'number' && typeof values[k] === 'number') {
     const out = el('output', { textContent: fmt(p, values[k]) });
     const step = p.type === 'int' ? 1 : +((p.max - p.min) / 200).toPrecision(2);
-    const r = el('input', { type: 'range', min: p.min, max: p.max, step, value: values[k] });
-    r.setAttribute('aria-label', name.textContent);
-    r.oninput = () => { out.textContent = fmt(p, +r.value); set(+r.value); };
-    label.append(out); row.append(label, r);
+    input = el('input', { type: 'range', min: p.min, max: p.max, step, value: values[k] });
+    input.oninput = () => { out.textContent = fmt(p, +input.value); set(+input.value); };
+    row.append(out);
   } else if (typeof values[k] === 'number') {
-    const n = el('input', { type: 'number', step: p.type === 'int' ? 1 : 'any', value: values[k], inputMode: 'decimal' });
-    n.onchange = () => { if (n.value !== '' && Number.isFinite(+n.value)) set(+n.value); };
-    label.append(n); row.append(label);
+    input = el('input', { type: 'number', step: p.type === 'int' ? 1 : 'any', value: values[k], inputMode: 'decimal' });
+    input.onchange = () => { if (input.value !== '' && Number.isFinite(+input.value)) set(+input.value); };
   } else return null;
-  if (p.doc) row.append(el('p', { textContent: p.doc }));
+  input.setAttribute('aria-label', title);
+  ctl.append(input);
+  if (p.doc) { row.append(el('p', { textContent: p.doc })); name.onclick = () => row.classList.toggle('open'); input.title = p.doc; }
   return row;
 }
 async function makeControls(m) {
@@ -301,8 +307,8 @@ async function open(name, keepCamera = false) {
   if (!keepCamera) framed = '';
   $('view').classList.add('open'); document.body.style.overflow = 'hidden';
   $('title').textContent = nice(m.name);
-  $('facts').textContent = `${m.name} · ${kind(m)} · ${tri(m.tris)} · ${mb(m.bytes)} · `
-    + (live(m) ? 'changes show as you go' : `changes show on Build (about ${phoneS(m)} s on a phone)`);
+  $('facts').textContent = `${m.name} · ${tri(m.tris)} · ${mb(m.bytes)}`;
+  $('build').textContent = `Build ~${phoneS(m)} s`; $('build').title = 'About this long on a phone';
   $('build').hidden = live(m); $('build').disabled = true; $('reset').disabled = true;
   resize();
   makeControls(m);
