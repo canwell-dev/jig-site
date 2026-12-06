@@ -188,6 +188,7 @@ function dispose(o) {
 function show(obj, name) {
   if (current) { scene.remove(current); dispose(current); }
   current = obj; scene.add(obj);
+  scene.background.set(built.plan === true ? 0x1c4b82 : 0xe9e7e2); // the plan look (tools/plan.mjs) on blueprint blue
   if (framed === name) preview(); else frame(obj, false); // preview() frames too
   framed = name;
 }
@@ -252,9 +253,9 @@ function material(j) {
   const pbrT = pbr.metallicRoughnessTexture;
   if (pbr.baseColorTexture) m.map = texture(pbr.baseColorTexture, true);
   if (pbrT) m.roughnessMap = m.metalnessMap = texture(pbrT, false);
-  if (j.normalTexture) { m.normalMap = texture(j.normalTexture, false); const n = j.normalTexture.scale ?? 1; m.normalScale.set(n, -n); } // -y: no tangents, as GLTFLoader
-  if (j.occlusionTexture) { m.aoMap = texture(j.occlusionTexture, false); m.aoMapIntensity = j.occlusionTexture.strength ?? 1; }
-  if (j.emissiveTexture) m.emissiveMap = texture(j.emissiveTexture, true);
+  if (j?.normalTexture) { m.normalMap = texture(j.normalTexture, false); const n = j.normalTexture.scale ?? 1; m.normalScale.set(n, -n); } // -y: no tangents, as GLTFLoader
+  if (j?.occlusionTexture) { m.aoMap = texture(j.occlusionTexture, false); m.aoMapIntensity = j.occlusionTexture.strength ?? 1; }
+  if (j?.emissiveTexture) m.emissiveMap = texture(j.emissiveTexture, true);
   if (physical) {
     m.transmission = ex.KHR_materials_transmission?.transmissionFactor ?? 0; m.ior = ex.KHR_materials_ior?.ior ?? 1.5;
     const sc = ex.KHR_materials_sheen?.sheenColorFactor ?? [0, 0, 0];
