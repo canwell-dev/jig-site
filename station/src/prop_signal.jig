@@ -42,7 +42,12 @@
         "ly": "ay - 0.4",
         "deck": "ly - 0.75",
         "// balance": "balance lever low on the post: the down rod to the arm on one end, a weight and the wire from the box on the other; it tips with the arm",
-        "bly": 1.2
+        "bly": 1.2,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.475,
+        "plan_du": 0.655,
+        "plan_v0": -3.5,
+        "plan_dv": 5.05
       },
       "floor": 0,
       "meshes": [
@@ -194,19 +199,25 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.8433 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.8433 * plan_du", "plan_v0 + 0.5664 * plan_dv"],
+              ["plan_u0 + 0.8433 * plan_du", "plan_v0 + 0.6484 * plan_dv"],
+              ["plan_u0 + 1.024 * plan_du", "plan_v0 + 0.6563 * plan_dv"],
+              ["plan_u0 + 1.024 * plan_du", "plan_v0 + 0.7305 * plan_dv"],
+              ["plan_u0 + 0.8734 * plan_du", "plan_v0 + 0.7383 * plan_dv"],
+              ["plan_u0 + 0.7529 * plan_du", "plan_v0 + 0.8164 * plan_dv"],
+              ["plan_u0 + 0.7529 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.6927 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.6927 * plan_du", "plan_v0 + 0.7773 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.7695 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.6484 * plan_dv"],
+              ["plan_u0 + 0.783 * plan_du", "plan_v0 + 0.6406 * plan_dv"]
+            ]
           },
           "material": 6
         }
@@ -487,7 +498,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

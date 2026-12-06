@@ -95,7 +95,12 @@
         "bp": "hl - 2.3",
         "nw": "floor(2 * (hl - 0.9) / 1.1)",
         "nwin": "floor((2 * hl - 3.2) / mix(2.0, 1.75, mo))",
-        "wsp": "(2 * hl - 3.2) / nwin"
+        "wsp": "(2 * hl - 3.2) / nwin",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -1.505,
+        "plan_du": 3.01,
+        "plan_v0": -4.86,
+        "plan_dv": 9.72
       },
       "floor": 0,
       "meshes": [
@@ -442,19 +447,50 @@
           "material": 3
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 24 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 24,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.040702,
+            "outline": [
+              ["plan_u0 + 0.1388 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.2901 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.2397 * plan_du", "plan_v0 + 0.0117 * plan_dv"],
+              ["plan_u0 + 0.2649 * plan_du", "plan_v0 + 0.0391 * plan_dv"],
+              ["plan_u0 + 0.7505 * plan_du", "plan_v0 + 0.0391 * plan_dv"],
+              ["plan_u0 + 0.7505 * plan_du", "plan_v0 + 0.0117 * plan_dv"],
+              ["plan_u0 + 0.7064 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.8578 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.8136 * plan_du", "plan_v0 + 0.0117 * plan_dv"],
+              ["plan_u0 + 0.8136 * plan_du", "plan_v0 + 0.0391 * plan_dv"],
+              ["plan_u0 + 0.9839 * plan_du", "plan_v0 + 0.0391 * plan_dv"],
+              ["plan_u0 + 0.9839 * plan_du", "plan_v0 + 0.082 * plan_dv"],
+              ["plan_u0 + 1.0091 * plan_du", "plan_v0 + 0.0859 * plan_dv"],
+              ["plan_u0 + 1.0091 * plan_du", "plan_v0 + 0.9141 * plan_dv"],
+              ["plan_u0 + 0.9839 * plan_du", "plan_v0 + 0.918 * plan_dv"],
+              ["plan_u0 + 0.9839 * plan_du", "plan_v0 + 0.9629 * plan_dv"],
+              ["plan_u0 + 0.8073 * plan_du", "plan_v0 + 0.9629 * plan_dv"],
+              ["plan_u0 + 0.8073 * plan_du", "plan_v0 + 0.9883 * plan_dv"],
+              ["plan_u0 + 0.8578 * plan_du", "plan_v0 + 1 * plan_dv"],
+              ["plan_u0 + 0.7064 * plan_du", "plan_v0 + 1 * plan_dv"],
+              ["plan_u0 + 0.7569 * plan_du", "plan_v0 + 0.9883 * plan_dv"],
+              ["plan_u0 + 0.7569 * plan_du", "plan_v0 + 0.9727 * plan_dv"],
+              ["plan_u0 + 0.6938 * plan_du", "plan_v0 + 0.9609 * plan_dv"],
+              ["plan_u0 + 0.2649 * plan_du", "plan_v0 + 0.9609 * plan_dv"],
+              ["plan_u0 + 0.2397 * plan_du", "plan_v0 + 0.9883 * plan_dv"],
+              ["plan_u0 + 0.2901 * plan_du", "plan_v0 + 1.0013 * plan_dv"],
+              ["plan_u0 + 0.2144 * plan_du", "plan_v0 + 1.0013 * plan_dv"],
+              ["plan_u0 + 0.1388 * plan_du", "plan_v0 + 1.0013 * plan_dv"],
+              ["plan_u0 + 0.1829 * plan_du", "plan_v0 + 0.9883 * plan_dv"],
+              ["plan_u0 + 0.1829 * plan_du", "plan_v0 + 0.9609 * plan_dv"],
+              ["plan_u0 + 0.0252 * plan_du", "plan_v0 + 0.9609 * plan_dv"],
+              ["plan_u0 + 0.0252 * plan_du", "plan_v0 + 0.918 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.9141 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.0859 * plan_dv"],
+              ["plan_u0 + 0.0252 * plan_du", "plan_v0 + 0.082 * plan_dv"],
+              ["plan_u0 + 0.0252 * plan_du", "plan_v0 + 0.0371 * plan_dv"],
+              ["plan_u0 + 0.1892 * plan_du", "plan_v0 + 0.0371 * plan_dv"],
+              ["plan_u0 + 0.1892 * plan_du", "plan_v0 + 0.0117 * plan_dv"]
+            ]
           },
           "material": 10
         }
@@ -1126,7 +1162,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

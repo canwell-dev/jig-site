@@ -29,7 +29,12 @@
         "// layout": "a rack of round-bottomed fire buckets on a wall: the wall face is z = 0, the rack hangs out to +z, its hook bar at y = hy; the buckets hang by their bails, each lettered FIRE round the side and swinging a little",
         "hy": 1.5,
         "pitch": 0.38,
-        "bw": "buckets * pitch + 0.12"
+        "bw": "buckets * pitch + 0.12",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.82 - 0.19 * (buckets - 4)",
+        "plan_du": "0.82 + 0.19 * (buckets - 4) - plan_u0",
+        "plan_v0": -0.440388,
+        "plan_dv": 0.440388
       },
       "floor": 0,
       "meshes": [
@@ -114,19 +119,33 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.5977 * plan_du", "plan_v0 + 0.056 * plan_dv"],
+              ["plan_u0 + 0.6719 * plan_du", "plan_v0 + 0.1142 * plan_dv"],
+              ["plan_u0 + 0.7227 * plan_du", "plan_v0 + 0.3761 * plan_dv"],
+              ["plan_u0 + 0.6563 * plan_du", "plan_v0 + 0.827 * plan_dv"],
+              ["plan_u0 + 0.7852 * plan_du", "plan_v0 + 0.827 * plan_dv"],
+              ["plan_u0 + 0.7383 * plan_du", "plan_v0 + 0.4052 * plan_dv"],
+              ["plan_u0 + 0.7813 * plan_du", "plan_v0 + 0.1724 * plan_dv"],
+              ["plan_u0 + 0.8555 * plan_du", "plan_v0 + 0.0851 * plan_dv"],
+              ["plan_u0 + 0.9531 * plan_du", "plan_v0 + 0.4197 * plan_dv"],
+              ["plan_u0 + 0.9102 * plan_du", "plan_v0 + 0.827 * plan_dv"],
+              ["plan_u0 + 0.9883 * plan_du", "plan_v0 + 0.827 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 1.0016 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0016 * plan_dv"],
+              ["plan_u0 + 0.0117 * plan_du", "plan_v0 + 0.827 * plan_dv"],
+              ["plan_u0 + 0.1016 * plan_du", "plan_v0 + 0.827 * plan_dv"],
+              ["plan_u0 + 0.0469 * plan_du", "plan_v0 + 0.4488 * plan_dv"],
+              ["plan_u0 + 0.0898 * plan_du", "plan_v0 + 0.1579 * plan_dv"],
+              ["plan_u0 + 0.1602 * plan_du", "plan_v0 + 0.0706 * plan_dv"],
+              ["plan_u0 + 0.2656 * plan_du", "plan_v0 + 0.4197 * plan_dv"],
+              ["plan_u0 + 0.3945 * plan_du", "plan_v0 + 0.1142 * plan_dv"],
+              ["plan_u0 + 0.5078 * plan_du", "plan_v0 + 0.4488 * plan_dv"]
+            ]
           },
           "material": 5
         }
@@ -312,7 +331,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

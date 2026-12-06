@@ -54,7 +54,12 @@
       "vars": {
         "// layout": "Brunel's disc and crossbar: a turning spindle on a tall post, crossbar across the line, disc at right angles above it; a crank at the foot turns it",
         "nr": "floor((height - 0.6) / 0.3)",
-        "head": "90 * clamp((aspect == 1) + turn, 0, 1)"
+        "head": "90 * clamp((aspect == 1) + turn, 0, 1)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -1.25,
+        "plan_du": 2.5,
+        "plan_v0": -0.75,
+        "plan_dv": 1.5
       },
       "floor": 0,
       "meshes": [
@@ -211,19 +216,44 @@
           "material": 3
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.457 * plan_du", "plan_v0 + 0.0065 * plan_dv"],
+              ["plan_u0 + 0.4961 * plan_du", "plan_v0 + 0.0065 * plan_dv"],
+              ["plan_u0 + 0.5078 * plan_du", "plan_v0 + 0.293 * plan_dv"],
+              ["plan_u0 + 0.5977 * plan_du", "plan_v0 + 0.293 * plan_dv"],
+              ["plan_u0 + 0.6992 * plan_du", "plan_v0 + 0.1172 * plan_dv"],
+              ["plan_u0 + 0.7305 * plan_du", "plan_v0 + 0.1628 * plan_dv"],
+              ["plan_u0 + 0.625 * plan_du", "plan_v0 + 0.3385 * plan_dv"],
+              ["plan_u0 + 0.625 * plan_du", "plan_v0 + 0.4395 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.4395 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.4785 * plan_dv"],
+              ["plan_u0 + 0.623 * plan_du", "plan_v0 + 0.4785 * plan_dv"],
+              ["plan_u0 + 0.623 * plan_du", "plan_v0 + 0.651 * plan_dv"],
+              ["plan_u0 + 0.7305 * plan_du", "plan_v0 + 0.8333 * plan_dv"],
+              ["plan_u0 + 0.7031 * plan_du", "plan_v0 + 0.8789 * plan_dv"],
+              ["plan_u0 + 0.5898 * plan_du", "plan_v0 + 0.7064 * plan_dv"],
+              ["plan_u0 + 0.4961 * plan_du", "plan_v0 + 0.7064 * plan_dv"],
+              ["plan_u0 + 0.4961 * plan_du", "plan_v0 + 0.9928 * plan_dv"],
+              ["plan_u0 + 0.457 * plan_du", "plan_v0 + 0.9928 * plan_dv"],
+              ["plan_u0 + 0.4453 * plan_du", "plan_v0 + 0.7064 * plan_dv"],
+              ["plan_u0 + 0.4023 * plan_du", "plan_v0 + 0.7064 * plan_dv"],
+              ["plan_u0 + 0.2969 * plan_du", "plan_v0 + 0.8789 * plan_dv"],
+              ["plan_u0 + 0.2695 * plan_du", "plan_v0 + 0.8333 * plan_dv"],
+              ["plan_u0 + 0.377 * plan_du", "plan_v0 + 0.651 * plan_dv"],
+              ["plan_u0 + 0.377 * plan_du", "plan_v0 + 0.4785 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.4785 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.4395 * plan_dv"],
+              ["plan_u0 + 0.375 * plan_du", "plan_v0 + 0.4395 * plan_dv"],
+              ["plan_u0 + 0.375 * plan_du", "plan_v0 + 0.3385 * plan_dv"],
+              ["plan_u0 + 0.2695 * plan_du", "plan_v0 + 0.1628 * plan_dv"],
+              ["plan_u0 + 0.3008 * plan_du", "plan_v0 + 0.1172 * plan_dv"],
+              ["plan_u0 + 0.4023 * plan_du", "plan_v0 + 0.293 * plan_dv"],
+              ["plan_u0 + 0.457 * plan_du", "plan_v0 + 0.293 * plan_dv"]
+            ]
           },
           "material": 6
         },
@@ -533,7 +563,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

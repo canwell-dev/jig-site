@@ -36,7 +36,12 @@
       "vars": {
         "// layout": "a round seat on four splayed turned legs (feet 0.21 m out, tops 0.125 m), rungs between them, two rows on a tall stool",
         "h": "height - 0.035 - 0.035 * cushion",
-        "nrow": "1 + (height > 0.6)"
+        "nrow": "1 + (height > 0.6)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.272327,
+        "plan_du": 0.544654,
+        "plan_v0": -0.272596,
+        "plan_dv": 0.544687
       },
       "meshes": [
         {
@@ -132,19 +137,16 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.2187 * plan_du", "plan_v0 + 0.2038 * plan_dv"],
+              ["plan_u0 + 0.7936 * plan_du", "plan_v0 + 0.2038 * plan_dv"],
+              ["plan_u0 + 0.7936 * plan_du", "plan_v0 + 0.7922 * plan_dv"],
+              ["plan_u0 + 0.2187 * plan_du", "plan_v0 + 0.7922 * plan_dv"]
+            ]
           },
           "material": 3
         },
@@ -276,7 +278,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

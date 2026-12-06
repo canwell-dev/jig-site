@@ -46,7 +46,12 @@
         "eb": "width / 2 + 0.4",
         "rh": "eb * 0.75",
         "rr": "max(ea - eb, 0.02)",
-        "ww": 0.28
+        "ww": 0.28,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-2.4 - 0.5 * (length - 4)",
+        "plan_du": "2.975 + 0.5 * (length - 4) - plan_u0",
+        "plan_v0": "-1.9 - 0.5 * (width - 3)",
+        "plan_dv": "1.9 + 0.5 * (width - 3) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -233,19 +238,23 @@
           "material": 5
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.02633,
+            "outline": [
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.8965 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.8965 * plan_du", "plan_v0 + 0.0995 * plan_dv"],
+              ["plan_u0 + 0.9805 * plan_du", "plan_v0 + 0.0995 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 0.0774 * plan_dv"],
+              ["plan_u0 + 0.9961 * plan_du", "plan_v0 + 0.0774 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.0939 * plan_dv"],
+              ["plan_u0 + 0.9961 * plan_du", "plan_v0 + 0.8951 * plan_dv"],
+              ["plan_u0 + 0.8965 * plan_du", "plan_v0 + 0.8951 * plan_dv"],
+              ["plan_u0 + 0.8965 * plan_du", "plan_v0 + 1.0001 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0001 * plan_dv"]
+            ]
           },
           "material": 12
         }
@@ -774,7 +783,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

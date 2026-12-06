@@ -63,7 +63,12 @@
         "bd": "tracks * spacing + 3",
         "zc": "-(tracks - 1) * spacing / 2",
         "by": "height - 9",
-        "hz": "zc + bd / 2 + 1.6"
+        "hz": "zc + bd / 2 + 1.6",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -5.5,
+        "plan_du": 11,
+        "plan_v0": "-7.15 - 0.5 * (spacing - 4.5)",
+        "plan_dv": "8.67 + 4.5 * (tracks - 2) + 1.5 * (spacing - 4.5) + 1 * (tracks - 2) * (spacing - 4.5) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -162,19 +167,40 @@
         { "// rung": "", "box": { "size": [0.45, 0.03, 0.03] }, "material": 2 },
         { "// stile": "", "box": { "size": [0.04, "by", 0.04] }, "material": 2 },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.077074,
+            "outline": [
+              ["plan_u0 + 0.3315 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6685 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6685 * plan_du", "plan_v0 + 0.0547 * plan_dv"],
+              ["plan_u0 + 0.7303 * plan_du", "plan_v0 + 0.0547 * plan_dv"],
+              ["plan_u0 + 0.7303 * plan_du", "plan_v0 + 0.1934 * plan_dv"],
+              ["plan_u0 + 0.8483 * plan_du", "plan_v0 + 0.1934 * plan_dv"],
+              ["plan_u0 + 0.8483 * plan_du", "plan_v0 + 0.707 * plan_dv"],
+              ["plan_u0 + 0.8989 * plan_du", "plan_v0 + 0.6953 * plan_dv"],
+              ["plan_u0 + 0.9663 * plan_du", "plan_v0 + 0.7148 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.7656 * plan_dv"],
+              ["plan_u0 + 0.9719 * plan_du", "plan_v0 + 0.8242 * plan_dv"],
+              ["plan_u0 + 0.8932 * plan_du", "plan_v0 + 0.8477 * plan_dv"],
+              ["plan_u0 + 0.8483 * plan_du", "plan_v0 + 0.8359 * plan_dv"],
+              ["plan_u0 + 0.8483 * plan_du", "plan_v0 + 0.9961 * plan_dv"],
+              ["plan_u0 + 0.809 * plan_du", "plan_v0 + 0.9961 * plan_dv"],
+              ["plan_u0 + 0.809 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.1517 * plan_du", "plan_v0 + 0.9961 * plan_dv"],
+              ["plan_u0 + 0.1517 * plan_du", "plan_v0 + 0.8906 * plan_dv"],
+              ["plan_u0 + 0.1067 * plan_du", "plan_v0 + 0.9023 * plan_dv"],
+              ["plan_u0 + 0.0281 * plan_du", "plan_v0 + 0.8789 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.832 * plan_dv"],
+              ["plan_u0 + 0.0337 * plan_du", "plan_v0 + 0.7695 * plan_dv"],
+              ["plan_u0 + 0.1011 * plan_du", "plan_v0 + 0.75 * plan_dv"],
+              ["plan_u0 + 0.1517 * plan_du", "plan_v0 + 0.7617 * plan_dv"],
+              ["plan_u0 + 0.1517 * plan_du", "plan_v0 + 0.1934 * plan_dv"],
+              ["plan_u0 + 0.2697 * plan_du", "plan_v0 + 0.1934 * plan_dv"],
+              ["plan_u0 + 0.2697 * plan_du", "plan_v0 + 0.0547 * plan_dv"],
+              ["plan_u0 + 0.3315 * plan_du", "plan_v0 + 0.0547 * plan_dv"]
+            ]
           },
           "material": 5
         },
@@ -481,7 +507,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

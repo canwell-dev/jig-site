@@ -69,7 +69,12 @@
         "ramp": 3,
         "gl": "hw + 0.05",
         "nb": "max(3, floor(gl / 0.32))",
-        "gates": "kind == 0"
+        "gates": "kind == 0",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-2.9 - 0.5 * (road_width - 5)",
+        "plan_du": "2.9 + 0.5 * (road_width - 5) - plan_u0",
+        "plan_v0": "-5.8 - 2.25 * (tracks - 1)",
+        "plan_dv": "5.8 + 2.25 * (tracks - 1) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -177,19 +182,28 @@
           "material": 7
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.051877,
+            "outline": [
+              ["plan_u0 + 0.0156 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 0.4336 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.4375 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 0.4492 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 0.5508 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.5547 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 0.5664 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 1.002 * plan_dv"],
+              ["plan_u0 + 0.0156 * plan_du", "plan_v0 + 1.002 * plan_dv"],
+              ["plan_u0 + 0.0156 * plan_du", "plan_v0 + 0.5664 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.5625 * plan_dv"],
+              ["plan_u0 + 0.0156 * plan_du", "plan_v0 + 0.5508 * plan_dv"],
+              ["plan_u0 + 0.0156 * plan_du", "plan_v0 + 0.4492 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.4453 * plan_dv"],
+              ["plan_u0 + 0.0156 * plan_du", "plan_v0 + 0.4336 * plan_dv"]
+            ]
           },
           "material": 10
         },
@@ -497,7 +511,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

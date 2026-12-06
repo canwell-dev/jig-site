@@ -38,7 +38,12 @@
       "vars": {
         "// layout": "hung on a wall at z = 0, centre 1.4 m up; notices pinned left, the timetable right. Paper colour is picked per notice (material per copy)",
         "hw": "width / 2",
-        "nc": "max(1, round((width - 0.7) / 0.19))"
+        "nc": "max(1, round((width - 0.7) / 0.19))",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.69 - 0.5 * (width - 1.24) - 0.07 * (hood - 1)",
+        "plan_du": "0.69 + 0.5 * (width - 1.24) + 0.07 * (hood - 1) - plan_u0",
+        "plan_v0": "-0.249767 - 0.199767 * (hood - 1)",
+        "plan_dv": "0.009767 + 0.009767 * (hood - 1) - plan_v0"
       },
       "floor": -1.4,
       "meshes": [
@@ -115,19 +120,16 @@
           "material": 5
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 15 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 15,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 1.0177 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0177 * plan_dv"]
+            ]
           },
           "material": 6
         }
@@ -390,7 +392,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

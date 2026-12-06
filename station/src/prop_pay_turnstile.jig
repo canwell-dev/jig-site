@@ -31,7 +31,12 @@
         "// layout": "a penny turnstile: the passage runs along z through x = 0, between the pay column at x = -0.4 and a guard rail at x = +0.4; four arms 0.77 m long at 0.9 m turn about the column under the coin box",
         "cx": -0.4,
         "gx": 0.4,
-        "ay": 0.9
+        "ay": 0.9,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.981242,
+        "plan_du": 1.43124,
+        "plan_v0": -0.581242,
+        "plan_dv": 1.16248
       },
       "floor": 0,
       "meshes": [
@@ -120,19 +125,25 @@
         },
         { "// 13 finial": "", "sphere": { "radius": 0.03, "sides": 14 }, "material": 1 },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.0192 * plan_du", "plan_v0 + 0.0093 * plan_dv"],
+              ["plan_u0 + 0.3099 * plan_du", "plan_v0 + 0.3505 * plan_dv"],
+              ["plan_u0 + 0.5154 * plan_du", "plan_v0 + 0.3505 * plan_dv"],
+              ["plan_u0 + 0.8023 * plan_du", "plan_v0 + 0.0188 * plan_dv"],
+              ["plan_u0 + 0.529 * plan_du", "plan_v0 + 0.3816 * plan_dv"],
+              ["plan_u0 + 0.529 * plan_du", "plan_v0 + 0.6345 * plan_dv"],
+              ["plan_u0 + 0.7984 * plan_du", "plan_v0 + 0.9878 * plan_dv"],
+              ["plan_u0 + 0.5038 * plan_du", "plan_v0 + 0.6513 * plan_dv"],
+              ["plan_u0 + 0.2983 * plan_du", "plan_v0 + 0.6513 * plan_dv"],
+              ["plan_u0 + 0.0114 * plan_du", "plan_v0 + 0.983 * plan_dv"],
+              ["plan_u0 + 0.2847 * plan_du", "plan_v0 + 0.6202 * plan_dv"],
+              ["plan_u0 + 0.2847 * plan_du", "plan_v0 + 0.3673 * plan_dv"],
+              ["plan_u0 + 0.0114 * plan_du", "plan_v0 + 0.0474 * plan_dv"]
+            ]
           },
           "material": 4
         },
@@ -197,6 +208,22 @@
             ]
           },
           "material": 6
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.9612 * plan_du", "plan_v0 + 0.0236 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.0665 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.9305 * plan_dv"],
+              ["plan_u0 + 0.969 * plan_du", "plan_v0 + 0.9734 * plan_dv"],
+              ["plan_u0 + 0.9263 * plan_du", "plan_v0 + 0.9305 * plan_dv"],
+              ["plan_u0 + 0.9263 * plan_du", "plan_v0 + 0.0665 * plan_dv"]
+            ]
+          },
+          "material": 4
         }
       ],
       "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["turnstile", "lavatory"] },
@@ -270,7 +297,7 @@
   "nodes": [
     {
       "extensions": { "JIG_recipe": { "name": "pay_turnstile" } },
-      "children": [1, 14, 19, 20, 21, 22, 23]
+      "children": [1, 14, 19, 20, 21, 22, 23, 26]
     },
     {
       "extensions": {
@@ -418,7 +445,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },
@@ -475,6 +503,20 @@
           "visible": "plan",
           "project": false,
           "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline_1",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

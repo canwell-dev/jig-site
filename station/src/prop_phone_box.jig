@@ -55,7 +55,12 @@
         "// layout": "a public telephone kiosk on y = 0, centred on the origin, door at the front (+z) hinged at -x; the telephone on the back wall inside",
         "k6": "kind == 'k6'",
         "kx": "kind == 'kx100'",
-        "hw": 0.455
+        "hw": 0.455,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.595,
+        "plan_du": 1.19,
+        "plan_v0": -0.595,
+        "plan_dv": 1.19
       },
       "floor": 0,
       "meshes": [
@@ -190,19 +195,28 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4883 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.5586 * plan_du", "plan_v0 + 0.0664 * plan_dv"],
+              ["plan_u0 + 0.9336 * plan_du", "plan_v0 + 0.0664 * plan_dv"],
+              ["plan_u0 + 0.9336 * plan_du", "plan_v0 + 0.4414 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.4961 * plan_dv"],
+              ["plan_u0 + 0.9336 * plan_du", "plan_v0 + 0.5586 * plan_dv"],
+              ["plan_u0 + 0.9336 * plan_du", "plan_v0 + 0.9336 * plan_dv"],
+              ["plan_u0 + 0.5586 * plan_du", "plan_v0 + 0.9336 * plan_dv"],
+              ["plan_u0 + 0.5039 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.4414 * plan_du", "plan_v0 + 0.9336 * plan_dv"],
+              ["plan_u0 + 0.0664 * plan_du", "plan_v0 + 0.9336 * plan_dv"],
+              ["plan_u0 + 0.0664 * plan_du", "plan_v0 + 0.5586 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.5117 * plan_dv"],
+              ["plan_u0 + 0.0664 * plan_du", "plan_v0 + 0.4414 * plan_dv"],
+              ["plan_u0 + 0.0664 * plan_du", "plan_v0 + 0.0664 * plan_dv"],
+              ["plan_u0 + 0.4414 * plan_du", "plan_v0 + 0.0664 * plan_dv"]
+            ]
           },
           "material": 8
         },
@@ -772,7 +786,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

@@ -40,7 +40,12 @@
         "dw": "width - 0.02",
         "dh": "bh - 0.02",
         "ns": "max(1, floor((bh - 0.2) / 0.3))",
-        "lh": "min(0.25, (bh - 2 * wt) / (ns + 1) - 0.04)"
+        "lh": "min(0.25, (bh - 2 * wt) / (ns + 1) - 0.04)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.384 - 0.5 * (width - 0.7)",
+        "plan_du": "0.365 + 0.5 * (width - 0.7) - plan_u0",
+        "plan_v0": "-0.446 - 0.5 * (depth - 0.6)",
+        "plan_dv": "0.315 + 0.5 * (depth - 0.6) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -176,19 +181,19 @@
           "material": 4
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.7065 * plan_du", "plan_v0 + 0.002 * plan_dv"],
+              ["plan_u0 + 0.9128 * plan_du", "plan_v0 + 0.002 * plan_dv"],
+              ["plan_u0 + 1.0001 * plan_du", "plan_v0 + 0.1719 * plan_dv"],
+              ["plan_u0 + 1.0001 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.0139 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.0139 * plan_du", "plan_v0 + 0.125 * plan_dv"],
+              ["plan_u0 + 0.6747 * plan_du", "plan_v0 + 0.0938 * plan_dv"]
+            ]
           },
           "material": 7
         },
@@ -629,7 +634,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

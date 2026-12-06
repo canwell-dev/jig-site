@@ -43,7 +43,12 @@
         "td": 0.5,
         "bh": 0.4,
         "lh": 0.15,
-        "k": 0.5523
+        "k": 0.5523,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.47617,
+        "plan_du": "0.965598 + 0.489429 * (bag - 1) - plan_u0",
+        "plan_v0": -0.262,
+        "plan_dv": 0.518
       },
       "floor": 0,
       "meshes": [
@@ -212,19 +217,26 @@
           "material": 6
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 19 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 19,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.3008 * plan_du", "plan_v0 + 0.0081 * plan_dv"],
+              ["plan_u0 + 0.6325 * plan_du", "plan_v0 + 0.0054 * plan_dv"],
+              ["plan_u0 + 0.6634 * plan_du", "plan_v0 + 0.4079 * plan_dv"],
+              ["plan_u0 + 0.7212 * plan_du", "plan_v0 + 0.2254 * plan_dv"],
+              ["plan_u0 + 0.8562 * plan_du", "plan_v0 + 0.1396 * plan_dv"],
+              ["plan_u0 + 0.9488 * plan_du", "plan_v0 + 0.1396 * plan_dv"],
+              ["plan_u0 + 0.9874 * plan_du", "plan_v0 + 0.2791 * plan_dv"],
+              ["plan_u0 + 0.9334 * plan_du", "plan_v0 + 0.4831 * plan_dv"],
+              ["plan_u0 + 0.7907 * plan_du", "plan_v0 + 0.5689 * plan_dv"],
+              ["plan_u0 + 0.6672 * plan_du", "plan_v0 + 0.5045 * plan_dv"],
+              ["plan_u0 + 0.6325 * plan_du", "plan_v0 + 1.0091 * plan_dv"],
+              ["plan_u0 + 0.027 * plan_du", "plan_v0 + 1.0091 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.5797 * plan_dv"],
+              ["plan_u0 + 0.027 * plan_du", "plan_v0 + 0.0081 * plan_dv"]
+            ]
           },
           "material": 7
         }
@@ -481,7 +493,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

@@ -65,7 +65,12 @@
         "rh": "2.6 + tw * 0.4",
         "top": "tower_height + rh",
         "// belfry": "louvred bell openings high on the shaft, when it is tall enough to clear the slit windows",
-        "by": "0.6 + sh * 0.78"
+        "by": "0.6 + sh * 0.78",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -1.60682,
+        "plan_du": 3.21364,
+        "plan_v0": -1.60682,
+        "plan_dv": 3.21364
       },
       "floor": 0,
       "models": [{ "uri": "prop_clock_wall.jig" }, { "uri": "kit_door.jig" }],
@@ -300,19 +305,38 @@
           "material": 5
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 27 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 27,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4219 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6875 * plan_du", "plan_v0 + 0.0078 * plan_dv"],
+              ["plan_u0 + 0.707 * plan_du", "plan_v0 + 0.0469 * plan_dv"],
+              ["plan_u0 + 0.9531 * plan_du", "plan_v0 + 0.0469 * plan_dv"],
+              ["plan_u0 + 0.9531 * plan_du", "plan_v0 + 0.207 * plan_dv"],
+              ["plan_u0 + 0.9648 * plan_du", "plan_v0 + 0.293 * plan_dv"],
+              ["plan_u0 + 0.9922 * plan_du", "plan_v0 + 0.3125 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.4219 * plan_dv"],
+              ["plan_u0 + 0.9922 * plan_du", "plan_v0 + 0.6875 * plan_dv"],
+              ["plan_u0 + 0.9648 * plan_du", "plan_v0 + 0.707 * plan_dv"],
+              ["plan_u0 + 0.9648 * plan_du", "plan_v0 + 0.9648 * plan_dv"],
+              ["plan_u0 + 0.707 * plan_du", "plan_v0 + 0.9648 * plan_dv"],
+              ["plan_u0 + 0.6875 * plan_du", "plan_v0 + 0.9922 * plan_dv"],
+              ["plan_u0 + 0.4219 * plan_du", "plan_v0 + 1 * plan_dv"],
+              ["plan_u0 + 0.3125 * plan_du", "plan_v0 + 0.9922 * plan_dv"],
+              ["plan_u0 + 0.293 * plan_du", "plan_v0 + 0.9648 * plan_dv"],
+              ["plan_u0 + 0.207 * plan_du", "plan_v0 + 0.9531 * plan_dv"],
+              ["plan_u0 + 0.0469 * plan_du", "plan_v0 + 0.9531 * plan_dv"],
+              ["plan_u0 + 0.0469 * plan_du", "plan_v0 + 0.707 * plan_dv"],
+              ["plan_u0 + 0.0078 * plan_du", "plan_v0 + 0.6875 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.5781 * plan_dv"],
+              ["plan_u0 + 0.0078 * plan_du", "plan_v0 + 0.3125 * plan_dv"],
+              ["plan_u0 + 0.0469 * plan_du", "plan_v0 + 0.293 * plan_dv"],
+              ["plan_u0 + 0.0469 * plan_du", "plan_v0 + 0.0469 * plan_dv"],
+              ["plan_u0 + 0.293 * plan_du", "plan_v0 + 0.0469 * plan_dv"],
+              ["plan_u0 + 0.3125 * plan_du", "plan_v0 + 0.0078 * plan_dv"]
+            ]
           },
           "material": 7
         }
@@ -692,7 +716,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

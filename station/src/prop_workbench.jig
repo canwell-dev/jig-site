@@ -31,7 +31,12 @@
         "d": 0.6,
         "wick": "kind == 'wick_trimming'",
         "nl": "max(2, ceil(length / 1.5) + 1)",
-        "nlamp": "max(1, floor(length / 0.7))"
+        "nlamp": "max(1, floor(length / 0.7))",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.9 - 0.5 * (length - 1.8)",
+        "plan_du": "0.9 + 0.5 * (length - 1.8) - plan_u0",
+        "plan_v0": -0.465,
+        "plan_dv": 0.765
       },
       "floor": 0,
       "meshes": [
@@ -163,20 +168,8 @@
           "material": 7
         },
         {
-          "// plan outline": "",
-          "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
-          },
+          "// plan outline": "unused",
+          "extrude": { "depth": 0.01, "outline": [[0, 0], [0.001, 0], [0, 0.001]] },
           "material": 9
         },
         {
@@ -604,7 +597,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

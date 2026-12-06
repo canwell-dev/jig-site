@@ -64,7 +64,12 @@
         "ft": "min(0.05, board_height * 0.14)",
         "px": "hw + ft * 0.4 + 0.03",
         "ptop": "post_height + hh + 0.06",
-        "pr": "0.022 + 0.012 * min(1, post_height / 2)"
+        "pr": "0.022 + 0.012 * min(1, post_height / 2)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-1.3112 - 0.5 * (width - 2.4)",
+        "plan_du": "1.3112 + 0.5 * (width - 2.4) - plan_u0",
+        "plan_v0": -0.0612,
+        "plan_dv": 0.1224
       },
       "floor": 0,
       "meshes": [
@@ -157,19 +162,18 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 8 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 8,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.0117 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9883 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.5021 * plan_dv"],
+              ["plan_u0 + 0.9844 * plan_du", "plan_v0 + 1.0043 * plan_dv"],
+              ["plan_u0 + 0.0156 * plan_du", "plan_v0 + 1.0043 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.7532 * plan_dv"]
+            ]
           },
           "material": 3
         }
@@ -293,7 +297,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

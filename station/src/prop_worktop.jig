@@ -54,7 +54,12 @@
         "lp": "(length - 0.08) / nb",
         "lz": "depth / 2 - 0.07",
         "top_tone": "mix(wood, vec4(0.45, 0.4, 0.33, 1), wear * 0.4)",
-        "body_tone": "mix(paint, vec4(0.35, 0.32, 0.27, 1), wear * 0.35)"
+        "body_tone": "mix(paint, vec4(0.35, 0.32, 0.27, 1), wear * 0.35)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.9 - 0.5 * (length - 1.8)",
+        "plan_du": "0.9 + 0.5 * (length - 1.8) - plan_u0",
+        "plan_v0": "-0.334 - 0.5 * (depth - 0.65)",
+        "plan_dv": "0.325 + 0.5 * (depth - 0.65) - plan_v0"
       },
       "meshes": [
         {
@@ -150,19 +155,17 @@
           "material": 4
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.1758 * plan_du", "plan_v0 + 0.008 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.0053 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 1.0029 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0029 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.008 * plan_dv"]
+            ]
           },
           "material": 5
         },
@@ -539,7 +542,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

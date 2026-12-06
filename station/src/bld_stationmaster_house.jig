@@ -76,7 +76,12 @@
         "// bays": "an odd number of bays on the front and back, so the door is in the middle",
         "bay": "width / (2 * floor(width / 5.2) + 1)",
         "rise": "hd * tan(radians(pitch))",
-        "whole": "cut == 0"
+        "whole": "cut == 0",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-4.04 - 0.5 * (width - 7.6) + 0.04 * (cut - 0)",
+        "plan_du": "4.04 + 0.5 * (width - 7.6) - 0.04 * (cut - 0) - plan_u0",
+        "plan_v0": "-3.55 - 0.5 * (depth - 6.1)",
+        "plan_dv": "3.38791 + 0.5 * (depth - 6.1) - 0.003759 * (pitch - 40) - 0.059583 * (cut - 0) + 0.000752 * (pitch - 40) * (cut - 0) - plan_v0"
       },
       "floor": 0,
       "models": [
@@ -92,19 +97,20 @@
           "material": 0
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.0426,
+            "outline": [
+              ["plan_u0 + 0.3984 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6016 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6055 * plan_du", "plan_v0 + 0.025 * plan_dv"],
+              ["plan_u0 + 0.9941 * plan_du", "plan_v0 + 0.025 * plan_dv"],
+              ["plan_u0 + 0.9941 * plan_du", "plan_v0 + 0.9986 * plan_dv"],
+              ["plan_u0 + 0.0039 * plan_du", "plan_v0 + 0.9986 * plan_dv"],
+              ["plan_u0 + 0.0039 * plan_du", "plan_v0 + 0.025 * plan_dv"],
+              ["plan_u0 + 0.3945 * plan_du", "plan_v0 + 0.025 * plan_dv"]
+            ]
           },
           "material": 1
         },
@@ -381,7 +387,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

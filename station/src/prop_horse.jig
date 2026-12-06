@@ -48,7 +48,12 @@
       "vars": {
         "// layout": "a stylised cob standing on the ground, facing +z, body centred on the origin in x and z; fits the hansom_cab shafts with its chest at z = 3.5 there (place it at z = 2.85); head turns the neck and head about the chest, tail lifts the tail",
         "by": 1.22,
-        "// stride": "stride swings the near fore and off hind together, the other pair against them"
+        "// stride": "stride swings the near fore and off hind together, the other pair against them",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.387982 - 0.057982 * (harness - 1)",
+        "plan_du": "0.387982 + 0.057982 * (harness - 1) - plan_u0",
+        "plan_v0": "-1.3335 + 0.00701 * (head - 0)",
+        "plan_dv": "1.32968 - 0.000436 * (tail - 0) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -330,19 +335,34 @@
           "material": 3
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 29 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 29,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4826 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6301 * plan_du", "plan_v0 + 0.0313 * plan_dv"],
+              ["plan_u0 + 0.6569 * plan_du", "plan_v0 + 0.1719 * plan_dv"],
+              ["plan_u0 + 0.8312 * plan_du", "plan_v0 + 0.2266 * plan_dv"],
+              ["plan_u0 + 0.8982 * plan_du", "plan_v0 + 0.3867 * plan_dv"],
+              ["plan_u0 + 0.9653 * plan_du", "plan_v0 + 0.4023 * plan_dv"],
+              ["plan_u0 + 1.0055 * plan_du", "plan_v0 + 0.793 * plan_dv"],
+              ["plan_u0 + 0.9116 * plan_du", "plan_v0 + 0.7187 * plan_dv"],
+              ["plan_u0 + 0.7508 * plan_du", "plan_v0 + 0.8164 * plan_dv"],
+              ["plan_u0 + 0.5631 * plan_du", "plan_v0 + 0.8281 * plan_dv"],
+              ["plan_u0 + 0.6435 * plan_du", "plan_v0 + 0.9766 * plan_dv"],
+              ["plan_u0 + 0.5363 * plan_du", "plan_v0 + 1 * plan_dv"],
+              ["plan_u0 + 0.362 * plan_du", "plan_v0 + 0.9766 * plan_dv"],
+              ["plan_u0 + 0.429 * plan_du", "plan_v0 + 0.8281 * plan_dv"],
+              ["plan_u0 + 0.2413 * plan_du", "plan_v0 + 0.8164 * plan_dv"],
+              ["plan_u0 + 0.0804 * plan_du", "plan_v0 + 0.7227 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.8047 * plan_dv"],
+              ["plan_u0 + 0.0268 * plan_du", "plan_v0 + 0.4141 * plan_dv"],
+              ["plan_u0 + 0.1073 * plan_du", "plan_v0 + 0.375 * plan_dv"],
+              ["plan_u0 + 0.1743 * plan_du", "plan_v0 + 0.2227 * plan_dv"],
+              ["plan_u0 + 0.3486 * plan_du", "plan_v0 + 0.1719 * plan_dv"],
+              ["plan_u0 + 0.3754 * plan_du", "plan_v0 + 0.0273 * plan_dv"]
+            ]
           },
           "material": 6
         }
@@ -680,7 +700,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

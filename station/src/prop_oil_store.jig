@@ -35,7 +35,12 @@
         "hl": "length / 2",
         "tr": 0.34,
         "ty": 0.62,
-        "nb": "max(1, round(length / 0.6))"
+        "nb": "max(1, round(length / 0.6))",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.66 - 0.5 * (length - 1.2)",
+        "plan_du": "0.87 + 0.5 * (length - 1.2) - plan_u0",
+        "plan_v0": -0.687299,
+        "plan_dv": 1.0513
       },
       "floor": 0,
       "meshes": [
@@ -220,19 +225,23 @@
           "material": 3
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.0508 * plan_du", "plan_v0 + 0.3065 * plan_dv"],
+              ["plan_u0 + 0.8125 * plan_du", "plan_v0 + 0.3065 * plan_dv"],
+              ["plan_u0 + 0.8633 * plan_du", "plan_v0 + 0.5396 * plan_dv"],
+              ["plan_u0 + 0.9727 * plan_du", "plan_v0 + 0.5624 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.659 * plan_dv"],
+              ["plan_u0 + 0.9766 * plan_du", "plan_v0 + 0.7443 * plan_dv"],
+              ["plan_u0 + 0.8633 * plan_du", "plan_v0 + 0.767 * plan_dv"],
+              ["plan_u0 + 0.8125 * plan_du", "plan_v0 + 1.0001 * plan_dv"],
+              ["plan_u0 + 0.0508 * plan_du", "plan_v0 + 1.0001 * plan_dv"],
+              ["plan_u0 + 0.0039 * plan_du", "plan_v0 + 0.7272 * plan_dv"],
+              ["plan_u0 + 0.0039 * plan_du", "plan_v0 + 0.4089 * plan_dv"]
+            ]
           },
           "material": 7
         },
@@ -277,6 +286,49 @@
             ]
           },
           "material": 9
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.2031 * plan_du", "plan_v0 + 0.0166 * plan_dv"],
+              ["plan_u0 + 0.1641 * plan_du", "plan_v0 + 0.2156 * plan_dv"],
+              ["plan_u0 + 0.043 * plan_du", "plan_v0 + 0.244 * plan_dv"],
+              ["plan_u0 + 0.0703 * plan_du", "plan_v0 + 0.0734 * plan_dv"]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.3633 * plan_du", "plan_v0 + 0.0052 * plan_dv"],
+              ["plan_u0 + 0.3633 * plan_du", "plan_v0 + 0.1871 * plan_dv"],
+              ["plan_u0 + 0.2637 * plan_du", "plan_v0 + 0.2554 * plan_dv"],
+              ["plan_u0 + 0.2637 * plan_du", "plan_v0 + 0.0962 * plan_dv"]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.5 * plan_du", "plan_v0 + 0.0905 * plan_dv"],
+              ["plan_u0 + 0.5937 * plan_du", "plan_v0 + 0.153 * plan_dv"],
+              ["plan_u0 + 0.5547 * plan_du", "plan_v0 + 0.2213 * plan_dv"],
+              ["plan_u0 + 0.5078 * plan_du", "plan_v0 + 0.2497 * plan_dv"],
+              ["plan_u0 + 0.4102 * plan_du", "plan_v0 + 0.1928 * plan_dv"]
+            ]
+          },
+          "material": 7
         }
       ],
       "baked_values": {
@@ -388,7 +440,7 @@
     {
       "name": "oil_store",
       "extensions": { "JIG_recipe": {} },
-      "children": [1, 13, 16, 17, 18, 21, 22, 23]
+      "children": [1, 13, 16, 17, 18, 21, 22, 23, 26, 27, 28]
     },
     {
       "name": "tank",
@@ -555,7 +607,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },
@@ -584,6 +637,48 @@
           "visible": "plan",
           "project": false,
           "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline_1",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [-90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline_2",
+          "mesh": 20,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [-90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline_3",
+          "mesh": 21,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

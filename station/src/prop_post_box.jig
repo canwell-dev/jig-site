@@ -18,7 +18,12 @@
       "vars": {
         "// layout": "cast-iron pillar box 1.56 high, 0.5 across: flared base, the aperture under a hood at 1.2, a moulded cap band and a domed top; a curved door below the aperture with the cypher and a collection plate",
         "r": 0.25,
-        "tone": "mix(paint, vec4(0.3, 0.2, 0.17, 1), wear * 0.4)"
+        "tone": "mix(paint, vec4(0.3, 0.2, 0.17, 1), wear * 0.4)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.3,
+        "plan_du": 0.6,
+        "plan_v0": -0.300708,
+        "plan_dv": 0.600708
       },
       "meshes": [
         {
@@ -99,19 +104,21 @@
           "material": 0
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.2464 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.7509 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9347 * plan_du", "plan_v0 + 0.2461 * plan_dv"],
+              ["plan_u0 + 0.9934 * plan_du", "plan_v0 + 0.543 * plan_dv"],
+              ["plan_u0 + 0.7548 * plan_du", "plan_v0 + 0.9336 * plan_dv"],
+              ["plan_u0 + 0.4967 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.2503 * plan_du", "plan_v0 + 0.9375 * plan_dv"],
+              ["plan_u0 + 0.0626 * plan_du", "plan_v0 + 0.75 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.4844 * plan_dv"]
+            ]
           },
           "material": 4
         },
@@ -329,7 +336,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

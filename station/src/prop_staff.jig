@@ -52,24 +52,32 @@
         }
       },
       "vars": {
-        "// layout": "a member of staff: prop_passenger placed on the origin, facing +z, feet on y = 0; the role picks its values"
+        "// layout": "a member of staff: prop_passenger placed on the origin, facing +z, feet on y = 0; the role picks its values",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.313732 - 0.182402 * (height - 1.72)",
+        "plan_du": "0.349448 + 0.203167 * (height - 1.72) - plan_u0",
+        "plan_v0": "-0.165883 - 0.096444 * (height - 1.72)",
+        "plan_dv": "0.161882 + 0.094118 * (height - 1.72) - plan_v0"
       },
       "models": [{ "uri": "prop_passenger.jig" }],
       "meshes": [
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.3211 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6237 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.7362 * plan_du", "plan_v0 + 0.2041 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.0706 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.942 * plan_dv"],
+              ["plan_u0 + 0.7362 * plan_du", "plan_v0 + 0.8085 * plan_dv"],
+              ["plan_u0 + 0.4607 * plan_du", "plan_v0 + 0.9969 * plan_dv"],
+              ["plan_u0 + 0.0301 * plan_du", "plan_v0 + 0.6123 * plan_dv"],
+              ["plan_u0 + 0.0262 * plan_du", "plan_v0 + 0.4082 * plan_dv"],
+              ["plan_u0 + 0.1891 * plan_du", "plan_v0 + 0.3218 * plan_dv"]
+            ]
           },
           "material": 0
         }
@@ -119,7 +127,8 @@
           "floor": true,
           "translation": [0, 0.005, 0],
           "visible": "plan",
-          "project": false
+          "project": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

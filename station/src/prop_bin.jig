@@ -44,7 +44,12 @@
         "// layout": "origin on the floor at the centre; basket mouth 0.95 m, pedestal 0.95 m, hoop 0.9 m",
         "bk": "kind == 0",
         "pd": "kind == 1",
-        "cb": "kind == 2"
+        "cb": "kind == 2",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.206,
+        "plan_du": 0.412,
+        "plan_v0": -0.206,
+        "plan_dv": 0.496
       },
       "meshes": [
         {
@@ -178,19 +183,19 @@
           "material": 8
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4938 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.8559 * plan_du", "plan_v0 + 0.1211 * plan_dv"],
+              ["plan_u0 + 1.0017 * plan_du", "plan_v0 + 0.4141 * plan_dv"],
+              ["plan_u0 + 0.5032 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.3386 * plan_du", "plan_v0 + 0.9453 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.4219 * plan_dv"],
+              ["plan_u0 + 0.1458 * plan_du", "plan_v0 + 0.1211 * plan_dv"]
+            ]
           },
           "material": 10
         },
@@ -596,7 +601,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

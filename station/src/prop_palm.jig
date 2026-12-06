@@ -34,7 +34,12 @@
         "nf": "round(frond_count)",
         "soil_y": 0.37,
         "hh": "(height - soil_y) / 0.9",
-        "nl": 18
+        "nl": 18,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.85816 - 0.015617 * (frond_count - 9) - 0.265105 * (height - 1.3) + 0.000945 * (frond_count - 9) * (height - 1.3)",
+        "plan_du": "0.789435 + 0.021247 * (frond_count - 9) + 0.19626 * (height - 1.3) + 0.005405 * (frond_count - 9) * (height - 1.3) - plan_u0",
+        "plan_v0": "-0.965195 + 0.011171 * (frond_count - 9) - 0.270745 * (height - 1.3) + 0.008114 * (frond_count - 9) * (height - 1.3)",
+        "plan_dv": "0.734199 + 0.015663 * (frond_count - 9) + 0.203644 * (height - 1.3) + 0.00813 * (frond_count - 9) * (height - 1.3) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -138,19 +143,52 @@
           "reduce": 0.5
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 7 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 7,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.3142 * plan_du", "plan_v0 + 0.0626 * plan_dv"],
+              ["plan_u0 + 0.4433 * plan_du", "plan_v0 + 0.1391 * plan_dv"],
+              ["plan_u0 + 0.4899 * plan_du", "plan_v0 + 0.4555 * plan_dv"],
+              ["plan_u0 + 0.5294 * plan_du", "plan_v0 + 0.4311 * plan_dv"],
+              ["plan_u0 + 0.5545 * plan_du", "plan_v0 + 0.2052 * plan_dv"],
+              ["plan_u0 + 0.6334 * plan_du", "plan_v0 + 0.1773 * plan_dv"],
+              ["plan_u0 + 0.6907 * plan_du", "plan_v0 + 0.2643 * plan_dv"],
+              ["plan_u0 + 0.7589 * plan_du", "plan_v0 + 0.1947 * plan_dv"],
+              ["plan_u0 + 0.8861 * plan_du", "plan_v0 + 0.1808 * plan_dv"],
+              ["plan_u0 + 0.8861 * plan_du", "plan_v0 + 0.306 * plan_dv"],
+              ["plan_u0 + 0.6262 * plan_du", "plan_v0 + 0.5076 * plan_dv"],
+              ["plan_u0 + 0.6513 * plan_du", "plan_v0 + 0.5424 * plan_dv"],
+              ["plan_u0 + 0.8126 * plan_du", "plan_v0 + 0.5285 * plan_dv"],
+              ["plan_u0 + 0.9095 * plan_du", "plan_v0 + 0.5876 * plan_dv"],
+              ["plan_u0 + 0.9059 * plan_du", "plan_v0 + 0.6189 * plan_dv"],
+              ["plan_u0 + 0.7768 * plan_du", "plan_v0 + 0.6745 * plan_dv"],
+              ["plan_u0 + 0.9202 * plan_du", "plan_v0 + 0.7683 * plan_dv"],
+              ["plan_u0 + 0.9525 * plan_du", "plan_v0 + 0.9057 * plan_dv"],
+              ["plan_u0 + 0.827 * plan_du", "plan_v0 + 0.9057 * plan_dv"],
+              ["plan_u0 + 0.68 * plan_du", "plan_v0 + 0.7788 * plan_dv"],
+              ["plan_u0 + 0.6943 * plan_du", "plan_v0 + 0.8796 * plan_dv"],
+              ["plan_u0 + 0.6585 * plan_du", "plan_v0 + 0.9526 * plan_dv"],
+              ["plan_u0 + 0.6262 * plan_du", "plan_v0 + 0.9422 * plan_dv"],
+              ["plan_u0 + 0.5545 * plan_du", "plan_v0 + 0.8552 * plan_dv"],
+              ["plan_u0 + 0.5401 * plan_du", "plan_v0 + 0.6953 * plan_dv"],
+              ["plan_u0 + 0.5007 * plan_du", "plan_v0 + 0.6814 * plan_dv"],
+              ["plan_u0 + 0.4075 * plan_du", "plan_v0 + 0.8726 * plan_dv"],
+              ["plan_u0 + 0.3178 * plan_du", "plan_v0 + 0.897 * plan_dv"],
+              ["plan_u0 + 0.3035 * plan_du", "plan_v0 + 0.7961 * plan_dv"],
+              ["plan_u0 + 0.4218 * plan_du", "plan_v0 + 0.6362 * plan_dv"],
+              ["plan_u0 + 0.1995 * plan_du", "plan_v0 + 0.7058 * plan_dv"],
+              ["plan_u0 + 0.117 * plan_du", "plan_v0 + 0.6606 * plan_dv"],
+              ["plan_u0 + 0.1672 * plan_du", "plan_v0 + 0.5841 * plan_dv"],
+              ["plan_u0 + 0.282 * plan_du", "plan_v0 + 0.5458 * plan_dv"],
+              ["plan_u0 + 0.1098 * plan_du", "plan_v0 + 0.4972 * plan_dv"],
+              ["plan_u0 + 0.0812 * plan_du", "plan_v0 + 0.3894 * plan_dv"],
+              ["plan_u0 + 0.1816 * plan_du", "plan_v0 + 0.3651 * plan_dv"],
+              ["plan_u0 + 0.4003 * plan_du", "plan_v0 + 0.5111 * plan_dv"],
+              ["plan_u0 + 0.4648 * plan_du", "plan_v0 + 0.452 * plan_dv"],
+              ["plan_u0 + 0.2784 * plan_du", "plan_v0 + 0.2052 * plan_dv"]
+            ]
           },
           "material": 4
         }
@@ -294,7 +332,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

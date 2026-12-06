@@ -44,7 +44,12 @@
       "vars": {
         "// layout": "a fluted cast-iron column with a winch box at its foot; a swan neck at the top carries the arc lamp out over +z on a hanging chain",
         "sh": "height - 0.6",
-        "ly": "height - 1.3"
+        "ly": "height - 1.3",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.3,
+        "plan_du": 0.6,
+        "plan_v0": "-1.12079 - 1 * (reach - 0.9)",
+        "plan_dv": "0.3 - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -271,19 +276,32 @@
           "material": 1
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.481 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6845 * plan_du", "plan_v0 + 0.0195 * plan_dv"],
+              ["plan_u0 + 0.8695 * plan_du", "plan_v0 + 0.1523 * plan_dv"],
+              ["plan_u0 + 0.8232 * plan_du", "plan_v0 + 0.2344 * plan_dv"],
+              ["plan_u0 + 0.5689 * plan_du", "plan_v0 + 0.3164 * plan_dv"],
+              ["plan_u0 + 0.5689 * plan_du", "plan_v0 + 0.5703 * plan_dv"],
+              ["plan_u0 + 0.9435 * plan_du", "plan_v0 + 0.6836 * plan_dv"],
+              ["plan_u0 + 1.0082 * plan_du", "plan_v0 + 0.7852 * plan_dv"],
+              ["plan_u0 + 0.9435 * plan_du", "plan_v0 + 0.8945 * plan_dv"],
+              ["plan_u0 + 0.7492 * plan_du", "plan_v0 + 0.9766 * plan_dv"],
+              ["plan_u0 + 0.5087 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.2497 * plan_du", "plan_v0 + 0.9766 * plan_dv"],
+              ["plan_u0 + 0.0555 * plan_du", "plan_v0 + 0.8945 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.8047 * plan_dv"],
+              ["plan_u0 + 0.0555 * plan_du", "plan_v0 + 0.6836 * plan_dv"],
+              ["plan_u0 + 0.4347 * plan_du", "plan_v0 + 0.5703 * plan_dv"],
+              ["plan_u0 + 0.4347 * plan_du", "plan_v0 + 0.3164 * plan_dv"],
+              ["plan_u0 + 0.185 * plan_du", "plan_v0 + 0.2383 * plan_dv"],
+              ["plan_u0 + 0.1295 * plan_du", "plan_v0 + 0.1523 * plan_dv"],
+              ["plan_u0 + 0.1758 * plan_du", "plan_v0 + 0.0781 * plan_dv"]
+            ]
           },
           "material": 5
         },
@@ -527,7 +545,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

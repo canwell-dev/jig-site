@@ -42,7 +42,12 @@
         "// layout": "canvas sack standing on its base, lumps by seed, the neck gathered and tied under a tuft, a brass label on the cord",
         "bh": "0.45 + 0.3 * fill",
         "br": "0.13 + 0.09 * fill",
-        "nk": "bh * 0.86"
+        "nk": "bh * 0.86",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.199937 - 0.09454 * (fill - 0.7)",
+        "plan_du": "0.205239 + 0.094509 * (fill - 0.7) - plan_u0",
+        "plan_v0": "-0.169008 - 0.079196 * (fill - 0.7)",
+        "plan_dv": "0.170666 + 0.079206 * (fill - 0.7) - plan_v0"
       },
       "meshes": [
         {
@@ -115,19 +120,20 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4883 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.8359 * plan_du", "plan_v0 + 0.1258 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.4986 * plan_dv"],
+              ["plan_u0 + 0.8398 * plan_du", "plan_v0 + 0.8713 * plan_dv"],
+              ["plan_u0 + 0.5078 * plan_du", "plan_v0 + 1.0018 * plan_dv"],
+              ["plan_u0 + 0.1602 * plan_du", "plan_v0 + 0.8713 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.5125 * plan_dv"],
+              ["plan_u0 + 0.1641 * plan_du", "plan_v0 + 0.1258 * plan_dv"]
+            ]
           },
           "material": 3
         }
@@ -223,7 +229,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

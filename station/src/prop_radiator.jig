@@ -31,7 +31,12 @@
         "// layout": "sections stand on the end feet, front +z; valve and pipe on +x, bleed screw on -x",
         "n": "max(5, floor(width / 0.064))",
         "p": "width / n",
-        "h": "height"
+        "h": "height",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.4805 - 0.5 * (width - 0.9)",
+        "plan_du": "0.534 + 0.5 * (width - 0.9) - plan_u0",
+        "plan_v0": -0.075,
+        "plan_dv": 0.15
       },
       "meshes": [
         {
@@ -131,19 +136,17 @@
           "material": 1
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.0352 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9141 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.5284 * plan_dv"],
+              ["plan_u0 + 0.9141 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.0352 * plan_du", "plan_v0 + 1.0039 * plan_dv"]
+            ]
           },
           "material": 4
         },
@@ -429,7 +432,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

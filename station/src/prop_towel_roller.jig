@@ -51,7 +51,12 @@
       "sets": { "hand_dryer_green": { "paint": [0.3, 0.45, 0.35, 1] } },
       "vars": {
         "// layout": "hung on a wall, back at z = 0, origin at the roller height (the middle of the backboard); the towel 0.45 m wide",
-        "tw": 0.45
+        "tw": 0.45,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.3,
+        "plan_du": 0.6,
+        "plan_v0": -0.136526,
+        "plan_dv": 0.136526
       },
       "floor": 0,
       "meshes": [
@@ -148,19 +153,16 @@
           "material": 5
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.0391 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9609 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 1.0129 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0129 * plan_dv"]
+            ]
           },
           "material": 7
         },
@@ -404,7 +406,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

@@ -25,7 +25,12 @@
       "sets": { "blue_enamel": { "finish": "enamel", "paint": [0.05, 0.12, 0.35, 1] } },
       "vars": {
         "// layout": "a squat turned pot with a funnel top dishing down to the mouth; knocked about by wear",
-        "nd": "round(wear * 4)"
+        "nd": "round(wear * 4)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.145,
+        "plan_du": 0.29,
+        "plan_v0": -0.137903,
+        "plan_dv": 0.275806
       },
       "meshes": [
         {
@@ -71,19 +76,19 @@
           "material": "pick(finish, 'brass', 'enamel')"
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.3438 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9102 * plan_du", "plan_v0 + 0.2136 * plan_dv"],
+              ["plan_u0 + 0.9102 * plan_du", "plan_v0 + 0.8091 * plan_dv"],
+              ["plan_u0 + 0.6602 * plan_du", "plan_v0 + 0.9981 * plan_dv"],
+              ["plan_u0 + 0.3398 * plan_du", "plan_v0 + 0.9981 * plan_dv"],
+              ["plan_u0 + 0.0781 * plan_du", "plan_v0 + 0.7106 * plan_dv"],
+              ["plan_u0 + 0.0781 * plan_du", "plan_v0 + 0.1889 * plan_dv"]
+            ]
           },
           "material": 3
         }
@@ -127,7 +132,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

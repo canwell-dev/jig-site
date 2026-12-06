@@ -36,7 +36,12 @@
         "// tilt": "the churn tips onto its -x foot rim; r is that rim radius",
         "r": 0.172,
         "// dent": "knock dents on one side; seed turns them round the churn",
-        "dent_turn": "hash(seed) * 360"
+        "dent_turn": "hash(seed) * 360",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.202525 - 0.202525 * (size - 1) - 0.01155 * (tilt - 0) - 0.01155 * (size - 1) * (tilt - 0)",
+        "plan_du": "0.202525 + 0.202525 * (size - 1) - 0.001404 * (tilt - 0) - 0.001404 * (size - 1) * (tilt - 0) - plan_u0",
+        "plan_v0": "-0.202525 - 0.202525 * (size - 1)",
+        "plan_dv": "0.202525 + 0.202525 * (size - 1) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -175,19 +180,20 @@
           "material": 0
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4925 * plan_du", "plan_v0 + 0.0408 * plan_dv"],
+              ["plan_u0 + 0.7298 * plan_du", "plan_v0 + 0.1011 * plan_dv"],
+              ["plan_u0 + 0.9823 * plan_du", "plan_v0 + 0.4854 * plan_dv"],
+              ["plan_u0 + 0.7298 * plan_du", "plan_v0 + 0.8998 * plan_dv"],
+              ["plan_u0 + 0.5038 * plan_du", "plan_v0 + 0.9601 * plan_dv"],
+              ["plan_u0 + 0.2702 * plan_du", "plan_v0 + 0.8998 * plan_dv"],
+              ["plan_u0 + 0.0177 * plan_du", "plan_v0 + 0.5155 * plan_dv"],
+              ["plan_u0 + 0.1082 * plan_du", "plan_v0 + 0.2631 * plan_dv"]
+            ]
           },
           "material": 2
         }
@@ -314,7 +320,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

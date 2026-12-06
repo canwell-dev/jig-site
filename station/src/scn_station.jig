@@ -51,7 +51,12 @@
         "loco_green": "vec4(0.018, 0.038, 0.025, 1)",
         "claret": "mix(vec4(0.11, 0.016, 0.021, 1), bp_pale, bp)",
         "gas": "vec4(0.87, 0.58, 0.16, 1)",
-        "lamp": "vec4(1, 0.69, 0.25, 1)"
+        "lamp": "vec4(1, 0.69, 0.25, 1)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -20,
+        "plan_du": 40,
+        "plan_v0": -21.5,
+        "plan_dv": 38
       },
       "floor": 0,
       "models": [
@@ -127,19 +132,16 @@
           "material": 3
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.08,
+            "outline": [
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 1.0033 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0033 * plan_dv"]
+            ]
           },
           "material": 4
         }
@@ -1651,7 +1653,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

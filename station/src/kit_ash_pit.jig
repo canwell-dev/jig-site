@@ -59,7 +59,12 @@
         "wo": "rx + 0.225",
         "nc": "max(2, floor(length / 0.6))",
         "nsteps": 3,
-        "nh": "max(1, floor(length / 2.5))"
+        "nh": "max(1, floor(length / 2.5))",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-3.4 - 0.5 * (length - 6.1)",
+        "plan_du": "3.4 + 0.5 * (length - 6.1) - plan_u0",
+        "plan_v0": -2,
+        "plan_dv": 4
       },
       "floor": 0,
       "meshes": [
@@ -140,19 +145,24 @@
           "material": 7
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.031557,
+            "outline": [
+              ["plan_u0 + 0.0508 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9492 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9492 * plan_du", "plan_v0 + 0.249 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.249 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.7537 * plan_dv"],
+              ["plan_u0 + 0.9492 * plan_du", "plan_v0 + 0.7537 * plan_dv"],
+              ["plan_u0 + 0.9492 * plan_du", "plan_v0 + 1.0027 * plan_dv"],
+              ["plan_u0 + 0.0508 * plan_du", "plan_v0 + 1.0027 * plan_dv"],
+              ["plan_u0 + 0.0508 * plan_du", "plan_v0 + 0.7537 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.7537 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.249 * plan_dv"],
+              ["plan_u0 + 0.0508 * plan_du", "plan_v0 + 0.249 * plan_dv"]
+            ]
           },
           "material": 8
         },
@@ -391,7 +401,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

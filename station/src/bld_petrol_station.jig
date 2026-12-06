@@ -75,7 +75,12 @@
         "hw": "width / 2",
         "hd": "depth / 2",
         "kz": "-hd + 2",
-        "isl": "pumps * 1.6 + 0.8"
+        "isl": "pumps * 1.6 + 0.8",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-7 - 0.5 * (width - 14)",
+        "plan_du": "7.07842 + 0.5 * (width - 14) - plan_u0",
+        "plan_v0": "-6.10872 - 0.5 * (depth - 12)",
+        "plan_dv": "9.51543 + 0.5 * (depth - 12) - plan_v0"
       },
       "floor": 0,
       "models": [],
@@ -184,19 +189,21 @@
           "material": 4
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.08,
+            "outline": [
+              ["plan_u0 + 0.9922 * plan_du", "plan_v0 + 0.0018 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.0035 * plan_dv"],
+              ["plan_u0 + 0.9961 * plan_du", "plan_v0 + 0.7779 * plan_dv"],
+              ["plan_u0 + 0.6934 * plan_du", "plan_v0 + 0.7779 * plan_dv"],
+              ["plan_u0 + 0.6934 * plan_du", "plan_v0 + 0.8236 * plan_dv"],
+              ["plan_u0 + 0.2988 * plan_du", "plan_v0 + 0.8236 * plan_dv"],
+              ["plan_u0 + 0.2988 * plan_du", "plan_v0 + 0.7779 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.7779 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.0018 * plan_dv"]
+            ]
           },
           "material": 11
         },
@@ -599,7 +606,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

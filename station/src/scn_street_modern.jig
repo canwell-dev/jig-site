@@ -25,7 +25,12 @@
         "bp": "view == 2",
         "on": "lit * (view != 2)",
         "bp_ground": "vec4(0.0065, 0.042, 0.107, 1)",
-        "earth": "mix(vec4(0.05, 0.05, 0.045, 1), bp_ground, bp)"
+        "earth": "mix(vec4(0.05, 0.05, 0.045, 1), bp_ground, bp)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -16,
+        "plan_du": 32,
+        "plan_v0": -8.5,
+        "plan_dv": 17
       },
       "floor": 0,
       "models": [
@@ -47,19 +52,16 @@
           "material": 0
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.08,
+            "outline": [
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 1.0074 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0074 * plan_dv"]
+            ]
           },
           "material": 1
         }
@@ -284,7 +286,13 @@
     {
       "name": "plan_outline",
       "extensions": {
-        "JIG_recipe": { "mesh": 1, "translation": [0, 0.005, 0], "visible": "plan", "project": false }
+        "JIG_recipe": {
+          "mesh": 1,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "euler": [-90, 0, 0]
+        }
       }
     }
   ]

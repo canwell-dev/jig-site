@@ -156,19 +156,16 @@
         },
         { "// puff": "", "sphere": { "radius": 0.03, "sides": 12 }, "material": 3 },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.3516 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.9961 * plan_du", "plan_v0 + 0.5279 * plan_dv"],
+              ["plan_u0 + 0.2227 * plan_du", "plan_v0 + 0.9642 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.4848 * plan_dv"]
+            ]
           },
           "material": 4
         }
@@ -187,6 +184,13 @@
       "physics": { "motion": "dynamic" },
       "clips": {
         "boil": { "length": 2, "loop": true, "values": { "steam": "0.75 + 0.25 * sin(TAU * u)" } }
+      },
+      "vars": {
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.112 - 0.112 * (size - 1)",
+        "plan_du": "0.196895 + 0.196895 * (size - 1) - plan_u0",
+        "plan_v0": "-0.112 - 0.112 * (size - 1)",
+        "plan_dv": "0.112 + 0.112 * (size - 1) - plan_v0"
       }
     }
   },
@@ -330,7 +334,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

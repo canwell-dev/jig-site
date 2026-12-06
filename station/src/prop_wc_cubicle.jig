@@ -52,7 +52,12 @@
         "dw": "min(0.68, width - 0.18)",
         "sw": "(width - dw) / 2",
         "dh": "ph - 0.2",
-        "pz": "-hd + 0.42"
+        "pz": "-hd + 0.42",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.5 - 0.5 * (width - 0.95)",
+        "plan_du": "0.5 + 0.5 * (width - 0.95) - plan_u0",
+        "plan_v0": "-0.827 - 0.5 * (depth - 1.5)",
+        "plan_dv": "0.76 + 0.5 * (depth - 1.5) - plan_v0"
       },
       "floor": 0,
       "meshes": [
@@ -217,19 +222,24 @@
           "material": 1
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4959 * plan_du", "plan_v0 + 0.5664 * plan_dv"],
+              ["plan_u0 + 0.6137 * plan_du", "plan_v0 + 0.5898 * plan_dv"],
+              ["plan_u0 + 0.685 * plan_du", "plan_v0 + 0.6563 * plan_dv"],
+              ["plan_u0 + 0.685 * plan_du", "plan_v0 + 0.8437 * plan_dv"],
+              ["plan_u0 + 0.8741 * plan_du", "plan_v0 + 0.8867 * plan_dv"],
+              ["plan_u0 + 0.7532 * plan_du", "plan_v0 + 0.9063 * plan_dv"],
+              ["plan_u0 + 0.7532 * plan_du", "plan_v0 + 1 * plan_dv"],
+              ["plan_u0 + 0.248 * plan_du", "plan_v0 + 1 * plan_dv"],
+              ["plan_u0 + 0.248 * plan_du", "plan_v0 + 0.8516 * plan_dv"],
+              ["plan_u0 + 0.3286 * plan_du", "plan_v0 + 0.832 * plan_dv"],
+              ["plan_u0 + 0.3038 * plan_du", "plan_v0 + 0.6602 * plan_dv"],
+              ["plan_u0 + 0.3782 * plan_du", "plan_v0 + 0.5937 * plan_dv"]
+            ]
           },
           "material": 6
         },
@@ -274,6 +284,29 @@
             ]
           },
           "material": 8
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.7501 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1.0043 * plan_du", "plan_v0 + 0.0313 * plan_dv"],
+              ["plan_u0 + 1.0043 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.9485 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0.9175 * plan_du", "plan_v0 + 0.0664 * plan_dv"],
+              ["plan_u0 + 0.5393 * plan_du", "plan_v0 + 0.0664 * plan_dv"],
+              ["plan_u0 + 0.5083 * plan_du", "plan_v0 + 0.1055 * plan_dv"],
+              ["plan_u0 + 0.4649 * plan_du", "plan_v0 + 0.0703 * plan_dv"],
+              ["plan_u0 + 0.0589 * plan_du", "plan_v0 + 0.0703 * plan_dv"],
+              ["plan_u0 + 0.0589 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0039 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.0313 * plan_dv"],
+              ["plan_u0 + 0.6881 * plan_du", "plan_v0 + 0.0313 * plan_dv"]
+            ]
+          },
+          "material": 6
         }
       ],
       "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["wc", "lavatory"] },
@@ -371,7 +404,7 @@
   "nodes": [
     {
       "extensions": { "JIG_recipe": { "name": "wc_cubicle" } },
-      "children": [1, 5, 9, 20, 25, 32, 33, 34]
+      "children": [1, 5, 9, 20, 25, 32, 33, 34, 37]
     },
     {
       "extensions": {
@@ -620,7 +653,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },
@@ -649,6 +683,20 @@
           "visible": "plan",
           "project": false,
           "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline_1",
+          "mesh": 26,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

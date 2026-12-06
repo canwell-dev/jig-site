@@ -43,7 +43,12 @@
       "vars": {
         "// layout": "a bicycle standing upright on y = 0, front toward +x, wheels in the xy plane: the safety's wheels at x = ±0.53 (radius 0.35); the ordinary's big wheel (radius 0.66) at x = 0.25 and its small rear wheel (radius 0.2) at x = -0.85",
         "safety": "kind >= 1",
-        "ordinary": "kind == 0"
+        "ordinary": "kind == 0",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.922935,
+        "plan_du": 1.82293,
+        "plan_v0": -0.269646,
+        "plan_dv": 0.539283
       },
       "floor": 0,
       "meshes": [
@@ -340,19 +345,40 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.5937 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.6797 * plan_du", "plan_v0 + 0.1717 * plan_dv"],
+              ["plan_u0 + 0.707 * plan_du", "plan_v0 + 0.4357 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.4886 * plan_dv"],
+              ["plan_u0 + 0.9883 * plan_du", "plan_v0 + 0.5678 * plan_dv"],
+              ["plan_u0 + 0.707 * plan_du", "plan_v0 + 0.5678 * plan_dv"],
+              ["plan_u0 + 0.6289 * plan_du", "plan_v0 + 0.9903 * plan_dv"],
+              ["plan_u0 + 0.5742 * plan_du", "plan_v0 + 0.9375 * plan_dv"],
+              ["plan_u0 + 0.666 * plan_du", "plan_v0 + 0.8055 * plan_dv"],
+              ["plan_u0 + 0.666 * plan_du", "plan_v0 + 0.5546 * plan_dv"],
+              ["plan_u0 + 0.5703 * plan_du", "plan_v0 + 0.5546 * plan_dv"],
+              ["plan_u0 + 0.5703 * plan_du", "plan_v0 + 0.8187 * plan_dv"],
+              ["plan_u0 + 0.5156 * plan_du", "plan_v0 + 0.8187 * plan_dv"],
+              ["plan_u0 + 0.4766 * plan_du", "plan_v0 + 0.6074 * plan_dv"],
+              ["plan_u0 + 0.3086 * plan_du", "plan_v0 + 0.6998 * plan_dv"],
+              ["plan_u0 + 0.2852 * plan_du", "plan_v0 + 0.6074 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.5678 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.4357 * plan_dv"],
+              ["plan_u0 + 0.1875 * plan_du", "plan_v0 + 0.4357 * plan_dv"],
+              ["plan_u0 + 0.3047 * plan_du", "plan_v0 + 0.3037 * plan_dv"],
+              ["plan_u0 + 0.4102 * plan_du", "plan_v0 + 0.3697 * plan_dv"],
+              ["plan_u0 + 0.4219 * plan_du", "plan_v0 + 0.1717 * plan_dv"],
+              ["plan_u0 + 0.4766 * plan_du", "plan_v0 + 0.1717 * plan_dv"],
+              ["plan_u0 + 0.4766 * plan_du", "plan_v0 + 0.3301 * plan_dv"],
+              ["plan_u0 + 0.5625 * plan_du", "plan_v0 + 0.4489 * plan_dv"],
+              ["plan_u0 + 0.6641 * plan_du", "plan_v0 + 0.4489 * plan_dv"],
+              ["plan_u0 + 0.6641 * plan_du", "plan_v0 + 0.1717 * plan_dv"],
+              ["plan_u0 + 0.5742 * plan_du", "plan_v0 + 0.066 * plan_dv"]
+            ]
           },
           "material": 4
         },
@@ -797,7 +823,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

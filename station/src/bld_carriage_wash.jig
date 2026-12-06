@@ -69,7 +69,12 @@
         "// layout": "a drive-through carriage washer over one road along x on z = 0 (place it over a kit_track): spray arches at both ends, two pairs of vertical brushes between, brush gantries, a control cabin at +z beside the -x end, a drain channel each side",
         "gz": 2.6,
         "bz": 1.85,
-        "gh": 5
+        "gh": 5,
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-7 - 0.5 * (length - 14)",
+        "plan_du": "7 + 0.5 * (length - 14) - plan_u0",
+        "plan_v0": -5.75,
+        "plan_dv": 8.85
       },
       "floor": 0,
       "meshes": [
@@ -166,19 +171,16 @@
         { "// cabin window": "", "box": { "size": [1.4, 0.9, 0.05] }, "material": 6 },
         { "// cabin door": "", "box": { "size": [0.8, 2, 0.05] }, "material": 5 },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.066251,
+            "outline": [
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.2966 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 0.2966 * plan_dv"],
+              ["plan_u0 + 1.0039 * plan_du", "plan_v0 + 1.0011 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0011 * plan_dv"]
+            ]
           },
           "material": 9
         },
@@ -223,6 +225,20 @@
             ]
           },
           "material": 11
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.066251,
+            "outline": [
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.1992 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 0.1992 * plan_du", "plan_v0 + 0.2657 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.2657 * plan_dv"]
+            ]
+          },
+          "material": 9
         }
       ],
       "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["carriage_wash", "depot"] },
@@ -249,7 +265,7 @@
     {
       "name": "carriage_wash",
       "extensions": { "JIG_recipe": {} },
-      "children": [1, 2, 3, 12, 13, 17, 22, 23, 24]
+      "children": [1, 2, 3, 12, 13, 17, 22, 23, 24, 27]
     },
     {
       "name": "apron",
@@ -440,7 +456,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },
@@ -469,6 +486,20 @@
           "visible": "plan",
           "project": false,
           "collider": false
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline_1",
+          "mesh": 19,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }

@@ -47,7 +47,12 @@
         "ph": "tiers * 0.2 + 0.1",
         "np": "max(1, floor((width - 0.06) / 0.115))",
         "pw": "(width - 0.06) / np",
-        "top": "0.55 + ph * cos(10 * PI / 180)"
+        "top": "0.55 + ph * cos(10 * PI / 180)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-0.418 - 0.5 * (width - 0.8)",
+        "plan_du": "0.418 + 0.5 * (width - 0.8) - plan_u0",
+        "plan_v0": -0.25,
+        "plan_dv": "0.228891 + 0.03473 * (tiers - 5) - plan_v0"
       },
       "meshes": [
         {
@@ -116,20 +121,8 @@
           "material": 6
         },
         {
-          "// plan outline": "",
-          "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
-          },
+          "// plan outline": "unused",
+          "extrude": { "depth": 0.01, "outline": [[0, 0], [0.001, 0], [0, 0.001]] },
           "material": 8
         },
         {
@@ -457,7 +450,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

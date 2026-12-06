@@ -70,7 +70,12 @@
         "rx": 0.7525,
         "zr": "-hd + 1.5",
         "nv": "floor((length + 0.8) / 0.16)",
-        "nlr": "floor((h + 0.9) / 0.3)"
+        "nlr": "floor((h + 0.9) / 0.3)",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-30.1089 - 0.5 * (length - 12.2) - 0.002396 * (height - 3.6) - 0.999853 * (incline - 24) + 0.000039 * (height - 3.6) * (incline - 24)",
+        "plan_du": "6.412 + 0.5 * (length - 12.2) - plan_u0",
+        "plan_v0": "-4.55 - 0.5 * (depth - 5.5)",
+        "plan_dv": "4.65 + 0.5 * (depth - 5.5) - plan_v0"
       },
       "floor": 0,
       "models": [{ "uri": "veh_wagon.jig" }],
@@ -272,19 +277,23 @@
           "material": 2
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.08,
+            "outline": [
+              ["plan_u0 + 0.6484 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0 * plan_dv"],
+              ["plan_u0 + 1 * plan_du", "plan_v0 + 0.8374 * plan_dv"],
+              ["plan_u0 + 0.6602 * plan_du", "plan_v0 + 0.8374 * plan_dv"],
+              ["plan_u0 + 0.6602 * plan_du", "plan_v0 + 1.0079 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1.0079 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.6203 * plan_dv"],
+              ["plan_u0 + 0.6484 * plan_du", "plan_v0 + 0.6203 * plan_dv"],
+              ["plan_u0 + 0.6484 * plan_du", "plan_v0 + 0.5582 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.5582 * plan_dv"],
+              ["plan_u0 + 0.6484 * plan_du", "plan_v0 + 0.5427 * plan_dv"]
+            ]
           },
           "material": 7
         },
@@ -772,7 +781,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     },

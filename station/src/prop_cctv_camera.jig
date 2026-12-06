@@ -57,7 +57,12 @@
         "black": { "paint": [0.04, 0.04, 0.045, 1] }
       },
       "vars": {
-        "// layout": "origin at the wall plate, back at z 0; arm 0.3 m out, then the head, the housing pointing +z"
+        "// layout": "origin at the wall plate, back at z 0; arm 0.3 m out, then the head, the housing pointing +z",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": -0.111623,
+        "plan_du": 0.306954,
+        "plan_v0": -0.642699,
+        "plan_dv": 0.642699
       },
       "meshes": [
         {
@@ -149,19 +154,19 @@
           "material": 5
         },
         {
-          "// plan outline": "",
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
           "extrude": {
-            "outline": {
-              "project": {
-                "of": 0,
-                "direction": [0, -1, 0],
-                "fill": true,
-                "line": 0.025,
-                "gap": 0.03,
-                "coarse": true
-              }
-            },
-            "depth": 0.01
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              ["plan_u0 + 0.4717 * plan_du", "plan_v0 + 0.0263 * plan_dv"],
+              ["plan_u0 + 0.9734 * plan_du", "plan_v0 + 0.1328 * plan_dv"],
+              ["plan_u0 + 0.4319 * plan_du", "plan_v0 + 0.7528 * plan_dv"],
+              ["plan_u0 + 0.5991 * plan_du", "plan_v0 + 1.0038 * plan_dv"],
+              ["plan_u0 + 0.1572 * plan_du", "plan_v0 + 1.0038 * plan_dv"],
+              ["plan_u0 + 0.1572 * plan_du", "plan_v0 + 0.73 * plan_dv"],
+              ["plan_u0 + 0.0019 * plan_du", "plan_v0 + 0.6083 * plan_dv"]
+            ]
           },
           "material": 6
         }
@@ -389,7 +394,8 @@
           "translation": [0, 0.005, 0],
           "visible": "plan",
           "project": false,
-          "collider": false
+          "collider": false,
+          "euler": [-90, 0, 0]
         }
       }
     }
