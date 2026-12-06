@@ -122,9 +122,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const models = await (await fetch('index.json')).json();
 const GROUPS = ['All', 'Parts', 'Kits', 'Props', 'Vehicles', 'Buildings', 'Scenes'];
-const LIVE_S = 1.5; // models that bake faster than this (on a computer) rebuild as a control moves; slower ones once it rests
-const took = {}; // ms of the last rebuild of each model (and its light one) on this device: a rebuild under 0.4 s follows the slider too
-const live = (m) => (took[m.name] !== undefined ? took[m.name] < 400 : !(m.s > LIVE_S));
+const took = {}; // ms of the last rebuild of each model (and its light one) on this device
 models.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.name.localeCompare(b.name)); // small to large, as the chips
 let group = 'All', shown = [];
 const nice = (n) => n.replace(/^[a-z]+_/, '').replace(/_/g, ' ');
@@ -209,10 +207,11 @@ function status(text, error = false) { $('status').textContent = text; $('status
 
 // ---- baking at other values: jig2's reader in a worker, after every change (a pause in the dragging). Meanwhile the
 // shown model is stretched to the size parameters as a preview. A bake can't be stopped part way: leaving a model replaces the worker.
-// While a slider is dragged the build is light: at the model's coarsest level of detail (its `lod` parameter; 2-3x faster
-// to read, a third of the triangles); letting go builds it in full.
+// While a slider is dragged the build is light: the shapes built coarse (jig2 draft f96: a quarter of the sides and steps,
+// no rounding, bevels, dents, subdivision or reduce, nothing built fine first) at the model's coarsest `lod`, if it has
+// one (what that level hides stays hidden); 2-4x faster, a quarter of the triangles. Letting go builds it in full.
 let worker, job = 0, model = null, values = {}, defaults = {}, built = {}, sent = {}, pending = false, baking = false;
-let coarsest = 0, light = false, builtLight = false, warmedLight = false; // coarsest: the lod parameter's max (0: none, light is full)
+let coarsest = 0, light = false, builtLight = false, warmedLight = false; // coarsest: the lod parameter's max (0: none)
 const startWorker = () => { worker?.terminate(); worker = new Worker('bake-worker.js', { type: 'module' }); worker.onmessage = done; };
 function preview() { // the shown model, built at `built`, stretched to the values now set
   if (!current) return;
@@ -221,13 +220,13 @@ function preview() { // the shown model, built at `built`, stretched to the valu
 }
 function rebuild(warm = false, warmLight = false) { // warm: a first bake at the defaults while the user looks, so the first change rebuilds faster
   if (baking) { if (!warm) pending = true; return; }
-  const lite = warm ? warmLight : light && coarsest > 0;
+  const lite = warm ? warmLight : light;
   if (!warm && !lite && !builtLight && same(values, built)) return; // let go where the last full build is: nothing to do
   baking = true; pending = false; sent = structuredClone(values); sent.light = lite;
   if (!warm && !lite) status(took[model.name] > 1500 ? `Building… ~${Math.round(took[model.name] / 1000)} s` : 'Building…');
   if (!worker) startWorker();
   if (kept.of !== model.name) forget(model.name);
-  worker.postMessage({ id: job, name: model.name, values: lite ? { ...values, lod: coarsest } : values, warm, fresh: kept.shapes.size === 0 });
+  worker.postMessage({ id: job, name: model.name, values: lite && coarsest ? { ...values, lod: coarsest } : values, warm, fresh: kept.shapes.size === 0, light: lite });
 }
 
 // ---- drawing a read (bake-worker.js's read way, as jig2's viewer draws): shapes kept by key while a model is on show,
@@ -316,8 +315,8 @@ function done({ data }) {
   if (data.id !== job || !model) return;
   if (data.error) { status(data.error, true); if (pending) rebuild(); return; }
   if (data.kind === 'read') keep(data.shapes); // a warm-up's too: they're the defaults' shapes, most of what a change needs
-  if (data.warm) { // then the defaults' coarsest shapes too, for the first drag
-    if (pending) rebuild(); else if (coarsest && !warmedLight) { warmedLight = true; rebuild(true, true); }
+  if (data.warm) { // then the defaults' coarse shapes too, for the first drag
+    if (pending) rebuild(); else if (!warmedLight) { warmedLight = true; rebuild(true, true); }
     return;
   }
   const { light: lite, ...at } = sent;
@@ -348,7 +347,7 @@ function changed(dragging = false) { // dragging: a slider (or colour) on the mo
   $('reset').disabled = !dirty();
   preview();
   light = dragging;
-  clearTimeout(changed.t); changed.t = setTimeout(rebuild, !dragging || coarsest > 0 ? 0 : live(model) ? 120 : 400); // light: at once, one at a time (pending)
+  clearTimeout(changed.t); changed.t = setTimeout(rebuild, 0); // at once, one at a time (pending: the latest values next)
 }
 
 // ---- controls from the recipe's parameters
@@ -395,7 +394,7 @@ async function makeControls(m) {
   $('params').replaceChildren(); values = {}; defaults = {};
   const r = (await (await fetch(`src/${m.name}.jig`)).json()).extensions.JIG_recipe;
   if (model !== m) return;
-  const params = Object.entries(r.params ?? {}).filter(([k]) => k !== 'lod'); // three.js shows one level of detail
+  const params = Object.entries(r.params ?? {}); // lod too: a slider through the levels (the reader builds each, without MSFT_lod)
   coarsest = r.params?.lod?.max ?? 0;
   for (const [k, p] of params) defaults[k] = structuredClone(r.baked_values?.[k] ?? p.default);
   values = structuredClone(defaults); built = structuredClone(defaults);
@@ -425,7 +424,11 @@ async function open(name, keepCamera = false) {
   makeControls(m);
   status(`Loading ${mb(m.bytes)}…`);
   try {
-    const gltf = await loader.loadAsync(`models/${m.name}.glb`, (e) => { if (ticket === job && e.total) status(`Loading ${Math.round((100 * e.loaded) / e.total)} %`); });
+    // progressive: the coarse copy (tools/site.mjs, a fraction of the bytes) shown first while the full one loads
+    let whole = false, early = false;
+    const full = loader.loadAsync(`models/${m.name}.glb`, (e) => { if (ticket === job && e.total) status(`Loading ${early ? 'full detail ' : ''}${Math.round((100 * e.loaded) / e.total)} %`); });
+    if (m.lo) loader.loadAsync(`models/${m.name}.lo.glb`).then((g) => { if (ticket !== job || whole) return dispose(g.scene); early = true; show(g.scene, m.name); }, () => {});
+    const gltf = await full; whole = true;
     if (ticket !== job) return dispose(gltf.scene);
     show(gltf.scene, m.name); status('');
     rebuild(true);

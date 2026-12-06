@@ -236,7 +236,8 @@
                 "direction": [0, -1, 0],
                 "fill": true,
                 "line": 0.025,
-                "gap": 0.03
+                "gap": 0.03,
+                "coarse": true
               }
             },
             "depth": 0.01

@@ -6,20 +6,20 @@
 //   A placed model's textures come inline: each texture slot's { index } gets `texture`, its read placedTextures entry
 //   ({ image: { uri }, sampler }), the uri from the models' folder.
 // - bake, for what the read path doesn't draw (the document's own textures, placed plain glTF): the glTF text. Out: { id, kind: 'gltf', gltf, ms }
-// In: { id, name, values, warm, fresh } (warm: the first build at the defaults, its shapes sent ahead; fresh: the page
-// holds no shapes, send them all). Or out { id, error }.
+// In: { id, name, values, warm, fresh, light } (warm: a first build at the defaults, its shapes sent ahead; fresh: the
+// page holds no shapes, send them all; light: built coarse, jig2 draft f96, for while a slider moves). Or out { id, error }.
 import { bake, read, loadFiles, geometry, materialGroups, shapeKey } from './jig/jig.js';
 
-// For a look only: no tracks for live parameters, no lower levels of detail, no clips (one state is shown).
+// For a look only: no tracks for live parameters, no lower levels of detail. (Clips stay: a node can `use` one.)
 // Placed models' copies too. The page's copies of the sources are not changed.
 const lean = (doc) => {
   const r = doc?.extensions?.JIG_recipe;
-  if (r) { for (const p of Object.values(r.params ?? {})) { delete p.live; delete p.levels; } delete r.clips; }
+  if (r) for (const p of Object.values(r.params ?? {})) { delete p.live; delete p.levels; }
   return doc;
 };
 const TEXTURE = /"(baseColorTexture|normalTexture|metallicRoughnessTexture|occlusionTexture|emissiveTexture)"/;
-let loaded = null, memo = new Map(), sent = new Set(); // per model on show: kept shapes, and the keys the page has
-onmessage = async ({ data: { id, name, values, warm, fresh } }) => {
+let loaded = null, memos = {}, sent = new Set(); // per model on show: kept shapes (a memo for coarse, one for full), and the keys the page has
+onmessage = async ({ data: { id, name, values, warm, fresh, light = false } }) => {
   try {
     if (loaded?.name !== name) {
       const url = new URL(`src/${name}.jig`, location.href), doc = lean(await (await fetch(url)).json());
@@ -29,12 +29,12 @@ onmessage = async ({ data: { id, name, values, warm, fresh } }) => {
         return bin ? r.arrayBuffer() : r.text();
       });
       for (const f of Object.values(files)) lean(f);
-      loaded = { name, doc, files }; memo = new Map(); sent = new Set();
+      loaded = { name, doc, files }; memos = { false: new Map(), true: new Map() }; sent = new Set();
     }
     if (fresh) sent = new Set();
-    const t0 = performance.now(), { doc, files } = loaded, out = read(doc, values, { files, memo });
+    const t0 = performance.now(), { doc, files } = loaded, memo = memos[light], out = read(doc, values, { files, memo, coarse: light });
     if (out.assets?.length || TEXTURE.test(JSON.stringify(doc.materials ?? []))) {
-      const { gltf } = bake(doc, values, { files, memo, morphs: false });
+      const { gltf } = bake(doc, values, { files, memo, morphs: false, coarse: light });
       return postMessage(warm ? { id, warm: true } : { id, kind: 'gltf', gltf: JSON.stringify(gltf), ms: performance.now() - t0 });
     }
     const shapes = [], transfer = [], materials = [], matIndex = new Map(), keyOf = new Map();

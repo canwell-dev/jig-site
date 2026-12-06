@@ -15,7 +15,7 @@ export const LIMITS = { copies: 100000 }; // draft f52 (D-297): copies one read 
 // `files` (draft f10): file name -> document, for a model's relative `uri`; names are relative to the outermost
 // document's folder, and `dir` is this document's folder in those terms ('' for the outermost, '../models/' for one
 // placed from there), so a placed document's own uris resolve next to it (loadFiles names them the same way).
-export function read(doc, values = {}, { files = {}, stack = [], rest = false, memo = new Map(), dir = '', physics: withPhysics = true } = {}) {
+export function read(doc, values = {}, { files = {}, stack = [], rest = false, memo = new Map(), dir = '', physics: withPhysics = true, coarse = false } = {}) {
   need(isObj(doc), '', 'document must be an object');
   seedsFrom(doc, files); // f93: a prebuilt bake's shapes are taken, not built
   need(isObj(doc.asset) && doc.asset.version === '2.0', '/asset/version', 'must be "2.0" (a glTF 2.0 document)');
@@ -242,7 +242,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // Kept by the document's content, not its object: an editor changes its document in place, and a bake's clip and
   // track keys each bake a fresh copy. baked_values and baked_set are left out: no mesh reads them, only the values.
   const { baked_values: _bv, baked_set: _bs, ...recipeOnly } = self.extensions?.[EXT] ?? {};
-  const print = `doc ${JSON.stringify([recipeOnly, { ...self.extensions, [EXT]: undefined }, self.nodes, self.materials, self.scenes])}`;
+  const print = `${coarse ? 'coarse ' : ''}doc ${JSON.stringify([recipeOnly, { ...self.extensions, [EXT]: undefined }, self.nodes, self.materials, self.scenes])}`;
   const readsOf = [];
   let docMemo = memo.get(print);
   if (!docMemo) { // a document's versions: the newest 16 kept, so an editing host does not hold every one
@@ -274,7 +274,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   const meshIn = (i, s) => {
     readsOf[i] ??= readsOfMesh(i);
     const key = `${i} ${JSON.stringify(readsOf[i].map((n) => s[n]))}`;
-    if (!evaluated.has(key)) evaluated.set(key, mesh(recipeMeshes[i], s, `${rat}/meshes/${i}`, materialNames, undefined, recipeMeshes));
+    if (!evaluated.has(key)) { const m = mesh(recipeMeshes[i], s, `${rat}/meshes/${i}`, materialNames, undefined, recipeMeshes); evaluated.set(key, coarse ? coarseMesh(m) : m); } // draft f96: a coarse read's shapes
     return evaluated.get(key);
   };
   // D-211: a material a mesh picks by expression may be used at other values, by a copy with names of its own (a
@@ -408,8 +408,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // A placed or library document, read once per values within the outermost read: 6820 reads of one library in the
   // station scene. The result is shared, so a caller that changes its records copies them first.
   const readOnce = (d, vals, opts) => {
-    const byDoc = memo.get(d) ?? memo.set(d, new Map()).get(d), key = `${opts.stack.length} ${!!opts.rest} ${JSON.stringify(vals)}`;
-    if (!byDoc.has(key)) byDoc.set(key, read(d, vals, { ...opts, memo }));
+    const byDoc = memo.get(d) ?? memo.set(d, new Map()).get(d), key = `${opts.stack.length} ${!!opts.rest} ${coarse} ${JSON.stringify(vals)}`;
+    if (!byDoc.has(key)) byDoc.set(key, read(d, vals, { ...opts, memo, coarse }));
     return byDoc.get(key);
   };
   // D-221: a document stripped once within the outermost read (a library read at 1000 values stripped it 1000 times);
@@ -975,30 +975,30 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // and follow their joints from there. Done once, by the outermost document.
   if (!stack.length && !rest && skins.some((js) => js.length)) {
     const live = Object.entries(params).filter(([, p]) => p.live && JSON.stringify(p.value) !== JSON.stringify(p.default));
-    skinPose(out, live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir }) : out);
+    skinPose(out, live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir, coarse }) : out);
   }
   if (!stack.length && !rest && withPhysics && r.physics !== undefined) { // physics: false, for a caller that keeps the baked physics (expression targets)
     const live = Object.entries(params).filter(([, p]) => p.live && JSON.stringify(p.value) !== JSON.stringify(p.default));
-    const restTree = live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir }).tree : tree;
+    const restTree = live.length ? read(doc, { ...values, ...Object.fromEntries(live.map(([k, p]) => [k, p.default])) }, { files, stack, rest: true, memo, dir, coarse }).tree : tree;
     const restWorld = new Map();
     (function pair(a, b) { a.forEach((x, k) => { restWorld.set(x, b[k]?.world ?? x.world); pair(x.kids, b[k]?.kids ?? []); }); })(tree, restTree);
     // Draft f61: colliders and mass from the model read at its physics lod, `physics.lod`, else its coarsest level;
     // nodes are paired across the two reads by node and copy, as D-214's records
     const lp = params.lod, lat2 = `${rat}/physics/lod`;
     need(!isObj(r.physics) || r.physics.lod === undefined || lp, lat2, 'needs a lod parameter (§3.3): a model without one has a single level');
-    let coarse = null;
+    let lowest = null;
     if (lp) {
       const want = isObj(r.physics) && r.physics.lod !== undefined ? num(r.physics.lod, scope, lat2) : lp.max;
       need(Number.isInteger(want) && want >= lp.min && want <= lp.max, lat2, `must be a whole level in ${lp.min}..${lp.max}, is ${want}`);
       if (want !== lp.value) {
-        const c = read(doc, { ...values, lod: want }, { files, stack, rest: true, memo, dir }), by = new Map(), at = new Map();
+        const c = read(doc, { ...values, lod: want }, { files, stack, rest: true, memo, dir, coarse }), by = new Map(), at = new Map();
         const key = (x, up) => `${up}/${x.i}${x.k === undefined ? '' : `.${x.k}`}`;
         (function index(recs, up) { for (const x of recs) { by.set(key(x, up), x); index(x.kids, key(x, up)); } })(c.tree, '');
         (function pair(recs, up) { for (const x of recs) { at.set(x, by.get(key(x, up)) ?? null); pair(x.kids, key(x, up)); } })(tree, '');
-        coarse = { meshes: c.meshes, at };
+        lowest = { meshes: c.meshes, at };
       }
     }
-    out.physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, restWorld, placedPhys, out, coarse);
+    out.physics = physicsOf(r.physics, tree, meshes, doc, scope, rat, restWorld, placedPhys, out, lowest);
   }
   // D-358: the meshes a live move can change, lofts ending on a node (`to`), for a host with a reader to rebuild when
   // a live value changes; the bake writes them at the baked values. shortcut: every `to` loft of this document, moved
@@ -2929,7 +2929,7 @@ export function hoist(doc) {
 // left out, baked_set stays as it is.
 // morphs: false skips the morph target search (D-232), for a test that only asks whether a bake goes through
 // instancing (draft f52, D-299): equal plain leaf copies under one parent as one node with EXT_mesh_gpu_instancing
-export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true, instancing = false, memo = new Map(), prebuilt = false } = {}) {
+export function bake(doc, values = {}, { uri, set, files, quick = false, morphs: search = true, instancing = false, memo = new Map(), prebuilt = false, coarse = false } = {}) {
   seedsFrom(doc, files); // f93: before the cache goes, so a rebake builds only the shapes that changed
   const d = strip(hoist(doc));
   const ownExts = [...(Array.isArray(d.extensionsUsed) ? d.extensionsUsed : [])]; // what the bake adds comes after, sorted, so a rebake of the strip is the same
@@ -2939,7 +2939,7 @@ export function bake(doc, values = {}, { uri, set, files, quick = false, morphs:
     need(isObj(r?.sets?.[set]), `/extensions/${EXT}/sets`, `has no set named "${set}"`);
     values = { ...r.sets[set], ...values };
   }
-  const out = read(d, values, { files, rest: quick, memo }); // quick (draft f31): a clip key, no shapes and no bind pose; memo: D-347, shared by the keys
+  const out = read(d, values, { files, rest: quick, memo, coarse }); // coarse: draft f96 // quick (draft f31): a clip key, no shapes and no bind pose; memo: D-347, shared by the keys
   const shapeGeo = quick ? () => NO_GEOMETRY : geometry;
   d.asset.generator = `JIG ${VERSION} reference baker`;
   r.baked_values = Object.fromEntries(Object.entries(out.params).map(([k, p]) => [k, p.value]));
@@ -5085,7 +5085,8 @@ function projected(e, scope, at) {
   const oat = `${at}/outline`, pat = `${oat}/project`, p = e.outline.project;
   only(e.outline, ['project'], oat);
   need(isObj(p), pat, 'must be an object');
-  only(p, ['of', 'direction', 'cut', 'fill', 'line', 'cell', 'gap'], pat);
+  only(p, ['of', 'direction', 'cut', 'fill', 'line', 'cell', 'gap', 'coarse'], pat);
+  need(p.coarse === undefined || typeof p.coarse === 'boolean', `${pat}/coarse`, 'must be true or false'); // draft f96
   need(Number.isInteger(p.of) && p.of >= 0, `${pat}/of`, 'must be a node index');
   need(Array.isArray(p.direction) && p.direction.length === 3, `${pat}/direction`, 'must be [x, y, z]');
   const direction = p.direction.map((c, a) => num(c, scope, `${pat}/direction/${a}`));
@@ -5104,7 +5105,7 @@ function projected(e, scope, at) {
   need(depth > 0, `${at}/depth`, `must be > 0, is ${depth}`);
   const bevel = e.bevel === undefined ? 0 : num(e.bevel, scope, `${at}/bevel`);
   need(bevel >= 0 && bevel <= depth / 2, `${at}/bevel`, `must be in 0..depth / 2 (${depth / 2}), is ${bevel}`);
-  return { type: 'extrude', project: { of: p.of, direction, cut, fill: !!p.fill, line, cell, gap, at: pat }, depth, ...(bevel > 0 && { bevel }) };
+  return { type: 'extrude', project: { of: p.of, direction, cut, fill: !!p.fill, line, cell, gap, ...(p.coarse && { coarse: true }), at: pat }, depth, ...(bevel > 0 && { bevel }) };
 }
 
 // A projection's extrude, from the read tree: the shapes under every drawn copy of node `of` (placed models too),
@@ -5113,6 +5114,22 @@ function projected(e, scope, at) {
 // `visible` counts only with its own `"project": true` (D-202). Copies a repeat
 // leaves out never count, nor do other projections.
 const PROJECTIONS = new Map(), GEO_IDS = new WeakMap();
+
+// Draft f96: an evaluated shape built coarse, for a quick look (a light build while a slider moves, read or bake with
+// `coarse`) or a projection with `"coarse": true`: a quarter of the sides (at least 8) and steps (at least 1), no
+// box rounding or extrude bevel, and none of the passes that need a fine shape first (dents, edge bevel, subdivision,
+// reduce and its normal map). Its size and place are the shape's own.
+export function coarseMesh(m) {
+  if (!isObj(m) || m.coarse) return m;
+  const c = { ...m, coarse: true };
+  if (typeof c.sides === 'number' && c.sides > 8) c.sides = Math.max(8, Math.round(c.sides / 4));
+  if (typeof c.steps === 'number' && c.steps > 1) c.steps = Math.max(1, Math.round(c.steps / 4));
+  if (c.type === 'box') delete c.radius;
+  if (c.type === 'extrude') delete c.bevel;
+  if (c.type === 'combine' && Array.isArray(c.of)) c.of = c.of.map((o) => (isObj(o) && o.shape ? { ...o, shape: coarseMesh(o.shape) } : o));
+  for (const k of ['dents', 'edgeBevel', 'subdiv', 'ratio', 'mapSize']) delete c[k];
+  return c;
+}
 let geoIds = 0;
 const idOf = (g) => GEO_IDS.get(g) ?? (GEO_IDS.set(g, ++geoIds), geoIds);
 function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
@@ -5131,7 +5148,7 @@ function projectMesh(m, rec, tree, meshes, nodeCount, skip) {
     else if (!r.node.visible) forced = false; // D-202: hidden by its own visible, a parent's project brings it not back
     const own = shown && !r.hidden, here = forced ?? own;
     if (here && r.mesh !== undefined && !skip.has(r.mesh)) {
-      if (!geo.has(r.mesh)) geo.set(r.mesh, geometry(meshes[r.mesh]));
+      if (!geo.has(r.mesh)) geo.set(r.mesh, geometry(p.coarse ? coarseMesh(meshes[r.mesh]) : meshes[r.mesh])); // draft f96
       taken.push([geo.get(r.mesh), mul(inv, r.world)]);
     }
     for (const k of r.kids) take(k, forced, own);
