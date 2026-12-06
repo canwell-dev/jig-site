@@ -3,7 +3,9 @@
 // - read (as jig2's viewer draws): the read's visible instances, each a shape and its finished materials; a shape's
 //   vertices are sent once (the page keeps them by key), so a change sends only the shapes it changed. Out:
 //   { id, kind: 'read', shapes: [{ key, positions, normals, uvs, indices, groups }], instances: [{ key, mats, matrix }], materials, ms }
-// - bake, for what the read path doesn't draw (textures, placed plain glTF): the glTF text. Out: { id, kind: 'gltf', gltf, ms }
+//   A placed model's textures come inline: each texture slot's { index } gets `texture`, its read placedTextures entry
+//   ({ image: { uri }, sampler }), the uri from the models' folder.
+// - bake, for what the read path doesn't draw (the document's own textures, placed plain glTF): the glTF text. Out: { id, kind: 'gltf', gltf, ms }
 // In: { id, name, values, warm, fresh } (warm: the first build at the defaults, its shapes sent ahead; fresh: the page
 // holds no shapes, send them all). Or out { id, error }.
 import { bake, read, loadFiles, geometry, materialGroups, shapeKey } from './jig/jig.js';
@@ -31,13 +33,19 @@ onmessage = async ({ data: { id, name, values, warm, fresh } }) => {
     }
     if (fresh) sent = new Set();
     const t0 = performance.now(), { doc, files } = loaded, out = read(doc, values, { files, memo });
-    if (out.assets?.length || TEXTURE.test(JSON.stringify(out.placed ?? [])) || TEXTURE.test(JSON.stringify(doc.materials ?? []))) {
+    if (out.assets?.length || TEXTURE.test(JSON.stringify(doc.materials ?? []))) {
       const { gltf } = bake(doc, values, { files, memo, morphs: false });
       return postMessage(warm ? { id, warm: true } : { id, kind: 'gltf', gltf: JSON.stringify(gltf), ms: performance.now() - t0 });
     }
     const shapes = [], transfer = [], materials = [], matIndex = new Map(), keyOf = new Map();
     const mat = (x) => { // a finished glTF material (a stub's, from out.placed; an own one from the document), by index into materials
-      const m = x.placed !== undefined ? out.placed[x.placed] : x.material !== undefined ? doc.materials?.[x.material] : null, s = JSON.stringify(m ?? null);
+      let m = x.placed !== undefined ? out.placed[x.placed] : x.material !== undefined ? doc.materials?.[x.material] : null;
+      if (x.placed !== undefined && TEXTURE.test(JSON.stringify(m))) { // its textures inline, so the page needs no index
+        m = structuredClone(m);
+        for (const slot of [m.pbrMetallicRoughness?.baseColorTexture, m.pbrMetallicRoughness?.metallicRoughnessTexture, m.normalTexture, m.occlusionTexture, m.emissiveTexture])
+          if (slot) slot.texture = out.placedTextures[slot.index];
+      }
+      const s = JSON.stringify(m ?? null);
       if (!matIndex.has(s)) matIndex.set(s, materials.push(m ?? null) - 1);
       return matIndex.get(s);
     };

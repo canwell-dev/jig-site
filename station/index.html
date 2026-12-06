@@ -123,7 +123,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const models = await (await fetch('index.json')).json();
 const GROUPS = ['All', 'Parts', 'Kits', 'Props', 'Vehicles', 'Buildings', 'Scenes'];
 const LIVE_S = 1.5; // models that bake faster than this (on a computer) rebuild as a control moves; slower ones once it rests
-const took = {}; // ms of the last rebuild of each model on this device: a rebuild under 0.4 s follows the slider too
+const took = {}; // ms of the last rebuild of each model (and its light one) on this device: a rebuild under 0.4 s follows the slider too
 const live = (m) => (took[m.name] !== undefined ? took[m.name] < 400 : !(m.s > LIVE_S));
 models.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.name.localeCompare(b.name)); // small to large, as the chips
 let group = 'All', shown = [];
@@ -209,20 +209,25 @@ function status(text, error = false) { $('status').textContent = text; $('status
 
 // ---- baking at other values: jig2's reader in a worker, after every change (a pause in the dragging). Meanwhile the
 // shown model is stretched to the size parameters as a preview. A bake can't be stopped part way: leaving a model replaces the worker.
+// While a slider is dragged the build is light: at the model's coarsest level of detail (its `lod` parameter; 2-3x faster
+// to read, a third of the triangles); letting go builds it in full.
 let worker, job = 0, model = null, values = {}, defaults = {}, built = {}, sent = {}, pending = false, baking = false;
+let coarsest = 0, light = false, builtLight = false, warmedLight = false; // coarsest: the lod parameter's max (0: none, light is full)
 const startWorker = () => { worker?.terminate(); worker = new Worker('bake-worker.js', { type: 'module' }); worker.onmessage = done; };
 function preview() { // the shown model, built at `built`, stretched to the values now set
   if (!current) return;
   for (const { k, axis } of model.params) if (axis && typeof values[k] === 'number' && built[k] > 0) current.scale[axis] = values[k] / built[k]; // axis: tools/site.mjs
   frame(current, true);
 }
-function rebuild(warm = false) { // warm: a first bake at the defaults while the user looks, so the first change rebuilds faster
+function rebuild(warm = false, warmLight = false) { // warm: a first bake at the defaults while the user looks, so the first change rebuilds faster
   if (baking) { if (!warm) pending = true; return; }
-  baking = true; pending = false; sent = structuredClone(values);
-  if (!warm) status(took[model.name] > 1500 ? `Building… ~${Math.round(took[model.name] / 1000)} s` : 'Building…');
+  const lite = warm ? warmLight : light && coarsest > 0;
+  if (!warm && !lite && !builtLight && same(values, built)) return; // let go where the last full build is: nothing to do
+  baking = true; pending = false; sent = structuredClone(values); sent.light = lite;
+  if (!warm && !lite) status(took[model.name] > 1500 ? `Building… ~${Math.round(took[model.name] / 1000)} s` : 'Building…');
   if (!worker) startWorker();
   if (kept.of !== model.name) forget(model.name);
-  worker.postMessage({ id: job, name: model.name, values: sent, warm, fresh: kept.shapes.size === 0 });
+  worker.postMessage({ id: job, name: model.name, values: lite ? { ...values, lod: coarsest } : values, warm, fresh: kept.shapes.size === 0 });
 }
 
 // ---- drawing a read (bake-worker.js's read way, as jig2's viewer draws): shapes kept by key while a model is on show,
@@ -230,7 +235,7 @@ function rebuild(warm = false) { // warm: a first bake at the defaults while the
 const kept = { of: '', shapes: new Map(), materials: new Map() };
 function forget(name) {
   for (const g of kept.shapes.values()) g.dispose();
-  for (const m of kept.materials.values()) m.dispose();
+  for (const m of kept.materials.values()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
   kept.of = name; kept.shapes.clear(); kept.materials.clear();
 }
 function material(j) {
@@ -245,6 +250,12 @@ function material(j) {
   if (j?.doubleSided) m.side = THREE.DoubleSide;
   m.metalness = pbr.metallicFactor ?? 1; m.roughness = pbr.roughnessFactor ?? 1;
   if (j?.emissiveFactor) { m.emissive.setRGB(...j.emissiveFactor); m.emissiveIntensity = ex.KHR_materials_emissive_strength?.emissiveStrength ?? 1; }
+  const pbrT = pbr.metallicRoughnessTexture;
+  if (pbr.baseColorTexture) m.map = texture(pbr.baseColorTexture, true);
+  if (pbrT) m.roughnessMap = m.metalnessMap = texture(pbrT, false);
+  if (j.normalTexture) { m.normalMap = texture(j.normalTexture, false); const n = j.normalTexture.scale ?? 1; m.normalScale.set(n, -n); } // -y: no tangents, as GLTFLoader
+  if (j.occlusionTexture) { m.aoMap = texture(j.occlusionTexture, false); m.aoMapIntensity = j.occlusionTexture.strength ?? 1; }
+  if (j.emissiveTexture) m.emissiveMap = texture(j.emissiveTexture, true);
   if (physical) {
     m.transmission = ex.KHR_materials_transmission?.transmissionFactor ?? 0; m.ior = ex.KHR_materials_ior?.ior ?? 1.5;
     const sc = ex.KHR_materials_sheen?.sheenColorFactor ?? [0, 0, 0];
@@ -253,6 +264,21 @@ function material(j) {
   }
   kept.materials.set(s, m);
   return m;
+}
+// a texture slot (its read placedTextures entry inline, bake-worker.js) as GLTFLoader makes it: each image loaded once, a
+// copy per slot for its sampler and KHR_texture_transform
+const images = new Map(), GL = { 9728: THREE.NearestFilter, 9729: THREE.LinearFilter, 9984: THREE.NearestMipmapNearestFilter, 9985: THREE.LinearMipmapNearestFilter,
+  9986: THREE.NearestMipmapLinearFilter, 9987: THREE.LinearMipmapLinearFilter, 33071: THREE.ClampToEdgeWrapping, 33648: THREE.MirroredRepeatWrapping, 10497: THREE.RepeatWrapping };
+function texture(slot, srgb) {
+  const url = new URL(slot.texture.image.uri, new URL('src/', location.href)).href, s = slot.texture.sampler ?? {}, tt = slot.extensions?.KHR_texture_transform;
+  if (!images.has(url)) images.set(url, new THREE.TextureLoader().load(url));
+  const t = images.get(url).clone(); // shares the image: it shows once it has loaded
+  t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.magFilter = GL[s.magFilter] ?? THREE.LinearFilter; t.minFilter = GL[s.minFilter] ?? THREE.LinearMipmapLinearFilter;
+  t.wrapS = GL[s.wrapS] ?? THREE.RepeatWrapping; t.wrapT = GL[s.wrapT] ?? THREE.RepeatWrapping;
+  if (tt) { if (tt.offset) t.offset.fromArray(tt.offset); t.rotation = tt.rotation ?? 0; if (tt.scale) t.repeat.fromArray(tt.scale); }
+  t.needsUpdate = true;
+  return t;
 }
 function keep(shapes) {
   for (const s of shapes) {
@@ -290,12 +316,16 @@ function done({ data }) {
   if (data.id !== job || !model) return;
   if (data.error) { status(data.error, true); if (pending) rebuild(); return; }
   if (data.kind === 'read') keep(data.shapes); // a warm-up's too: they're the defaults' shapes, most of what a change needs
-  if (data.warm) { if (pending) rebuild(); return; }
-  took[model.name] = data.ms;
+  if (data.warm) { // then the defaults' coarsest shapes too, for the first drag
+    if (pending) rebuild(); else if (coarsest && !warmedLight) { warmedLight = true; rebuild(true, true); }
+    return;
+  }
+  const { light: lite, ...at } = sent;
+  took[model.name + (lite ? ' light' : '')] = data.ms;
   if (data.kind === 'read') {
-    built = sent; show(drawRead(data), model.name);
+    built = at; builtLight = lite; show(drawRead(data), model.name);
     if (pending) return rebuild();
-    status(data.ms > 300 ? `Built in ${(data.ms / 1000).toFixed(1)} s` : '');
+    status(lite ? '' : data.ms > 300 ? `Built in ${(data.ms / 1000).toFixed(1)} s` : '');
     const id = data.id; setTimeout(() => { if (id === job && !baking) status(''); }, 1500);
     return;
   }
@@ -303,21 +333,22 @@ function done({ data }) {
   g.nodes?.forEach((n, i) => { if (n.extensions?.KHR_node_visibility?.visible === false) hidden.add(i); });
   for (const n of g.nodes ?? []) if (n.children) n.children = n.children.filter((c) => !hidden.has(c));
   for (const s of g.scenes ?? []) s.nodes = s.nodes.filter((c) => !hidden.has(c));
-  const name = model.name, id = data.id, at = sent;
+  const name = model.name, id = data.id;
   loader.parse(JSON.stringify(g), new URL('src/', location.href).href, (gltf) => {
     if (id !== job) return dispose(gltf.scene);
-    built = at; show(gltf.scene, name);
+    built = at; builtLight = lite; show(gltf.scene, name);
     if (pending) return rebuild(); // moved meanwhile: this one shown (stretched), the latest values next
-    status(`Built in ${(data.ms / 1000).toFixed(1)} s`);
+    status(lite ? '' : `Built in ${(data.ms / 1000).toFixed(1)} s`);
     setTimeout(() => { if (id === job && !baking) status(''); }, 1500);
   }, (e) => status(`Could not show it: ${e.message ?? e}`, true));
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const dirty = () => Object.keys(values).some((k) => !same(values[k], defaults[k]));
-function changed() {
+function changed(dragging = false) { // dragging: a slider (or colour) on the move, built light; its release (or any other control) in full
   $('reset').disabled = !dirty();
   preview();
-  clearTimeout(changed.t); changed.t = setTimeout(rebuild, live(model) ? 120 : 400);
+  light = dragging;
+  clearTimeout(changed.t); changed.t = setTimeout(rebuild, !dragging || coarsest > 0 ? 0 : live(model) ? 120 : 400); // light: at once, one at a time (pending)
 }
 
 // ---- controls from the recipe's parameters
@@ -333,7 +364,7 @@ function fmt(p, v) {
 function control(k, p) {
   const title = p.label ?? k.replace(/_/g, ' '), name = el('span', { className: 'name', textContent: title }), ctl = el('span', { className: 'ctl' });
   const row = el('div', { className: p.doc ? 'row doc' : 'row' }, name, ctl);
-  const set = (v) => { values[k] = v; changed(); };
+  const set = (v, dragging) => { values[k] = v; changed(dragging); };
   let input;
   if (p.type === 'bool') {
     input = el('input', { type: 'checkbox', checked: !!values[k], onchange: () => set(input.checked) });
@@ -342,12 +373,14 @@ function control(k, p) {
     input.value = values[k];
   } else if (p.type === 'color' && Array.isArray(values[k])) {
     input = el('input', { type: 'color', value: hex(values[k]) });
-    input.oninput = () => set(fromHex(input.value, values[k]));
+    input.oninput = () => set(fromHex(input.value, values[k]), true);
+    input.onchange = () => changed();
   } else if (typeof p.min === 'number' && typeof p.max === 'number' && typeof values[k] === 'number') {
     const out = el('output', { textContent: fmt(p, values[k]) });
     const step = p.type === 'int' ? 1 : 10 ** Math.floor(Math.log10((p.max - p.min) / 100)); // a round step, so the default and the ends are on it
     input = el('input', { type: 'range', min: p.min, max: p.max, step, value: values[k] });
-    input.oninput = () => { out.textContent = fmt(p, +input.value); set(+input.value); };
+    input.oninput = () => { out.textContent = fmt(p, +input.value); set(+input.value, true); };
+    input.onchange = () => changed(); // let go (or a key): in full
     row.append(out);
   } else if (typeof values[k] === 'number') {
     input = el('input', { type: 'number', step: p.type === 'int' ? 1 : 'any', value: values[k], inputMode: 'decimal' });
@@ -363,6 +396,7 @@ async function makeControls(m) {
   const r = (await (await fetch(`src/${m.name}.jig`)).json()).extensions.JIG_recipe;
   if (model !== m) return;
   const params = Object.entries(r.params ?? {}).filter(([k]) => k !== 'lod'); // three.js shows one level of detail
+  coarsest = r.params?.lod?.max ?? 0;
   for (const [k, p] of params) defaults[k] = structuredClone(r.baked_values?.[k] ?? p.default);
   values = structuredClone(defaults); built = structuredClone(defaults);
   const order = ['Size', 'Make', 'State', 'View'], groups = new Map();
@@ -381,7 +415,7 @@ async function open(name, keepCamera = false) {
   if (!m) return close();
   if (!renderer) setup();
   if (baking) { startWorker(); baking = false; } // the bake under way is for other values: dropped
-  model = m; pending = false; const ticket = ++job;
+  model = m; pending = false; light = builtLight = warmedLight = false; coarsest = 0; const ticket = ++job;
   if (!keepCamera) framed = '';
   $('view').classList.add('open'); document.body.style.overflow = 'hidden';
   $('title').textContent = nice(m.name);
