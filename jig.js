@@ -1,7 +1,7 @@
 // JIG 0.1 reader and baker. Pure: a glTF document with the JIG_recipe extension + parameter values in, a plain
 // shape description (read) or the baked glTF (bake) out. No three.js here.
 
-import * as JM from './jmath.js?v=0ea6f78'; // D-357: the same bits in every engine
+import * as JM from './jmath.js?v=9d2602d'; // D-357: the same bits in every engine
 export const VERSION = '0.1';
 export const EXT = 'JIG_recipe';
 export const UNITS = ['m', 'deg', '%', 's']; // draft f25: a value is stored in its unit; % is a 0..1 fraction shown as 0..100
@@ -408,8 +408,8 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
   // A placed or library document, read once per values within the outermost read: 6820 reads of one library in the
   // station scene. The result is shared, so a caller that changes its records copies them first.
   const readOnce = (d, vals, opts) => {
-    const byDoc = memo.get(d) ?? memo.set(d, new Map()).get(d), key = `${opts.stack.length} ${!!opts.rest} ${coarse} ${JSON.stringify(vals)}`;
-    if (!byDoc.has(key)) byDoc.set(key, read(d, vals, { ...opts, memo, coarse }));
+    const byDoc = memo.get(d) ?? memo.set(d, new Map()).get(d), c = opts.coarse || coarse, key = `${opts.stack.length} ${!!opts.rest} ${c} ${JSON.stringify(vals)}`;
+    if (!byDoc.has(key)) byDoc.set(key, read(d, vals, { ...opts, memo, coarse: c }));
     return byDoc.get(key);
   };
   // D-221: a document stripped once within the outermost read (a library read at 1000 values stripped it 1000 times);
@@ -717,7 +717,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     need(m.doc !== self && !stack.includes(m.doc) && stack.length < 16, `${xat}/model`, 'places itself, or nests deeper than 16');
     const vals = valuesOf(m, x.values, s, `${xat}/values`);
     let sub;
-    try { sub = readOnce(m.doc, vals, { files, stack: [...stack, self], rest, dir: m.dir ?? dir }); } catch (e) { need(false, `${xat}/model`, `in ${m.label}: ${e.message}`); }
+    try { sub = readOnce(m.doc, vals, { files, stack: [...stack, self], rest, dir: m.dir ?? dir, coarse: x.coarse === true }); } catch (e) { need(false, `${xat}/model`, `in ${m.label}: ${e.message}`); } // coarse: D-601
     // draft f26: reaches a bake slot there; D-231: under a joint, also one moving a node there that is no joint
     for (const k of Object.keys(vals)) if (!sub.params[k].live || (bone && sub.params[k].moves)) valueSinks.set(`${xat}/values/${k}`, x.values[k]);
     if (sub.skins.length) skinnedPlaced.add(rec.i);
@@ -1470,10 +1470,11 @@ function node(n, meshCount, scope, at) {
   const xat = `${at}/extensions/${EXT}`;
   const x = n.extensions?.[EXT] ?? {};
   need(isObj(x), xat, 'must be an object');
-  only(x, ['name', 'mesh', 'translation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'project', 'blend', 'blend_joints', 'role', 'clip', 'combine', 'if', 'floor', 'aim', 'drop', 'on_select', ...PLACE_KEYS, ...PHYS_KEYS], xat);
+  only(x, ['name', 'mesh', 'translation', 'euler', 'scale', 'repeat', 'model', 'values', 'on', 'light', 'materials', 'visible', 'project', 'coarse', 'blend', 'blend_joints', 'role', 'clip', 'combine', 'if', 'floor', 'aim', 'drop', 'on_select', ...PLACE_KEYS, ...PHYS_KEYS], xat);
   need(x.floor === undefined || x.floor === true, `${xat}/floor`, 'must be true, or left out'); // draft f42 (D-200)
   need(x.values === undefined || x.model !== undefined, `${xat}/values`, 'needs model');
   need(x.project === undefined || typeof x.project === 'boolean', `${xat}/project`, 'must be true or false'); // D-254
+  need(x.coarse === undefined || (typeof x.coarse === 'boolean' && x.model !== undefined), `${xat}/coarse`, 'must be true or false, on a node that places a model'); // D-601: that copy read coarse
   if (x.mesh !== undefined) {
     need(Number.isInteger(x.mesh) && x.mesh >= 0 && x.mesh < meshCount, `${xat}/mesh`, `must be a recipe mesh index 0..${meshCount - 1}`);
   }
