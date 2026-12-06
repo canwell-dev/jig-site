@@ -300,13 +300,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, materialGroups, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=533cf3f';
+import { read, bake, strip, slots, stringify, geometry, materialGroups, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=0ea6f78';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.jig?v=533cf3f', loft: 'examples/loft.jig?v=533cf3f', bench: 'examples/bench.jig?v=533cf3f',
-  finger: 'examples/finger.jig?v=533cf3f', hand: 'examples/hand.jig?v=533cf3f', passenger: 'examples/passenger.jig?v=533cf3f', head: 'examples/head.jig?v=533cf3f', bakker: 'examples/bakker.jig?v=533cf3f',
-  platform: 'examples/tour/platform.jig?v=533cf3f', kiosk: 'examples/tour/kiosk.jig?v=533cf3f', signal: 'examples/tour/signal.jig?v=533cf3f', porter: 'examples/tour/figure.jig?v=533cf3f', shapes: 'examples/tour/shapes.jig?v=533cf3f', library: 'examples/tour/library.jig?v=533cf3f' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.jig?v=0ea6f78', loft: 'examples/loft.jig?v=0ea6f78', bench: 'examples/bench.jig?v=0ea6f78',
+  finger: 'examples/finger.jig?v=0ea6f78', hand: 'examples/hand.jig?v=0ea6f78', passenger: 'examples/passenger.jig?v=0ea6f78', head: 'examples/head.jig?v=0ea6f78', bakker: 'examples/bakker.jig?v=0ea6f78',
+  platform: 'examples/tour/platform.jig?v=0ea6f78', kiosk: 'examples/tour/kiosk.jig?v=0ea6f78', signal: 'examples/tour/signal.jig?v=0ea6f78', porter: 'examples/tour/figure.jig?v=0ea6f78', shapes: 'examples/tour/shapes.jig?v=0ea6f78', library: 'examples/tour/library.jig?v=0ea6f78' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -399,14 +399,19 @@ function normalize() {
 // Placed documents read once per values across reads (files never change once loaded; new ones are new objects), meshes
 // kept across live changes (D-347), and no read at all when neither the document nor the values changed: a click only
 // selects. A Map: read keys it by document content too.
-const memo = new Map();
-let evaluated = null;
+const memo = new Map(), coarseMemo = new Map();
+// Draft f96, progressive: while a parameter slider moves (dragKey) and for the first frame of a document just opened,
+// the shapes are built coarse and a lod parameter, unless it is the one moving, is at its coarsest; a full read when
+// the slider rests and on the frame after.
+let evaluated = null, coarseNow = false, dragKey = '';
 function evaluate() {
-  const key = { text: `${stringify(doc)}\n${JSON.stringify(values)}`, files };
+  const lod = R().params?.lod, v = coarseNow && lod && dragKey !== 'lod' ? { ...values, lod: lod.max } : values;
+  const key = { text: `${coarseNow ? 'coarse\n' : ''}${stringify(doc)}\n${JSON.stringify(v)}`, files };
   if (evaluated && evaluated.text === key.text && evaluated.files === files) return;
   evaluated = key;
-  try { out = read(doc, values, { files, memo }); err = ''; } catch (e) { err = e.message; }
+  try { out = read(doc, v, { files, memo: coarseNow ? coarseMemo : memo, coarse: coarseNow }); err = ''; } catch (e) { err = e.message; }
 }
+const fine = () => { if (coarseNow) { coarseNow = false; dragKey = ''; live(); } };
 function commit() {
   normalize();
   const s = stringify(doc);
@@ -586,7 +591,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/passenger.jig?v=533cf3f', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
+    const url = new URL('examples/passenger.jig?v=0ea6f78', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
     const o = read(gd, ps.pose?.options?.includes(pose) ? { pose } : ps[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
@@ -2602,7 +2607,7 @@ function params() {
           el('span', { className: 'cdef wide' }, pick(`p-pick-${k}`, `${k} default picker`, p.default, (v) => { p.default = v; commit(); }, 'onchange'), form, text), del('params', k)];
       }
       const range = el('input', { id: `p-val-${k}`, type: 'range', min: p.min, max: p.max, step: p.step ?? (p.type === 'int' ? 1 : (p.max - p.min) / 200 || 'any'), value: now,
-        oninput: (ev) => { values[k] = Number(ev.target.value); live(); } });
+        oninput: (ev) => { values[k] = Number(ev.target.value); coarseNow = true; dragKey = k; live(); }, onchange: fine });
       range.setAttribute('aria-label', `${k} value`);
       const o = sliderOut[k] = el('output', { textContent: withUnit(now, p.unit) });
       return [nameIn('params', k), range, o, num(k, 'default'), num(k, 'min'), num(k, 'max'), del('params', k)];
@@ -2916,9 +2921,11 @@ function load(text, name, fresh = false, placed = {}, base = null) {
   doc = d; fileName = name; sel = null; mode = 'object'; sketchFor = ''; files = placed; docBase = base;
   for (const k of Object.keys(values)) delete values[k];
   $('#fileName').textContent = name;
+  coarseNow = true; // progressive: a coarse first frame, then the full one (draft f96)
   if (fresh) { past = [stringify(doc)]; future = []; update(); }
   else { note = `Opened ${name}. Undo brings the previous document back.`; commit(); }
   frame();
+  requestAnimationFrame(() => setTimeout(fine));
 }
 function openExample(name, fresh) { return busy(openExampleNow(name, fresh)); }
 async function openExampleNow(name, fresh = false) {
