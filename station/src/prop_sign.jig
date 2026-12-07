@@ -21,7 +21,8 @@
             "REFRESHMENTS",
             "WAY OUT",
             "PLATFORM 1",
-            "PLATFORM 2"
+            "PLATFORM 2",
+            "FOR SALE"
           ],
           "default": "CANWELL",
           "doc": "What the board says.",
@@ -99,7 +100,7 @@
           "// 2 lettering": "raised letters, the words choice, as big as the board allows",
           "text": {
             "text": "{name(words)}",
-            "size": "min(board_height * 0.42, (width - 4 * ft) / pick(words, 7.5, 12.5, 14.5, 12.5, 7.5, 10.5, 10.5))",
+            "size": "min(board_height * 0.42, (width - 4 * ft) / pick(words, 7.5, 12.5, 14.5, 12.5, 7.5, 10.5, 10.5, 8.5))",
             "depth": 0.008
           },
           "material": 1

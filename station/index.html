@@ -116,7 +116,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -176,7 +175,7 @@ function resize() {
   if (!w || !h) return;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const loader = new GLTFLoader(); // only parses the worker's bakes (models with textures or placed plain glTF)
 function dispose(o) {
   o.traverse((x) => {
     if (x.isInstancedMesh) x.dispose();
@@ -422,21 +421,17 @@ async function open(name, keepCamera = false) {
   $('facts').textContent = `${m.name} · ${tri(m.tris)} · ${mb(m.bytes)}`;
   $('reset').disabled = true; built = {};
   resize();
-  makeControls(m);
-  status(`Loading ${mb(m.bytes)}…`);
-  try {
-    // progressive: the coarse copy (tools/site.mjs, a fraction of the bytes) shown first while the full one loads
-    let whole = false, early = false;
-    const full = loader.loadAsync(`models/${m.name}.glb`, (e) => { if (ticket === job && e.total) status(`Loading ${early ? 'full detail ' : ''}${Math.round((100 * e.loaded) / e.total)} %`); });
-    if (m.lo) loader.loadAsync(`models/${m.name}.lo.glb`).then((g) => { if (ticket !== job || whole) return dispose(g.scene); early = true; show(g.scene, m.name); }, () => {});
-    const gltf = await full; whole = true;
-    if (ticket !== job) return dispose(gltf.scene);
-    show(gltf.scene, m.name); status('');
-    rebuild(true);
-  } catch { if (ticket === job) status('Could not load this model.', true); }
+  status('Loading…');
+  try { await makeControls(m); } catch { if (ticket === job) status('Could not load this model.', true); return; }
+  if (ticket !== job) return;
+  // built from its .jig at the defaults (no prebuilt glTF): a slow model coarse first, its full detail next (pending)
+  took[m.name] ??= m.s * 1000;
+  built = {}; light = m.s > 1.5;
+  rebuild();
+  if (light) { light = false; pending = true; }
 }
 function close() { $('view').classList.remove('open'); document.body.style.overflow = ''; model = null; job++; }
-$('reset').onclick = () => open(model.name, true); // back to the prebuilt model, its defaults
+$('reset').onclick = () => open(model.name, true); // back to the defaults, rebuilt
 $('fold').onclick = () => { const f = $('panel').classList.toggle('folded'); $('fold').setAttribute('aria-expanded', !f); };
 const step = (d) => {
   const list = shown.length ? shown : models, i = list.findIndex((x) => x.name === location.hash.slice(1));

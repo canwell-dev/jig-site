@@ -1,0 +1,397 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 15.25,
+          "min": 8,
+          "max": 24,
+          "unit": "m",
+          "doc": "The street front, along x.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 24.4,
+          "min": 10,
+          "max": 40,
+          "unit": "m",
+          "doc": "Front boundary (+z) to back, along z.",
+          "group": "Size"
+        },
+        "setback": {
+          "default": 5,
+          "min": 2,
+          "max": 12,
+          "unit": "m",
+          "doc": "Front boundary to the house front: the length of the path from the gate.",
+          "group": "Size"
+        },
+        "gate_x": {
+          "default": 0,
+          "min": -10,
+          "max": 10,
+          "unit": "m",
+          "doc": "Where the gate and path are, along x (under the house door).",
+          "group": "Size"
+        },
+        "cross": {
+          "type": "bool",
+          "default": false,
+          "doc": "A railway crosses the plot along z: the front and back boundaries stop either side of it.",
+          "group": "Size"
+        },
+        "cross_x": {
+          "default": 5,
+          "min": -10,
+          "max": 10,
+          "unit": "m",
+          "doc": "The railway's middle, along x; +x of the gate.",
+          "group": "Size"
+        },
+        "cross_width": {
+          "default": 11,
+          "min": 5,
+          "max": 16,
+          "unit": "m",
+          "doc": "The gap left for the railway.",
+          "group": "Size"
+        },
+        "seed": { "default": 0, "min": 0, "max": 99, "track": false, "group": "Make" },
+        "grass": { "type": "color", "default": [0.07, 0.13, 0.035, 1], "group": "Make" },
+        "gravel": { "type": "color", "default": [0.3, 0.25, 0.18, 1], "group": "Make" },
+        "iron": { "type": "color", "default": [0.012, 0.04, 0.022, 1], "group": "Make" },
+        "stone": { "type": "color", "default": [0.62, 0.56, 0.45, 1], "group": "Make" },
+        "wood": { "type": "color", "default": [0.15, 0.1, 0.06, 1], "group": "Make" },
+        "wear": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "doc": "Dirt and age: dulls every colour toward its grime (0: as new).",
+          "unit": "%",
+          "group": "Make",
+          "track": false
+        },
+        "for_sale": {
+          "type": "bool",
+          "default": false,
+          "live": true,
+          "doc": "Not owned yet: a FOR SALE board stands inside the front railings.",
+          "group": "State"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "vars": {
+        "// layout": "a house plot centred on the origin, the street front at +z: a lawn, cast-iron railings along the front with a gate gap at gate_x, a timber paling round the sides and back, a gravel path from the gate to the house front (setback in); a house (bld_villa, bld_townhouse) stands on it with its front at z = depth / 2 - setback; with cross, a railway runs through along z at cross_x, both boundaries open over it",
+        "hw": "width / 2",
+        "hd": "depth / 2",
+        "gate": 1.4,
+        "ns": "ceil(depth / 12)",
+        "ra": "cross * (cross_x - cross_width / 2) + (1 - cross) * hw",
+        "rb": "cross * (cross_x + cross_width / 2) + (1 - cross) * hw",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-7.68 - 0.5 * (width - 15.25)",
+        "plan_du": "7.68 + 0.5 * (width - 15.25) + 0.302 * (gate_x - 0) - 0.095 * (cross - 0) - 0.034514 * (width - 15.25) * (gate_x - 0) + 0.010857 * (width - 15.25) * (cross - 0) + 0.0095 * (gate_x - 0) * (cross - 0) - plan_u0",
+        "plan_v0": "-12.2 - 0.5 * (depth - 24.4)",
+        "plan_dv": "12.205 + 0.5 * (depth - 24.4) - plan_v0"
+      },
+      "floor": 0,
+      "models": [{ "uri": "kit_fence.jig" }, { "uri": "prop_sign.jig" }],
+      "meshes": [
+        {
+          "// 0 lawn": "the garden ground, a thin slab",
+          "box": { "size": ["width - 0.1", 0.04, "depth - 0.1"], "radius": 0.01 },
+          "material": 0
+        },
+        {
+          "// 1 path": "rolled gravel from the gate to the house",
+          "box": { "size": ["gate", 0.03, "setback"], "radius": 0.01 },
+          "material": 1
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.08,
+            "outline": [
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 0.002 * plan_dv"],
+              ["plan_u0 + 1.0055 * plan_du", "plan_v0 + 0.002 * plan_dv"],
+              ["plan_u0 + 1.0055 * plan_du", "plan_v0 + 1 * plan_dv"],
+              ["plan_u0 + 0 * plan_du", "plan_v0 + 1 * plan_dv"]
+            ]
+          },
+          "material": 2
+        },
+        {
+          "// plan support plot_ground": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, (depth) / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 3
+        }
+      ],
+      "placement": { "wall_gap": 0, "mounts": ["floor"], "tags": ["plot", "lot"] },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "grass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(mix(grass, grass * 1.25, hash(seed)), vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1500
+          }
+        }
+      }
+    },
+    {
+      "name": "gravel",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": {
+            "paint": "mix(gravel, vec4(0.32, 0.31, 0.29, 1), wear * 0.35)",
+            "density": 1700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 1, 1, 1)", "density": 1000 }
+        }
+      }
+    },
+    {
+      "name": "plan_support",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(1, 0.78, 0.2, 1)", "density": 1000 }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    {
+      "name": "plot",
+      "children": [1, 2, 3, 4, 5, 6, 8],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lawn",
+          "mesh": 0,
+          "translation": [0, 0.02, 0],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "path",
+          "mesh": 1,
+          "translation": ["gate_x", 0.04, "hd - setback / 2"],
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boundary_{k}",
+          "repeat": {
+            "index": "k",
+            "each": [
+              {
+                "x0": "-hw",
+                "x1": "gate_x - gate / 2",
+                "zz": "hd - 0.15",
+                "yaw": 0,
+                "kd": "railings",
+                "hh": 1
+              },
+              {
+                "x0": "gate_x + gate / 2",
+                "x1": "ra",
+                "zz": "hd - 0.15",
+                "yaw": 0,
+                "kd": "railings",
+                "hh": 1
+              },
+              {
+                "x0": "rb",
+                "x1": "hw",
+                "zz": "hd - 0.15",
+                "yaw": 0,
+                "kd": "railings",
+                "hh": 1
+              },
+              {
+                "x0": "-hw",
+                "x1": "ra",
+                "zz": "-hd + 0.05",
+                "yaw": 180,
+                "kd": "paling",
+                "hh": 1.5
+              },
+              {
+                "x0": "rb",
+                "x1": "hw",
+                "zz": "-hd + 0.05",
+                "yaw": 180,
+                "kd": "paling",
+                "hh": 1.5
+              }
+            ]
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [7]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_paling_{j}",
+          "repeat": { "count": "2 * ns", "index": "j" },
+          "model": 0,
+          "translation": [
+            "(2 * mod(j, 2) - 1) * (hw - 0.05)",
+            0,
+            "hd - 0.3 - (floor(j / 2) + 0.5) * (depth - 0.35) / ns"
+          ],
+          "euler": [0, "90 * (2 * mod(j, 2) - 1)", 0],
+          "values": {
+            "kind": "paling",
+            "length": "(depth - 0.35) / ns",
+            "height": 1.5,
+            "ends": "1 + 2 * (floor(j / 2) == ns - 1)",
+            "wood": "wood",
+            "wear": "wear",
+            "seed": "seed + 9 + j"
+          },
+          "visible": "plan == 0",
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "for_sale_board",
+          "model": 1,
+          "translation": ["hw - 2", 0, "hd - 0.8"],
+          "visible": "(for_sale) * (plan == 0)",
+          "values": {
+            "words": "FOR SALE",
+            "width": 1.6,
+            "board_height": 0.4,
+            "post_height": 1.7,
+            "board": "vec4(0.3, 0.03, 0.02, 1)",
+            "wear": "wear"
+          },
+          "project": true
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plot_ground",
+          "translation": [0, 0.04, 0],
+          "support": { "size": ["width", "depth"] }
+        }
+      },
+      "children": [9]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "boundary_{k}.{i}",
+          "repeat": { "count": "ceil((x1 - x0) / 12) * (x1 - x0 > 0.6)", "index": "i" },
+          "model": 0,
+          "translation": ["x0 + (i + 0.5) * (x1 - x0) / ceil((x1 - x0) / 12)", 0, "zz"],
+          "euler": [0, "yaw", 0],
+          "values": {
+            "kind": "kd",
+            "length": "(x1 - x0) / ceil((x1 - x0) / 12)",
+            "height": "hh",
+            "iron": "iron",
+            "stone": "stone",
+            "wood": "wood",
+            "wear": "wear",
+            "seed": "seed + 3 * k + i"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 2,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [-90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_plot_ground",
+          "mesh": 3,
+          "floor": true,
+          "translation": [0, 0.005, 0],
+          "euler": [-90, 0, 0],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1070 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "lit": {
+          "type": "bool",
+          "default": true,
+          "track": false,
+          "group": "Make",
+          "doc": "Dusk: lamps lit and the player's house lit within."
+        },
+        "for_sale": {
+          "type": "bool",
+          "default": true,
+          "group": "State",
+          "doc": "The plots the player does not own show a FOR SALE board."
+        }
+      },
+      "vars": {
+        "// layout": "a town street of the 1850s along x (setts, kerbs at z = +-4.5, flagged footways); south of it five house plots (bld_plot, 24.4 m deep, fronts at z = -7.5), the middle one the player's (24 m wide, bld_villa lit, a double-track railway through it along z at x = 5, over the street on a level crossing), the others for sale with their houses dark; the plots, their footway lamps, the railway there and the street are in full colour and detail, the town round them (terraces, institute, hotel, trees, the railway on to the edges, 44 m blocks of terraces round yards out to +-300 m so the city fills the screen as a backdrop) in their own colours greyed by half and darkened, at lod 2",
+        "glow": "0.6 * lit"
+      },
+      "floor": 0,
+      "models": [
+        { "uri": "bld_plot.jig" },
+        { "uri": "bld_villa.jig" },
+        { "uri": "bld_townhouse.jig" },
+        { "uri": "bld_stationmaster_house.jig" },
+        { "uri": "bld_terrace.jig" },
+        { "uri": "bld_institute.jig" },
+        { "uri": "bld_hotel.jig" },
+        { "uri": "kit_road.jig" },
+        { "uri": "kit_paving.jig" },
+        { "uri": "kit_track.jig" },
+        { "uri": "kit_level_crossing.jig" },
+        { "uri": "prop_lamp_post.jig" },
+        { "uri": "prop_tree.jig" }
+      ],
+      "meshes": [
+        {
+          "// 0 ground": "the plinth, top at y = 0",
+          "extrude": {
+            "outline": [[-320, -320], [320, -320], [320, 320], [-320, 320]],
+            "depth": 0.3
+          },
+          "material": 0
+        },
+        {
+          "// 1 terrace walls": "the walls of a terrace, 30 m along x, 9 m deep, 1 m high (scaled to its storeys): red brick",
+          "box": { "size": [30, 1, 9] },
+          "material": 1
+        },
+        {
+          "// 2 ballast": "the plain railway's ballast bed, len long along z",
+          "box": { "size": [9, 0.35, "len"] },
+          "material": 5
+        },
+        {
+          "// 3 rail": "one running rail",
+          "box": { "size": [0.08, 0.16, "len"] },
+          "material": 5
+        },
+        {
+          "// 4 line wall": "a boundary wall beside the railway",
+          "box": { "size": [0.4, 1.8, "len"] },
+          "material": 3
+        },
+        {
+          "// 5 street": "the street on beyond the setts, plain",
+          "box": { "size": [240, 0.1, 14] },
+          "material": 2
+        },
+        {
+          "// 6 terrace walls": "the same in stock brick",
+          "box": { "size": [30, 1, 9] },
+          "material": 3
+        },
+        {
+          "// 7 terrace walls": "the same in stucco",
+          "box": { "size": [30, 1, 9] },
+          "material": 4
+        },
+        {
+          "// 8 terrace roof": "its roof from the eaves, ridge along x 3 m up: slate",
+          "extrude": { "outline": [[-4.8, 0], [4.8, 0], [0, 3]], "depth": 30.4 },
+          "material": 6
+        },
+        {
+          "// 9 terrace roof": "the same in a darker slate",
+          "extrude": { "outline": [[-4.8, 0], [4.8, 0], [0, 3]], "depth": 30.4 },
+          "material": 7
+        },
+        {
+          "// 10 windows": "one storey of windows round a terrace: a dashed band 1.2 m wide, 1.3 m tall, every 2.5 m",
+          "extrude": {
+            "outline": [[-15, -4.5], [15, -4.5], [15, 4.5], [-15, 4.5]],
+            "line": 0.12,
+            "dash": [1.2, 1.3],
+            "depth": 1.3
+          },
+          "material": 8
+        },
+        {
+          "// 11 chimneys": "the stacks along the ridge of a terrace, one on each party wall",
+          "extrude": {
+            "outline": [[-15.4, 0], [15.4, 0]],
+            "open": true,
+            "line": 1,
+            "dash": [0.8, 4.2],
+            "depth": 1.8
+          },
+          "material": 1
+        },
+        {
+          "// 12 yard": "the ground of a block: back yards and gardens",
+          "box": { "size": [31, 0.06, 31] },
+          "material": 9
+        }
+      ]
+    }
+  },
+  "materials": [
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.067, 0.066, 0.063, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.102, 0.051, 0.04, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_street",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.078, 0.076, 0.072, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_stock",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.145, 0.11, 0.084, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_stucco",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.262, 0.249, 0.222, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_rail",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.058, 0.056, 0.052, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.038, 0.04, 0.044, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_slate_dark",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.021, 0.022, 0.024, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.022, 0.024, 0.028, 1)" }
+        }
+      }
+    },
+    {
+      "name": "town_yard",
+      "extensions": {
+        "JIG_recipe": {
+          "from": { "uri": "mat_station.jig", "material": "matte" },
+          "values": { "paint": "vec4(0.052, 0.063, 0.041, 1)" }
+        }
+      }
+    }
+  ],
+  "scene": 0,
+  "scenes": [{ "nodes": [0] }],
+  "nodes": [
+    { "name": "scn_town_plots_scene", "children": [1, 2, 22, 28, 45] },
+    {
+      "extensions": {
+        "JIG_recipe": { "name": "ground", "mesh": 0, "translation": [0, -0.15, 0], "euler": [90, 0, 0] }
+      }
+    },
+    {
+      "name": "plots",
+      "children": [3, 6, 9, 12, 15, 18, 19, 20, 21],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "name": "plot_0",
+      "children": [4, 5],
+      "extensions": { "JIG_recipe": { "translation": [0, 0, -19.7] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_0",
+          "model": 0,
+          "values": {
+            "width": 24,
+            "depth": 24.4,
+            "setback": 5,
+            "for_sale": 0,
+            "seed": 0,
+            "gate_x": -6,
+            "cross": 1,
+            "cross_x": 5,
+            "cross_width": 11
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "house_0",
+          "model": 1,
+          "translation": [-6, 0.04, 3.1999999999999993],
+          "values": { "glow": "glow" }
+        }
+      }
+    },
+    {
+      "name": "plot_1",
+      "children": [7, 8],
+      "extensions": { "JIG_recipe": { "translation": [19.625, 0, -19.7] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_1",
+          "model": 0,
+          "values": {
+            "width": 15.25,
+            "depth": 24.4,
+            "setback": 5,
+            "for_sale": "for_sale",
+            "seed": 7
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "house_1",
+          "model": 2,
+          "translation": [0, 0.04, 2.6999999999999993],
+          "values": { "seed": 3, "glow": 0 }
+        }
+      }
+    },
+    {
+      "name": "plot_2",
+      "children": [10, 11],
+      "extensions": { "JIG_recipe": { "translation": [-19.625, 0, -19.7] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_2",
+          "model": 0,
+          "values": {
+            "width": 15.25,
+            "depth": 24.4,
+            "setback": 5,
+            "for_sale": "for_sale",
+            "seed": 14
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "house_2",
+          "model": 3,
+          "translation": [0, 0.04, 4.1499999999999995],
+          "values": { "seed": 5, "glow": 0 }
+        }
+      }
+    },
+    {
+      "name": "plot_3",
+      "children": [13, 14],
+      "extensions": { "JIG_recipe": { "translation": [34.875, 0, -19.7] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_3",
+          "model": 0,
+          "values": {
+            "width": 15.25,
+            "depth": 24.4,
+            "setback": 5,
+            "for_sale": "for_sale",
+            "seed": 21
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "house_3",
+          "model": 1,
+          "translation": [0, 0.04, 3.599999999999999],
+          "values": {
+            "width": 8.4,
+            "depth": 7.2,
+            "porch": 0,
+            "pitch": 30,
+            "stone": [0.72, 0.7, 0.66, 1],
+            "seed": 8,
+            "glow": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "plot_4",
+      "children": [16, 17],
+      "extensions": { "JIG_recipe": { "translation": [-34.875, 0, -19.7] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground_4",
+          "model": 0,
+          "values": {
+            "width": 15.25,
+            "depth": 24.4,
+            "setback": 5,
+            "for_sale": "for_sale",
+            "seed": 28
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "house_4",
+          "model": 2,
+          "translation": [0, 0.04, 2.6999999999999993],
+          "values": { "width": 6.1, "brick": [0.36, 0.12, 0.06, 1], "seed": 11, "glow": 0 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_0",
+          "model": 11,
+          "translation": [-27.25, 0.145, -4.9],
+          "values": { "lit": "lit" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_1",
+          "model": 11,
+          "translation": [-12, 0.145, -4.9],
+          "values": { "lit": "lit" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_2",
+          "model": 11,
+          "translation": [14, 0.145, -4.9],
+          "values": { "lit": "lit" }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lamp_post_3",
+          "model": 11,
+          "translation": [29, 0.145, -4.9],
+          "values": { "lit": "lit" }
+        }
+      }
+    },
+    {
+      "name": "railway",
+      "children": [23, 24, 25, 26, 27],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_0.0",
+          "model": 9,
+          "translation": [2.75, 0, -21.924999999999997],
+          "euler": [0, 90, 0],
+          "values": { "length": 19.95, "sleepers": 26, "seed": 0 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_0.1",
+          "model": 9,
+          "translation": [7.25, 0, -21.924999999999997],
+          "euler": [0, 90, 0],
+          "values": { "length": 19.95, "sleepers": 26, "seed": 1 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_1.0",
+          "model": 9,
+          "translation": [2.75, 0, -1.9750000000000014],
+          "euler": [0, 90, 0],
+          "values": { "length": 19.95, "sleepers": 26, "seed": 2 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_1.1",
+          "model": 9,
+          "translation": [7.25, 0, -1.9750000000000014],
+          "euler": [0, 90, 0],
+          "values": { "length": 19.95, "sleepers": 26, "seed": 3 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "level_crossing",
+          "model": 10,
+          "translation": [5, 0, 0],
+          "euler": [0, 90, 0],
+          "values": { "tracks": 2, "road_width": 8, "open": 1, "lit": "lit" }
+        }
+      }
+    },
+    {
+      "name": "street",
+      "children": [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
+      "extensions": { "JIG_recipe": {} }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road_0",
+          "model": 7,
+          "translation": [-45.55, 0, 0],
+          "values": { "length": 28.9, "width": 9, "surface": "setts", "seed": 0 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road_1",
+          "model": 7,
+          "translation": [-16.65, 0, 0],
+          "values": { "length": 28.9, "width": 9, "surface": "setts", "seed": 1 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road_2",
+          "model": 7,
+          "translation": [24.15, 0, 0],
+          "values": { "length": 23.9, "width": 9, "surface": "setts", "seed": 2 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road_3",
+          "model": 7,
+          "translation": [48.05, 0, 0],
+          "values": { "length": 23.9, "width": 9, "surface": "setts", "seed": 3 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_s0",
+          "model": 8,
+          "translation": [-50, 0, -6],
+          "values": { "width": 20, "depth": 3, "seed": 0 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_s1",
+          "model": 8,
+          "translation": [-30, 0, -6],
+          "values": { "width": 20, "depth": 3, "seed": 1 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_s2",
+          "model": 8,
+          "translation": [-10, 0, -6],
+          "values": { "width": 20, "depth": 3, "seed": 2 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_s3",
+          "model": 8,
+          "translation": [20, 0, -6],
+          "values": { "width": 20, "depth": 3, "seed": 3 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_s4",
+          "model": 8,
+          "translation": [40, 0, -6],
+          "values": { "width": 20, "depth": 3, "seed": 4 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_s5",
+          "model": 8,
+          "translation": [55, 0, -6],
+          "values": { "width": 10, "depth": 3, "seed": 5 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_n0",
+          "model": 8,
+          "translation": [-50, 0, 6],
+          "values": { "width": 20, "depth": 3, "seed": 10 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_n1",
+          "model": 8,
+          "translation": [-30, 0, 6],
+          "values": { "width": 20, "depth": 3, "seed": 11 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_n2",
+          "model": 8,
+          "translation": [-10, 0, 6],
+          "values": { "width": 20, "depth": 3, "seed": 12 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_n3",
+          "model": 8,
+          "translation": [20, 0, 6],
+          "values": { "width": 20, "depth": 3, "seed": 13 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_n4",
+          "model": 8,
+          "translation": [40, 0, 6],
+          "values": { "width": 20, "depth": 3, "seed": 14 }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "footway_n5",
+          "model": 8,
+          "translation": [55, 0, 6],
+          "values": { "width": 10, "depth": 3, "seed": 15 }
+        }
+      }
+    },
+    {
+      "name": "town",
+      "children": [46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 62, 63],
+      "extensions": { "JIG_recipe": { "materials": { "glass": "town_glass" } } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_n0",
+          "model": 4,
+          "translation": [-17, 0, 12],
+          "euler": [0, 180, 0],
+          "values": {
+            "lod": 2,
+            "glow": 0,
+            "brick": [0.102, 0.051, 0.04, 1],
+            "stone": [0.238, 0.225, 0.201, 1],
+            "slate": [0.029, 0.03, 0.033, 1],
+            "wood": [0.065, 0.041, 0.029, 1],
+            "frame": [0.288, 0.272, 0.233, 1],
+            "curtain": [0.086, 0.027, 0.029, 1],
+            "leaf": [0.022, 0.042, 0.029, 1],
+            "houses": 6,
+            "seed": 1
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_n1",
+          "model": 4,
+          "translation": [27, 0, 12],
+          "euler": [0, 180, 0],
+          "values": {
+            "lod": 2,
+            "glow": 0,
+            "brick": [0.102, 0.051, 0.04, 1],
+            "stone": [0.238, 0.225, 0.201, 1],
+            "slate": [0.029, 0.03, 0.033, 1],
+            "wood": [0.065, 0.041, 0.029, 1],
+            "frame": [0.288, 0.272, 0.233, 1],
+            "curtain": [0.086, 0.027, 0.029, 1],
+            "leaf": [0.022, 0.042, 0.029, 1],
+            "houses": 6,
+            "seed": 2
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "institute",
+          "model": 5,
+          "translation": [-46, 0, 12.5],
+          "euler": [0, 180, 0],
+          "values": {
+            "lod": 2,
+            "glow": 0,
+            "brick": [0.093, 0.047, 0.038, 1],
+            "stone": [0.254, 0.241, 0.214, 1],
+            "slate": [0.029, 0.03, 0.033, 1],
+            "wood": [0.065, 0.041, 0.029, 1],
+            "frame": [0.288, 0.272, 0.233, 1],
+            "curtain": [0.056, 0.073, 0.047, 1],
+            "leaf": [0.038, 0.02, 0.016, 1],
+            "paint": [0.022, 0.042, 0.029, 1],
+            "seed": 3
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hotel",
+          "model": 6,
+          "translation": [56, 0, 13.5],
+          "euler": [0, 180, 0],
+          "values": {
+            "lod": 2,
+            "glow": 0,
+            "brick": [0.134, 0.076, 0.059, 1],
+            "stone": [0.262, 0.249, 0.222, 1],
+            "slate": [0.029, 0.03, 0.033, 1],
+            "wood": [0.065, 0.041, 0.029, 1],
+            "frame": [0.288, 0.272, 0.233, 1],
+            "curtain": [0.041, 0.049, 0.089, 1],
+            "leaf": [0.032, 0.019, 0.014, 1],
+            "paint": [0.017, 0.024, 0.037, 1],
+            "width": 24.4,
+            "storeys": 3,
+            "seed": 4
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_s0",
+          "model": 4,
+          "translation": [-17, 0, -42],
+          "euler": [0, 180, 0],
+          "values": {
+            "lod": 2,
+            "glow": 0,
+            "brick": [0.102, 0.051, 0.04, 1],
+            "stone": [0.238, 0.225, 0.201, 1],
+            "slate": [0.029, 0.03, 0.033, 1],
+            "wood": [0.065, 0.041, 0.029, 1],
+            "frame": [0.288, 0.272, 0.233, 1],
+            "curtain": [0.086, 0.027, 0.029, 1],
+            "leaf": [0.022, 0.042, 0.029, 1],
+            "houses": 6,
+            "seed": 7
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_s1",
+          "model": 4,
+          "translation": [27, 0, -42],
+          "euler": [0, 180, 0],
+          "values": {
+            "lod": 2,
+            "glow": 0,
+            "brick": [0.102, 0.051, 0.04, 1],
+            "stone": [0.238, 0.225, 0.201, 1],
+            "slate": [0.029, 0.03, 0.033, 1],
+            "wood": [0.065, 0.041, 0.029, 1],
+            "frame": [0.288, 0.272, 0.233, 1],
+            "curtain": [0.086, 0.027, 0.029, 1],
+            "leaf": [0.022, 0.042, 0.029, 1],
+            "houses": 6,
+            "seed": 8
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tree_0",
+          "model": 12,
+          "translation": [-41, 0.145, 6.4],
+          "values": {
+            "height": 8,
+            "seed": 0,
+            "kind": "plane",
+            "leaf": [0.034, 0.056, 0.029, 1],
+            "bark": [0.075, 0.069, 0.058, 1],
+            "iron": [0.014, 0.019, 0.017, 1]
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tree_1",
+          "model": 12,
+          "translation": [-23, 0.145, 6.4],
+          "values": {
+            "height": 8,
+            "seed": 1,
+            "kind": "lime",
+            "leaf": [0.034, 0.056, 0.029, 1],
+            "bark": [0.075, 0.069, 0.058, 1],
+            "iron": [0.014, 0.019, 0.017, 1]
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tree_2",
+          "model": 12,
+          "translation": [-5, 0.145, 6.4],
+          "values": {
+            "height": 8,
+            "seed": 2,
+            "kind": "plane",
+            "leaf": [0.034, 0.056, 0.029, 1],
+            "bark": [0.075, 0.069, 0.058, 1],
+            "iron": [0.014, 0.019, 0.017, 1]
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tree_3",
+          "model": 12,
+          "translation": [15, 0.145, 6.4],
+          "values": {
+            "height": 8,
+            "seed": 3,
+            "kind": "lime",
+            "leaf": [0.034, 0.056, 0.029, 1],
+            "bark": [0.075, 0.069, 0.058, 1],
+            "iron": [0.014, 0.019, 0.017, 1]
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tree_4",
+          "model": 12,
+          "translation": [33, 0.145, 6.4],
+          "values": {
+            "height": 8,
+            "seed": 4,
+            "kind": "plane",
+            "leaf": [0.034, 0.056, 0.029, 1],
+            "bark": [0.075, 0.069, 0.058, 1],
+            "iron": [0.014, 0.019, 0.017, 1]
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "tree_5",
+          "model": 12,
+          "translation": [51, 0.145, 6.4],
+          "values": {
+            "height": 8,
+            "seed": 5,
+            "kind": "lime",
+            "leaf": [0.034, 0.056, 0.029, 1],
+            "bark": [0.075, 0.069, 0.058, 1],
+            "iron": [0.014, 0.019, 0.017, 1]
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "line_{k}",
+          "repeat": {
+            "index": "k",
+            "each": [{ "zc": -165.95, "len": 268.1 }, { "zc": 154, "len": 292 }]
+          },
+          "translation": [5, 0, "zc"]
+        }
+      },
+      "children": [59, 60, 61]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "ballast_{k}", "mesh": 2, "translation": [0, 0.175, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "rail_{k}.{r}",
+          "repeat": {
+            "index": "r",
+            "each": [{ "rx": -2.9675 }, { "rx": -1.5325 }, { "rx": 1.5325 }, { "rx": 2.9675 }]
+          },
+          "mesh": 3,
+          "translation": ["rx", 0.43, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "line_wall_{k}.{w}",
+          "repeat": { "count": 2, "index": "w" },
+          "mesh": 4,
+          "translation": ["(2 * w - 1) * 7", 0.9, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "street_{s}",
+          "repeat": { "count": 2, "index": "s" },
+          "mesh": 5,
+          "translation": ["(2 * s - 1) * 180", 0.05, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "block_{c}",
+          "repeat": {
+            "count": 196,
+            "index": "c",
+            "vars": { "cx": "27 + 44 * (mod(c, 14) - 7)", "cz": "22 + 44 * (floor(c / 14) - 7)" }
+          },
+          "if": "1 - (abs(cz) < 30) * (abs(cx - 5) < 30) - (cz > 0) * (cz < 30) * (abs(cx - 5) > 30) * (abs(cx - 5) < 70)",
+          "translation": ["cx", 0, "cz"],
+          "euler": [0, "90 * floor(hash(c, 7) * 2)", 0]
+        }
+      },
+      "children": [64, 65]
+    },
+    {
+      "extensions": { "JIG_recipe": { "name": "yard_{c}", "mesh": 12, "translation": [0, 0.03, 0] } }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_{c}.{t}",
+          "repeat": {
+            "count": 2,
+            "index": "t",
+            "vars": {
+              "st": "2 + floor(hash(c, t, 5) * 2)",
+              "h": "3.2 * st",
+              "wall": "hash(c, t, 3)",
+              "roof": "hash(c, t, 4)"
+            }
+          },
+          "translation": [0, 0, "(2 * t - 1) * 10.5"],
+          "euler": [0, "180 * (1 - t)", 0]
+        }
+      },
+      "children": [66, 67, 68, 69, 70, 71, 72]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "walls_red_{c}.{t}",
+          "if": "wall < 0.4",
+          "mesh": 1,
+          "translation": [0, "h / 2", 0],
+          "scale": [1, "h", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "walls_stock_{c}.{t}",
+          "if": "(wall >= 0.4) * (wall < 0.75)",
+          "mesh": 6,
+          "translation": [0, "h / 2", 0],
+          "scale": [1, "h", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "walls_stucco_{c}.{t}",
+          "if": "wall >= 0.75",
+          "mesh": 7,
+          "translation": [0, "h / 2", 0],
+          "scale": [1, "h", 1]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_slate_{c}.{t}",
+          "if": "roof < 0.7",
+          "mesh": 8,
+          "translation": [0, "h", 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof_dark_{c}.{t}",
+          "if": "roof >= 0.7",
+          "mesh": 9,
+          "translation": [0, "h", 0],
+          "euler": [0, 90, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "windows_{c}.{t}.{s}",
+          "repeat": { "count": "st", "index": "s" },
+          "mesh": 10,
+          "translation": [0, "1.75 + 3.2 * s", 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimneys_{c}.{t}",
+          "mesh": 11,
+          "translation": [0, "h + 3", 0],
+          "euler": [90, 0, 0]
+        }
+      }
+    }
+  ]
+}
