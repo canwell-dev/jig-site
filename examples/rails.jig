@@ -1,0 +1,112 @@
+{
+  "asset": { "version": "2.0" },
+  "extensionsUsed": ["JIG_recipe"],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "track": {
+          "type": "points",
+          "default": [[0, 0, 0], [0, 0, -6], [3, 0, -12], [9, 0, -15]],
+          "label": "Track",
+          "doc": "The rails' centre line; a host may draw it (a Godot Path3D)."
+        },
+        "gauge": {
+          "default": 1.435,
+          "min": 0.6,
+          "max": 1.7,
+          "unit": "m",
+          "doc": "Between the rails' inner faces."
+        },
+        "spacing": {
+          "default": 0.65,
+          "min": 0.4,
+          "max": 1.2,
+          "unit": "m",
+          "label": "Sleeper spacing"
+        }
+      },
+      "vars": {
+        "// rail": "a flat-bottom rail, 150 mm base, 70 mm head, its foot on the sleepers' top",
+        "rail_u": "gauge / 2 + 0.035",
+        "top": 0.08
+      },
+      "meshes": [
+        {
+          "name": "rail left",
+          "loft": {
+            "path": "track",
+            "angle": 3,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["rail_u - 0.075", "top"],
+                  ["rail_u + 0.075", "top"],
+                  ["rail_u + 0.075", "top + 0.012"],
+                  ["rail_u + 0.008", "top + 0.03"],
+                  ["rail_u + 0.008", "top + 0.13"],
+                  ["rail_u + 0.035", "top + 0.135"],
+                  ["rail_u + 0.035", "top + 0.172"],
+                  ["rail_u - 0.035", "top + 0.172"],
+                  ["rail_u - 0.035", "top + 0.135"],
+                  ["rail_u - 0.008", "top + 0.13"],
+                  ["rail_u - 0.008", "top + 0.03"],
+                  ["rail_u - 0.075", "top + 0.012"]
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "rail right",
+          "loft": {
+            "path": "track",
+            "angle": 3,
+            "sections": [
+              {
+                "t": 0,
+                "points": [
+                  ["-rail_u - 0.075", "top"],
+                  ["-rail_u + 0.075", "top"],
+                  ["-rail_u + 0.075", "top + 0.012"],
+                  ["-rail_u + 0.008", "top + 0.03"],
+                  ["-rail_u + 0.008", "top + 0.13"],
+                  ["-rail_u + 0.035", "top + 0.135"],
+                  ["-rail_u + 0.035", "top + 0.172"],
+                  ["-rail_u - 0.035", "top + 0.172"],
+                  ["-rail_u - 0.035", "top + 0.135"],
+                  ["-rail_u - 0.008", "top + 0.13"],
+                  ["-rail_u - 0.008", "top + 0.03"],
+                  ["-rail_u - 0.075", "top + 0.012"]
+                ]
+              }
+            ]
+          }
+        },
+        { "name": "sleeper", "box": { "size": ["gauge + 1.1", 0.16, 0.25] } }
+      ],
+      "baked_values": {
+        "track": [[0, 0, 0], [0, 0, -6], [3, 0, -12], [9, 0, -15]],
+        "gauge": 1.435,
+        "spacing": 0.65
+      }
+    }
+  },
+  "scene": 0,
+  "scenes": [{ "nodes": [0, 1, 2] }],
+  "nodes": [
+    { "name": "rail left", "extensions": { "JIG_recipe": { "mesh": 0 } } },
+    { "name": "rail right", "extensions": { "JIG_recipe": { "mesh": 1 } } },
+    {
+      "name": "sleeper {i}",
+      "extensions": {
+        "JIG_recipe": {
+          "mesh": 2,
+          "repeat": { "count": "floor(path_length(track) / spacing)", "index": "i" },
+          "on": { "mesh": 0, "d": "(i + 0.5) * spacing" }
+        }
+      }
+    }
+  ]
+}

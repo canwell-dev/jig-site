@@ -1,7 +1,7 @@
 // JIG 0.1 reader and baker. Pure: a glTF document with the JIG_recipe extension + parameter values in, a plain
 // shape description (read) or the baked glTF (bake) out. No three.js here.
 
-import * as JM from './jmath.js?v=b4edaf5'; // D-357: the same bits in every engine
+import * as JM from './jmath.js?v=cd37a62'; // D-357: the same bits in every engine
 export const VERSION = '0.1';
 export const EXT = 'JIG_recipe';
 export const UNITS = ['m', 'deg', '%', 's']; // draft f25: a value is stored in its unit; % is a 0..1 fraction shown as 0..100
@@ -41,7 +41,7 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     const at = `${rat}/params/${name}`;
     need(/^[a-z_][a-z0-9_]*$/.test(name), at, 'name must be lower_snake_case');
     need(isObj(p), at, 'must be an object');
-    need(p.type === undefined || ['int', 'bool', 'color', 'choice'].includes(p.type), `${at}/type`, 'must be "int", "bool", "color" or "choice" (leave it out for a number)');
+    need(p.type === undefined || ['int', 'bool', 'color', 'choice', 'points'].includes(p.type), `${at}/type`, 'must be "int", "bool", "color", "choice" or "points" (leave it out for a number)');
     need(p.doc === undefined || typeof p.doc === 'string', `${at}/doc`, 'must be a string'); // draft f25: hints, no effect on the model
     for (const k of ['label', 'group']) need(p[k] === undefined || (typeof p[k] === 'string' && p[k].trim() !== ''), `${at}/${k}`, 'must be a non-empty string'); // draft f54 (D-307, D-309)
     need(p.live === undefined || p.live === true, `${at}/live`, 'must be true, or left out'); // draft f26 (D-131): checked below
@@ -54,6 +54,15 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
       const v = values[name] ?? baked?.[name] ?? p.default;
       need(p.options.includes(v), `${rat}/params/${name}`, `value must be one of ${JSON.stringify(p.options)}, is ${JSON.stringify(v)}`);
       params[name] = { ...p, value: v };
+      continue;
+    }
+    if (p.type === 'points') { // draft f97: a path a host draws; live only while no mesh reads it (D-620, checked by the split)
+      only(p, ['type', 'default', 'doc', 'label', 'group', 'live'], at);
+      need(isPoints(p.default), `${at}/default`, POINTS);
+      if (baked) need(isPoints(baked[name]), `${rat}/baked_values/${name}`, `${POINTS} (baked_values holds every parameter)`);
+      const v = values[name] ?? baked?.[name] ?? p.default;
+      need(isPoints(v), `${rat}/params/${name}`, `value ${POINTS}, is ${JSON.stringify(v)}`);
+      params[name] = { ...p, value: v.map((q) => [...q]) };
       continue;
     }
     if (p.type === 'color') { // draft f6: linear [r, g, b, a] in 0..1, as glTF's baseColorFactor; a vec4 in expressions (D-91)
@@ -111,13 +120,13 @@ export function read(doc, values = {}, { files = {}, stack = [], rest = false, m
     for (const [k, v] of Object.entries(set)) {
       const p = params[k];
       need(p !== undefined, `${at}/${k}`, 'is not a parameter');
-      need(p.type === 'bool' ? typeof v === 'boolean' : p.type === 'color' ? isColor(v) : p.type === 'choice' ? p.options.includes(v) : typeof v === 'number', `${at}/${k}`,
-        p.type === 'bool' ? 'must be true or false' : p.type === 'color' ? 'must be a color: linear [r, g, b, a], numbers 0..1' : p.type === 'choice' ? `must be one of ${JSON.stringify(p.options)}` : 'must be a number');
+      need(p.type === 'bool' ? typeof v === 'boolean' : p.type === 'color' ? isColor(v) : p.type === 'choice' ? p.options.includes(v) : p.type === 'points' ? isPoints(v) : typeof v === 'number', `${at}/${k}`,
+        p.type === 'bool' ? 'must be true or false' : p.type === 'color' ? 'must be a color: linear [r, g, b, a], numbers 0..1' : p.type === 'choice' ? `must be one of ${JSON.stringify(p.options)}` : p.type === 'points' ? POINTS : 'must be a number');
     }
     sets[name] = set;
   }
   need(r.baked_set === undefined || Object.hasOwn(sets, r.baked_set), `${rat}/baked_set`, 'must name a set');
-  const scope = Object.fromEntries(Object.entries(params).map(([k, p]) => [k, p.type === 'color' ? [...p.value] : p.type === 'choice' ? p.options.indexOf(p.value) : +p.value]));
+  const scope = Object.fromEntries(Object.entries(params).map(([k, p]) => [k, p.type === 'color' ? [...p.value] : p.type === 'choice' ? p.options.indexOf(p.value) : p.type === 'points' ? p.value : +p.value]));
   const choices = Object.entries(params).filter(([, p]) => p.type === 'choice').map(([k, p]) => [k, p.options]);
   if (choices.length) scope[CHOICES] = Object.fromEntries(choices); // draft f24 (D-115): for `opening == 'window'`
 
@@ -1288,6 +1297,11 @@ function valuesOf(m, values, s, at) {
     const kat = `${at}/${k}`;
     need(isObj(ps) && Object.hasOwn(ps, k), kat, `is not a parameter of ${m.label}`);
     if (ps[k]?.type === 'color') { vals[k] = color(e, 4, s, kat); continue; } // a color expression or linear channels (D-78, D-91)
+    if (ps[k]?.type === 'points') { // draft f97: points, or the name of a points parameter here
+      const pv = typeof e === 'string' && e in s ? s[e] : e;
+      need(isPoints(pv), kat, typeof e === 'string' ? `"${e}" is not a points parameter; ${POINTS} or a points parameter's name` : POINTS);
+      vals[k] = pv; continue;
+    }
     const opts = ps[k]?.type === 'choice' && Array.isArray(ps[k].options) ? ps[k].options : null;
     if (opts?.includes(e)) { vals[k] = e; continue; } // draft f21: an option by name, or an expression giving its index
     if (typeof s[e] === 'string') { // draft f23 (D-112): a row's text names the option
@@ -4384,6 +4398,10 @@ function expanded(x, scope, at) {
 function pathOf(items, closed, scope0, at, end) {
   const path = [], radius = [], from = [], arcs = []; // from: the item each point came from, for errors
   let curved = false;
+  if (typeof items === 'string') { // draft f97: a points parameter's name stands for its points
+    need(items in scope0 && isPointsValue(scope0[items]), at, `"${items}" is not a points parameter; a path is a list of points or a points parameter's name`);
+    items = scope0[items];
+  }
   expanded(items, scope0, at).forEach(({ p, scope, at: pat }) => {
     if (isObj(p)) {
       curved = true;
@@ -6132,6 +6150,13 @@ function callBuiltin(src, scope, name, f, args) {
   if (name === 'hash' && args.some(Array.isArray)) throw new Error(`"${src}": hash takes numbers, not a color (vec4)`); // D-95: scalars only
   return name === 'vec4' || name === 'hash' ? f(...args) : each(f, args);
 }
+// Draft f97: a points parameter in a scope, its value refused by expressions, path_length(p) its curve's length in metres
+const isPointsValue = (v) => Array.isArray(v) && Array.isArray(v[0]);
+const pointsRefused = (src, t) => `"${src}": "${t}" is a points parameter: only a path takes it, as "path": "${t}"`;
+function pathLength(src, scope, p) {
+  try { const pr = pathOf(scope[p], false, scope, ''); return curveLength(loftCurve({ ...pr, closed: false })); }
+  catch (e) { throw new Error(`"${src}": path_length(${p}): ${e.message}`); }
+}
 // D-212: name(p), a choice parameter's option name
 function optionName(src, scope, p) {
   if (!scope[CHOICES]?.[p]) throw new Error(`"${src}": name takes a choice parameter`);
@@ -6185,6 +6210,7 @@ function interpret(src, scope) {
       if (peek() === '(') return call(t);
       if (Object.hasOwn(CONSTS, t)) return CONSTS[t]; // D-154: names are lower_snake_case, so these never clash
       if (!(t in scope)) throw new Error(`"${src}": unknown name "${t}"`);
+      if (isPointsValue(scope[t])) throw new Error(pointsRefused(src, t)); // draft f97
       return scope[t]; // a row's text is a string (D-112)
     }
     throw new Error(`"${src}": unexpected "${t}"`);
@@ -6202,6 +6228,7 @@ function interpret(src, scope) {
     if (!f) throw new Error(`"${src}": unknown function "${name}"`);
     take(); // (
     if (name === 'name') { const p = take(); if (!scope[CHOICES]?.[p] || take() !== ')') throw new Error(`"${src}": name takes a choice parameter`); return optionName(src, scope, p); }
+    if (name === 'path_length') { const p = take(); if (p === undefined || !(p in scope) || !isPointsValue(scope[p]) || take() !== ')') throw new Error(`"${src}": path_length takes a points parameter`); return pathLength(src, scope, p); }
     return callBuiltin(src, scope, name, f, args(name));
   };
   const product = () => { let v = atom(); while (peek() === '*' || peek() === '/') { const o = take(); v = each(ARITH[o], noText(src, [v, atom()], o)); } return v; };
@@ -6251,7 +6278,7 @@ function compileExpression(src) {
     if (/^[a-z_]/i.test(t)) {
       if (peek() === '(') return call(t);
       if (Object.hasOwn(CONSTS, t)) { const c = CONSTS[t]; return () => c; }
-      return (s) => { if (!(t in s)) throw new Error(`"${src}": unknown name "${t}"`); return s[t]; };
+      return (s) => { if (!(t in s)) throw new Error(`"${src}": unknown name "${t}"`); if (isPointsValue(s[t])) throw new Error(pointsRefused(src, t)); return s[t]; };
     }
     return fail();
   };
@@ -6261,6 +6288,11 @@ function compileExpression(src) {
       const p = take();
       if (take() !== ')') fail();
       return (s) => optionName(src, s, p);
+    }
+    if (name === 'path_length') { // draft f97
+      const p = take();
+      if (p === undefined || take() !== ')') fail();
+      return (s) => { if (!(p in s) || !isPointsValue(s[p])) throw new Error(`"${src}": path_length takes a points parameter`); return pathLength(src, s, p); };
     }
     const as = [];
     if (peek() !== ')') do as.push(compare()); while (peek() === ',' && take());
@@ -6479,7 +6511,7 @@ const FUNCS = {
   radians: (d) => (d * Math.PI) / 180, degrees: (r) => (r * 180) / Math.PI,
   vec4: (r, g, b, a) => clamp01([r, g, b, a]), // D-91: a color, linear RGBA, clamped
   round: (x) => Math.sign(x) * Math.round(Math.abs(x)) + 0, // D-210: half away from zero; + 0 turns -0 into 0
-  pick: () => {}, name: () => {}, hit: () => {}, distance: () => {}, bound: () => {}, // D-210, D-212, draft f43, f83: worked out in evaluate's call
+  pick: () => {}, name: () => {}, path_length: () => {}, hit: () => {}, distance: () => {}, bound: () => {}, // D-210, D-212, draft f43, f83: worked out in evaluate's call
   roman: (n) => [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
     .reduce((s, [v, l]) => { for (; n >= v; n -= v) s += l; return s; }, ''), // D-212
   hash: (x, y, z) => (y === undefined ? pcg(u32(x)) : pcg3d(u32(x), u32(y), u32(z ?? 0))) / 2 ** 32, // D-95
@@ -6616,6 +6648,9 @@ const textureSlots = (mat) => Object.entries(TEXTURE_SLOTS)
   .map(([k, place]) => (place === 'pbr' ? mat?.pbrMetallicRoughness?.[k] : mat?.[k]))
   .filter((slot) => isObj(slot) && Number.isInteger(slot.index));
 // A color value: linear [r, g, b, a], numbers 0..1, as glTF's baseColorFactor and Blender's color sockets.
+// draft f97: a points parameter's value, [[x, y, z], ...], at least 2 points of finite numbers
+const isPoints = (v) => Array.isArray(v) && v.length >= 2 && v.every((q) => Array.isArray(q) && q.length === 3 && q.every((x) => typeof x === 'number' && Number.isFinite(x)));
+const POINTS = 'must be a list of at least 2 points [x, y, z]';
 const isColor = (c) => Array.isArray(c) && c.length === 4 && c.every((x) => typeof x === 'number' && x >= 0 && x <= 1);
 // A recipe slot that sets core slot k: euler sets rotation.
 const twin = (x, k) => x[k] ?? (k === 'rotation' ? x.euler : undefined) ?? (k === 'translation' || k === 'rotation' ? x.on : undefined)

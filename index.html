@@ -300,13 +300,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { read, bake, strip, slots, stringify, geometry, materialGroups, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=b4edaf5';
+import { read, bake, strip, slots, stringify, geometry, materialGroups, tangents, loftCurve, loftFrame, curveLength, outline, turn, sectionAt, loftDomeBase, joinUri, mul, localClip, loadFiles, imageData, solveFor, profileLine, evaluate as evalExpr, EXT, VERSION, VRM_BONES, VRM_REQUIRED } from './jig.js?v=cd37a62';
 
 // ---------- document state ----------
 // The editor holds the recipe without the bake's cache (strip); Save writes it, Bake writes it with a fresh cache.
-const examples = { box: 'examples/box.jig?v=b4edaf5', loft: 'examples/loft.jig?v=b4edaf5', bench: 'examples/bench.jig?v=b4edaf5',
-  finger: 'examples/finger.jig?v=b4edaf5', hand: 'examples/hand.jig?v=b4edaf5', passenger: 'examples/passenger.jig?v=b4edaf5', head: 'examples/head.jig?v=b4edaf5', bakker: 'examples/bakker.jig?v=b4edaf5',
-  platform: 'examples/tour/platform.jig?v=b4edaf5', kiosk: 'examples/tour/kiosk.jig?v=b4edaf5', signal: 'examples/tour/signal.jig?v=b4edaf5', porter: 'examples/tour/figure.jig?v=b4edaf5', shapes: 'examples/tour/shapes.jig?v=b4edaf5', library: 'examples/tour/library.jig?v=b4edaf5' }; // the feature tour (tools/make_tour.mjs)
+const examples = { box: 'examples/box.jig?v=cd37a62', loft: 'examples/loft.jig?v=cd37a62', rails: 'examples/rails.jig?v=cd37a62', bench: 'examples/bench.jig?v=cd37a62',
+  finger: 'examples/finger.jig?v=cd37a62', hand: 'examples/hand.jig?v=cd37a62', passenger: 'examples/passenger.jig?v=cd37a62', head: 'examples/head.jig?v=cd37a62', bakker: 'examples/bakker.jig?v=cd37a62',
+  platform: 'examples/tour/platform.jig?v=cd37a62', kiosk: 'examples/tour/kiosk.jig?v=cd37a62', signal: 'examples/tour/signal.jig?v=cd37a62', porter: 'examples/tour/figure.jig?v=cd37a62', shapes: 'examples/tour/shapes.jig?v=cd37a62', library: 'examples/tour/library.jig?v=cd37a62' }; // the feature tour (tools/make_tour.mjs)
 // The clean model: the smallest valid document (meshes may not be empty), one unit box.
 const clean = { asset: { version: '2.0' }, extensionsUsed: [EXT], extensions: { [EXT]: { version: VERSION, meshes: [{ box: { size: [1, 1, 1] } }] } },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ extensions: { [EXT]: { mesh: 0 } } }] };
@@ -345,7 +345,8 @@ const editable = (i) => (meshOf(i) !== undefined && !!R().meshes?.[meshOf(i)] &&
 const limited = (i) => ['turn', 'slide'].some((k) => out?.physics?.bodies.find((b) => b.node === i)?.joint?.[k].some(Array.isArray)); // a joint with a limit to drag (not fixed, not free)
 const hasHandles = (i) => { const x = doc.nodes[i]?.extensions?.[EXT]; return !!(x && (x.clearance || x.opening || x.support || x.use?.seat || (x.joint && limited(i)))); };
 // A path of plain points only: a click adds a point to it (with arcs, spirals or corner radii, pathGrips drags their parts).
-const plainPath = (l) => l?.path.every((p) => Array.isArray(p) && p.length === 3);
+const plainPath = (l) => Array.isArray(l?.path) && l.path.every((p) => Array.isArray(p) && p.length === 3);
+const namedPath = (l) => typeof l?.path === 'string'; // draft f97: a points parameter's name; a host sets its points
 const X = (i) => ((doc.nodes[i].extensions ??= {})[EXT] ??= {});
 const DEFAULTS = { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
 const nodeSrc = (i, slot) => doc.nodes[i]?.extensions?.[EXT]?.[slot] ?? doc.nodes[i]?.[slot] ?? DEFAULTS[slot];
@@ -592,7 +593,7 @@ const PLACE_COLORS = { use: 0x2f9e44, movement: 0xe8590c, access: 0x1c7ed6, main
 const people = new Map();
 function person(pose) {
   if (!people.has(pose)) people.set(pose, busy((async () => {
-    const url = new URL('examples/passenger.jig?v=b4edaf5', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
+    const url = new URL('examples/passenger.jig?v=cd37a62', location.href), gd = JSON.parse(await (await fetch(url)).text()), ps = gd.extensions[EXT].params ?? {};
     const o = read(gd, ps.pose?.options?.includes(pose) ? { pose } : ps[pose] ? { [pose]: 1 } : {}, { files: await loadFiles(gd, async (f, bin) => { const r = await fetch(new URL(f, url)); return bin ? r.arrayBuffer() : r.text(); }) });
     const hipsNode = o.character?.roles.find((r) => r.role === 'hips')?.node;
     let hips = [0, 0, 0];
@@ -1049,6 +1050,7 @@ function pathEval(l) {
   return { ev, pts, corner, arc };
 }
 function pathGrips(l) {
+  if (namedPath(l)) return []; // its points are a parameter's value, not the document's
   const { ev, pts, corner, arc } = pathEval(l), grips = [];
   l.path.forEach((it, j) => {
     if (Array.isArray(it)) {
@@ -2002,7 +2004,7 @@ function loftProps(l, om) {
     row('Wall', optField('thickness', l, 'thickness', 'Wall thickness', undefined, 'solid')),
     el('small', { textContent: 'Wall: a thickness makes a hollow shell; it needs an end with cap none.' }));
   const enter = (s) => { mode = 'edit'; sel = { node: i, ...s }; update(); };
-  const path = sec(h3(`Path · ${l.path.length} ${plainPath(l) ? 'points' : 'items'}`), ...pathRows(l, om, enter),
+  const path = namedPath(l) ? sec(h3(`Path · the points parameter ${l.path}`), el('small', { textContent: 'A host sets its points (a Godot Path3D); edit them in the JSON.' })) : sec(h3(`Path · ${l.path.length} ${plainPath(l) ? 'points' : 'items'}`), ...pathRows(l, om, enter),
     el('div', { className: 'acts' }, btn('+ Arc', () => addArc(l), 'An arc of a quarter turn on from the last point, in the xy plane'),
       !l.path.some((it) => !Array.isArray(it)) && btn('Round corners', () => roundCorners(l), 'A corner radius on every point where the path turns') || ''));
   const sections = sec(h3(`Sections · ${l.sections.length}`, el('span', { className: 'grow' })),
@@ -2586,6 +2588,10 @@ function params() {
         return [nameIn('params', k), box(`p-val-${k}`, `${k} value`, now, (v) => { values[k] = v; live(); }), sliderOut[k],
           Object.assign(box(`p-default-${k}`, `${k} default`, p.default, (v) => { p.default = v; commit(); }), { className: 'wide' }), el('span', { className: 'wide' }), el('span', { className: 'wide' }), del('params', k)];
       }
+      if (p.type === 'points') { // draft f97: a host draws it (a Godot Path3D). shortcut: no point editor here; edit the JSON
+        sliderOut[k] = el('output', { textContent: Array.isArray(now) ? `${now.length} points` : '' });
+        return [nameIn('params', k), el('span', { textContent: 'points: edit the JSON' }), sliderOut[k], el('span', { className: 'wide' }), el('span', { className: 'wide' }), el('span', { className: 'wide' }), del('params', k)];
+      }
       if (p.type === 'choice' && Array.isArray(p.options)) { // draft f21: a list to try, a list for the default; options edited in the JSON
         const pick = (id, label, v, on) => { const e = el('select', { id, className: 'f', onchange: (ev) => on(ev.target.value) }, ...p.options.map((o) => el('option', { value: o, textContent: o, selected: o === v }))); e.setAttribute('aria-label', label); return e; };
         sliderOut[k] = el('output', { textContent: String(now) });
@@ -3106,7 +3112,7 @@ if (panels) {
       else if (err) console.error(`Error panels ${name} handles ${i}: a drag in place broke the document: ${err}`);
       else console.log(`panels ${name} handles ${i}: ${itemEdit.grips.length} grips, ${JSON.stringify(Object.fromEntries(['clearance', 'opening', 'support', 'joint'].filter((k) => X(i)[k]).map((k) => [k, X(i)[k]])))}`);
     });
-    for (let i = 0; i < (doc.nodes?.length ?? 0); i++) if (loftOf(i) && (!plainPath(loftOf(i)) || JSON.stringify(loftOf(i).caps ?? '').includes('dome')) && out.instances.some((x) => x.node === i && !x.model)) step(`path ${i}`, () => { // GAPS editor 1, 2
+    for (let i = 0; i < (doc.nodes?.length ?? 0); i++) if (loftOf(i) && !namedPath(loftOf(i)) && (!plainPath(loftOf(i)) || JSON.stringify(loftOf(i).caps ?? '').includes('dome')) && out.instances.some((x) => x.node === i && !x.model)) step(`path ${i}`, () => { // GAPS editor 1, 2
       mode = 'edit'; editTool = 'path'; sel = { node: i }; update();
       for (const g of edit?.grips ?? []) { sel = { node: i, grip: g.grip }; update(); proxy.position.copy(g.p); onGizmo(); }
       if (!edit?.grips?.length) console.error(`Error panels ${name} path ${i}: no grips drawn`);
