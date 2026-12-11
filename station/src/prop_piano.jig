@@ -636,7 +636,7 @@
       "name": "flame",
       "extensions": {
         "JIG_recipe": {
-          "repeat": { "count": "candles_lit", "index": "lit" },
+          "visible": "candles_lit",
           "mesh": 13,
           "translation": [0, 0.116, 0],
           "light": { "from": { "uri": "mat_station.jig", "light": "candle" } }

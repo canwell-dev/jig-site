@@ -1,0 +1,1103 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "extensionsUsed": [
+    "JIG_recipe"
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "highlight": {
+          "type": "choice",
+          "options": [
+            "all",
+            "high_street",
+            "terraces",
+            "quay"
+          ],
+          "default": "high_street",
+          "live": true,
+          "group": "View",
+          "doc": "The quarter shown in full colour; the rest is muted. all: nothing muted."
+        },
+        "muted": {
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "group": "View",
+          "doc": "How far the quarters not highlighted are greyed and darkened."
+        },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "group": "State",
+          "doc": "Lamplight in the windows (dusk)."
+        }
+      },
+      "functions": {
+        "lum": {
+          "args": [
+            "c"
+          ],
+          "return": "c.r * 0.3 + c.g * 0.59 + c.b * 0.11"
+        },
+        "mute": {
+          "args": [
+            "c",
+            "m"
+          ],
+          "doc": "c greyed and darkened toward a blue-grey haze by m",
+          "return": "mix(c, vec4(0.55 * lum(c) + 0.025, 0.55 * lum(c) + 0.028, 0.55 * lum(c) + 0.036, 1), m * 0.85)"
+        }
+      },
+      "vars": {
+        "// layout": "an 1850s town quarter, ~300 m across: a high street of shops along x that bends 60° north (radius 60 m) and runs on out of town as a macadam road; a terrace street north of it, joined by a cobbled lane; warehouses on a quay road along the river to the south, an earth track on east. Every building is a cheap bld_city_* (dashed-band windows); every road one kit_street along its curve",
+        "m_hs": "muted * (highlight != 'all') * (highlight != 'high_street')",
+        "m_tr": "muted * (highlight != 'all') * (highlight != 'terraces')",
+        "m_qy": "muted * (highlight != 'all') * (highlight != 'quay')",
+        "m_all": "muted * (highlight != 'all')"
+      },
+      "floor": 0,
+      "models": [
+        {
+          "uri": "bld_city_shop.jig"
+        },
+        {
+          "uri": "bld_city_terrace.jig"
+        },
+        {
+          "uri": "bld_city_warehouse.jig"
+        },
+        {
+          "uri": "kit_street.jig"
+        }
+      ],
+      "meshes": [
+        {
+          "// 0 ground": "the town ground, top just under the roads",
+          "box": {
+            "size": [
+              400,
+              0.4,
+              190.5
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 river": "",
+          "box": {
+            "size": [
+              400,
+              0.4,
+              100
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 2 quay wall": "",
+          "box": {
+            "size": [
+              400,
+              2.2,
+              1
+            ]
+          },
+          "material": 2
+        }
+      ]
+    }
+  },
+  "materials": [
+    {
+      "name": "ground",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "mute(vec4(0.2, 0.24, 0.12, 1), m_all)",
+            "density": 1600
+          }
+        }
+      }
+    },
+    {
+      "name": "river",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "water"
+          },
+          "values": {
+            "paint": "mute(vec4(0.05, 0.12, 0.16, 1), m_qy)",
+            "clear": 0,
+            "glow": 0,
+            "light_color": [
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "quay_wall",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "mute(vec4(0.5, 0.46, 0.4, 1), m_qy)",
+            "density": 2500
+          }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "scn_city_1850_scene"
+        }
+      },
+      "children": [
+        1,
+        2,
+        3,
+        4,
+        13,
+        18
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "ground",
+          "mesh": 0,
+          "translation": [
+            0,
+            -0.22,
+            -49.75
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "river",
+          "mesh": 1,
+          "translation": [
+            0,
+            -1.3,
+            96
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "quay_wall",
+          "mesh": 2,
+          "translation": [
+            0,
+            -1.1,
+            46
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "high_street"
+        }
+      },
+      "children": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "high_street_west",
+          "model": 3,
+          "translation": [
+            -90,
+            0,
+            0
+          ],
+          "euler": [
+            0,
+            0,
+            0
+          ],
+          "values": {
+            "kind": "street",
+            "end_x": 90,
+            "width": 8,
+            "footway": 2.6,
+            "muted": "m_hs"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "high_street_bend",
+          "model": 3,
+          "translation": [
+            0,
+            0,
+            0
+          ],
+          "euler": [
+            0,
+            0,
+            0
+          ],
+          "values": {
+            "kind": "street",
+            "end_x": 51.96,
+            "end_z": -30,
+            "turn": 60,
+            "width": 8,
+            "footway": 2.6,
+            "seed": 1,
+            "muted": "m_hs"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "high_street_east",
+          "model": 3,
+          "translation": [
+            51.96,
+            0,
+            -30
+          ],
+          "euler": [
+            0,
+            60,
+            0
+          ],
+          "values": {
+            "kind": "street",
+            "end_x": 50,
+            "width": 8,
+            "footway": 2.6,
+            "seed": 2,
+            "muted": "m_hs"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "road_out",
+          "model": 3,
+          "translation": [
+            76.96,
+            0,
+            -73.3
+          ],
+          "euler": [
+            0,
+            60,
+            0
+          ],
+          "values": {
+            "kind": "road",
+            "end_x": 70,
+            "end_z": 20,
+            "turn": -30,
+            "width": 6,
+            "verge": 1.5,
+            "muted": "m_hs"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_n_{b}",
+          "repeat": {
+            "index": "b",
+            "each": [
+              {
+                "bx": -82.5,
+                "bz": -12,
+                "bw": 11,
+                "bs": 2,
+                "bsd": 0,
+                "be": 0
+              },
+              {
+                "bx": -73,
+                "bz": -12,
+                "bw": 8,
+                "bs": 3,
+                "bsd": 1,
+                "be": 0
+              },
+              {
+                "bx": -62.5,
+                "bz": -12,
+                "bw": 13,
+                "bs": 4,
+                "bsd": 2,
+                "be": 0
+              },
+              {
+                "bx": -37.5,
+                "bz": -12,
+                "bw": 9,
+                "bs": 2,
+                "bsd": 3,
+                "be": 0
+              },
+              {
+                "bx": -27,
+                "bz": -12,
+                "bw": 12,
+                "bs": 3,
+                "bsd": 4,
+                "be": 0
+              },
+              {
+                "bx": -16,
+                "bz": -12,
+                "bw": 10,
+                "bs": 4,
+                "bsd": 5,
+                "be": 0
+              }
+            ]
+          },
+          "model": 0,
+          "translation": [
+            "bx",
+            0,
+            "bz"
+          ],
+          "euler": [
+            0,
+            "be",
+            0
+          ],
+          "values": {
+            "width": "bw",
+            "storeys": "bs",
+            "seed": "bsd",
+            "muted": "m_hs",
+            "glow": "glow"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_s_{b}",
+          "repeat": {
+            "index": "b",
+            "each": [
+              {
+                "bx": -82,
+                "bz": 12,
+                "bw": 12,
+                "bs": 3,
+                "bsd": 20,
+                "be": 180
+              },
+              {
+                "bx": -71.5,
+                "bz": 12,
+                "bw": 9,
+                "bs": 4,
+                "bsd": 21,
+                "be": 180
+              },
+              {
+                "bx": -62,
+                "bz": 12,
+                "bw": 10,
+                "bs": 2,
+                "bsd": 22,
+                "be": 180
+              },
+              {
+                "bx": -50,
+                "bz": 12,
+                "bw": 14,
+                "bs": 3,
+                "bsd": 23,
+                "be": 180
+              },
+              {
+                "bx": -39,
+                "bz": 12,
+                "bw": 8,
+                "bs": 4,
+                "bsd": 24,
+                "be": 180
+              },
+              {
+                "bx": -29.5,
+                "bz": 12,
+                "bw": 11,
+                "bs": 2,
+                "bsd": 25,
+                "be": 180
+              },
+              {
+                "bx": -18,
+                "bz": 12,
+                "bw": 12,
+                "bs": 3,
+                "bsd": 26,
+                "be": 180
+              },
+              {
+                "bx": -7.5,
+                "bz": 12,
+                "bw": 9,
+                "bs": 4,
+                "bsd": 27,
+                "be": 180
+              }
+            ]
+          },
+          "model": 0,
+          "translation": [
+            "bx",
+            0,
+            "bz"
+          ],
+          "euler": [
+            0,
+            "be",
+            0
+          ],
+          "values": {
+            "width": "bw",
+            "storeys": "bs",
+            "seed": "bsd",
+            "muted": "m_hs",
+            "glow": "glow"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_bend_{b}",
+          "repeat": {
+            "index": "b",
+            "each": [
+              {
+                "bx": 6.28,
+                "bz": 11.73,
+                "bw": 11.5,
+                "bs": 2,
+                "bsd": 40,
+                "be": 185
+              },
+              {
+                "bx": 4.18,
+                "bz": -12.18,
+                "bw": 8,
+                "bs": 4,
+                "bsd": 50,
+                "be": 5
+              },
+              {
+                "bx": 18.63,
+                "bz": 9.55,
+                "bw": 11.5,
+                "bs": 3,
+                "bsd": 41,
+                "be": 195
+              },
+              {
+                "bx": 12.42,
+                "bz": -13.64,
+                "bw": 8,
+                "bs": 2,
+                "bsd": 51,
+                "be": 15
+              },
+              {
+                "bx": 30.43,
+                "bz": 5.25,
+                "bw": 11.5,
+                "bs": 4,
+                "bsd": 42,
+                "be": 205
+              },
+              {
+                "bx": 20.29,
+                "bz": -16.5,
+                "bw": 8,
+                "bs": 3,
+                "bsd": 52,
+                "be": 25
+              },
+              {
+                "bx": 41.3,
+                "bz": -1.02,
+                "bw": 11.5,
+                "bs": 2,
+                "bsd": 43,
+                "be": 215
+              },
+              {
+                "bx": 27.53,
+                "bz": -20.68,
+                "bw": 8,
+                "bs": 4,
+                "bsd": 53,
+                "be": 35
+              },
+              {
+                "bx": 50.91,
+                "bz": -9.09,
+                "bw": 11.5,
+                "bs": 3,
+                "bsd": 44,
+                "be": 225
+              },
+              {
+                "bx": 33.94,
+                "bz": -26.06,
+                "bw": 8,
+                "bs": 2,
+                "bsd": 54,
+                "be": 45
+              },
+              {
+                "bx": 58.98,
+                "bz": -18.7,
+                "bw": 11.5,
+                "bs": 4,
+                "bsd": 45,
+                "be": 235
+              },
+              {
+                "bx": 39.32,
+                "bz": -32.47,
+                "bw": 8,
+                "bs": 3,
+                "bsd": 55,
+                "be": 55
+              }
+            ]
+          },
+          "model": 0,
+          "translation": [
+            "bx",
+            0,
+            "bz"
+          ],
+          "euler": [
+            0,
+            "be",
+            0
+          ],
+          "values": {
+            "width": "bw",
+            "storeys": "bs",
+            "seed": "bsd",
+            "muted": "m_hs",
+            "glow": "glow",
+            "depth": 10
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_east_{b}",
+          "repeat": {
+            "index": "b",
+            "each": [
+              {
+                "bx": 45.07,
+                "bz": -42.06,
+                "bw": 12,
+                "bs": 3,
+                "bsd": 60,
+                "be": 60
+              },
+              {
+                "bx": 50.57,
+                "bz": -51.59,
+                "bw": 10,
+                "bs": 4,
+                "bsd": 61,
+                "be": 60
+              },
+              {
+                "bx": 56.32,
+                "bz": -61.55,
+                "bw": 13,
+                "bs": 5,
+                "bsd": 62,
+                "be": 60
+              },
+              {
+                "bx": 62.32,
+                "bz": -71.94,
+                "bw": 11,
+                "bs": 3,
+                "bsd": 63,
+                "be": 60
+              },
+              {
+                "bx": 65.35,
+                "bz": -29.2,
+                "bw": 10,
+                "bs": 3,
+                "bsd": 70,
+                "be": 240
+              },
+              {
+                "bx": 71.35,
+                "bz": -39.59,
+                "bw": 14,
+                "bs": 4,
+                "bsd": 71,
+                "be": 240
+              },
+              {
+                "bx": 77.1,
+                "bz": -49.55,
+                "bw": 9,
+                "bs": 2,
+                "bsd": 72,
+                "be": 240
+              },
+              {
+                "bx": 82.35,
+                "bz": -58.64,
+                "bw": 12,
+                "bs": 3,
+                "bsd": 73,
+                "be": 240
+              }
+            ]
+          },
+          "model": 0,
+          "translation": [
+            "bx",
+            0,
+            "bz"
+          ],
+          "euler": [
+            0,
+            "be",
+            0
+          ],
+          "values": {
+            "width": "bw",
+            "storeys": "bs",
+            "seed": "bsd",
+            "muted": "m_hs",
+            "glow": "glow"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terraces"
+        }
+      },
+      "children": [
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_street",
+          "model": 3,
+          "translation": [
+            -90,
+            0,
+            -42
+          ],
+          "euler": [
+            0,
+            0,
+            0
+          ],
+          "values": {
+            "kind": "street",
+            "end_x": 90,
+            "width": 6,
+            "footway": 1.8,
+            "seed": 3,
+            "muted": "m_tr"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lane",
+          "model": 3,
+          "translation": [
+            -45.5,
+            0,
+            -6.9
+          ],
+          "euler": [
+            0,
+            90,
+            0
+          ],
+          "values": {
+            "kind": "lane",
+            "end_x": 31.9,
+            "width": 4,
+            "seed": 4,
+            "muted": "m_tr"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_n_{b}",
+          "repeat": {
+            "index": "b",
+            "each": [
+              {
+                "bx": -78,
+                "bz": -51.7,
+                "bw": 20,
+                "bs": 2,
+                "bsd": 0,
+                "be": 0
+              },
+              {
+                "bx": -59,
+                "bz": -51.7,
+                "bw": 15,
+                "bs": 3,
+                "bsd": 1,
+                "be": 0
+              },
+              {
+                "bx": -37.5,
+                "bz": -51.7,
+                "bw": 25,
+                "bs": 4,
+                "bsd": 2,
+                "be": 0
+              },
+              {
+                "bx": -14.5,
+                "bz": -51.7,
+                "bw": 18,
+                "bs": 2,
+                "bsd": 3,
+                "be": 0
+              }
+            ]
+          },
+          "model": 1,
+          "translation": [
+            "bx",
+            0,
+            "bz"
+          ],
+          "euler": [
+            0,
+            "be",
+            0
+          ],
+          "values": {
+            "width": "bw",
+            "storeys": "bs",
+            "seed": "bsd",
+            "muted": "m_tr",
+            "glow": "glow"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_s_{b}",
+          "repeat": {
+            "index": "b",
+            "each": [
+              {
+                "bx": -79,
+                "bz": -32.3,
+                "bw": 18,
+                "bs": 3,
+                "bsd": 10,
+                "be": 180
+              },
+              {
+                "bx": -29.5,
+                "bz": -32.3,
+                "bw": 22,
+                "bs": 4,
+                "bsd": 11,
+                "be": 180
+              },
+              {
+                "bx": -9.5,
+                "bz": -32.3,
+                "bw": 15,
+                "bs": 2,
+                "bsd": 12,
+                "be": 180
+              }
+            ]
+          },
+          "model": 1,
+          "translation": [
+            "bx",
+            0,
+            "bz"
+          ],
+          "euler": [
+            0,
+            "be",
+            0
+          ],
+          "values": {
+            "width": "bw",
+            "storeys": "bs",
+            "seed": "bsd",
+            "muted": "m_tr",
+            "glow": "glow"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "quay"
+        }
+      },
+      "children": [
+        19,
+        20,
+        21
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "quay_road",
+          "model": 3,
+          "translation": [
+            -90,
+            0,
+            40
+          ],
+          "euler": [
+            0,
+            0,
+            0
+          ],
+          "values": {
+            "kind": "road",
+            "end_x": 150,
+            "width": 7,
+            "verge": 1,
+            "seed": 5,
+            "muted": "m_qy"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "track_east",
+          "model": 3,
+          "translation": [
+            60,
+            0,
+            40
+          ],
+          "euler": [
+            0,
+            0,
+            0
+          ],
+          "values": {
+            "kind": "track",
+            "end_x": 70,
+            "end_z": -25,
+            "turn": 35,
+            "width": 3.5,
+            "verge": 1.2,
+            "muted": "m_qy"
+          }
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "warehouse_{b}",
+          "repeat": {
+            "index": "b",
+            "each": [
+              {
+                "bx": -82,
+                "bz": 27.200000000000003,
+                "bw": 12,
+                "bs": 6,
+                "bsd": 0,
+                "be": 0
+              },
+              {
+                "bx": -66,
+                "bz": 27.200000000000003,
+                "bw": 14,
+                "bs": 5,
+                "bsd": 1,
+                "be": 0
+              },
+              {
+                "bx": -51,
+                "bz": 27.200000000000003,
+                "bw": 10,
+                "bs": 4,
+                "bsd": 2,
+                "be": 0
+              },
+              {
+                "bx": -35,
+                "bz": 27.200000000000003,
+                "bw": 16,
+                "bs": 3,
+                "bsd": 3,
+                "be": 0
+              },
+              {
+                "bx": -18,
+                "bz": 27.200000000000003,
+                "bw": 12,
+                "bs": 6,
+                "bsd": 4,
+                "be": 0
+              },
+              {
+                "bx": 0,
+                "bz": 27.200000000000003,
+                "bw": 18,
+                "bs": 5,
+                "bsd": 5,
+                "be": 0
+              },
+              {
+                "bx": 18,
+                "bz": 27.200000000000003,
+                "bw": 12,
+                "bs": 4,
+                "bsd": 6,
+                "be": 0
+              },
+              {
+                "bx": 34,
+                "bz": 27.200000000000003,
+                "bw": 14,
+                "bs": 3,
+                "bsd": 7,
+                "be": 0
+              },
+              {
+                "bx": 49,
+                "bz": 27.200000000000003,
+                "bw": 10,
+                "bs": 6,
+                "bsd": 8,
+                "be": 0
+              }
+            ]
+          },
+          "model": 2,
+          "translation": [
+            "bx",
+            0,
+            "bz"
+          ],
+          "euler": [
+            0,
+            "be",
+            0
+          ],
+          "values": {
+            "width": "bw",
+            "storeys": "bs",
+            "seed": "bsd",
+            "muted": "m_qy",
+            "glow": "glow",
+            "depth": 16
+          }
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0
+}

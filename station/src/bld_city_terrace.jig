@@ -1,0 +1,881 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "extensionsUsed": [
+    "JIG_recipe"
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 15,
+          "min": 4,
+          "max": 40,
+          "unit": "m",
+          "doc": "Frontage along x; one house about every 5 m, two bays each (a door and a window below, two windows over).",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 9,
+          "min": 6,
+          "max": 14,
+          "unit": "m",
+          "doc": "Front to back, along z.",
+          "group": "Size"
+        },
+        "storeys": {
+          "type": "int",
+          "default": 3,
+          "min": 2,
+          "max": 5,
+          "group": "Size"
+        },
+        "pitch": {
+          "default": 32,
+          "min": 20,
+          "max": 45,
+          "unit": "deg",
+          "doc": "Roof slope; ridge along x.",
+          "group": "Make"
+        },
+        "seed": {
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "track": false,
+          "doc": "Shade of brick and colour of the doors.",
+          "group": "Make"
+        },
+        "brick": {
+          "type": "color",
+          "default": [
+            0.42,
+            0.12,
+            0.05,
+            1
+          ],
+          "group": "Make"
+        },
+        "stone": {
+          "type": "color",
+          "default": [
+            0.72,
+            0.66,
+            0.53,
+            1
+          ],
+          "doc": "Plinth, sills, lintels, cornice, chimney caps.",
+          "group": "Make"
+        },
+        "slate": {
+          "type": "color",
+          "default": [
+            0.09,
+            0.1,
+            0.13,
+            1
+          ],
+          "group": "Make"
+        },
+        "leaf": {
+          "type": "color",
+          "default": [
+            0.02,
+            0.2,
+            0.08,
+            1
+          ],
+          "doc": "Front doors (others by seed: red, blue, black).",
+          "group": "Make"
+        },
+        "light_color": {
+          "type": "color",
+          "default": [
+            1,
+            0.62,
+            0.25,
+            1
+          ],
+          "group": "Make"
+        },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "doc": "Lamplight behind every window.",
+          "group": "State"
+        },
+        "muted": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "doc": "0: full colour; 1: every colour greyed and darkened (the town behind what the player works on).",
+          "group": "View"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "functions": {
+        "lum": {
+          "args": [
+            "c"
+          ],
+          "return": "c.r * 0.3 + c.g * 0.59 + c.b * 0.11"
+        },
+        "mute": {
+          "args": [
+            "c"
+          ],
+          "doc": "c greyed and darkened toward a blue-grey haze by muted",
+          "return": "mix(c, vec4(0.55 * lum(c) + 0.025, 0.55 * lum(c) + 0.028, 0.55 * lum(c) + 0.036, 1), muted * 0.85)"
+        }
+      },
+      "vars": {
+        "// layout": "a row of brick houses along x, centred, front +z: one box, a slate roof, and every row of windows, sills, lintels, doors and chimneys a single dashed band (one mesh each, through the depth so the back gets windows too)",
+        "sh": 3.2,
+        "h": "storeys * sh",
+        "hd": "depth / 2",
+        "n": "max(1, round(width / 5))",
+        "nb": "2 * n",
+        "bw": "width / nb",
+        "ww": "min(1.1, bw - 0.7)",
+        "dw": "min(1, bw - 0.6)",
+        "rise": "(hd + 0.3) * tan(radians(pitch))",
+        "cl": "width - 0.8",
+        "cp": "(cl - 0.9) / n",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-7.58 - 0.5 * (width - 15)",
+        "plan_du": "7.58 + 0.5 * (width - 15) - plan_u0",
+        "plan_v0": "-4.8 - 0.5 * (depth - 9)",
+        "plan_dv": "4.8 + 0.5 * (depth - 9) - plan_v0"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 walls": "",
+          "box": {
+            "size": [
+              "width",
+              "h",
+              "depth"
+            ]
+          },
+          "uv": "meters",
+          "material": 0
+        },
+        {
+          "// 1 plinth": "",
+          "box": {
+            "size": [
+              "width + 0.06",
+              0.45,
+              "depth + 0.06"
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 2 cornice": "",
+          "box": {
+            "size": [
+              "width + 0.16",
+              0.3,
+              "depth + 0.2"
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 3 roof": "slate slopes, brick gables at the ends",
+          "extrude": {
+            "outline": [
+              [
+                "-hd - 0.3",
+                0
+              ],
+              [
+                "hd + 0.3",
+                0
+              ],
+              [
+                0,
+                "rise"
+              ]
+            ],
+            "depth": "width"
+          },
+          "uv": "meters",
+          "material": {
+            "*": 2,
+            "front": 0,
+            "back": 0
+          }
+        },
+        {
+          "// 4 windows over": "a window in every bay",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + bw / 2 - ww / 2",
+                0
+              ],
+              [
+                "width / 2 - bw / 2 + ww / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 1.6,
+            "dash": [
+              "ww",
+              "bw - ww"
+            ],
+            "depth": "depth + 0.04"
+          },
+          "material": 3
+        },
+        {
+          "// 5 windows below": "odd bays",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + 1.5 * bw - ww / 2",
+                0
+              ],
+              [
+                "width / 2 - bw / 2 + ww / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 1.6,
+            "dash": [
+              "ww",
+              "2 * bw - ww"
+            ],
+            "depth": "depth + 0.04"
+          },
+          "material": 3
+        },
+        {
+          "// 6 sills over": "",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + bw / 2 - ww / 2 - 0.1",
+                0
+              ],
+              [
+                "width / 2 - bw / 2 + ww / 2 + 0.1",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.1,
+            "dash": [
+              "ww + 0.2",
+              "bw - ww - 0.2"
+            ],
+            "depth": "depth + 0.12"
+          },
+          "material": 1
+        },
+        {
+          "// 7 sills below": "",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + 1.5 * bw - ww / 2 - 0.1",
+                0
+              ],
+              [
+                "width / 2 - bw / 2 + ww / 2 + 0.1",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.1,
+            "dash": [
+              "ww + 0.2",
+              "2 * bw - ww - 0.2"
+            ],
+            "depth": "depth + 0.12"
+          },
+          "material": 1
+        },
+        {
+          "// 8 lintels": "over every bay, doors too",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + bw / 2 - ww / 2 - 0.15",
+                0
+              ],
+              [
+                "width / 2 - bw / 2 + ww / 2 + 0.15",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.22,
+            "dash": [
+              "ww + 0.3",
+              "bw - ww - 0.3"
+            ],
+            "depth": "depth + 0.08"
+          },
+          "material": 1
+        },
+        {
+          "// 9 doors": "even bays, front only",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + bw / 2 - dw / 2",
+                0
+              ],
+              [
+                "width / 2 - 1.5 * bw + dw / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 2.15,
+            "dash": [
+              "dw",
+              "2 * bw - dw"
+            ],
+            "depth": 0.1
+          },
+          "material": 4
+        },
+        {
+          "// 10 chimney stacks": "one on each party wall and gable",
+          "extrude": {
+            "outline": [
+              [
+                "-cl / 2",
+                0
+              ],
+              [
+                "cl / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 1.5,
+            "dash": [
+              0.9,
+              "cp - 0.9"
+            ],
+            "depth": 0.75
+          },
+          "uv": "meters",
+          "material": 0
+        },
+        {
+          "// 11 chimney caps": "",
+          "extrude": {
+            "outline": [
+              [
+                "-cl / 2 - 0.06",
+                0
+              ],
+              [
+                "cl / 2 + 0.06",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.14,
+            "dash": [
+              1.02,
+              "cp - 1.02"
+            ],
+            "depth": 0.87
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.071776,
+            "outline": [
+              [
+                "plan_u0 + 0.0039 * plan_du",
+                "plan_v0 + 0 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.9961 * plan_du",
+                "plan_v0 + 0 * plan_dv"
+              ],
+              [
+                "plan_u0 + 1.0039 * plan_du",
+                "plan_v0 + 0.0185 * plan_dv"
+              ],
+              [
+                "plan_u0 + 1.0039 * plan_du",
+                "plan_v0 + 0.9808 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.9961 * plan_du",
+                "plan_v0 + 1.0055 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.0039 * plan_du",
+                "plan_v0 + 1.0055 * plan_dv"
+              ]
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan movement terrace_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 6
+        }
+      ],
+      "placement": {
+        "wall_gap": 0,
+        "mounts": [
+          "floor"
+        ],
+        "tags": [
+          "houses",
+          "building"
+        ]
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "brick"
+          },
+          "values": {
+            "paint": "mute(mix(brick, brick * 0.72, hash(seed, 1)))",
+            "tile": 0.9,
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "mute(stone)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "slate"
+          },
+          "values": {
+            "paint": "mute(slate * 1.4)",
+            "tile": 1,
+            "density": 2700
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "glass"
+          },
+          "values": {
+            "paint": "mute(vec4(0.03, 0.04, 0.06, 1))",
+            "clear": 0,
+            "glow": "glow * 3",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "door",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "gloss"
+          },
+          "values": {
+            "paint": "mute(pick(floor(hash(seed, 2) * 4), leaf, vec4(0.32, 0.03, 0.03, 1), vec4(0.02, 0.05, 0.2, 1), vec4(0.025, 0.025, 0.025, 1)))",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "vec4(1, 1, 1, 1)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "vec4(1, 0.55, 0.15, 1)",
+            "density": 1000
+          }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "city_terrace"
+        }
+      },
+      "children": [
+        1,
+        14,
+        15
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body",
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "walls",
+          "mesh": 0,
+          "translation": [
+            0,
+            "h / 2",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "mesh": 1,
+          "translation": [
+            0,
+            0.225,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cornice",
+          "mesh": 2,
+          "translation": [
+            0,
+            "h - 0.1",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "mesh": 3,
+          "translation": [
+            0,
+            "h + 0.05",
+            0
+          ],
+          "euler": [
+            0,
+            90,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "windows_{s}",
+          "repeat": {
+            "count": "storeys - 1",
+            "index": "s"
+          },
+          "mesh": 4,
+          "translation": [
+            0,
+            "(s + 1) * sh + 1.8",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "windows_ground",
+          "mesh": 5,
+          "translation": [
+            0,
+            1.8,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sills_{s}",
+          "repeat": {
+            "count": "storeys - 1",
+            "index": "s"
+          },
+          "mesh": 6,
+          "translation": [
+            0,
+            "(s + 1) * sh + 0.95",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "sills_ground",
+          "mesh": 7,
+          "translation": [
+            0,
+            0.95,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "lintels_{s}",
+          "repeat": {
+            "count": "storeys",
+            "index": "s"
+          },
+          "mesh": 8,
+          "translation": [
+            0,
+            "s * sh + 2.71",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "doors",
+          "mesh": 9,
+          "translation": [
+            0,
+            1.525,
+            "hd"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimneys",
+          "mesh": 10,
+          "translation": [
+            0,
+            "h + rise + 0.2",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney_caps",
+          "mesh": 11,
+          "translation": [
+            0,
+            "h + rise + 0.97",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "terrace_front",
+          "translation": [
+            0,
+            1.2,
+            "hd + 0.8"
+          ],
+          "clearance": {
+            "size": [
+              "width",
+              2.4,
+              1.2
+            ],
+            "purpose": "movement"
+          }
+        }
+      },
+      "children": [
+        16
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 12,
+          "floor": true,
+          "translation": [
+            0,
+            0.005,
+            0
+          ],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [
+            -90,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_terrace_front",
+          "mesh": 13,
+          "floor": true,
+          "translation": [
+            0,
+            0.005,
+            0
+          ],
+          "euler": [
+            -90,
+            0,
+            0
+          ],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0
+}

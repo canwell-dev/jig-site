@@ -1,0 +1,955 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "extensionsUsed": [
+    "JIG_recipe"
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 12,
+          "min": 4.5,
+          "max": 36,
+          "unit": "m",
+          "doc": "Frontage along x; one shop about every 6 m, a window bay about every 2.4 m over them.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 10,
+          "min": 7,
+          "max": 16,
+          "unit": "m",
+          "doc": "Front to back, along z.",
+          "group": "Size"
+        },
+        "storeys": {
+          "type": "int",
+          "default": 3,
+          "min": 2,
+          "max": 5,
+          "doc": "The shop floor (4.2 m) and the rooms over it (3.2 m each).",
+          "group": "Size"
+        },
+        "seed": {
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "track": false,
+          "doc": "Shade of stucco and colour of the shopfronts.",
+          "group": "Make"
+        },
+        "render": {
+          "type": "color",
+          "default": [
+            0.86,
+            0.78,
+            0.6,
+            1
+          ],
+          "doc": "Stucco walls, parapet and stacks.",
+          "group": "Make"
+        },
+        "stone": {
+          "type": "color",
+          "default": [
+            0.94,
+            0.9,
+            0.8,
+            1
+          ],
+          "doc": "Cornices and window surrounds.",
+          "group": "Make"
+        },
+        "slate": {
+          "type": "color",
+          "default": [
+            0.09,
+            0.1,
+            0.13,
+            1
+          ],
+          "group": "Make"
+        },
+        "paint": {
+          "type": "color",
+          "default": [
+            0.03,
+            0.22,
+            0.12,
+            1
+          ],
+          "doc": "Fascia and stall risers (others by seed: oxblood, blue, ochre).",
+          "group": "Make"
+        },
+        "leaf": {
+          "type": "color",
+          "default": [
+            0.06,
+            0.04,
+            0.03,
+            1
+          ],
+          "doc": "Shop doors.",
+          "group": "Make"
+        },
+        "light_color": {
+          "type": "color",
+          "default": [
+            1,
+            0.62,
+            0.25,
+            1
+          ],
+          "group": "Make"
+        },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "doc": "Lamplight behind every window, the shop windows brighter.",
+          "group": "State"
+        },
+        "muted": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "doc": "0: full colour; 1: every colour greyed and darkened (the town behind what the player works on).",
+          "group": "View"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "functions": {
+        "lum": {
+          "args": [
+            "c"
+          ],
+          "return": "c.r * 0.3 + c.g * 0.59 + c.b * 0.11"
+        },
+        "mute": {
+          "args": [
+            "c"
+          ],
+          "doc": "c greyed and darkened toward a blue-grey haze by muted",
+          "return": "mix(c, vec4(0.55 * lum(c) + 0.025, 0.55 * lum(c) + 0.028, 0.55 * lum(c) + 0.036, 1), muted * 0.85)"
+        }
+      },
+      "vars": {
+        "// layout": "a stucco row with shops below, flats over, along x, centred, front +z: one box, a parapet hiding a low slate roof; each row of shop windows, fascias, risers, doors, windows and stacks a single dashed band",
+        "sh0": 4.2,
+        "sh": 3.2,
+        "h": "sh0 + (storeys - 1) * sh",
+        "hd": "depth / 2",
+        "ns": "max(1, round(width / 6))",
+        "sw": "width / ns",
+        "gw": "sw - 0.7",
+        "nb": "max(2, round(width / 2.4))",
+        "bw": "width / nb",
+        "ww": "min(1.1, bw - 0.8)",
+        "rise": "(hd - 0.2) * tan(radians(24))",
+        "cl": "width - 0.8",
+        "cp": "(cl - 0.9) / ns",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-6.08 - 0.5 * (width - 12)",
+        "plan_du": "6.08 + 0.5 * (width - 12) - plan_u0",
+        "plan_v0": "-5.4 - 0.5 * (depth - 10)",
+        "plan_dv": "5.15 + 0.5 * (depth - 10) - plan_v0"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 walls": "",
+          "box": {
+            "size": [
+              "width",
+              "h",
+              "depth"
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 1 parapet": "",
+          "box": {
+            "size": [
+              "width",
+              0.8,
+              "depth"
+            ]
+          },
+          "material": 0
+        },
+        {
+          "// 2 cornice": "",
+          "box": {
+            "size": [
+              "width + 0.16",
+              0.32,
+              "depth + 0.3"
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 3 shop cornice": "over the fascias, front only",
+          "box": {
+            "size": [
+              "width",
+              0.22,
+              0.4
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 4 roof": "low slate roof behind the parapet",
+          "extrude": {
+            "outline": [
+              [
+                "-hd + 0.2",
+                0
+              ],
+              [
+                "hd - 0.2",
+                0
+              ],
+              [
+                0,
+                "rise"
+              ]
+            ],
+            "depth": "width - 0.3"
+          },
+          "uv": "meters",
+          "material": {
+            "*": 2,
+            "front": 0,
+            "back": 0
+          }
+        },
+        {
+          "// 5 fascias": "one per shop",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + 0.2",
+                0
+              ],
+              [
+                "width / 2 - 0.2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.65,
+            "dash": [
+              "sw - 0.4",
+              0.4
+            ],
+            "depth": 0.16
+          },
+          "material": 4
+        },
+        {
+          "// 6 shop windows": "",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + 0.35",
+                0
+              ],
+              [
+                "width / 2 - 0.35",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 2.3,
+            "dash": [
+              "gw",
+              "sw - gw"
+            ],
+            "depth": 0.1
+          },
+          "material": 3
+        },
+        {
+          "// 7 stall risers": "",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + 0.35",
+                0
+              ],
+              [
+                "width / 2 - 0.35",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.55,
+            "dash": [
+              "gw",
+              "sw - gw"
+            ],
+            "depth": 0.14
+          },
+          "material": 4
+        },
+        {
+          "// 8 shop doors": "at the right of each shop window",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + 0.35 + gw - 1.1",
+                0
+              ],
+              [
+                "width / 2 - 0.35 - 0.1",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 2.75,
+            "dash": [
+              1,
+              "sw - 1"
+            ],
+            "depth": 0.18
+          },
+          "material": 5
+        },
+        {
+          "// 9 surrounds": "window architraves over, front and back",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + bw / 2 - ww / 2 - 0.13",
+                0
+              ],
+              [
+                "width / 2 - bw / 2 + ww / 2 + 0.13",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 2.26,
+            "dash": [
+              "ww + 0.26",
+              "bw - ww - 0.26"
+            ],
+            "depth": "depth + 0.08"
+          },
+          "material": 1
+        },
+        {
+          "// 10 windows": "",
+          "extrude": {
+            "outline": [
+              [
+                "-width / 2 + bw / 2 - ww / 2",
+                0
+              ],
+              [
+                "width / 2 - bw / 2 + ww / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 2,
+            "dash": [
+              "ww",
+              "bw - ww"
+            ],
+            "depth": "depth + 0.12"
+          },
+          "material": 6
+        },
+        {
+          "// 11 chimney stacks": "on each party wall",
+          "extrude": {
+            "outline": [
+              [
+                "-cl / 2",
+                0
+              ],
+              [
+                "cl / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 1.5,
+            "dash": [
+              0.9,
+              "cp - 0.9"
+            ],
+            "depth": 0.8
+          },
+          "material": 0
+        },
+        {
+          "// 12 chimney caps": "",
+          "extrude": {
+            "outline": [
+              [
+                "-cl / 2 - 0.06",
+                0
+              ],
+              [
+                "cl / 2 + 0.06",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.14,
+            "dash": [
+              1.02,
+              "cp - 1.02"
+            ],
+            "depth": 0.92
+          },
+          "material": 1
+        },
+        {
+          "// 13 back wall": "ground floor back: plain, a step darker",
+          "box": {
+            "size": [
+              "width",
+              "sh0 - 0.3",
+              0.04
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.064395,
+            "outline": [
+              [
+                "plan_u0 + 0.002 * plan_du",
+                "plan_v0 + 0 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.9961 * plan_du",
+                "plan_v0 + 0 * plan_dv"
+              ],
+              [
+                "plan_u0 + 1.0039 * plan_du",
+                "plan_v0 + 1.004 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.002 * plan_du",
+                "plan_v0 + 1.004 * plan_dv"
+              ]
+            ]
+          },
+          "material": 7
+        },
+        {
+          "// plan movement shop_front": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "-max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, (width) / 2 - 0.0125)",
+                "max(0.013500000000000002, 1.2 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 8
+        }
+      ],
+      "placement": {
+        "wall_gap": 0,
+        "mounts": [
+          "floor"
+        ],
+        "tags": [
+          "shops",
+          "building"
+        ]
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "render",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "mute(mix(render, render * 0.8, hash(seed, 1)))",
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "mute(stone)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "slate"
+          },
+          "values": {
+            "paint": "mute(slate * 1.4)",
+            "tile": 1,
+            "density": 2700
+          }
+        }
+      }
+    },
+    {
+      "name": "shop_glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "glass"
+          },
+          "values": {
+            "paint": "mute(vec4(0.04, 0.05, 0.07, 1))",
+            "clear": 0,
+            "glow": "glow * 5",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "paint",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "gloss"
+          },
+          "values": {
+            "paint": "mute(pick(floor(hash(seed, 3) * 4), paint, vec4(0.32, 0.03, 0.03, 1), vec4(0.02, 0.06, 0.24, 1), vec4(0.45, 0.28, 0.03, 1)))",
+            "density": 7200
+          }
+        }
+      }
+    },
+    {
+      "name": "door",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "gloss"
+          },
+          "values": {
+            "paint": "mute(leaf)",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "glass"
+          },
+          "values": {
+            "paint": "mute(vec4(0.03, 0.04, 0.06, 1))",
+            "clear": 0,
+            "glow": "glow * 2",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "vec4(1, 1, 1, 1)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "vec4(1, 0.55, 0.15, 1)",
+            "density": 1000
+          }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "city_shop"
+        }
+      },
+      "children": [
+        1,
+        16,
+        17
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body",
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "walls",
+          "mesh": 0,
+          "translation": [
+            0,
+            "h / 2",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "parapet",
+          "mesh": 1,
+          "translation": [
+            0,
+            "h + 0.4",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "cornice",
+          "mesh": 2,
+          "translation": [
+            0,
+            "h - 0.12",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "mesh": 4,
+          "translation": [
+            0,
+            "h + 0.3",
+            0
+          ],
+          "euler": [
+            0,
+            90,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_cornice",
+          "mesh": 3,
+          "translation": [
+            0,
+            3.86,
+            "hd + 0.2"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "fascias",
+          "mesh": 5,
+          "translation": [
+            0,
+            3.42,
+            "hd + 0.08"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_windows",
+          "mesh": 6,
+          "translation": [
+            0,
+            1.85,
+            "hd + 0.05"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "stall_risers",
+          "mesh": 7,
+          "translation": [
+            0,
+            0.425,
+            "hd + 0.07"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_doors",
+          "mesh": 8,
+          "translation": [
+            0,
+            1.525,
+            "hd + 0.09"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "surrounds_{s}",
+          "repeat": {
+            "count": "storeys - 1",
+            "index": "s"
+          },
+          "mesh": 9,
+          "translation": [
+            0,
+            "sh0 + s * sh + 1.9",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "windows_{s}",
+          "repeat": {
+            "count": "storeys - 1",
+            "index": "s"
+          },
+          "mesh": 10,
+          "translation": [
+            0,
+            "sh0 + s * sh + 1.9",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimneys",
+          "mesh": 11,
+          "translation": [
+            0,
+            "h + rise + 0.6",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "chimney_caps",
+          "mesh": 12,
+          "translation": [
+            0,
+            "h + rise + 1.37",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "back_plinth",
+          "mesh": 13,
+          "translation": [
+            0,
+            "(sh0 - 0.3) / 2",
+            "-hd - 0.02"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "shop_front",
+          "translation": [
+            0,
+            1.2,
+            "hd + 1"
+          ],
+          "clearance": {
+            "size": [
+              "width",
+              2.4,
+              1.2
+            ],
+            "purpose": "movement"
+          }
+        }
+      },
+      "children": [
+        18
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 14,
+          "floor": true,
+          "translation": [
+            0,
+            0.005,
+            0
+          ],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [
+            -90,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_shop_front",
+          "mesh": 15,
+          "floor": true,
+          "translation": [
+            0,
+            0.005,
+            0
+          ],
+          "euler": [
+            -90,
+            0,
+            0
+          ],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0
+}

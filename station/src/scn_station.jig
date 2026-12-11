@@ -5,7 +5,7 @@
     "JIG_recipe": {
       "version": "0.1",
       "params": {
-        "lit": { "type": "bool", "default": true, "group": "Make" },
+        "lit": { "type": "bool", "default": true, "track": false, "group": "Make" },
         "hour": { "default": 7.5, "min": 0, "max": 12, "group": "Make" },
         "view": {
           "type": "choice",

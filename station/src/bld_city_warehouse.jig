@@ -1,0 +1,860 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "extensionsUsed": [
+    "JIG_recipe"
+  ],
+  "extensions": {
+    "JIG_recipe": {
+      "version": "0.1",
+      "params": {
+        "width": {
+          "default": 12,
+          "min": 7,
+          "max": 24,
+          "unit": "m",
+          "doc": "Gable front along x; window bays about every 2.2 m either side of the loading doors.",
+          "group": "Size"
+        },
+        "depth": {
+          "default": 20,
+          "min": 8,
+          "max": 50,
+          "unit": "m",
+          "doc": "Front to back, along z; side windows about every 3 m.",
+          "group": "Size"
+        },
+        "storeys": {
+          "type": "int",
+          "default": 4,
+          "min": 2,
+          "max": 7,
+          "group": "Size"
+        },
+        "pitch": {
+          "default": 35,
+          "min": 25,
+          "max": 50,
+          "unit": "deg",
+          "doc": "Roof slope; ridge along z, gables front and back.",
+          "group": "Make"
+        },
+        "seed": {
+          "default": 0,
+          "min": 0,
+          "max": 99,
+          "track": false,
+          "doc": "Shade of brick and colour of the doors.",
+          "group": "Make"
+        },
+        "brick": {
+          "type": "color",
+          "default": [
+            0.55,
+            0.34,
+            0.15,
+            1
+          ],
+          "doc": "Yellow stock brick by default.",
+          "group": "Make"
+        },
+        "stone": {
+          "type": "color",
+          "default": [
+            0.72,
+            0.66,
+            0.53,
+            1
+          ],
+          "doc": "Plinth and lintels.",
+          "group": "Make"
+        },
+        "slate": {
+          "type": "color",
+          "default": [
+            0.09,
+            0.1,
+            0.13,
+            1
+          ],
+          "group": "Make"
+        },
+        "wood": {
+          "type": "color",
+          "default": [
+            0.34,
+            0.06,
+            0.03,
+            1
+          ],
+          "doc": "Loading doors and hoist hood (others by seed: green, grey).",
+          "group": "Make"
+        },
+        "iron": {
+          "type": "color",
+          "default": [
+            0.04,
+            0.04,
+            0.04,
+            1
+          ],
+          "doc": "Hoist beam.",
+          "group": "Make"
+        },
+        "light_color": {
+          "type": "color",
+          "default": [
+            1,
+            0.62,
+            0.25,
+            1
+          ],
+          "group": "Make"
+        },
+        "glow": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "doc": "Lamplight behind every window.",
+          "group": "State"
+        },
+        "muted": {
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "live": true,
+          "track": false,
+          "unit": "%",
+          "doc": "0: full colour; 1: every colour greyed and darkened (the town behind what the player works on).",
+          "group": "View"
+        },
+        "plan": {
+          "type": "bool",
+          "default": false,
+          "doc": "Blueprint look: the body hidden, its top outline and placement items drawn flat.",
+          "group": "View"
+        }
+      },
+      "functions": {
+        "lum": {
+          "args": [
+            "c"
+          ],
+          "return": "c.r * 0.3 + c.g * 0.59 + c.b * 0.11"
+        },
+        "mute": {
+          "args": [
+            "c"
+          ],
+          "doc": "c greyed and darkened toward a blue-grey haze by muted",
+          "return": "mix(c, vec4(0.55 * lum(c) + 0.025, 0.55 * lum(c) + 0.028, 0.55 * lum(c) + 0.036, 1), muted * 0.85)"
+        }
+      },
+      "vars": {
+        "// layout": "a brick warehouse, gable to the street (+z), centred: one box, a slate roof with brick gables, a column of loading doors front and back under a hoist hood, and every row of windows and lintels a single dashed band (front and back in one, the sides in one)",
+        "sh": 3,
+        "h": "storeys * sh",
+        "hd": "depth / 2",
+        "hw": "width / 2",
+        "rise": "(hw + 0.3) * tan(radians(pitch))",
+        "ww": 1,
+        "fl": "hw - 2.1",
+        "fk": "max(1, round(fl / 2.2))",
+        "fp": "fl / fk",
+        "fx": "hw / 2 + 0.25",
+        "sl": "depth - 1.6",
+        "sk": "max(1, round(sl / 3))",
+        "sp": "sl / sk",
+        "// plan": "outline bounds, fitted by tools/plan_trace.mjs",
+        "plan_u0": "-6.3 - 0.5 * (width - 12)",
+        "plan_du": "6.3 + 0.5 * (width - 12) - plan_u0",
+        "plan_v0": "-11.2 - 0.5 * (depth - 20)",
+        "plan_dv": "10.15 + 0.5 * (depth - 20) - plan_v0"
+      },
+      "floor": 0,
+      "meshes": [
+        {
+          "// 0 walls": "",
+          "box": {
+            "size": [
+              "width",
+              "h",
+              "depth"
+            ]
+          },
+          "uv": "meters",
+          "material": 0
+        },
+        {
+          "// 1 plinth": "",
+          "box": {
+            "size": [
+              "width + 0.06",
+              0.6,
+              "depth + 0.06"
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 2 roof": "slate slopes, brick gables front and back",
+          "extrude": {
+            "outline": [
+              [
+                "-hw - 0.3",
+                0
+              ],
+              [
+                "hw + 0.3",
+                0
+              ],
+              [
+                0,
+                "rise"
+              ]
+            ],
+            "depth": "depth + 0.3"
+          },
+          "uv": "meters",
+          "material": {
+            "*": 2,
+            "front": 0,
+            "back": 0
+          }
+        },
+        {
+          "// 3 front windows": "one side of the doors; front and back",
+          "extrude": {
+            "outline": [
+              [
+                "-(fk - 1) * fp / 2 - ww / 2",
+                0
+              ],
+              [
+                "(fk - 1) * fp / 2 + ww / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 1.5,
+            "dash": [
+              "ww",
+              "max(0.1, fp - ww)"
+            ],
+            "depth": "depth + 0.04"
+          },
+          "material": 3
+        },
+        {
+          "// 4 front lintels": "",
+          "extrude": {
+            "outline": [
+              [
+                "-(fk - 1) * fp / 2 - ww / 2 - 0.12",
+                0
+              ],
+              [
+                "(fk - 1) * fp / 2 + ww / 2 + 0.12",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.2,
+            "dash": [
+              "ww + 0.24",
+              "max(0.1, fp - ww - 0.24)"
+            ],
+            "depth": "depth + 0.1"
+          },
+          "material": 1
+        },
+        {
+          "// 5 side windows": "both sides",
+          "extrude": {
+            "outline": [
+              [
+                "-(sk - 1) * sp / 2 - ww / 2",
+                0
+              ],
+              [
+                "(sk - 1) * sp / 2 + ww / 2",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 1.5,
+            "dash": [
+              "ww",
+              "max(0.1, sp - ww)"
+            ],
+            "depth": "width + 0.04"
+          },
+          "material": 3
+        },
+        {
+          "// 6 side lintels": "",
+          "extrude": {
+            "outline": [
+              [
+                "-(sk - 1) * sp / 2 - ww / 2 - 0.12",
+                0
+              ],
+              [
+                "(sk - 1) * sp / 2 + ww / 2 + 0.12",
+                0
+              ]
+            ],
+            "open": true,
+            "line": 0.2,
+            "dash": [
+              "ww + 0.24",
+              "max(0.1, sp - ww - 0.24)"
+            ],
+            "depth": "width + 0.1"
+          },
+          "material": 1
+        },
+        {
+          "// 7 loading doors": "front and back",
+          "box": {
+            "size": [
+              1.7,
+              2.4,
+              "depth + 0.08"
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 8 door lintel": "",
+          "box": {
+            "size": [
+              2.1,
+              0.24,
+              "depth + 0.12"
+            ]
+          },
+          "material": 1
+        },
+        {
+          "// 9 hoist hood": "",
+          "box": {
+            "size": [
+              2.4,
+              1.3,
+              1.3
+            ]
+          },
+          "material": 4
+        },
+        {
+          "// 10 hoist beam": "",
+          "box": {
+            "size": [
+              0.18,
+              0.22,
+              1.2
+            ]
+          },
+          "material": 5
+        },
+        {
+          "// plan outline": "traced of node 0 (tools/plan_trace.mjs)",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.08,
+            "outline": [
+              [
+                "plan_u0 + 0.4038 * plan_du",
+                "plan_v0 + 0 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.5957 * plan_du",
+                "plan_v0 + 0 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.5957 * plan_du",
+                "plan_v0 + 0.0469 * plan_dv"
+              ],
+              [
+                "plan_u0 + 1.0061 * plan_du",
+                "plan_v0 + 0.0469 * plan_dv"
+              ],
+              [
+                "plan_u0 + 1.0061 * plan_du",
+                "plan_v0 + 1.0039 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0 * plan_du",
+                "plan_v0 + 1.0039 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0 * plan_du",
+                "plan_v0 + 0.0469 * plan_dv"
+              ],
+              [
+                "plan_u0 + 0.4038 * plan_du",
+                "plan_v0 + 0.0469 * plan_dv"
+              ]
+            ]
+          },
+          "material": 6
+        },
+        {
+          "// plan movement loading_way": "",
+          "extrude": {
+            "depth": 0.01,
+            "line": 0.025,
+            "outline": [
+              [
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ],
+              [
+                "max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ],
+              [
+                "-max(0.013500000000000002, 3 / 2 - 0.0125)",
+                "max(0.013500000000000002, 3 / 2 - 0.0125)"
+              ]
+            ]
+          },
+          "material": 7
+        }
+      ],
+      "placement": {
+        "wall_gap": 0,
+        "mounts": [
+          "floor"
+        ],
+        "tags": [
+          "warehouse",
+          "building"
+        ]
+      },
+      "physics": {}
+    }
+  },
+  "materials": [
+    {
+      "name": "brick",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "brick"
+          },
+          "values": {
+            "paint": "mute(mix(brick, brick * 0.75, hash(seed, 1)))",
+            "tile": 0.9,
+            "density": 1900
+          }
+        }
+      }
+    },
+    {
+      "name": "stone",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "mute(stone)",
+            "density": 2500
+          }
+        }
+      }
+    },
+    {
+      "name": "slate",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "slate"
+          },
+          "values": {
+            "paint": "mute(slate * 1.4)",
+            "tile": 1,
+            "density": 2700
+          }
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "glass"
+          },
+          "values": {
+            "paint": "mute(vec4(0.03, 0.04, 0.06, 1))",
+            "clear": 0,
+            "glow": "glow * 2",
+            "light_color": "light_color"
+          }
+        }
+      }
+    },
+    {
+      "name": "wood",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "satin"
+          },
+          "values": {
+            "paint": "mute(pick(floor(hash(seed, 2) * 3), wood, vec4(0.03, 0.16, 0.07, 1), vec4(0.2, 0.21, 0.22, 1)))",
+            "density": 700
+          }
+        }
+      }
+    },
+    {
+      "name": "iron",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "iron"
+          },
+          "values": {
+            "paint": "mute(iron)"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_line",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "vec4(1, 1, 1, 1)",
+            "density": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_movement",
+      "extensions": {
+        "JIG_recipe": {
+          "from": {
+            "uri": "mat_station.jig",
+            "material": "matte"
+          },
+          "values": {
+            "paint": "vec4(1, 0.55, 0.15, 1)",
+            "density": 1000
+          }
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "city_warehouse"
+        }
+      },
+      "children": [
+        1,
+        13,
+        14
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "body",
+          "visible": "plan == 0",
+          "project": true
+        }
+      },
+      "children": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "walls",
+          "mesh": 0,
+          "translation": [
+            0,
+            "h / 2",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plinth",
+          "mesh": 1,
+          "translation": [
+            0,
+            0.3,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "roof",
+          "mesh": 2,
+          "translation": [
+            0,
+            "h",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_windows_{k}",
+          "repeat": {
+            "count": "2 * storeys",
+            "index": "k"
+          },
+          "mesh": 3,
+          "translation": [
+            "(2 * mod(k, 2) - 1) * fx",
+            "floor(k / 2) * sh + 1.75",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "front_lintels_{k}",
+          "repeat": {
+            "count": "2 * storeys",
+            "index": "k"
+          },
+          "mesh": 4,
+          "translation": [
+            "(2 * mod(k, 2) - 1) * fx",
+            "floor(k / 2) * sh + 2.6",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_windows_{s}",
+          "repeat": {
+            "count": "storeys",
+            "index": "s"
+          },
+          "mesh": 5,
+          "translation": [
+            0,
+            "s * sh + 1.75",
+            0
+          ],
+          "euler": [
+            0,
+            90,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "side_lintels_{s}",
+          "repeat": {
+            "count": "storeys",
+            "index": "s"
+          },
+          "mesh": 6,
+          "translation": [
+            0,
+            "s * sh + 2.6",
+            0
+          ],
+          "euler": [
+            0,
+            90,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_doors_{s}",
+          "repeat": {
+            "count": "storeys",
+            "index": "s"
+          },
+          "mesh": 7,
+          "translation": [
+            0,
+            "s * sh + 1.35",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "door_lintels_{s}",
+          "repeat": {
+            "count": "storeys",
+            "index": "s"
+          },
+          "mesh": 8,
+          "translation": [
+            0,
+            "s * sh + 2.67",
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hoist_hood",
+          "mesh": 9,
+          "translation": [
+            0,
+            "h + 1",
+            "hd + 0.55"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "hoist_beam",
+          "mesh": 10,
+          "translation": [
+            0,
+            "h + 0.25",
+            "hd + 0.6"
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "loading_way",
+          "translation": [
+            0,
+            1.2,
+            "hd + 1.5"
+          ],
+          "clearance": {
+            "size": [
+              3,
+              2.4,
+              3
+            ],
+            "purpose": "movement"
+          }
+        }
+      },
+      "children": [
+        15
+      ]
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_outline",
+          "mesh": 11,
+          "floor": true,
+          "translation": [
+            0,
+            0.005,
+            0
+          ],
+          "visible": "plan",
+          "project": false,
+          "collider": false,
+          "euler": [
+            -90,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "extensions": {
+        "JIG_recipe": {
+          "name": "plan_loading_way",
+          "mesh": 12,
+          "floor": true,
+          "translation": [
+            0,
+            0.005,
+            0
+          ],
+          "euler": [
+            -90,
+            0,
+            0
+          ],
+          "visible": "plan",
+          "project": false,
+          "collider": false
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0
+}
